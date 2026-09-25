@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+.DS_Store
+__pycache__/
+*.pyc
+*.aimodel
+*.aimodelc/
+*.trace/
+*.wav
+*.f16
+*.f32
+.venv/

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.aimodel/
+*.aimodelc/
+*.npy
+*.f16
+*.trace/

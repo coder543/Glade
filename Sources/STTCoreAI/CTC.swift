@@ -1,0 +1,64 @@
+import Foundation
+
+public enum GraniteError: Error, LocalizedError, Sendable {
+    case invalidBundle(String)
+    case inputTooLong
+    case missingOutput(String)
+    case nonfiniteOutput
+    case stageFailed(String, String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidBundle(let reason): "Invalid Granite model: \(reason)"
+        case .inputTooLong: "This recording or its draft exceeds the installed Granite model’s supported input capacity."
+        case .missingOutput(let name): "The Granite model did not produce \(name)."
+        case .nonfiniteOutput: "The Granite model produced an invalid numerical result."
+        case .stageFailed(let stage, let detail): "Granite \(stage) failed: \(detail)"
+        }
+    }
+}
+
+public enum GraniteCTC {
+    public static func collapse(_ ids: [Int], blank: Int) -> [Int] {
+        var result: [Int] = []
+        var previous: Int?
+        for id in ids {
+            if id != previous, id != blank { result.append(id) }
+            previous = id
+        }
+        return result
+    }
+
+    public static func editSlots(_ ids: [Int], blank: Int, minimum: Int = 8) -> [Int] {
+        var result = [Int](repeating: blank, count: max(2 * ids.count + 1, minimum))
+        for (i, id) in ids.enumerated() { result[2 * i + 1] = id }
+        return result
+    }
+
+    /// Partition maxima are in vocabulary order. Keep the first index on ties.
+    static func winners(scores: [Float16], indices: [Float16], positions: Int,
+                        partitionSize: Int, vocabularySize: Int) throws -> [Int] {
+        guard positions > 0, scores.count == indices.count, scores.count % positions == 0 else {
+            throw GraniteError.invalidBundle("invalid vocabulary output shape")
+        }
+        let partitions = scores.count / positions
+        var result = [Int](repeating: 0, count: positions)
+        for position in 0..<positions {
+            var best = -Float16.infinity
+            for partition in 0..<partitions {
+                let offset = partition * positions + position
+                guard scores[offset].isFinite, indices[offset].isFinite else { throw GraniteError.nonfiniteOutput }
+                let local = Int(indices[offset])
+                guard indices[offset] == Float16(local), local >= 0, local < partitionSize,
+                      partition * partitionSize + local < vocabularySize else {
+                    throw GraniteError.invalidBundle("invalid vocabulary index")
+                }
+                if scores[offset] > best {
+                    best = scores[offset]
+                    result[position] = partition * partitionSize + local
+                }
+            }
+        }
+        return result
+    }
+}
