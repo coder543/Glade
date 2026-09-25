@@ -263,9 +263,61 @@ Editor ANE intervals total 5.449 seconds, or 10.007 TFLOP/s and 58.01% of that
 same reference. Projector and vocabulary-head work remain outside these FLOP
 estimates.
 
+The importable distribution is
+`release/granite-4.1-nar-w8a16-ane-shared-encoder` on the scratch share. Its
+185 copied files, including CPU Silero, total **2,739,302,343 bytes** and were
+SHA256-verified against the tested sources. The provenance pins runtime commit
+`85ca530`; verification manifests accompany the bundle. The prior optimized
+distribution is retained. Both new traces are archived with per-file hash
+verification under `native-traces/`, and their local trace/XML intermediates
+were removed. Cleanup removed 2,002,146,904 bytes of obsolete benchmark caches,
+retaining cache entries for both validated bundles and Silero. No source weights,
+user recordings, app caches or compiler services were removed.
+
 Reports outside Git: `encoder-shape-comparison-single-process/{runs,summary}.json`,
 `encoder-shape-comparison-short/{runs,summary}.json`,
 `sttcoreai-shared-encoder-{initial,short-cached,work,cache-audit,traced,placement}.json`.
+
+### Relative-position projection follow-up
+
+The current encoder evaluates small relative-position projections inside each
+four-window group. A first-layer probe moves those projections outside the
+window loop, either keeping one projection per head (`hoisted`) or packing all
+heads into one wider projection (`packed`). Both retain the exact attention
+windows and match the original FP32 layer at **4.02e-7 relative RMS**.
+
+| Layout | Clean median with both ANE variants only | Error against FP32 |
+| --- | ---: | ---: |
+| Existing window groups | **37.568 ms** | 0.0405696 |
+| Hoisted per-head projections | 38.258 ms | 0.0405696 |
+
+These are 29 measurements per case after first use, with order rotating each
+iteration and 60 validated outputs in total. The rewrite is about 1.84% slower
+in this comparison, so it is not exported into the production bundle.
+
+The initial three-way comparison suggested a gain (40.425 versus 37.807 ms),
+but always ran the existing layout directly after `packed`, which had failed
+ANE compilation and fallen back to GPU (71.364 ms). The benefit disappeared
+when GPU execution was removed and case order was balanced. These results do
+not isolate the exact transition mechanism; the initial mixed-device timing
+does not justify an ANE optimization claim.
+
+A separate placement trace contains 30/30 ANE scopes for both existing and
+hoisted layouts, with no GPU intervals in either. The hoisted scopes contain
+31 ANE predictions; one extra event cannot be conclusively attributed because
+the hardware table lacks a PID. Packed has zero contained ANE predictions and
+485 target GPU intervals. Its compiler failure was also observed when isolated
+in its own asset. Combining all three variants in one source asset initially
+caused fallback for the control as well, so the final probe exports them
+separately. This reinforces the value of keeping experimental graphs isolated.
+
+The post-trace ANE-only run encountered a missing cached ANE program. Explicit
+deletion of these two probe entries through the public cache API restored them;
+preparation took 17.072 seconds and is excluded from the table. No shipping
+runtime behavior changed for this diagnostic recovery.
+
+Reports outside Git: `encoder-relative-probe/{manifest,results}.json` and
+`encoder-relative-separate-probe/{manifest,results,ane-only-results,traced,placement,cache-audit}.json`.
 
 ## Earlier library baselines (September 25)
 

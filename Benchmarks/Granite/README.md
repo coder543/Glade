@@ -184,6 +184,28 @@ The four public converter entry points share identical first-layer weights.
 All cases retain the same 1,000 valid frames; only padding changes. The probe
 validates FP32 authoring equivalence and the active output at every capacity.
 
+The relative-projection probe compares the original window groups with
+projections combined across windows, or across both windows and heads. Variants
+use separate assets to isolate compiler fallbacks. Compare only the two ANE
+variants for clean timing; interleaving the GPU-fallback case can confound the
+following ANE call with device-transition costs.
+
+```sh
+python Benchmarks/Granite/export_encoder_relative_probe.py \
+  --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
+  --output /path/to/relative-probe
+python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
+  /path/to/relative-probe/manifest.json /path/to/relative-probe/ane-only.json \
+  --functions windowed,hoisted
+```
+
+Rebuild `ShapeProbe.swift` using the command above. Cases rotate order every
+iteration, and every output is checked against FP32. Omit `--functions` when
+tracing all three variants. If a previous specialization's underlying ANE
+program is missing, `--rebuild-cache` explicitly deletes just the selected
+assets' public cache entries before loading. Compilation remains excluded from
+inference timings. This probe did not justify a production graph change.
+
 ## Reusable tiles and the whole-recording experiment
 
 `export_tiled.py` and `TiledNative.swift` experiment with longer recordings using
