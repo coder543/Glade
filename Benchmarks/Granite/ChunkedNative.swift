@@ -199,12 +199,33 @@ import os
             let segments = (report["runs"] as! [[String: Any]])[0]["segments"] as! [[String: Any]]
             boundaries = segments.map { (($0["start_sample"] as! NSNumber).int64Value, ($0["end_sample"] as! NSNumber).int64Value) }
         }
+        let compareEncoder = args.contains("--compare-encoder-shapes")
+        let encoderModes = [true, false, false, true, true, false]
+        if compareEncoder {
+            guard bundle.specializedEncoderTiles, boundaries == nil else {
+                throw GraniteError.invalidBundle("encoder comparison requires shared shapes and normal chunking")
+            }
+            print("Warm all encoder shapes on the full recording")
+            _ = try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad)
+        }
         let thermal = ProcessInfo.processInfo.thermalState.rawValue
-        for i in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
-            if let tiled = runtime as? GraniteTiledTranscriber { await tiled.resetEditorShapeCounts() }
+        let count = compareEncoder ? encoderModes.count : max(1, Int(option("--runs") ?? "3") ?? 3)
+        for i in 0..<count {
+            if compareEncoder, let tiled = runtime as? GraniteTiledTranscriber {
+                try await tiled.setBenchmarkMaximumEncoderShape(encoderModes[i])
+                if let warmup = option("--warmup") {
+                    _ = try await transcribe(warmup, runtime: runtime, maximum: 60, vad: vad)
+                }
+            }
+            if let tiled = runtime as? GraniteTiledTranscriber { await tiled.resetShapeCounts() }
+            let runThermal = ProcessInfo.processInfo.thermalState.rawValue
             runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad, boundaries: boundaries))
+            runs[runs.count - 1]["thermal_start"] = runThermal
+            runs[runs.count - 1]["thermal_end"] = ProcessInfo.processInfo.thermalState.rawValue
+            if compareEncoder { runs[runs.count - 1]["encoder_shape_mode"] = encoderModes[i] ? "fixed" : "selected" }
             if let tiled = runtime as? GraniteTiledTranscriber {
                 runs[runs.count - 1]["editor_shape_counts"] = await tiled.editorShapeCounts.reduce(into: [String: Int]()) { $0[String($1.key)] = $1.value }
+                runs[runs.count - 1]["encoder_shape_counts"] = await tiled.encoderShapeCounts.reduce(into: [String: Int]()) { $0[String($1.key)] = $1.value }
             }
             print("Run", i + 1, runs.last!["seconds"]!)
             let report: [String: Any] = ["runtime": "Core AI production runtime and chunker", "model": model,
@@ -212,6 +233,8 @@ import os
                 "fused_editor": bundle.tiles?.fusedEditor ?? false,
                 "fused_editor_only": bundle.tiles?.fusedEditorOnly ?? false, "editor_capacity": bundle.editorPositions,
                 "editor_position_buckets": bundle.editorPositionBuckets,
+                "encoder_tile_buckets": bundle.tiles?.encoderBuckets ?? [],
+                "encoder_shape_comparison": compareEncoder,
                 "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
                 "maximum_enqueued_encoder_layers": Int(option("--encoder-batch") ?? "16") ?? 16,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,

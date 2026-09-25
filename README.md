@@ -59,6 +59,12 @@ Conformer convolution output projections in FP16 to avoid an observed compiler
 sensitivity. All timings exclude preparation and warmup. See
 [the measurements and remaining limits](Benchmarks/Granite/RESULTS.md#shared-shapes-and-whole-chunk-encoder).
 
+A follow-up adds four shared encoder capacities for 10.1 MB of extra source
+assets. In paired tests with CPU Silero, this reduces full-file latency from
+22.96 to 21.90 seconds and the 20-second clip from 0.818 to 0.408 seconds, with
+identical transcript tokens and chunk boundaries. Both policies ran at the same
+fair thermal state. See the [comparison and startup costs](Benchmarks/Granite/RESULTS.md#full-model-shared-encoder-shapes).
+
 ## Swift library
 
 Add `.package(path: "../sttcoreai")` and the `STTCoreAI` library product to a
@@ -108,3 +114,6 @@ first use and 3.51 seconds on a cached relaunch for a 20-second recording.
 The newer five-shape editor took 17.9 minutes to prepare in the benchmark process;
 the final optimized bundle subsequently loaded from cache in 0.86 seconds.
 These are different preparation/cache states, separate from warm inference.
+Later experiments also encountered cached assets whose underlying ANE programs
+were missing. The runtime retries through the public cache API, but rebuilding
+can take many minutes. Stable cache retention remains an unresolved startup issue.

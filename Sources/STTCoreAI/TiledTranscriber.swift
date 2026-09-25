@@ -27,7 +27,16 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private var busy = false
     // Bounded diagnostic counters for explicit model benchmarks.
     var editorShapeCounts: [Int: Int] = [:]
-    func resetEditorShapeCounts() { editorShapeCounts.removeAll(keepingCapacity: true) }
+    var encoderShapeCounts: [Int: Int] = [:]
+    private var benchmarkUsesMaximumEncoderShape = false
+    func setBenchmarkMaximumEncoderShape(_ enabled: Bool) throws {
+        guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+        benchmarkUsesMaximumEncoderShape = enabled
+    }
+    func resetShapeCounts() {
+        editorShapeCounts.removeAll(keepingCapacity: true)
+        encoderShapeCounts.removeAll(keepingCapacity: true)
+    }
     private let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Tiled")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
@@ -101,7 +110,9 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 try Task.checkCancellation()
                 let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
                 let entries: [String]
-                if bundle.specializedEditor && isFused {
+                if bundle.specializedEncoderTiles && name.hasPrefix("encoder_") {
+                    entries = bundle.tiles!.encoderBuckets.map { bundle.entrypoint(for: name, capacity: $0) }
+                } else if bundle.specializedEditor && isFused {
                     entries = bundle.editorPositionBuckets.map { bundle.entrypoint(for: name, capacity: $0) }
                 } else {
                     entries = !fusedEditorOnly && !splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
@@ -249,6 +260,9 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     }
 
     private func encodeWholeOnStream(_ initial: GraniteTileTensor) async throws -> (GraniteTileTensor, GraniteTileTensor) {
+        let encoderWidth = try benchmarkUsesMaximumEncoderShape ? self.encoderWidth
+            : GraniteModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
+        encoderShapeCounts[encoderWidth, default: 0] += 1
         let interval = signposter.beginInterval("Granite encoder stream", id: signposter.makeSignpostID())
         defer { signposter.endInterval("Granite encoder stream", interval) }
         let stream = ComputeStream()
@@ -267,7 +281,8 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         do {
             for layer in 0..<16 {
                 try Task.checkCancellation()
-                let key = "encoder_\(layer)/main"
+                let name = "encoder_\(layer)"
+                let key = name + "/" + bundle.entrypoint(for: name, capacity: encoderWidth)
                 guard let function = functions[key] else { throw GraniteError.missingOutput(key) }
                 lastOutputs = try function.encode(inputs: ["hidden": hidden, "valid": validValue,
                     "mask": maskValue, "importance": importance], to: stream)

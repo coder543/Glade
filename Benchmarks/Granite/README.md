@@ -94,6 +94,38 @@ occupancy counter. Generated bundles link common assets for experiments;
 `Models/prepare_distribution.py` creates a regular-file distribution without
 copying diagnostic audio tensors.
 
+### Full-model encoder padding comparison
+
+`export_enumerated_encoder.py` adds 1,200/2,400/2,800/3,200-frame functions to
+each encoder asset, sharing its weights. Metadata `encoder_tile_buckets` controls
+whole-chunk encoder selection; `encoder_frames` still describes the projector.
+The runtime chooses the smallest fitting encoder capacity and retains the
+original valid mask, attention windows and chunk boundaries.
+
+```sh
+python Benchmarks/Granite/export_enumerated_encoder.py \
+  --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
+  --output /path/to/shared-encoder
+python Benchmarks/Granite/benchmark_encoder_shapes.py \
+  --binary /tmp/granite-tiled-native --model /path/to/shared-encoder \
+  --audio /path/to/jfk_rice_16k.wav --warmup /path/to/jfk_rice_16k_20s.wav \
+  --reference /path/to/validated-full-recording.json \
+  --vad /path/to/silero/coreai --output /path/to/new-padding-comparison
+```
+
+The comparison prepares one runtime and warms the entire recording before six
+timed passes: fixed/selected, selected/fixed, fixed/selected. Each pass also has
+an excluded 20-second warmup. Fixed mode always selects 3,200 frames; selected
+mode chooses the smallest fitting function from the same assets. All functions
+remain loaded in both modes. The driver verifies every transcript token, chunk
+boundary and consumed sample count against the reference. Lifetime memory peaks
+include both policies and cannot distinguish their individual memory costs.
+
+The optimized bundle already separates 16 encoder layers, 40 editor layers,
+the projector and two heads into 59 `.aimodel` assets. An encoder-only export
+reuses unchanged editor assets. This keeps source changes and compilation
+independent; it does not guarantee that the OS retains every compiled program.
+
 ### Encoder queue and fusion experiments
 
 `ChunkedNative.swift --encoder-batch N` bounds the number of encoder layers

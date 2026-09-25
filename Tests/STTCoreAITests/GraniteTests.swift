@@ -201,6 +201,23 @@ import Testing
         try JSONSerialization.data(withJSONObject: whole.merging(invalid) { _, value in value }).write(to: metadataURL)
         #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
     }
+    let both = whole.merging(["encoder_tile": 3200, "encoder_tile_buckets": [1200, 2400, 2800, 3200]]) { _, value in value }
+    try JSONSerialization.data(withJSONObject: both).write(to: metadataURL)
+    let bothBundle = try GraniteModelBundle(directory: url)
+    #expect(bothBundle.maximumAudioSeconds == 64)
+    #expect(bothBundle.maximumChunkSeconds == 60)
+    #expect(bothBundle.tiles?.projector == 1200)
+    #expect(bothBundle.preparationFunctions["encoder_0"] == "frames_1200")
+    #expect(bothBundle.preparationFunctions["projector"] == "main")
+    #expect(bothBundle.preparationFunctions["editor_39"] == "main_positions_288")
+    #expect(try GraniteModelBundle.capacity(for: 2641, buckets: bothBundle.tiles!.encoderBuckets) == 2800)
+    #expect(bothBundle.entrypoint(for: "encoder_15", capacity: 2800) == "frames_2800")
+    for invalid in [["encoder_tile_buckets": []], ["encoder_tile_buckets": [1200, 2800, 2400, 3200]],
+                    ["encoder_tile_buckets": [1200, 2400]], ["encoder_tile_buckets": [1200, 2850, 3200]],
+                    ["encoder_tile_buckets": [1200, 3400]], ["encoder_halo": 200, "encoder_tile": 2400]] as [[String: Any]] {
+        try JSONSerialization.data(withJSONObject: both.merging(invalid) { _, value in value }).write(to: metadataURL)
+        #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
+    }
 }
 
 /// Metadata and sparse placeholder files only. These contain no model weights

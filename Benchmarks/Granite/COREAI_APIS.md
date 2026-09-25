@@ -106,6 +106,17 @@ Sources: [lower-level inference APIs](https://developer.apple.com/videos/play/ww
 [ahead-of-time compilation](https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time),
 [cache management](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching).
 
+The full-model experiments have encountered cached `AIModel` assets whose
+underlying ANE programs fail to load. The runtime catches that failure, deletes
+the affected public cache entry and retries specialization. Logs show successful
+recovery progressing through unchanged editor layers; this can add many minutes
+to preparation even for an encoder-only change. The cause of the missing ANE
+programs has not been established. A later cached relaunch can still be fast.
+The public `.persistent` cache policy is a separate candidate to test, not an
+implemented fix or proof of the cause. Apple documents default cache purging
+under storage pressure or source changes; persistence still cannot survive OS
+invalidation. Ahead-of-time compilation remains untested here.
+
 Reproduce with `export_shape_probe.py`, `export_dynamic_editor.py`,
 `ShapeProbe.swift`, `run_clean.py`, `record_placement.py`, and
 `analyze_signposts.py --process-name stt-shape-probe`. Compile the Swift probe

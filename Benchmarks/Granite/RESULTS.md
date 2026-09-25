@@ -133,9 +133,13 @@ Cached preparation took 0.361–0.604 seconds during the completed sweep. Before
 it, several editor specializations failed to load their underlying cached ANE
 models and did not finish internal recovery during diagnostic waits. Deleting
 the affected public Core AI cache entries and rebuilding allowed the runs to
-complete. The cause and an automatic recovery strategy remain unresolved;
+complete. The cause of the underlying cache invalidation remains unresolved;
 this manual repair is not a new shipping runtime behavior. Compilation and
-these interrupted preparation attempts are excluded from the table.
+these interrupted preparation attempts are excluded from the table. The runtime
+already retries a reported load error after deleting that entry through the
+public cache API. Later shared-encoder preparation demonstrated this automatic
+recovery progressing through stale editor entries; the interrupted diagnostic
+attempts do not establish that manual deletion was necessary.
 
 There is still a concrete padding opportunity. Keeping the same 21 chunks,
 2,400/2,800/3,200-frame encoder shapes would execute 58,400 frames instead of
@@ -192,6 +196,76 @@ validated with shared encoder shapes at this checkpoint.
 Reports outside Git: `encoder-prefix-2-results.json`,
 `encoder-prefix-2-placement.json`, and
 `encoder-shared-shapes-probe/{results,traced,placement,cache-audit}.json`.
+
+### Full-model shared encoder shapes
+
+All 16 encoder assets now support 1,200/2,400/2,800/3,200-frame functions sharing
+their weights. The runtime selects the smallest fitting capacity. Encoder-only
+exports reuse the same 40 editor assets, projector and heads; the model already
+consists of 59 separate `.aimodel` files.
+
+A single prepared runtime compared fixed 3,200-frame selection with automatic
+selection in three alternating pairs. All functions remained loaded for both
+policies. One full-recording warmup preceded timing, and a 20-second warmup
+preceded every measurement. Both policies used CPU Silero and identical chunks.
+
+| Input | Fixed encoder, three times | Selected encoder, three times | Median change |
+| --- | --- | --- | ---: |
+| Full 1,095.32 s recording | 23.035, 22.961, 22.807 s | 21.900, 21.316, 22.281 s | **22.961 → 21.900 s (−4.62%)** |
+| 20 s clip | 0.802, 0.818, 0.925 s | 0.422, 0.401, 0.408 s | **0.818 → 0.408 s (−50.08%)** |
+
+Every selected pass is faster than its paired fixed pass. All twelve timed runs
+match every reference token, chunk boundary and consumed sample count. All are
+at macOS thermal state 1 (fair), following compilation; these are paired
+comparisons, not clean absolute comparisons with the earlier nominal-temperature
+21.53/21.92-second measurements. The full-file WER is unchanged because its
+tokens and boundaries are identical.
+
+The full recording selects 2,400 frames six times, 2,800 ten times and 3,200 five
+times. Exported encoder frames fall from 67,200 to **58,400**, 13.10% less work;
+dominant encoder arithmetic falls from 60.570 to **52.638 TF**. Valid acoustic
+frames remain 54,766. The short recording uses 1,200 frames. Editor shapes and
+all attention contexts are unchanged.
+
+Encoder source assets occupy **496,108,193 bytes**, versus 486,045,411 for the
+single-shape encoder: **10,062,782 additional bytes**, about 0.37% of the whole
+bundle. Their public Core AI cache occupies 498,997,319 bytes. The complete
+59-asset cache occupies 2,328,696,892 bytes, excluding embeddings, private driver
+storage and resident memory. All 267 entry functions carry fully-ANE/no-GPU
+compiler flags; flags alone are not execution measurements.
+
+Initial full-model preparation took 1,442.46 seconds, including recovery of
+unchanged editor caches. Its immediate cached relaunch took 0.775 seconds. The
+paired full-file experiment later required 1,146.36 seconds after further cache
+load failures; the following short comparison loaded in **0.762 seconds**.
+These long preparations do not isolate the incremental cost of encoder shapes.
+Logs establish successful automatic recovery, not the cause of cache invalidation.
+Ahead-of-time compilation and persistent cache policy were not changed.
+The traced relaunch loaded in 0.386 seconds. An optional nominal-temperature
+clean repeat attempted after tracing encountered missing underlying ANE cache
+programs again and was stopped during preparation; it produced no timings and
+is excluded. The sequence does not establish that tracing caused the invalidation.
+
+The paired full-file process reports **2.769 GB** lifetime peak client footprint
+and **4.688 GB** lifetime peak neural footprint. These counters are nonadditive
+and include preparation, warmups and both policies with all functions retained;
+they cannot establish the per-policy memory difference.
+
+A separate full-recording trace takes 21.474 seconds at nominal thermal state.
+It preserves the reference tokens/boundaries/samples and contains **1,844 ANE
+predictions, zero target GPU intervals and zero ambiguous temporal matches**.
+ANE intervals cover 83.24% of recording wall time. Encoder scopes total 11.470
+seconds, containing 10.440 seconds of ANE predictions: **5.042 TFLOP/s**, or
+**29.23%** of the local 17.2515-TFLOP/s dense reference. This remains a ratio of
+dominant graph arithmetic to prediction time, not measured ALU occupancy. Smaller
+shapes chiefly reduce padded work; they do not demonstrate higher peak utilization.
+Editor ANE intervals total 5.449 seconds, or 10.007 TFLOP/s and 58.01% of that
+same reference. Projector and vocabulary-head work remain outside these FLOP
+estimates.
+
+Reports outside Git: `encoder-shape-comparison-single-process/{runs,summary}.json`,
+`encoder-shape-comparison-short/{runs,summary}.json`,
+`sttcoreai-shared-encoder-{initial,short-cached,work,cache-audit,traced,placement}.json`.
 
 ## Earlier library baselines (September 25)
 

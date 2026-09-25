@@ -3,6 +3,7 @@ import Foundation
 public struct GraniteModelBundle: Sendable {
     public struct Tiles: Sendable {
         public let encoder: Int
+        public let encoderBuckets: [Int]
         public let halo: Int
         public let projector: Int
         public let query: Int
@@ -26,6 +27,7 @@ public struct GraniteModelBundle: Sendable {
     public let encoderFrameBuckets: [Int]
     public let editorPositionBuckets: [Int]
     let specializedEncoder: Bool
+    let specializedEncoderTiles: Bool
     let specializedEditor: Bool
     public let weightPrecision: String
     public let activationPrecision: String
@@ -96,6 +98,7 @@ public struct GraniteModelBundle: Sendable {
             let config: Config
             let layout: String?
             let encoderTile: Int?
+            let encoderTileBuckets: [Int]?
             let encoderHalo: Int?
             let queryTile: Int?
             let keyTile: Int?
@@ -119,6 +122,7 @@ public struct GraniteModelBundle: Sendable {
               metadata.headPositions == 32, metadata.vocabularyPartition == 2048,
               metadata.editorLayersPerStage == (tiled ? 1 : 8), text.numHiddenLayers == 40,
               metadata.layout == nil || tiled,
+              metadata.encoderTileBuckets == nil || tiled,
               metadata.fusedEditorOnly != true || tiled,
               text.maxPositionEmbeddings == Self.editorContextLimit,
               text.hiddenSize == 2048, text.vocabSize == 100352, text.numAttentionHeads == 16,
@@ -140,10 +144,13 @@ public struct GraniteModelBundle: Sendable {
                   metadata.fusedEditor != true || query == key,
                   metadata.fusedEditorOnly != true || (metadata.fusedEditor == true && metadata.splitEditorAssets != true && metadata.editorPositions <= query),
                   metadata.encoderFrameBuckets == nil,
+                  metadata.encoderTileBuckets == nil || (halo == 0
+                    && Self.validBuckets(metadata.encoderTileBuckets!, multiple: 200, maximum: 3200)
+                    && metadata.encoderTileBuckets!.last == encoder),
                   metadata.editorPositionBuckets == nil || (metadata.fusedEditorOnly == true && positionBuckets.last == query) else {
                 throw GraniteError.invalidBundle("unsupported tile configuration")
             }
-            tiles = Tiles(encoder: encoder, halo: halo, projector: metadata.encoderFrames,
+            tiles = Tiles(encoder: encoder, encoderBuckets: metadata.encoderTileBuckets ?? [encoder], halo: halo, projector: metadata.encoderFrames,
                           query: query, key: key, splitEditorAssets: metadata.splitEditorAssets ?? false,
                           fusedEditor: metadata.fusedEditor ?? false, fusedEditorOnly: metadata.fusedEditorOnly ?? false)
             let editorNames = (0..<40).flatMap { i in
@@ -162,6 +169,7 @@ public struct GraniteModelBundle: Sendable {
         encoderFrames = frameBuckets.last!
         editorPositions = tiled && metadata.fusedEditorOnly != true ? Self.editorContextLimit : positionBuckets.last!
         specializedEncoder = metadata.encoderFrameBuckets != nil
+        specializedEncoderTiles = metadata.encoderTileBuckets != nil
         specializedEditor = metadata.editorPositionBuckets != nil
         headPositions = metadata.headPositions
         vocabularyPartition = metadata.vocabularyPartition
@@ -203,6 +211,9 @@ public struct GraniteModelBundle: Sendable {
 
     func entrypoint(for name: String, capacity: Int?) -> String {
         if let tiles {
+            if specializedEncoderTiles, name.hasPrefix("encoder_"), let capacity {
+                return "frames_\(capacity)"
+            }
             if specializedEditor, name.hasPrefix("editor_"), name != "editor_head", let capacity {
                 return "main_positions_\(capacity)"
             }
@@ -215,6 +226,7 @@ public struct GraniteModelBundle: Sendable {
     }
 
     func initialCapacity(for name: String) -> Int? {
+        if specializedEncoderTiles, name.hasPrefix("encoder_") { return tiles?.encoderBuckets.first }
         if name == "encoder" || name == "projector" { return encoderFrameBuckets.first }
         if name.hasPrefix("editor_"), name != "editor_head" { return editorPositionBuckets.first }
         return nil

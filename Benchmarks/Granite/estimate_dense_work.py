@@ -39,13 +39,16 @@ def main():
     results = []
     for run in report['runs']:
         frames = [(s['end_sample'] - s['start_sample']) // 320 for s in run['segments']]
-        tiled_frames = sum(math.ceil(n / (width - 2 * halo)) * width for n in frames)
+        encoder_counts = run.get('encoder_shape_counts')
+        tiled_frames = (sum(int(s) * count for s, count in encoder_counts.items()) if encoder_counts
+                        else sum(math.ceil(n / (width - 2 * halo)) * width for n in frames))
         shape_counts = run.get('editor_shape_counts', {str(metadata['query_tile']): len(frames)})
         editor_flops = sum(count * (2 * int(s) * editor_parameters + 4 * editor_layers * int(s) ** 2 * editor_d)
                            for s, count in shape_counts.items())
         results.append(dict(seconds=run['seconds'], valid_encoder_frames=sum(frames), exported_encoder_frames=tiled_frames,
                             encoder_padding_and_halo_ratio=tiled_frames / sum(frames), encoder_dense_flops=tiled_frames * per_frame,
-                            editor_dense_flops=editor_flops, editor_shape_counts=shape_counts))
+                            editor_dense_flops=editor_flops, editor_shape_counts=shape_counts,
+                            encoder_shape_counts=encoder_counts))
     result = dict(report=str(args.report), encoder_dense_flops_per_frame=per_frame, runs=results,
                   scope='Dominant graph arithmetic only, including padding and repeated halos. Not actual executed hardware instructions, ALU occupancy, a memory-bandwidth measurement, or complete-model FLOPs. Encoder relative-position projection and score/value products included; projector and vocabulary heads omitted.')
     args.output.write_text(json.dumps(result, indent=2)+'\n')
