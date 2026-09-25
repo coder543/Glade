@@ -115,7 +115,8 @@ import os
         let runtime: any GraniteTranscribing = bundle.tiles == nil
             ? try bundle.makeTranscriber(computePolicy: policy)
             : try GraniteTiledTranscriber(bundle: bundle, computePolicy: policy, useComputeStream: option("--editor-dispatch") != "host",
-                                           maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40)
+                                           maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40,
+                                           maximumEnqueuedEncoderLayers: Int(option("--encoder-batch") ?? "16") ?? 16)
         let vad = try option("--vad").map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
         if let layers = option("--rebuild-editor-layers") {
             for item in layers.split(separator: ",") {
@@ -212,6 +213,7 @@ import os
                 "fused_editor_only": bundle.tiles?.fusedEditorOnly ?? false, "editor_capacity": bundle.editorPositions,
                 "editor_position_buckets": bundle.editorPositionBuckets,
                 "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
+                "maximum_enqueued_encoder_layers": Int(option("--encoder-batch") ?? "16") ?? 16,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
                 "memory_bytes": memory(),
                 "scope": "Includes bounded WAV reads, pause search, feature extraction, inference, decoding and text assembly; excludes model load and warmup. Memory is proc_pid_rusage V6 attribution; lifetime peaks include preparation and warmup, not total system memory."]

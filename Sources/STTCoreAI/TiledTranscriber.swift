@@ -17,6 +17,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private let fusedEditorOnly: Bool
     private let useComputeStream: Bool
     private let maximumEnqueuedEditorLayers: Int
+    private let maximumEnqueuedEncoderLayers: Int
     private let decoder: GraniteTokenDecoder
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
@@ -32,17 +33,19 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     public init(bundle: GraniteModelBundle, computePolicy: GraniteComputePolicy = .ane, useComputeStream: Bool = true,
-                maximumEnqueuedEditorLayers: Int = 40) throws {
+                maximumEnqueuedEditorLayers: Int = 40, maximumEnqueuedEncoderLayers: Int = 16) throws {
         guard let tiles = bundle.tiles else { throw GraniteError.invalidBundle("expected tiled-v1") }
         guard tiles.halo != 0 || computePolicy == .ane else {
             throw GraniteError.invalidBundle("whole-chunk encoder bundles currently support ANE scheduling only")
         }
         guard (1...40).contains(maximumEnqueuedEditorLayers) else { throw GraniteError.invalidBundle("editor queue must contain 1...40 layers") }
+        guard (1...16).contains(maximumEnqueuedEncoderLayers) else { throw GraniteError.invalidBundle("encoder queue must contain 1...16 layers") }
         guard !tiles.fusedEditorOnly || useComputeStream else { throw GraniteError.invalidBundle("fused-only editor requires compute stream execution") }
         self.bundle = bundle
         self.computePolicy = computePolicy
         self.useComputeStream = useComputeStream
         self.maximumEnqueuedEditorLayers = maximumEnqueuedEditorLayers
+        self.maximumEnqueuedEncoderLayers = maximumEnqueuedEncoderLayers
         encoderWidth = tiles.encoder; halo = tiles.halo; projectorWidth = tiles.projector
         queryWidth = tiles.query; keyWidth = tiles.key; splitEditorAssets = tiles.splitEditorAssets
         fusedEditor = tiles.fusedEditor
@@ -275,6 +278,22 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                     importance = aux
                 }
                 if layer % 4 == 3 { captures.append(hidden) }
+                if (layer + 1) % maximumEnqueuedEncoderLayers == 0 && layer != 15 {
+                    // Await completion without making Swift element arrays.
+                    // Detach ready values from the completed producer chain,
+                    // retaining the hidden states required by the projector.
+                    guard let ready = try await hidden.ndArray else { throw GraniteError.missingOutput("encoder queue boundary") }
+                    hidden = InferenceFunction.AsyncValue(ready)
+                    for i in captures.indices {
+                        guard let array = try await captures[i].ndArray else { throw GraniteError.missingOutput("encoder capture boundary") }
+                        captures[i] = InferenceFunction.AsyncValue(array)
+                    }
+                    if layer >= 7 {
+                        guard let array = try await importance.ndArray else { throw GraniteError.missingOutput("encoder importance boundary") }
+                        importance = InferenceFunction.AsyncValue(array)
+                    }
+                    lastOutputs = ["output": hidden]
+                }
             }
             guard let pooledArray = try await lastOutputs["aux"]?.ndArray else { throw GraniteError.missingOutput("encoder pooled") }
             let pooled = GraniteTileTensor(pooledArray).tile(0, (initial.count + 3) / 4)

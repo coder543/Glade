@@ -105,6 +105,94 @@ Reports outside Git: `sttcoreai-shared-editor-control.json`,
 `sttcoreai-whole-encoder-placement.json`, `sttcoreai-shared-optimization-scores.json`.
 See [reproduction instructions](README.md#shared-shapes-and-whole-chunk-export).
 
+### Encoder queue-depth follow-up
+
+The 22-second implementation is checkpointed in commit `37833f7`. A subsequent
+balanced sweep compared encoder queues of 1, 4, 8 and 16 layers using the same
+graphs, full recording and energy-based chunk boundaries. Each measurement used
+a fresh process and one 20-second warmup. All **12 full transcriptions match
+every committed reference token, boundary and consumed sample count**.
+
+| Maximum enqueued encoder layers | Three measurements | Median |
+| --- | --- | ---: |
+| 1 | 22.657, 22.608, 22.594 s | 22.608 s |
+| 4 | 21.583, 22.731, 22.545 s | 22.545 s |
+| 8 | 22.415, 22.585, 22.715 s | 22.585 s |
+| 16 (unchanged default) | 21.363, 22.428, 22.680 s | **22.428 s** |
+
+The order was 16/4/8/1, then 1/8/4/16, then 8/16/1/4. Absolute timings drifted
+across the session despite nominal thermal status; this is not a controlled
+comparison against the earlier 21.531-second median. Nearby controls provide
+no consistent benefit from smaller queues, so the default remains 16.
+Median lifetime peak client attribution was 1.918–1.920 GB and neural
+attribution was exactly 4,279,484,416 bytes for every run. These nonadditive
+counters include preparation/warmup. Queue barriers provide no meaningful
+peak-memory improvement in this experiment.
+
+Cached preparation took 0.361–0.604 seconds during the completed sweep. Before
+it, several editor specializations failed to load their underlying cached ANE
+models and did not finish internal recovery during diagnostic waits. Deleting
+the affected public Core AI cache entries and rebuilding allowed the runs to
+complete. The cause and an automatic recovery strategy remain unresolved;
+this manual repair is not a new shipping runtime behavior. Compilation and
+these interrupted preparation attempts are excluded from the table.
+
+There is still a concrete padding opportunity. Keeping the same 21 chunks,
+2,400/2,800/3,200-frame encoder shapes would execute 58,400 frames instead of
+67,200, **13.10% less padded encoder work**. Shapes at every 200-frame boundary
+would execute 56,800 frames, a 15.48% reduction. These are arithmetic estimates,
+not measured latency gains or validated exports. A short-input shape can be
+added without affecting this full-recording histogram.
+
+The optimized regular-file distribution, including CPU Silero, is
+`release/granite-4.1-nar-w8a16-ane-optimized` on the scratch share. Its 185 copied
+files total **2,729,239,489 bytes** and were SHA256-verified against the validated
+source assets; `SHA256.json` and `PROVENANCE.json` record the copy. No model
+weights are committed to Git. The full placement trace is archived and verified
+under `native-traces/`; its local trace/XML intermediates were removed.
+
+Reports outside Git: `encoder-queue-sweep/summary.json`, its twelve per-run
+reports, and `encoder-padding-opportunity.json`.
+
+### Two-layer fusion and shared encoder shape probes
+
+The first two whole-chunk encoder layers take **75.650 ms** as separate graphs
+chained through `ComputeStream`, versus **74.946 ms** in one fused graph. These
+are 20 alternating measurements per mode after three warmups, excluding
+compilation and host element readback/oracle checks. All outputs are finite and
+**bit-identical between modes**, with relative RMS 0.045940 against the same
+unquantized FP32 oracle. FP32 authoring equivalence is 6.07e-7. This approximately
+0.9% prefix gain is too small to justify a production encoder rewrite on its own.
+
+The trace has no target GPU intervals. The first 19 calls per mode each contain
+two ANE predictions for the separate graphs and one for the fused graph. Some
+later scopes contain extra ANE activity; the hardware table has no PID field,
+so those additional intervals cannot be assigned conclusively. The common
+one-versus-two pattern supports reduced dispatch, while the clean timing shows
+that most execution cost remains inside the ANE graphs.
+
+A separate first-layer experiment puts four fixed encoder functions in one
+asset. All process the same 1,000 valid acoustic frames with different padding:
+
+| Encoder capacity | Clean median, 29 calls after first use | Relative RMS vs FP32 |
+| --- | ---: | ---: |
+| 1,200 | 15.907 ms | 0.0420631 |
+| 2,400 | 28.896 ms | 0.0420631 |
+| 2,800 | 35.606 ms | 0.0420631 |
+| 3,200 | 38.940 ms | 0.0420631 |
+
+All 120 separately traced calls have **one ANE prediction and zero target GPU
+intervals**. The source is **31,120,560 bytes**, versus 30,490,874 for the fixed
+3,200-frame layer: a 629,686-byte increase. Its public cache is approximately
+31.3 MB and marks all four functions fully placed on ANE. This supports shared
+source/cache weights; it does not measure private driver weight duplication.
+Preparation of this probe took 23.960 seconds. The full model has not yet been
+validated with shared encoder shapes at this checkpoint.
+
+Reports outside Git: `encoder-prefix-2-results.json`,
+`encoder-prefix-2-placement.json`, and
+`encoder-shared-shapes-probe/{results,traced,placement,cache-audit}.json`.
+
 ## Earlier library baselines (September 25)
 
 The runtime now lives in the standalone STTCoreAI Swift package; Lexeme imports

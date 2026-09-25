@@ -10,6 +10,7 @@ import os
     struct Case: Decodable {
         let size: Int; let input: String?; let expected: String
         let inputs: [String: Input]?; let active_positions: Int?
+        let function: String?
     }
     struct Manifest: Decodable {
         let asset: String; let kind: String; let channels: Int; let depth: Int
@@ -35,8 +36,8 @@ import os
         var inputs: [Int: [String: NDArray]] = [:], references: [Int: [Float]] = [:]
         var descriptors: [String: [Int]] = [:]
         for test in manifest.cases {
-            let name = manifest.kind.contains("enumerated") ? "main_positions_\(test.size)"
-                : manifest.kind.contains("multi") ? "positions_\(test.size)" : "main"
+            let name = test.function ?? (manifest.kind.contains("enumerated") ? "main_positions_\(test.size)"
+                : manifest.kind.contains("multi") ? "positions_\(test.size)" : "main")
             guard let fn = try loaded[name] ?? model.loadFunction(named: name) else { throw GraniteError.missingOutput(name) }
             loaded[name] = fn
             functions[test.size] = fn

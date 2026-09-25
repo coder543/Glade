@@ -94,6 +94,64 @@ occupancy counter. Generated bundles link common assets for experiments;
 `Models/prepare_distribution.py` creates a regular-file distribution without
 copying diagnostic audio tensors.
 
+### Encoder queue and fusion experiments
+
+`ChunkedNative.swift --encoder-batch N` bounds the number of encoder layers
+enqueued before awaiting a device NDArray. It preserves intermediate projector
+captures and does not copy tensors into Swift element arrays at those barriers.
+The default remains 16. Use the balanced sweep to compare 1/4/8/16-layer queues:
+
+```sh
+python Benchmarks/Granite/benchmark_encoder_queue.py \
+  --binary /tmp/granite-tiled-native --model /path/to/whole-encoder \
+  --audio /path/to/jfk_rice_16k.wav --warmup /path/to/jfk_rice_16k_20s.wav \
+  --reference /path/to/validated-full-recording.json --output /path/to/new-sweep
+```
+
+Each measurement starts a fresh process, excludes preparation and warmup, and
+must match every reference token, chunk boundary and consumed sample count.
+Peak memory is per-process lifetime attribution, including preparation/warmup.
+
+The separate fusion probe compares an unchanged encoder prefix in two forms:
+individual layer graphs chained through `ComputeStream`, and one fused graph.
+Its assets are diagnostic only; they are not a complete model bundle.
+
+```sh
+python Benchmarks/Granite/export_encoder_fusion_probe.py \
+  --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
+  --layers 2 --output /path/to/encoder-prefix
+xcrun swiftc -swift-version 6 -O -g -parse-as-library \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/EncoderFusion.swift \
+  -o /tmp/granite-encoder-fusion
+python Benchmarks/Granite/run_clean.py /tmp/granite-encoder-fusion \
+  /path/to/encoder-prefix/manifest.json /path/to/encoder-prefix-results.json
+```
+
+Both paths use the same real-speech tensors and W8A16 policy, including FP16
+Conformer convolution output weights. Every output is checked against an FP32
+oracle or bit-matched to a verified output. Timing includes completed NDArray
+availability and excludes host element readback/oracle checks. A faster prefix
+still requires a full-model transcript check and a placement trace before
+changing the production encoder.
+
+To test shared encoder shapes independently, export the first-layer probe and
+run the generic shape harness. The output directory must be new:
+
+```sh
+python Benchmarks/Granite/export_encoder_shapes_probe.py \
+  --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
+  --output /path/to/encoder-shapes
+xcrun swiftc -swift-version 6 -O -g -parse-as-library \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/ShapeProbe.swift \
+  -o /tmp/granite-shape-probe
+python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
+  /path/to/encoder-shapes/manifest.json /path/to/encoder-shapes/results.json
+```
+
+The four public converter entry points share identical first-layer weights.
+All cases retain the same 1,000 valid frames; only padding changes. The probe
+validates FP32 authoring equivalence and the active output at every capacity.
+
 ## Reusable tiles and the whole-recording experiment
 
 `export_tiled.py` and `TiledNative.swift` experiment with longer recordings using
