@@ -46,10 +46,11 @@ public struct GraniteChunker: Sendable {
     }
 
     private func speechBoundary() -> Int? {
-        // Prefer 400 ms of confidently non-speech. Noise power does not enter
-        // this score. If continuous speech reaches the cap, use the quiet cut.
+        // Veto speech even when it is quiet. Among likely non-speech windows,
+        // retain the quiet-boundary policy instead of ranking tiny differences
+        // in already-low speech probabilities. Never discard non-speech audio.
         guard !speech.isEmpty else { return nil }
-        var best: Int?, lowest: Double = 0.35
+        var candidates: Set<Int> = []
         for center in stride(from: maximum, through: minimum, by: -320) {
             let start = consumedSamples + Int64(center - 3200), end = start + 6400
             var total = 0, score = 0.0
@@ -57,12 +58,12 @@ public struct GraniteChunker: Sendable {
                 let overlap = max(0, min(end, frame.startSample + Int64(frame.sampleCount)) - max(start, frame.startSample))
                 total += Int(overlap); score += Double(overlap) * Double(frame.probability)
             }
-            if total == 6400, score / 6400 < lowest { lowest = score / 6400; best = center }
+            if total == 6400, score / 6400 < 0.35 { candidates.insert(center) }
         }
-        return best
+        return candidates.isEmpty ? nil : quietBoundary(allowed: candidates)
     }
 
-    private func quietBoundary() -> Int {
+    private func quietBoundary(allowed: Set<Int>? = nil) -> Int {
         let step = 320, radius = 10 // 20-ms frames; 400-ms analysis window.
         let frames = maximum / step
         guard frames >= 2 * radius else { return maximum }
@@ -79,6 +80,7 @@ public struct GraniteChunker: Sendable {
         let first = min(last, max(radius, minimum / step))
         var best = maximum, lowest = Double.infinity
         for center in stride(from: last, through: first, by: -1) {
+            if let allowed, !allowed.contains(center * step) { continue }
             let energy = power[center + radius] - power[center - radius]
             if energy < lowest { lowest = energy; best = center * step }
         }

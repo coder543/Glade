@@ -5,9 +5,19 @@ import Foundation
 import os
 
 /// Explicit real-model benchmark of the same runtime and chunker used by Lexeme.
-/// Build with the GraniteCoreAI sources; not part of routine app/unit tests.
+/// Build with the STTCoreAI sources; not part of routine app/unit tests.
 @main struct ChunkedNative {
     static let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Recording")
+    static func memory() -> [String: UInt64] {
+        var usage = rusage_info_v6()
+        let status = withUnsafeMutablePointer(to: &usage) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V6, $0) }
+        }
+        guard status == 0 else { return [:] }
+        return ["client_physical_footprint": usage.ri_phys_footprint,
+                "lifetime_max_client_physical_footprint": usage.ri_lifetime_max_phys_footprint,
+                "lifetime_max_neural_footprint": usage.ri_lifetime_max_neural_footprint]
+    }
 
     static func main() async {
         setbuf(stdout, nil)
@@ -57,7 +67,7 @@ import os
         while let chunk = chunker.next(final: true) { segments.append(try await infer(chunk)) }
         precondition(chunker.consumedSamples == file.length)
         return ["text": segments.map { ($0["text"] as! String).trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " "),
-                "seconds": ProcessInfo.processInfo.systemUptime - start, "segments": segments,
+                "seconds": ProcessInfo.processInfo.systemUptime - start, "start_uptime": start, "segments": segments,
                 "consumed_samples": chunker.consumedSamples]
     }
 
@@ -75,13 +85,59 @@ import os
         let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: model))
         print("Create runtime")
         let policy = GraniteComputePolicy(rawValue: option("--compute") ?? "ane")!
-        let runtime = try bundle.makeTranscriber(computePolicy: policy)
+        let runtime: any GraniteTranscribing = bundle.tiles == nil
+            ? try bundle.makeTranscriber(computePolicy: policy)
+            : try GraniteTiledTranscriber(bundle: bundle, computePolicy: policy, useComputeStream: option("--editor-dispatch") != "host",
+                                           maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40)
         let vad = try option("--vad").map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
+        if let layers = option("--rebuild-editor-layers") {
+            for item in layers.split(separator: ",") {
+                guard let index = Int(item), (0..<40).contains(index), bundle.tiles?.fusedEditor == true else {
+                    throw GraniteError.invalidBundle("rebuild requires fused editor indices within 0...39")
+                }
+                let url = bundle.directory.appendingPathComponent("editor_\(index).aimodel").resolvingSymlinksInPath()
+                try AIModelCache.default.deleteEntry(for: url, options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+                print("Rebuild cached editor layer", index)
+            }
+        }
         print("Prepare runtime")
         let begin = ProcessInfo.processInfo.systemUptime
         try await runtime.prepare()
         try await vad?.prepare()
         let load = ProcessInfo.processInfo.systemUptime - begin
+        if let referencePath = option("--transition-reference") {
+            guard let tiled = runtime as? GraniteTiledTranscriber, bundle.tiles?.fusedEditor == true else {
+                throw GraniteError.invalidBundle("transition check requires a fused tiled bundle")
+            }
+            let source = try file(audio)
+            guard source.length >= 80 * 16_000,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: source.processingFormat, frameCapacity: 80 * 16_000) else {
+                throw GraniteError.invalidBundle("transition check needs at least 80 seconds of audio")
+            }
+            try source.read(into: buffer, frameCount: 80 * 16_000)
+            let long = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+            let short = Array(long.prefix(20 * 16_000))
+            let (_, pooled, _) = try await tiled.encode(long)
+            let draft = try await tiled.head("ctc_head", pooled)
+            let positions = long.count / 1600 + GraniteCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
+            guard positions > bundle.tiles!.query else { throw GraniteError.invalidBundle("fixture did not exercise long-context fallback") }
+            let first = try await runtime.transcribe(pcm: short)
+            let fallback = try await runtime.transcribe(pcm: long)
+            let last = try await runtime.transcribe(pcm: short)
+            await runtime.unload()
+            let reference = try GraniteModelBundle(directory: URL(fileURLWithPath: referencePath)).makeTranscriber()
+            let expected = try await reference.transcribe(pcm: long)
+            await reference.unload()
+            let matches = first.tokenIDs == last.tokenIDs && fallback.tokenIDs == expected.tokenIDs
+            let report: [String: Any] = ["short_long_short_tokens_match": first.tokenIDs == last.tokenIDs,
+                "fallback_matches_unfused_tokens": fallback.tokenIDs == expected.tokenIDs,
+                "long_editor_positions": positions, "short_text": first.text, "long_text": fallback.text,
+                "scope": "Real 20s/80s/20s audio on one fused runtime; verifies switching out and back, then compares the full 80s context with the original unfused runtime. Not a throughput benchmark."]
+            try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted,.sortedKeys]).write(to: URL(fileURLWithPath: output))
+            guard matches else { throw GraniteError.invalidBundle("editor transition token mismatch") }
+            print("Editor transitions passed", positions, "positions")
+            return
+        }
         if let warmup = option("--warmup") {
             let result = try await transcribe(warmup, runtime: runtime, maximum: 60, vad: vad)
             print("Warmup", result["text"]!)
@@ -96,9 +152,12 @@ import os
             runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad))
             print("Run", i + 1, runs.last!["seconds"]!)
             let report: [String: Any] = ["runtime": "Core AI production runtime and chunker", "model": model,
-                "compute_policy": policy.rawValue, "vad": option("--vad") ?? "none", "audio_seconds": Double(try file(audio).length) / 16_000, "load_seconds": load, "runs": runs,
+                "compute_policy": policy.rawValue, "editor_dispatch": option("--editor-dispatch") ?? "stream-when-single-tile", "vad": option("--vad") ?? "none", "audio_seconds": Double(try file(audio).length) / 16_000, "load_seconds": load, "runs": runs,
+                "fused_editor": bundle.tiles?.fusedEditor ?? false,
+                "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
-                "scope": "Includes bounded WAV reads, pause search, feature extraction, inference, decoding and text assembly; excludes model load and warmup."]
+                "memory_bytes": memory(),
+                "scope": "Includes bounded WAV reads, pause search, feature extraction, inference, decoding and text assembly; excludes model load and warmup. Memory is proc_pid_rusage V6 attribution; lifetime peaks include preparation and warmup, not total system memory."]
             try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: output))
         }
         if option("--trace-delay") != nil { try await Task.sleep(for: .seconds(2)) }

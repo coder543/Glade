@@ -129,6 +129,30 @@ import Testing
     #expect(bundle.maximumChunkSeconds < bundle.maximumAudioSeconds)
 }
 
+@Test func fusedBundleRequiresTheLongContextFallback() throws {
+    let url = try metadataFixture(frames: 1200, positions: 512, configured: 4096)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let metadataURL = url.appendingPathComponent("metadata.json")
+    var metadata = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: metadataURL)) as? [String: Any])
+    metadata.merge(["layout": "tiled-v1", "encoder_tile": 1200, "encoder_halo": 200,
+                    "query_tile": 1024, "key_tile": 1024, "editor_layers_per_stage": 1,
+                    "fused_editor": true, "split_editor_assets": true]) { _, new in new }
+    try JSONSerialization.data(withJSONObject: metadata).write(to: metadataURL)
+    let names = (0..<16).map { "encoder_\($0)" } + ["attention"]
+        + (0..<40).flatMap { ["editor_\($0)", "editor_\($0)_project", "editor_\($0)_finish"] }
+    for name in names {
+        let model = url.appendingPathComponent(name + ".aimodel")
+        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+        for file in ["main.mlirb", "main.hash", "metadata.json"] { try Data().write(to: model.appendingPathComponent(file)) }
+    }
+    let bundle = try GraniteModelBundle(directory: url)
+    #expect(bundle.editorPositions == 4096)
+    #expect(bundle.maximumChunkSeconds == 60)
+    #expect(bundle.tiles?.fusedEditor == true)
+    try FileManager.default.removeItem(at: url.appendingPathComponent("editor_39_finish.aimodel"))
+    #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
+}
+
 /// Metadata and sparse placeholder files only. These contain no model weights
 /// and must never be passed to AIModel or an inference test.
 private func metadataFixture(frames: Int, positions: Int, configured: Int) throws -> URL {

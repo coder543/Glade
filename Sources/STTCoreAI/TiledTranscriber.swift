@@ -13,21 +13,31 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private let queryWidth: Int
     private let keyWidth: Int
     private let splitEditorAssets: Bool
+    private let fusedEditor: Bool
+    private let useComputeStream: Bool
+    private let maximumEnqueuedEditorLayers: Int
     private let decoder: GraniteTokenDecoder
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
     private var prepared = false
+    private var fallbackPrepared = false
+    private var fusedPrepared = false
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Tiled")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
-    public init(bundle: GraniteModelBundle, computePolicy: GraniteComputePolicy = .ane) throws {
+    public init(bundle: GraniteModelBundle, computePolicy: GraniteComputePolicy = .ane, useComputeStream: Bool = true,
+                maximumEnqueuedEditorLayers: Int = 40) throws {
         guard let tiles = bundle.tiles else { throw GraniteError.invalidBundle("expected tiled-v1") }
+        guard (1...40).contains(maximumEnqueuedEditorLayers) else { throw GraniteError.invalidBundle("editor queue must contain 1...40 layers") }
         self.bundle = bundle
         self.computePolicy = computePolicy
+        self.useComputeStream = useComputeStream
+        self.maximumEnqueuedEditorLayers = maximumEnqueuedEditorLayers
         encoderWidth = tiles.encoder; halo = tiles.halo; projectorWidth = tiles.projector
         queryWidth = tiles.query; keyWidth = tiles.key; splitEditorAssets = tiles.splitEditorAssets
+        fusedEditor = tiles.fusedEditor
         decoder = try GraniteTokenDecoder(data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
         embeddings = try Data(contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"), options: .mappedIfSafe)
     }
@@ -42,21 +52,44 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     public func unload() {
         functions.removeAll()
         prepared = false
+        fallbackPrepared = false
+        fusedPrepared = false
     }
 
-    private func load() async throws {
-        guard !prepared else { return }
+    private func load(includeFallback: Bool = false) async throws {
+        let separateFused = fusedEditor && splitEditorAssets
+        let wantFused = separateFused && useComputeStream && !includeFallback
+        guard !prepared || (includeFallback && !fallbackPrepared)
+                || (wantFused && !fusedPrepared) else { return }
         var stage = ""
         do {
-            let stages = bundle.modelNames.map { ($0, false) } + (computePolicy == .hybrid ? (0..<16).map { ("encoder_\($0)", true) } : [])
+            if separateFused {
+                // No editor work is in flight at a path transition. Releasing
+                // unused functions avoids exhausting ANE program resources.
+                functions = functions.filter { key, _ in
+                    let name = key.split(separator: "/").dropLast().last.map(String.init) ?? ""
+                    let fallback = name == "attention" || name.hasSuffix("_project") || name.hasSuffix("_finish")
+                    let fused = name.hasPrefix("editor_") && name != "editor_head" && !fallback
+                    return wantFused ? !fallback : !fused
+                }
+            }
+            let stages = bundle.modelNames.map { ($0, false) }
+                + (computePolicy != .ane ? (0..<16).map { ("encoder_\($0)", true) } : [])
+                + (computePolicy == .hybridAttention ? [("attention", true)] : [])
             for (name, gpu) in stages {
+                // The experimental separate assets duplicate weights. Avoid
+                // retaining both sets of ANE programs for the common path.
+                let isFallback = name == "attention" || name.hasSuffix("_project") || name.hasSuffix("_finish")
+                let isFused = name.hasPrefix("editor_") && name != "editor_head" && !isFallback
+                if separateFused && ((wantFused && isFallback) || (!wantFused && isFused)) { continue }
                 let options = SpecializationOptions(preferredComputeUnitKind: gpu ? .gpu : .neuralEngine)
                 let prefix = gpu ? "gpu/" : ""
                 stage = name
                 try Task.checkCancellation()
                 let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
                 let entries = !splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
-                    ? ["project", "finish"] : ["main"]
+                    ? (fusedEditor ? ["main", "project", "finish"] : ["project", "finish"]) : ["main"]
+                if entries.allSatisfy({ functions[prefix + name + "/" + $0] != nil }) { continue }
                 func loadFunctions() async throws -> [String: InferenceFunction] {
                     let model = try await AIModel(contentsOf: url, options: options)
                     var loaded: [String: InferenceFunction] = [:]
@@ -79,6 +112,8 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 functions.merge(loaded) { _, next in next }
             }
             prepared = true
+            fallbackPrepared = includeFallback || !fusedEditor || !splitEditorAssets || !useComputeStream
+            fusedPrepared = wantFused
         } catch {
             unload()
             if error is CancellationError { throw error }
@@ -112,7 +147,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         try Task.checkCancellation()
         guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw GraniteError.inputTooLong }
         guard pcm.count >= 320 else { return GraniteTranscript(text: "", audioSeconds: Double(pcm.count) / 16_000) }
-        try await load()
+        if !prepared { try await load() }
         var (multi, pooled, _) = try await encode(pcm)
         let ctc = try await head("ctc_head", pooled)
         pooled = GraniteTileTensor(0, 0)
@@ -163,7 +198,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         for layer in 0..<16 {
             var next = GraniteTileTensor(1024, frames)
             let starts = Array(stride(from: 0, to: frames, by: interior))
-            let gpuStarts = computePolicy == .hybrid && starts.count >= 2
+            let gpuStarts = computePolicy != .ane && starts.count >= 2
                 ? starts.enumerated().filter { $0.offset % 4 == 0 }.map(\.element) : []
             let aneStarts = starts.filter { !gpuStarts.contains($0) }
             // Each device has one sequential queue. Actor reentrancy at run()
@@ -227,6 +262,13 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 sine.values[c * length + t] = Float16(sin(Float(t) * frequency))
             }
         }
+        // A complete key tile needs no host softmax reduction. Keep the whole
+        // editor chain as asynchronous runtime values, reading back only once.
+        if useComputeStream && keyWidth == queryWidth && length <= queryWidth {
+            try await load()
+            return try await editOnStream(initial, cosine: cosine, sine: sine)
+        }
+        try await load(includeFallback: true)
         var times: [Double] = []
         var components: [[String: Double]] = []
         for layer in 0..<40 {
@@ -252,7 +294,24 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
             for left in stride(from: 0, to: length, by: queryWidth) {
                 let queryArray = query.arrayTile(left, queryWidth)
                 var merger = GraniteAttentionMerger(width: queryWidth)
-                for var inputs in keys {
+                if computePolicy == .hybridAttention && keys.count >= 2 {
+                    var first = keys[0]; first["query"] = queryArray
+                    let firstInputs = first
+                    let callStart = ProcessInfo.processInfo.systemUptime
+                    async let gpuOutput = run("attention", firstInputs, gpu: true)
+                    var otherOutputs: [[String: GraniteTileTensor]] = []
+                    for var inputs in keys.dropFirst() {
+                        inputs["query"] = queryArray
+                        otherOutputs.append(try await run("attention", inputs))
+                    }
+                    let ordered = try await [gpuOutput] + otherOutputs
+                    let mergeStart = ProcessInfo.processInfo.systemUptime
+                    attentionSeconds += mergeStart - callStart
+                    for output in ordered {
+                        merger.add(mean: output["output"]!.values, maximum: output["maximum"]!.values, mass: output["mass"]!.values)
+                    }
+                    mergeSeconds += ProcessInfo.processInfo.systemUptime - mergeStart
+                } else { for var inputs in keys {
                     inputs["query"] = queryArray
                     let callStart = ProcessInfo.processInfo.systemUptime
                     let output = try await run("attention", inputs)
@@ -260,7 +319,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                     attentionSeconds += mergeStart - callStart
                     merger.add(mean: output["output"]!.values, maximum: output["maximum"]!.values, mass: output["mass"]!.values)
                     mergeSeconds += ProcessInfo.processInfo.systemUptime - mergeStart
-                }
+                } }
                 let finishStart = ProcessInfo.processInfo.systemUptime
                 let attended = GraniteTileTensor(GraniteFloatPacking.demote(merger.mean), 2048, queryWidth)
                 let outputs = try await run("editor_\(layer)", ["hidden": hidden.arrayTile(left, queryWidth),
@@ -276,6 +335,68 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                                "other": times.last! - projectSeconds - attentionSeconds - mergeSeconds - finishSeconds])
         }
         return (hidden, times, components)
+    }
+
+    private func editOnStream(_ initial: GraniteTileTensor, cosine: GraniteTileTensor,
+                              sine: GraniteTileTensor) async throws -> (GraniteTileTensor, [Double], [[String: Double]]) {
+        let start = ProcessInfo.processInfo.systemUptime
+        let interval = signposter.beginInterval("Granite editor stream", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Granite editor stream", interval) }
+        let stream = ComputeStream()
+        var hidden = InferenceFunction.AsyncValue(initial.arrayTile(0, queryWidth))
+        let cos = InferenceFunction.AsyncValue(cosine.arrayTile(0, queryWidth))
+        let sin = InferenceFunction.AsyncValue(sine.arrayTile(0, queryWidth))
+        var padding = GraniteTileTensor(keyWidth, 1)
+        for i in initial.count..<keyWidth { padding.values[i] = -40000 }
+        let mask = InferenceFunction.AsyncValue(padding.array())
+        var lastOutputs: [InferenceFunction.AsyncValue] = []
+        func enqueue(_ key: String, _ inputs: [String: InferenceFunction.AsyncValue]) throws -> [String: InferenceFunction.AsyncValue] {
+            guard let function = functions[key] else { throw GraniteError.missingOutput(key) }
+            let outputs = try function.encode(inputs: inputs, to: stream)
+            lastOutputs = Array(outputs.values)
+            return outputs
+        }
+        do {
+            for layer in 0..<40 {
+                try Task.checkCancellation()
+                let layerInterval = maximumEnqueuedEditorLayers == 1
+                    ? signposter.beginInterval("Granite tile", id: signposter.makeSignpostID(), "editor_\(layer, privacy: .public)/stream-layer") : nil
+                defer { if let layerInterval { signposter.endInterval("Granite tile", layerInterval) } }
+                if fusedEditor {
+                    let entry = "editor_\(layer)/main"
+                    guard let next = try enqueue(entry, ["hidden": hidden, "cos": cos, "sin": sin, "mask": mask])["output"] else {
+                        throw GraniteError.missingOutput(entry)
+                    }
+                    hidden = next
+                } else {
+                    let project = splitEditorAssets ? "editor_\(layer)_project/main" : "editor_\(layer)/project"
+                    let finish = splitEditorAssets ? "editor_\(layer)_finish/main" : "editor_\(layer)/finish"
+                    let qkv = try enqueue(project, ["hidden": hidden, "cos": cos, "sin": sin])
+                    guard let q = qkv["query"], let k = qkv["key"], let v = qkv["value"] else { throw GraniteError.missingOutput(project) }
+                    let attention = try enqueue("attention/main", ["query": q, "key": k, "value": v, "mask": mask])
+                    guard let attended = attention["output"] else { throw GraniteError.missingOutput("attention/output") }
+                    guard let next = try enqueue(finish, ["hidden": hidden, "attended": attended])["output"] else { throw GraniteError.missingOutput(finish) }
+                    hidden = next
+                }
+                if (layer + 1) % maximumEnqueuedEditorLayers == 0 && (layer != 39 || maximumEnqueuedEditorLayers == 1) {
+                    // Bound in-flight buffers, preserving the same tensor and
+                    // every attention position. No Swift element-array copy.
+                    guard let ready = try await hidden.ndArray else { throw GraniteError.missingOutput("editor queue boundary") }
+                    hidden = InferenceFunction.AsyncValue(ready)
+                    lastOutputs = [hidden]
+                }
+            }
+            guard let array = try await hidden.ndArray else { throw GraniteError.missingOutput("editor stream") }
+            let output = GraniteTileTensor(array).tile(0, initial.count)
+            guard output.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+            try Task.checkCancellation()
+            return (output, [ProcessInfo.processInfo.systemUptime - start], [])
+        } catch {
+            // Drain the last submitted graph on this ordered stream before
+            // releasing inputs. AsyncValue is Sendable; ComputeStream is not.
+            for value in lastOutputs { _ = try? await value.ndArray }
+            throw error
+        }
     }
 
 }

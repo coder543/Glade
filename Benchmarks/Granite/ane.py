@@ -176,6 +176,15 @@ class ConformerConv(nn.Module):
         self.register_buffer("bn_scale", scale.reshape(1, -1, 1, 1))
         self.register_buffer("bn_bias", (bn.bias.detach() - bn.running_mean * scale).reshape(1, -1, 1, 1))
 
+    def fold_batchnorm(self):
+        """Fold inference BatchNorm into the preceding depthwise convolution."""
+        scale = self.bn_scale.flatten()
+        bias = self.depth.bias.detach() if self.depth.bias is not None else torch.zeros_like(scale)
+        self.depth.weight = nn.Parameter(self.depth.weight.detach() * scale[:, None, None, None])
+        self.depth.bias = nn.Parameter(bias * scale + self.bn_bias.flatten())
+        self.bn_scale = torch.ones_like(self.bn_scale)
+        self.bn_bias = torch.zeros_like(self.bn_bias)
+
     @staticmethod
     def convert(source, padding=0):
         layer = nn.Conv2d(source.in_channels, source.out_channels, (1, source.kernel_size[0]),

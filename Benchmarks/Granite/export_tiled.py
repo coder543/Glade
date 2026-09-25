@@ -16,13 +16,20 @@ from probe import export
 from tiled import EncoderTile, EditorProject, EditorFinish, AttentionTile, stabilize_editor
 
 
-def compress(model, inputs, precision):
+def compress(model, inputs, precision, preserve_depthwise=False, preserve_conv=()):
     model = model.eval()
     if precision == "fp16":
         return model.half()
     from coreai_opt.quantization import Quantizer, QuantizerConfig, ModuleQuantizerConfig
     config = QuantizerConfig(global_config=None)
     config.set_module_type(nn.Conv2d, ModuleQuantizerConfig.presets.w8(axis=0))
+    if preserve_depthwise:
+        for name, module in model.named_modules():
+            if isinstance(module, nn.Conv2d) and module.groups > 1:
+                config.set_module_name(name, None)
+    for name, module in model.named_modules():
+        if isinstance(module, nn.Conv2d) and any(name.endswith(".conv." + component) for component in preserve_conv):
+            config.set_module_name(name, None)
     quantizer = Quantizer(model.float(), config)
     prepared = quantizer.prepare(tuple(t.float() for t in inputs.values()))
     prepared.half()
@@ -47,6 +54,9 @@ def main():
                    help="Separate disjoint project/finish weights; avoids a beta ANE INT8 multi-entry compilation failure")
     p.add_argument("--stage", choices=["all", "encoder", "editor", "attention", "resources"], default="all")
     p.add_argument("--reuse", action="store_true")
+    p.add_argument("--preserve-depthwise", action="store_true", help="Keep grouped/depthwise convolution weights FP16")
+    p.add_argument("--preserve-conv", nargs="*", default=["down"], choices=["up", "depth", "down"],
+                   help="Keep selected Conformer convolution projections FP16 (down fixes observed M3 INT8 fusion drift)")
     args = p.parse_args()
     assert args.encoder_tile > 400 and args.encoder_tile % 200 == 0
     assert args.queries > 0 and args.keys > 0
@@ -65,7 +75,7 @@ def main():
                           importance=torch.ones(1, 1, 1, width, dtype=torch.float16))
             module = EncoderTile(source, index)
             outputs = ("output", "aux") if module.mid or module.last else ("output",)
-            module = compress(module, inputs, args.precision)
+            module = compress(module, inputs, args.precision, preserve_depthwise=args.preserve_depthwise, preserve_conv=args.preserve_conv)
             export(module, inputs, path, outputs=outputs)
             del module
             gc.collect()
@@ -127,6 +137,12 @@ def main():
         metadata.update(layout="tiled-v1", encoder_tile=width, encoder_halo=200,
                         query_tile=args.queries, key_tile=args.keys, split_editor_assets=args.split_editor_files,
                         editor_layers_per_stage=1)
+        if args.precision == "w8a16":
+            metadata["preserved_conformer_convolutions"] = args.preserve_conv
+            if "down" in args.preserve_conv:
+                metadata["encoder_convolution_output_precision"] = "fp16"
+            if args.preserve_conv:
+                metadata["weight_scope"] = "INT8 convolution kernels except Conformer convolution " + ", ".join(args.preserve_conv) + "; normalization and embedding table remain FP16"
         save_json(args.output / "metadata.json", metadata)
 
 

@@ -138,7 +138,7 @@ does not establish those properties for every stage or length.
 ## Production runtime benchmark
 
 ```sh
-xcrun swiftc -O -g -parse-as-library Sources/STTCoreAI/*.swift \
+xcrun swiftc -swift-version 6 -O -g -parse-as-library Sources/STTCoreAI/*.swift \
   Benchmarks/Granite/ChunkedNative.swift -o /tmp/granite-tiled-native
 python3 Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
   --model /path/to/w8a16-tiled-ane --audio /path/to/mono-16k.wav \
@@ -151,6 +151,80 @@ comparisons separate. Do not run model timings alongside compilation, tests or
 other model jobs. `--trace-delay 15` leaves an attach window after preparation
 and warmup. Trace targets should use `run_clean.py` so credential environment
 variables do not enter Instruments metadata. Raw traces are not Git artifacts.
+
+`--editor-dispatch host` disables the asynchronous editor path for a controlled
+comparison. A bundle with equal 1,024-position key/query tiles can keep a complete
+editor sequence on `ComputeStream`; longer sequences still use exact tiled
+attention. `export_tiled.py --stage attention --keys 1024` exports the weightless
+attention graph; update `key_tile` in the experiment bundle metadata and reuse
+the other assets. Do not publish symlinked scratch bundles as downloadable models.
+
+`BackendParity.swift` and `prepare_backend_parity.py` compare identical inputs
+across CPU/ANE/GPU, including simultaneous versus serial execution. CPU executes
+the exported quantized graph, not the original unquantized checkpoint. The
+original W8 encoder has a large ANE-specific numerical discrepancy in its
+convolution module; `--preserve-conv down` is now the default export workaround,
+validated numerically and on the full JFK recording. `probe_encoder_numerics.py` exposes internal boundaries to localize
+that discrepancy; diagnostic outputs can themselves alter compiler optimization.
+
+`EditorDispatch.swift` and `export_fused_editor.py` compare host round trips,
+asynchronous chaining, and a fused editor-layer graph. To extend fusion through
+all 40 editor layers in the full recording benchmark:
+
+```sh
+python3 Benchmarks/Granite/export_fused_editor.py --checkpoint /path/to/checkpoint \
+  --bundle-base /path/to/corrected-w8a16-key1024 --output /path/to/fused-experiment \
+  --separate-fallback-assets
+```
+
+This experiment replaces each layer's three chained calls with one fused call
+when the complete editor context fits 1,024 positions. It retains full-key tiled
+attention for longer contexts. It is **not one graph containing all 40 layers**.
+The separate fallback assets duplicate editor weights, so this experiment is
+not a distribution bundle; the packaging helper rejects it. Omitting
+`--separate-fallback-assets` exports shared-weight entrypoints, which minimize
+source size but currently fail ANE-preferred loading for this W8 export on the
+tested Core AI beta. Full-recording results belong in `RESULTS.md`, separately
+from the one-layer microbenchmark.
+
+`--eager-shared-quantization --with-tiled-entrypoints` tests a second shared-weight
+export route using one quantized Python module. It also exports successfully but
+fails ANE-preferred loading on the tested beta; it is a diagnostic, not a working
+distribution alternative.
+
+The runtime loads only the active editor implementation, avoiding ANE resource
+exhaustion from retaining both. Add `--transition-reference ORIGINAL_BUNDLE` to
+the native benchmark with a recording of at least 80 seconds to check real
+20s/80s/20s path transitions and compare the 80-second final token IDs with the
+original runtime. This mode checks correctness and returns without throughput
+measurements.
+
+`--editor-batch N` in `ChunkedNative.swift` limits the number of editor layers
+enqueued before awaiting a runtime NDArray. It retains device tensors without
+Swift element-array copies and defaults to 40. Treat other values as explicit
+memory/latency experiments until measured.
+The value 1 also emits per-layer signpost scopes for placement diagnosis; those
+scopes nest inside the editor scope and must not be summed as independent time.
+`--rebuild-editor-layers 36,37` explicitly invalidates only the named fused layers'
+public ANE-preferred cache entries before preparation. This was used to remove
+GPU fallbacks cached during an earlier resource-exhaustion incident. It is not a
+normal transcription option and does not change the exported graph or weights.
+
+`record_placement.py --trace /tmp/run.trace -- COMMAND...` attaches Core AI,
+Neural Engine, Metal and signpost instruments after the native benchmark warms
+up. Optional `--telemetry /path/to/ane-telemetry` adds a read-only IOReport sampler,
+built with `xcrun clang -O2 -fobjc-arc -framework Foundation
+Benchmarks/Granite/ane_telemetry.m -o /tmp/ane-telemetry`. Those private telemetry
+APIs are research tooling and are never linked into the Swift library. Their
+whole-engine energy and histogram channels are not per-operator ALU counters.
+
+Materialize a scratch export before importing it into Lexeme. This resolves
+experiment symlinks into ordinary files without changing the source bundle:
+
+```sh
+python3 Models/prepare_distribution.py --source /path/to/validated-bundle \
+  --output /path/to/new-distribution-bundle --silero /path/to/silero-bundle
+```
 
 ## Validation and timing
 

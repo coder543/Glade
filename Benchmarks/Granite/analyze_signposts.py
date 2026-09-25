@@ -2,11 +2,34 @@
 import argparse
 from collections import defaultdict
 from pathlib import Path
+import xml.etree.ElementTree as ET
+from collections import Counter
 from analyze_trace import rows
 import json
 
 def save_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2) + "\n")
+
+
+def cpu_samples(path, scope):
+    root = ET.parse(path).getroot()
+    ids = {e.get("id"): e for e in root.iter() if e.get("id")}
+    def resolve(e): return ids[e.get("ref")] if e.get("ref") else e
+    fields = [c.findtext("mnemonic") for c in root.find(".//schema")]
+    leaf, inclusive = Counter(), Counter()
+    for row in root.findall(".//row"):
+        values = {k: resolve(v) for k, v in zip(fields, row)}
+        if values["process"].get("fmt", "") != scope["process"]: continue
+        if not scope["start"] <= int(values["time"].text) <= scope["end"]: continue
+        if values["thread-state"].get("fmt") != "Running": continue
+        names = [resolve(f).get("name", "") for f in values["stack"] if f.tag == "frame"]
+        weight = int(values["weight"].text) / 1e9
+        if names: leaf[names[0]] += weight
+        for name in set(names):
+            if any(t in name for t in ["GraniteTileTensor", "GraniteAttentionMerger", "GraniteTiledTranscriber", "GraniteFeatures"]):
+                inclusive[name] += weight
+    return dict(leaf_sample_seconds=leaf.most_common(20), inclusive_sample_seconds=inclusive.most_common(20),
+                note="Running-thread time-profile samples within the recording scope. Inclusive entries overlap; these are not disjoint wall times or hardware bandwidth counters.")
 
 
 def main():
@@ -15,8 +38,9 @@ def main():
     p.add_argument("--ane", type=Path, required=True)
     p.add_argument("--gpu", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--cpu", type=Path, help="Symbolicated time-profile table")
     args = p.parse_args()
-    events = [r for r in rows(args.signposts) if r["subsystem"] == "Lexeme.GraniteCoreAI" and r["name"] in ("Granite tile", "Granite recording")]
+    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite editor stream", "Granite recording", "Silero VAD")]
     # Adding os_signpost to Core AI can expose the same event through multiple
     # table projections. Count a process/identifier/timestamp event only once.
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
@@ -29,12 +53,12 @@ def main():
         elif event["event-type"] == "End":
             begin = begins.pop(key, None)
             if begin is None: continue
-            intervals.append(dict(name=event["name"], stage=begin["message"], start=begin["time"], end=event["time"], process=event["process"]))
+            intervals.append(dict(name=event["name"], stage=begin["message"] or begin["name"], start=begin["time"], end=event["time"], process=event["process"]))
     recordings = [r for r in intervals if r["name"] == "Granite recording"]
     scope = max(recordings, key=lambda r: r["end"] - r["start"]) if recordings else None
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
-    intervals = [r for r in intervals if r["name"] == "Granite tile" and selected(r)]
+    intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite editor stream", "Silero VAD") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"
     def hardware_selected(r):
         return selected(dict(start=r["start"], end=r["start"] + r["duration"]))
@@ -55,11 +79,13 @@ def main():
         record["interval_ms"] += (interval["end"] - interval["start"]) / 1e6
         record["ane_ms"] += sum(r["duration"] for r in predictions) / 1e6
         record["gpu_ms"] += sum(r["duration"] for r in kernels) / 1e6
-    assert sum(r["ane_predictions"] for r in grouped.values()) <= len(ane)
-    assert sum(r["gpu_intervals"] for r in grouped.values()) <= len(gpu)
+    def enclosing_count(row):
+        return sum(i["start"] <= row["start"] and row["start"] + row["duration"] <= i["end"] for i in intervals)
     report = dict(calls=len(intervals), ane_predictions=len(ane), target_gpu_intervals=len(gpu),
         per_stage=dict(grouped),
-        note="Public runtime signpost scopes matched by temporal containment. These fixed tile graphs are reused at longer input lengths. GPU/ANE interval sums are not utilization or whole-system energy measurements.")
+        ambiguous_ane_intervals=sum(enclosing_count(r) > 1 for r in ane),
+        ambiguous_gpu_intervals=sum(enclosing_count(r) > 1 for r in gpu),
+        note="Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.")
     def union_ns(spans):
         total, end = 0, -1
         for a, b in sorted(spans):
@@ -68,10 +94,14 @@ def main():
     report["recording"] = scope
     report["graph_seconds"] = union_ns((r["start"], r["end"]) for r in intervals) / 1e9
     report["ane_prediction_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in ane) / 1e9
+    report["target_gpu_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in gpu) / 1e9
+    combined = union_ns([(r["start"], r["start"] + r["duration"]) for r in ane + gpu]) / 1e9
+    report["ane_gpu_overlap_seconds"] = report["ane_prediction_seconds"] + report["target_gpu_seconds"] - combined
     if scope:
         report["wall_seconds"] = (scope["end"] - scope["start"]) / 1e9
         report["outside_graph_seconds"] = report["wall_seconds"] - report["graph_seconds"]
         report["prediction_interval_coverage"] = report["ane_prediction_seconds"] / report["wall_seconds"]
+        if args.cpu: report["cpu_samples"] = cpu_samples(args.cpu, scope)
     save_json(args.output, report)
     for name, record in grouped.items():
         print(name, record)

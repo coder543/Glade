@@ -26,14 +26,30 @@ are not mixed into transcript output.
 `--chunk-seconds 30` selects a lower chunk cap; the default cap is 60 seconds.
 Fixed exports with smaller editor capacity use a conservative lower cap.
 The runtime never intentionally drops silence, noise, or a short final tail.
-Silero chooses likely non-speech boundaries in the final quarter of a chunk.
+Silero runs on CPU and chooses likely non-speech boundaries in the final quarter of a chunk.
 Without Silero, or if no sufficiently confident pause exists, the chunker chooses
 a low-energy boundary. This is final transcription, not a live streaming model.
 
 `--compute hybrid` runs some independent encoder tiles on the GPU concurrently
-with ANE tiles. It loads additional GPU specializations from the same weights.
+with ANE tiles. `--compute hybrid-attention` also overlaps separate attention
+key tiles, preserving all keys and merge order. These modes load additional GPU
+specializations from the same weights.
 This can increase compilation time, memory and energy use. Benchmark results,
 accuracy differences and limitations are in [RESULTS](Benchmarks/Granite/RESULTS.md).
+
+On the current M3 full-recording check, corrected W8A16 with asynchronous editor
+chaining transcribes 18:15 of audio in 36.51 seconds median, versus 42.01 seconds
+for FP16. W8A16 keeps the small Conformer convolution output projections FP16 to
+avoid an observed ANE compilation sensitivity. Both score about 2.4% WER against
+the supplied JFK benchmark reference; this is one recording, not a general
+accuracy claim. The full optimized trace has zero GPU intervals. CPU Silero
+processes the same recording in about 0.64 seconds by itself.
+
+A fused-editor prototype reaches **33.64 seconds** with the identical JFK
+transcript and zero GPU intervals in its full trace. It retains longer-context
+support, but its current export duplicates fallback weights and remains separate
+from the distribution bundle. See the measured limits and cache behavior in
+[RESULTS](Benchmarks/Granite/RESULTS.md#full-recording-editor-fusion).
 
 ## Swift library
 

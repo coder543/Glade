@@ -8,6 +8,7 @@ public struct GraniteModelBundle: Sendable {
         public let query: Int
         public let key: Int
         public let splitEditorAssets: Bool
+        public let fusedEditor: Bool
     }
     public static let revision = "a1e3416e25ce29ab3852778e54fa8b3bd59c4bf2"
     public static let editorContextLimit = 4096
@@ -97,6 +98,7 @@ public struct GraniteModelBundle: Sendable {
             let queryTile: Int?
             let keyTile: Int?
             let splitEditorAssets: Bool?
+            let fusedEditor: Bool?
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -129,14 +131,18 @@ public struct GraniteModelBundle: Sendable {
                   halo == 200, encoder > 2 * halo, encoder <= 2400, encoder % 200 == 0,
                   metadata.encoderFrames % 15 == 0,
                   query > 0, query <= 1024, query % 32 == 0,
-                  key > 0, key <= 512, key % 32 == 0,
+                  key > 0, key <= 1024, key % 32 == 0,
+                  metadata.fusedEditor != true || query == key,
                   metadata.encoderFrameBuckets == nil, metadata.editorPositionBuckets == nil else {
                 throw GraniteError.invalidBundle("unsupported tile configuration")
             }
             tiles = Tiles(encoder: encoder, halo: halo, projector: metadata.encoderFrames,
-                          query: query, key: key, splitEditorAssets: metadata.splitEditorAssets ?? false)
+                          query: query, key: key, splitEditorAssets: metadata.splitEditorAssets ?? false,
+                          fusedEditor: metadata.fusedEditor ?? false)
             let editorNames = (0..<40).flatMap { i in
-                metadata.splitEditorAssets == true ? ["editor_\(i)_project", "editor_\(i)_finish"] : ["editor_\(i)"]
+                metadata.splitEditorAssets == true
+                    ? ["editor_\(i)_project", "editor_\(i)_finish"] + (metadata.fusedEditor == true ? ["editor_\(i)"] : [])
+                    : ["editor_\(i)"]
             }
             modelNames = (0..<16).map { "encoder_\($0)" } + ["ctc_head", "projector", "attention"] + editorNames + ["editor_head"]
         } else {
@@ -189,7 +195,7 @@ public struct GraniteModelBundle: Sendable {
 
     func entrypoint(for name: String, capacity: Int?) -> String {
         if let tiles {
-            return !tiles.splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head" ? "project" : "main"
+            return !tiles.splitEditorAssets && !tiles.fusedEditor && name.hasPrefix("editor_") && name != "editor_head" ? "project" : "main"
         }
         let specialized = name == "encoder" || name == "projector" ? specializedEncoder
             : name.hasPrefix("editor_") && name != "editor_head" && specializedEditor

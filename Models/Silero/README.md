@@ -17,7 +17,10 @@ an external source directory. With Apple's `coreai-models` Python environment:
 
 The resulting bundle contains `metadata.json` and `silero.aimodel`. Keep the
 upstream MIT license with any distributed model. Pass the directory using CLI
-`--vad`, or instantiate `SileroVAD(directory:)`. Lexeme also imports an optional
+`--vad`, or instantiate `SileroVAD(directory:)`. CPU-only execution is the
+default: this small recurrent network is dominated by accelerator overhead.
+`computePolicy: .ane` remains available for explicit placement experiments.
+Lexeme also imports an optional
 `silero/` subdirectory inside a Granite bundle and uses it automatically.
 
 Convolutions process 16 consecutive frames together. The LSTM remains sequential
@@ -28,5 +31,8 @@ batch is padded; padded probabilities never influence chunk boundaries.
 The exporter checks Float32 numerical parity against the official JIT model,
 then checks Core AI FP16 probabilities against the same reference over speech,
 silence and seeded noise. Threshold agreement is a conversion check, not a
-speech-detection accuracy benchmark. Verify placement with Instruments; the
-Swift runtime's ANE preference alone is not proof of placement.
+speech-detection accuracy benchmark. The ANE-preferred export was measured to
+use both ANE and GPU. On the M3, full-file VAD over 1,095 seconds of audio took
+0.639 seconds with Core AI CPU-only versus 5.151 seconds with the ANE preference
+(one run each, excluding preparation, including audio reads and probability
+collection). This is not a comparison against hand-tuned CPU libraries.

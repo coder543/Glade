@@ -4,7 +4,8 @@ import STTCoreAI
 
 @main struct STTCoreAICLI {
     static let usage = """
-    Usage: sttcoreai --model BUNDLE [--vad SILERO_BUNDLE] [--compute ane|hybrid]
+    Usage: sttcoreai --model BUNDLE [--vad SILERO_BUNDLE]
+                    [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--output FILE] [--json] AUDIO_FILE
 
     Transcribes a recording using Granite Speech 4.1 2B NAR and Core AI.

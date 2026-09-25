@@ -4,7 +4,232 @@ Measurements in progress, 2026-09-25. Hardware: MacBook Air M3, 16 GB;
 macOS 27.0 (26A428), Xcode 27.0 (27A266a). These results do not establish
 performance on other chips or an optimal implementation.
 
-## Full JFK recording
+## Current library results (September 25)
+
+The runtime now lives in the standalone STTCoreAI Swift package; Lexeme imports
+that package. Default Granite scheduling prefers ANE, while encoder GPU overlap
+and encoder-plus-attention overlap are explicit experiments. Silero defaults to
+Core AI CPU-only. The CLI supports arbitrary recording durations through bounded,
+contiguous chunks of at most 60 seconds. Every input sample is retained.
+
+For the current energy-based chunk boundaries (21 chunks), all three runs in each
+row below produce the **identical complete transcript**, including after changing
+attention tile size and graph scheduling:
+
+| W8A16 editor execution | Three full-file times | Median |
+| --- | --- | ---: |
+| 512-key tiles; host readback and exact softmax merge | 44.476, 45.753, 45.532 s | 45.532 s |
+| 1,024-key tiles; host readback | 41.523, 43.955, 44.243 s | 43.955 s |
+| 1,024-key tiles; Core AI asynchronous graph chaining | 36.554, 35.156, 36.366 s | **36.366 s** |
+
+The last row reduces latency by 20.1%, reaching 30.12 times real time. The
+optimization keeps projected Q/K/V, attention outputs, and hidden states as
+`InferenceFunction.AsyncValue` objects on a `ComputeStream`. When the complete
+editor sequence fits one key/query tile, the 40 layers enqueue without repeated
+Swift tensor materialization. Longer sequences retain the full-key tiled path.
+This preserves all attention context. It does not fuse the three graphs in each
+layer into one hardware program. The subsequent corrected-W8 full-file trace
+described below verifies zero GPU intervals; preference alone is not that proof.
+
+These timings include bounded WAV reads, boundary selection, features, both
+networks, host work, and decoding, excluding preparation and one short warmup.
+They are separate from the historical fixed-shape and longer-chunk results below.
+The new attention graph has no model weights: increasing its tile size does not
+duplicate the Granite weight download.
+
+### Accuracy and mixed-device correctness
+
+The current primary reference is the user's
+[stt-bench-matrix transcript](https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt),
+using that revision's `bench/wer.py` normalization (2,219 reference words).
+This supersedes the earlier Rice website word-distance comparisons. Current
+energy-chunk results: FP16 53 errors (2.388%); original W8A16 ANE 93 (4.191%);
+W8A16 encoder hybrid 70 (3.155%); encoder-plus-attention hybrid 72 (3.245%).
+Single-recording WER is not a broad accuracy evaluation.
+
+`BackendParity.swift` feeds identical real-speech inputs and identical exported
+graphs to CPU, ANE and GPU. For all 16 W8 encoder layers and an attention tile,
+each device's concurrently scheduled outputs exactly match its serial outputs.
+The **original W8 export failed cross-device encoder parity**: its first encoder
+layer has 0.604 relative RMS error against the CPU-executed quantized graph, versus
+0.0105 for GPU. The corresponding FP16 ANE layer is 0.0404. Initial W8 diagnostic
+boundaries locate the large increase inside the convolution module, after
+attention. Preserving only depthwise weights in FP16 did not resolve it.
+The exact compiler cause remains unknown; do not label that observed W8 quality
+gap solely as an ordinary INT8 quantization tradeoff. Exposing convolution
+intermediates as diagnostic graph outputs reduces the first-layer error to
+0.0404 without changing weights or formulas, indicating a compilation/placement
+sensitivity. Folding BatchNorm before export did not resolve it. Keeping only
+the convolution module's output projection FP16 gives 0.04035 against CPU,
+essentially the FP16 baseline. Across 16 layers this changes 16,777,216 weights
+(less than 1% of the model), adding approximately 16.8 MB. Full-model quality and
+placement of that targeted workaround have now been checked. The complete-file
+workaround runs are 41.792, 36.512, and 36.320 seconds (median **36.512 s**), with
+identical transcripts and **52 / 2,219 word errors (2.343%)**. This recovers the
+measured quality gap versus FP16's 53 errors while retaining the scheduling gain.
+All rows are single-recording evidence; the one-error difference is not a claim
+that quantization improves recognition generally. Client lifetime peak physical
+footprint is 1.867 GB and `proc_pid_rusage` V6 reports a 3.802 GB lifetime peak
+neural footprint. Those are OS attribution counters, not a measured total-system
+memory sum; peaks include loading and warmup.
+
+With the same asynchronous editor path, FP16 clean times are 40.792, 44.534,
+42.014 seconds (median **42.014 s**, 53 errors). Corrected W8A16 is 13.1% lower
+latency in this comparison. FP16's reported lifetime peak neural footprint is
+6.180 GB and client peak is 1.803 GB. Nominal thermal state was reported for both.
+Corrected W8A16 encoder hybrid takes 36.965 seconds in one run and also scores
+52 errors, though its transcript is not byte-identical. That does not demonstrate
+a hybrid speed advantage over the 36.512-second ANE median. Its client peak rises
+to 2.844 GB, while peak neural footprint stays 3.802 GB.
+
+The corrected graph's identical-input check now covers all 16 encoder layers:
+ANE relative RMS errors versus CPU range from 0.01855 to 0.04035; the 1,024-key
+attention output is 0.00611. Serial-versus-concurrent outputs match exactly on
+each backend for every tested output. These checks distinguish backend rounding
+from scheduling errors; they do not imply bitwise equality across devices.
+
+The full trace with corrected W8, 1,024-key asynchronous editor and CPU Silero
+contains **4,612 ANE prediction intervals and zero target GPU intervals**.
+Its 39.802-second recording scope includes 32.993 seconds of ANE prediction
+intervals (82.89% interval coverage, **not arithmetic utilization**). Runtime
+scopes cover 37.724 seconds, with 2.078 seconds outside them. There are 21 editor
+stream scopes, totalling 11.527 seconds, and 2,140 CPU VAD calls totalling
+0.652 seconds; none of those VAD calls contains ANE or GPU execution.
+This traced timing is excluded from the clean three-run median. Artifact:
+`sttcoreai-optimized-placement.json`; raw trace stays outside Git.
+
+### Silero on CPU
+
+The same pinned, stateful FP16 Core AI export processes all 34,229 VAD frames in
+0.639 seconds on CPU-only, versus 5.151 seconds with ANE preference (one run each,
+audio reads included, preparation excluded). The ANE-preferred trace also shows
+GPU execution. No third-party native CPU dependency is necessary for this result.
+Against the official FP32 JIT over the complete recording, CPU mean probability
+error is 0.00112, maximum 0.0597; 18 frames cross the 0.5 threshold differently.
+ANE preference gives mean 0.00149, maximum 0.0699, and 38 such disagreements.
+These are numerical conversion checks, not labelled VAD accuracy measurements.
+
+The initial policy that ranked already-low VAD probabilities degraded WER. It
+was replaced with a speech veto: among non-speech windows, choose the lowest
+energy boundary. With CPU Silero and the corrected W8 encoder, the full recording
+has exactly the same boundaries and transcript as the energy-only baseline.
+
+### Full-recording editor fusion
+
+The 9.726-ms first-layer experiment has now been extended through all 40 editor
+layers and the complete 1,095.320125-second JFK recording. Each editor layer uses
+one fused graph instead of three chained graphs; the 40 layers remain separate
+programs. Audio, 21 chunk boundaries, attention context, weights and quantization
+match the corrected W8A16 baseline.
+
+| Editor execution | Three full-file times | Median |
+| --- | --- | ---: |
+| Unfused, asynchronous; fresh comparison | 36.909, 36.786, 41.613 s | **36.909 s** |
+| Fused, cached GPU fallback in two layers | 36.337, 34.170, 35.303 s | 35.303 s |
+| Fused, rebuilt ANE specializations | 34.254, 33.644, 33.349 s | **33.644 s** |
+
+The verified ANE version gives an **8.85% latency reduction**, or about
+**32.56 times real time**. Every
+complete transcript in both rows is byte-identical to the corrected baseline:
+52 / 2,219 word errors (2.343%). Timings include the complete transcription path
+but exclude loading and one 20-second warmup. Thermal state was nominal. All
+runs, including the slower unfused third run, are retained; three sequential
+runs per variant do not establish a precise confidence interval.
+
+The fresh unfused process reports lifetime peak client/neural footprints of
+1.991 / 3.665 GB, versus 1.532 / 3.428 GB for the final fused run. These are separate V6 OS
+attribution counters including preparation/warmup, not total-system memory or
+necessarily additive independent allocations.
+
+The first loader retained both editor implementations, exhausted ANE resources,
+and retried compilation. Its roughly five-minute failed preparation is **not a
+clean cold-compilation measurement**. The runtime now retains only the active
+editor implementation. A real 20s → 80s → 20s transition check verifies identical
+short-output token IDs before/after switching; the 80-second context has 1,115
+positions and matches the original unfused runtime's final token IDs. No audio
+or attention context is removed. Consecutive long chunks retain their fallback
+functions instead of reloading the fast path between chunks.
+
+The first successful fused preparation took 20.000 seconds with a partially
+populated compilation cache; the fresh unfused process took 12.320 seconds.
+The later ANE run unexpectedly needed 159.635 seconds of preparation; the preceding
+cached trace loaded in 3.731 seconds. Cache reuse has been inconsistent during
+these experiments; its cause is not yet isolated. All read source assets from the NAS.
+These numbers are not controlled local
+cold-compilation comparisons, nor evidence that fusion doubles compile time.
+
+The first fused trace had 395 GPU intervals (1.684 seconds), localized with a
+serial per-layer trace to editor layers **36 and 37**. Deleting only those two
+entries through `AIModelCache.default.deleteEntry` and re-specializing them,
+without changing exported graphs or weights, eliminated GPU execution. This
+supports a cached fallback following the initial resource-exhaustion incident;
+the exact internal cache/placement mechanism is not established.
+
+The rebuilt full trace has **2,756 ANE predictions and zero target GPU intervals**,
+including exactly **840 editor predictions** (40 layers × 21 chunks). It takes
+35.644 seconds with instrumentation, excluded from the clean median. Editor
+scopes total **8.743 seconds**, versus 11.527 in the earlier unfused trace (about
+24.2% less). Encoder scopes still take 19.825 seconds, projector 2.896 seconds,
+CTC head 0.901 seconds and editor head 0.686 seconds. These are runtime scopes,
+not disjoint CPU/accelerator cost estimates. The separate before/after traces
+show placement and stage times; timing variation remains.
+
+As an arithmetic cross-check, the editor executes about 68.55 trillion dense
+matrix FLOPs across these 21 padded 1,024-position contexts: `21 * (2*S*P +
+4*L*S*S*d)`, with `P=1,426,063,360`, `S=1024`, `L=40`, `d=2048` and a multiply-add
+counted as two FLOPs. Dividing by its 8.743-second scope gives approximately
+**7.84 TFLOP/s of dense-equivalent matrix throughput**, excluding normalization,
+rotary, elementwise operations and the vocabulary head. This is a calculation
+from shapes and measured time, not an ALU-counter measurement or a utilization
+percentage; no unsupported comparison with marketing TOPS is implied.
+
+**Packaging is still experimental.** A three-entrypoint layer containing fused,
+projection and finish functions adds only about 34 KB to the roughly 35 MB
+single-function source asset, but this W8 shared asset fails ANE-preferred loading
+on the tested beta. The full benchmark therefore uses separate fallback assets,
+duplicating about 1.43 GB of editor weights in its source bundle. This prototype
+is kept apart from the 2.73-GB distribution bundle and the packaging helper
+rejects it. The on-demand runtime loader avoids retaining both implementations
+at once; it does not solve duplicate download bytes.
+An alternative export using one eager-quantized module shared by all three
+entrypoints also exports successfully but fails ANE-preferred loading with the
+same generic Core AI error. That remains a reproducible packaging experiment.
+
+Artifacts outside Git: `sttcoreai-w8a16-fused-full.json`,
+`sttcoreai-w8a16-fused-ane-full.json`, `sttcoreai-w8a16-unfused-recheck.json`,
+`sttcoreai-fused-transitions.json`, `sttcoreai-fused-rebuilt-placement.json`.
+
+### Remaining optimization work
+
+Confidence that the inexpensive optimizations are exhausted is **low**. The
+graph-chaining result above is direct evidence of remaining host overhead.
+A first-layer fusion microbenchmark now gives 13.485 ms with host materialization,
+12.520 ms with asynchronous chaining, and **9.726 ms as one fused graph**: 22.3%
+less time than the chained variant. These are 20 alternating measurements after
+three warmups, using real-speech embeddings padded to 1,024 positions. All three
+have the same 0.005756 relative RMS error versus the CPU-executed quantized fused
+graph; chained and host outputs match exactly. This is not an isolated
+dispatch-cost measurement: the fused graph also omits unused softmax-merge
+statistics. The full-model comparison above shows why the layer's 22.3% gain
+should not be extrapolated to the entire pipeline. Shipping fusion must retain
+arbitrary-length support without duplicating the large fallback weights.
+
+Larger encoder tiles and smaller padding capacities remain candidates. The
+[ANE architecture study](https://arxiv.org/abs/2606.22283) and
+[ANEForge paper](https://arxiv.org/abs/2606.17090) describe reverse-engineered
+dispatch, memory and fusion behavior; their M1/M5 measurements are not M3 results.
+The standalone `ane_telemetry.m` probe discovers engine energy and bandwidth-histogram
+channels via IOReport on this M3 without privileges. Bandwidth histograms change
+during the actual full transcription; the exposed energy channel remains zero
+and is **not a valid energy measurement** on this system. These private, read-only
+telemetry APIs remain outside the shipping library. Histogram bin semantics and
+saturation still need calibration; none is an ALU-utilization percentage.
+During 39.048 seconds fully contained in that trace's recording scope, 48.2% of
+the `AF BW / ANE0 RD+WR` histogram events land in the top `32GB/s`-labelled bin;
+the corresponding `DCS BW` fraction is 11.8%. These capped, differently routed
+histograms must not be added or converted into an exact DRAM-bandwidth estimate.
+
+## Earlier full JFK experiments
 
 The supplied `jfk_rice_16k.wav` contains **1,095.320125 seconds (18:15.32)**,
 mono 16 kHz PCM. SHA256:
@@ -15,7 +240,7 @@ The best FP16 result among the tested pause policies transcribes the complete
 file in **49.488 s**; W8A16 with the same boundaries takes **45.072 s** but has
 more word differences. These are experimental segmented runs. A single editor
 context over the entire recording fails quality in both the ANE and source-editor
-checks below. Lexeme now uses the library’s bounded 60-second policy; those newer results are reported separately below.
+checks below. Lexeme now uses the library’s bounded 60-second policy; current results are reported above.
 
 ### A single full context fails quality
 
@@ -168,7 +393,7 @@ single-context end-to-end transcribe.cpp comparison is claimed.
 The identical 20-second JFK WAV is decoded before timing. Each timed interval
 includes feature extraction, both networks, host editing, and final text decoding;
 model loading is excluded. One warmup, three measured runs, medians below.
-All Core AI graphs currently use fixed 1,200-frame/512-editor-position capacities.
+The Core AI graphs in this historical comparison use fixed 1,200-frame/512-editor-position capacities.
 
 | Implementation | Median | Output observation |
 | --- | ---: | --- |

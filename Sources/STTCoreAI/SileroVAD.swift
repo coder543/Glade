@@ -21,7 +21,12 @@ public protocol VoiceActivityDetecting: Sendable {
 /// Pinned Silero 16-kHz VAD, with persistent LSTM state and 64-sample context.
 /// Independent convolutions are batched; recurrent updates retain frame order.
 public actor SileroVAD: VoiceActivityDetecting {
+    public enum ComputePolicy: String, Sendable {
+        case cpu
+        case ane
+    }
     private let directory: URL
+    private let computePolicy: ComputePolicy
     private let frames: Int
     private var function: InferenceFunction?
     private var pending: [Float] = []
@@ -32,7 +37,7 @@ public actor SileroVAD: VoiceActivityDetecting {
     private var busy = false
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "VAD")
 
-    public init(directory: URL) throws {
+    public init(directory: URL, computePolicy: ComputePolicy = .cpu) throws {
         struct Metadata: Decodable { let format_version: Int; let model: String; let revision: String; let frames: Int; let samples_per_frame: Int; let context: Int }
         let metadata = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
         guard metadata.format_version == 1, metadata.model == "silero-vad-16k",
@@ -40,13 +45,14 @@ public actor SileroVAD: VoiceActivityDetecting {
               (1...64).contains(metadata.frames), metadata.samples_per_frame == 512, metadata.context == 64 else {
             throw GraniteError.invalidBundle("unsupported Silero VAD configuration")
         }
-        self.directory = directory; frames = metadata.frames
+        self.directory = directory; self.computePolicy = computePolicy; frames = metadata.frames
     }
 
     public func prepare() async throws {
         if function != nil { return }
         let url = directory.appendingPathComponent("silero.aimodel")
-        let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+        let options: SpecializationOptions = computePolicy == .cpu
+            ? .cpuOnly : SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
         func load() async throws -> InferenceFunction {
             let model = try await AIModel(contentsOf: url, options: options)
             guard let function = try model.loadFunction(named: "main") else { throw GraniteError.missingOutput("Silero/main") }
