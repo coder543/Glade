@@ -57,9 +57,11 @@ public actor STTRecordingTranscriber {
     private func emit(_ chunk: GraniteAudioChunk,
                       to callback: @Sendable (STTTranscriptSegment) async throws -> Void) async throws {
         try Task.checkCancellation()
-        let result = try await runtime.transcribe(pcm: chunk.samples)
-        try Task.checkCancellation()
-        try await callback(STTTranscriptSegment(text: result.text, startSample: chunk.startSample,
-                                               sampleCount: chunk.samples.count))
+        let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+        for segment in result.segments {
+            try Task.checkCancellation()
+            try await callback(STTTranscriptSegment(text: segment.transcript.text, startSample: segment.startSample,
+                                                   sampleCount: segment.sampleCount))
+        }
     }
 }

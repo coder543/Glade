@@ -183,12 +183,12 @@ rotary, elementwise operations and the vocabulary head. This is a calculation
 from shapes and measured time, not an ALU-counter measurement or a utilization
 percentage; no unsupported comparison with marketing TOPS is implied.
 
-**Packaging is still experimental.** A three-entrypoint layer containing fused,
+**The original fallback packaging experiment:** a three-entrypoint layer containing fused,
 projection and finish functions adds only about 34 KB to the roughly 35 MB
 single-function source asset, but this W8 shared asset fails ANE-preferred loading
 on the tested beta. The full benchmark therefore uses separate fallback assets,
 duplicating about 1.43 GB of editor weights in its source bundle. This prototype
-is kept apart from the 2.73-GB distribution bundle and the packaging helper
+was kept apart from the distribution bundle and the packaging helper
 rejects it. The on-demand runtime loader avoids retaining both implementations
 at once; it does not solve duplicate download bytes.
 An alternative export using one eager-quantized module shared by all three
@@ -198,6 +198,243 @@ same generic Core AI error. That remains a reproducible packaging experiment.
 Artifacts outside Git: `sttcoreai-w8a16-fused-full.json`,
 `sttcoreai-w8a16-fused-ane-full.json`, `sttcoreai-w8a16-unfused-recheck.json`,
 `sttcoreai-fused-transitions.json`, `sttcoreai-fused-rebuilt-placement.json`.
+
+### Fused-only packaging and capacity-aware chunking
+
+The recording API now handles editor-capacity misses by splitting just the
+offending chunk and retrying. It retains all PCM, ordered absolute sample ranges,
+and the original recurrent VAD probabilities. Only a specific capacity error
+triggers subdivision; numerical, IO, and cancellation failures propagate.
+The normal chunk cap stays 60 seconds. No draft tokens or attention positions
+are discarded. Direct chunk callers receive the capacity error.
+
+This removes the need to ship the longer-context tiled editor alongside the
+fused editor: the fused-only bundle has **59 graphs**, without duplicated editor
+weights or a separate attention asset. The runtime loads only `main` for each
+editor layer. The older fallback bundles remain diagnostic formats.
+The regular-file distribution with CPU Silero has been materialized at
+`release/granite-4.1-nar-w8a16-fused`, approximately **2.728 GB** before its small
+provenance file. It contains no symlink dependencies on scratch experiments.
+The release CLI transcribes the intact 20-second clip with this regular-file
+bundle and CPU Silero, matching the padding benchmark's transcript exactly.
+Both launches emit one segment covering all 320,000 samples. The cached relaunch
+takes **3.512 seconds for the entire CLI process**, including launch, preparation,
+audio decoding, VAD, transcription and unload. This is not an inference-only time.
+The first launch takes approximately **486 seconds** from output-file creation
+to transcript write, measured by file timestamps. It includes first preparation
+of the whole model in this application's cache and NAS reads; compiler progress
+was observed. It is not a controlled device-cold compilation benchmark, but it
+establishes a substantial first-use delay that editor-only timings omit.
+
+Validation after these changes: 22 model-free Swift package tests, 32 targeted
+Lexeme tests across three suites, a release CLI build, Python syntax checks,
+the full-recording tests below, and the packaged CLI check. No simulator,
+iPhone inference, or desktop UI automation was run.
+
+Three complete JFK runs with the fused-only bundle took **33.044, 33.335, and
+34.515 seconds** (median **33.335 seconds**). All 21 boundaries and complete
+transcripts match the earlier fused result exactly: **52 / 2,219 word errors**.
+Every run consumed all **17,525,122** input samples and needed **zero** capacity
+retries. Graph weights and shapes are unchanged from the verified ANE trace.
+
+A deliberate **512-position admission limit on the same 1,024-position graphs**
+exercises overflow handling on the intact full recording. It caused 23 retries
+and 44 final chunks, preserved every sample, and took 71.479 seconds. The extra
+encoder work and unchanged 1,024-position padding make this a correctness stress
+test, **not a smaller-shape performance measurement**. It scores **49 / 2,219
+errors**; this single recording does not establish that more splitting improves
+accuracy. Chunk boundaries can change recognition even with complete PCM coverage.
+The retry policy tries the entire remaining audio before introducing another
+boundary. The artificial admission limit is not the default.
+
+At 60 seconds, 600 acoustic positions leave room for 211 CTC draft tokens in a
+1,024-position editor: `600 + 2*211 + 1 = 1023`. That is a graph budget for that
+duration, not a model-wide 211-token limit. The measured 20-second JFK input
+contains 200 acoustic positions and 42 draft tokens, requiring only **285**
+positions. Larger capacities and padding are separate measured experiments.
+
+### Controlled padding experiment on the 20-second JFK clip
+
+The same entire waveform is transcribed with four editor capacities. All
+encoder, projector and vocabulary-head assets are shared unchanged; all variants
+have the same W8A16 weights and retain the full 285-position valid context.
+Only editor padding changes. This isolates editor padding: the encoder already
+uses reusable tiles, and this experiment does not change their size.
+
+| Editor capacity | Approximate duration at this clip's token rate | Complete transcription median | First editor layer median |
+| ---: | ---: | ---: | ---: |
+| 288 | 20 s | **755.459 ms** | 2.508 ms |
+| 448 | 30 s | **816.278 ms** | 3.750 ms |
+| 576 | 40 s | **846.721 ms** | 4.740 ms |
+| 1,024 | Current production graph | **1,014.593 ms** | 9.596 ms |
+
+The approximate durations describe only this fixture's observed token rate;
+they are not guaranteed audio-duration capacities. In particular, 288 positions
+leave very little headroom beyond this clip's 285 valid positions. No silence
+is appended to the waveform and no chunk boundaries are changed.
+
+Each complete-model row combines two blocks of ten runs in forward/reverse
+capacity order, with one warmup per block. **All 80 transcripts are byte-identical**;
+all runs have one chunk, zero capacity retries, and nominal thermal state.
+The 30/40-second-equivalent editor capacities cost **8.05% / 12.08% more latency**
+than the tight fit. Compared with the current 1,024-position graph, fitting the
+editor reduces complete-transcription latency by **25.54%**, a **1.343× speedup**.
+The smaller total-pipeline gain reflects unchanged encoder and other costs.
+
+The separately instrumented 288-position transcription has **84 ANE predictions
+and zero GPU intervals**, including all 40 editor layers. Instrumentation timing
+is excluded from the clean medians. Compiler cache manifests for the 288/448
+editor layers also declare no GPU activity; these metadata claims alone are not
+hardware utilization measurements. The 1,024-position full-recording trace is
+documented above.
+
+A **1,536-position first-layer graph** also passes the numerical oracle, taking
+**16.685 ms** versus 9.596 ms at 1,024. Its dense matrix work grows by about 1.58×
+and measured latency by 1.74×. This is a single-layer capacity experiment, not a
+full-model 1,536-position benchmark. Increasing the fused limit is possible at
+this scale, but more padding and quadratic attention cost are not free.
+Its separate trace records **291 predictions, all with ANE execution and zero
+GPU intervals**. An initial cached load failed with an opaque Core AI error;
+deleting that entry through the public cache API and reloading succeeded. The
+underlying cause is unknown, and the rebuild timing is not in the clean median.
+
+All five first-layer shapes have 0.002858 relative RMS error versus the FP32
+reauthor on the same valid inputs. Their source dense matrix rates are about
+8.46, 8.96, 9.24, 8.50, and 7.72 TFLOP/s respectively. At 1,024 positions, counting
+only the 285 useful positions instead of all padded positions gives about
+**2.19 TFLOP/s**. Higher padded-work throughput does not imply higher useful
+transcription efficiency or directly measure ALU occupancy.
+
+**Preparation and storage remain separate costs.** First-block preparation took
+159.033, 178.262, 234.368, and 241.375 seconds in increasing-capacity order.
+The immediately repeated 1,024-position model loaded in **0.586 seconds**;
+switching back to the other shapes caused preparation of 252.779, 182.177,
+and 111.763 seconds. The cause of this cache behavior is not established. These
+are observed process preparation times with NAS source assets and existing
+driver caches, not controlled device-cold compilation measurements.
+Each separately exported editor shape adds roughly **1.43 GB** to this benchmark
+process's Core AI cache. These separate-file numbers do not establish the cost
+of shared-weight functions. The public API experiment below now verifies
+source/cache weight sharing for four shapes in one real W8A16 editor layer.
+
+These are **experiments only**. The production bundle retains one validated
+1,024-position shape. Export scripts, measurements and transcripts remain
+reproducible. Cleanup removed **4.184 GB** of extra source graphs from the NAS
+and **2.863 GB** of remaining public native-benchmark cache entries locally;
+the third shape's cache was already absent. Each experiment retains its first
+layer, tensor fixtures and reports, and is marked as a partial diagnostic rather
+than a complete transcription bundle. `padding-sweep/cleanup.json` records the
+exact byte counts. No user audio or production model was removed.
+
+Artifacts outside Git: `padding-sweep/end-to-end/summary.json`, the eight complete
+run reports, per-shape `calibration.json`, and `padding-sweep/288/placement.json`.
+
+### Local FP16 compute calibration
+
+An independent public-Core-AI harness measures dense 1×1 FP16 convolution chains,
+with 512 channels, full dense orthogonal weights, and nonzero random inputs.
+Orthogonal weights keep deep-chain activations finite. The independent Torch
+FP32 oracle uses exactly the FP16-rounded weights. Every completed prediction
+must either bit-match a validated output or pass a new finite/oracle check.
+Compilation and three warmups are excluded. Each case runs for at least five
+seconds; thermal state remains nominal.
+
+| Chain | Matrix work per call | Prediction median | Dense FP16 rate | Five-second rate including readback/validation |
+| --- | ---: | ---: | ---: | ---: |
+| 128 layers, 64×64 spatial | 274.878 GFLOPs | 15.934 ms | **17.25 TFLOP/s** | **16.76 TFLOP/s** |
+| 64 layers, 64×64 spatial | 137.439 GFLOPs | 8.262 ms | 16.63 TFLOP/s | 15.93 TFLOP/s |
+| 64 layers, 32×32 spatial | 34.360 GFLOPs | 2.271 ms | 15.13 TFLOP/s | 13.76 TFLOP/s |
+
+The largest case validates 308 calls including warmups, with worst relative RMS
+error **0.01405** versus its FP32 oracle. Its median including output readback is
+17.01 TFLOP/s. The two smaller cases validate 583 and 2,006 calls, with relative
+RMS errors of about 0.00912. Work is counted as `2*C*C*H*W*depth`, two operations
+per multiply-add. These rates describe these graphs and this API path; they do
+not establish an exact physical hardware maximum.
+The separately instrumented largest chain records **301 predictions, all with
+ANE execution and zero GPU intervals**. The traced run is excluded from the
+clean timing table.
+
+This local result broadly corroborates an 18–19 TFLOP/s working scale, without
+assuming a 2× INT8 arithmetic advantage. Using the quoted **18.6 TFLOP/s**
+provisional reference, the earlier full-recording editor's **7.84 TFLOP/s** is
+about **42%**. Using the locally demonstrated 17.25 rate gives about **45%**.
+Both ratios count padded dense work and include runtime overhead; neither is
+an ALU occupancy measurement. For the 20-second first-layer test at capacity
+1,024, counting only valid positions instead gives about **12% of 18.6 TFLOP/s**.
+The lower efficiency can include memory traffic, non-matrix operators, layout
+costs and scheduling. Padding reduction measurably improves useful work without
+requiring a claim that the remaining hardware is idle.
+
+For context, [Hoxton's own M3 measurements](https://www.hoxtonmacs.co.uk/blogs/news/your-mac-has-a-hidden-ai-chip-developers-are-finally-unlocking-it)
+report about 18.59 FP16 TFLOP/s using a different private-API harness.
+This local test uses public Core AI, validated finite outputs and separately
+reported readback/validation costs. The harnesses are not a controlled API
+comparison. [Apple's transformer guidance](https://machinelearning.apple.com/research/neural-engine-transformers)
+also documents how sequence length, weight reuse and layout affect performance.
+
+Artifacts outside Git: `compute-reference/d128-s64/calibration.json`,
+`compute-reference/d64-s64/calibration.json`, and
+`compute-reference/d64-s32/calibration.json`.
+
+### Public API runtime shape experiment
+
+[The API investigation](COREAI_APIS.md) found no public Swift graph-construction
+or raw ANE kernel-dispatch API, but **a dynamic `.aimodel` can specialize its
+execution for runtime input shapes on ANE**. This is tested on the actual first
+fused W8A16 Granite editor layer, not inferred from accepting dynamic NDArrays.
+All lengths share one source weight asset and one loaded function handle.
+
+The real 285-position context passes completely unpadded, alternating with
+288/448/576/1,024-position inputs. All 150 traced predictions pass the FP32 oracle
+at relative RMS error **0.00285849**, with **150 ANE predictions**. There are also
+150 small target GPU intervals (3.55 ms in total); their exact operation is not
+established. Setting `expectFrequentReshapes = true` was tested on the smaller
+convolution probe and changed that probe from ANE to GPU, so it is not assumed
+to be an ANE optimization.
+
+The same W8A16 Granite layer also works with **four enumerated static functions
+inside one asset**. All 120 traced predictions pass with **120 ANE predictions
+and zero GPU intervals**. The source grows from **35,785,610 to 35,846,529 bytes**,
+only **60,919 bytes**. Its inspected public cache is about 35.95 MB with one
+shared weight payload. This does not count private driver caches or resident
+memory. These successful same-operation/different-shape functions are distinct
+from the earlier failing mixed fused/project/finish packaging experiment.
+
+One untraced alternating block per variant gives these layer-only medians after
+excluding the first call of each shape (29 remaining calls per shape):
+
+| Positions | Dynamic function | Enumerated static function |
+| ---: | ---: | ---: |
+| 285, no padding | 3.529 ms | Not tested |
+| 288 | 2.982 ms | 2.513 ms |
+| 448 | 4.172 ms | 3.674 ms |
+| 576 | 5.239 ms | 4.671 ms |
+| 1,024 | 10.034 ms | 9.482 ms |
+
+Removing the last three padding positions is slower in this test. Shape/layout
+alignment and runtime overhead matter as well as useful arithmetic. These are
+one-layer results; the earlier 80-run complete-transcription padding experiment
+remains the evidence for the end-to-end gain.
+
+**Dynamic first use is a material cost.** The first traced process took about
+0.97–1.32 seconds on first use of each of four shapes. A later untraced process,
+with driver caches already exercised, still took **157–223 ms** for its first
+call of each shape, versus **7–12 ms** for the enumerated functions. Its initial
+model load was 314 ms versus 128 ms. The latter static loads were cached; this
+is not a controlled cold-compilation comparison. Do not multiply these results
+into a promised whole-model startup time. Unbounded new lengths could make
+first-use work expensive even when steady-state ANE execution is fast.
+
+Both routes use public APIs. A small set of shared-weight static functions is
+the stronger measured candidate here, while dynamic specialization establishes
+that a single shape-flexible source asset can reach ANE. Neither experiment
+changes production, which retains the validated 1,024-position shape. Public
+ahead-of-time compilation is another unmeasured option for reducing preparation.
+
+Artifacts outside Git: `public-shape-probe/granite/{exact-clean,enumerated-clean,
+timing-summary,cache-audit}.json`, corresponding traced reports and placement
+summaries. Scripts and constraints are documented in [COREAI_APIS](COREAI_APIS.md).
 
 ### Remaining optimization work
 
@@ -211,8 +448,9 @@ have the same 0.005756 relative RMS error versus the CPU-executed quantized fuse
 graph; chained and host outputs match exactly. This is not an isolated
 dispatch-cost measurement: the fused graph also omits unused softmax-merge
 statistics. The full-model comparison above shows why the layer's 22.3% gain
-should not be extrapolated to the entire pipeline. Shipping fusion must retain
-arbitrary-length support without duplicating the large fallback weights.
+should not be extrapolated to the entire pipeline. The fused-only distribution
+now retains arbitrary recording lengths through capacity-aware chunking,
+without duplicated fallback weights.
 
 Larger encoder tiles and smaller padding capacities remain candidates. The
 [ANE architecture study](https://arxiv.org/abs/2606.22283) and

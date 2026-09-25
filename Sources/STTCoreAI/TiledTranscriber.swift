@@ -14,6 +14,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private let keyWidth: Int
     private let splitEditorAssets: Bool
     private let fusedEditor: Bool
+    private let fusedEditorOnly: Bool
     private let useComputeStream: Bool
     private let maximumEnqueuedEditorLayers: Int
     private let decoder: GraniteTokenDecoder
@@ -31,6 +32,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 maximumEnqueuedEditorLayers: Int = 40) throws {
         guard let tiles = bundle.tiles else { throw GraniteError.invalidBundle("expected tiled-v1") }
         guard (1...40).contains(maximumEnqueuedEditorLayers) else { throw GraniteError.invalidBundle("editor queue must contain 1...40 layers") }
+        guard !tiles.fusedEditorOnly || useComputeStream else { throw GraniteError.invalidBundle("fused-only editor requires compute stream execution") }
         self.bundle = bundle
         self.computePolicy = computePolicy
         self.useComputeStream = useComputeStream
@@ -38,6 +40,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         encoderWidth = tiles.encoder; halo = tiles.halo; projectorWidth = tiles.projector
         queryWidth = tiles.query; keyWidth = tiles.key; splitEditorAssets = tiles.splitEditorAssets
         fusedEditor = tiles.fusedEditor
+        fusedEditorOnly = tiles.fusedEditorOnly
         decoder = try GraniteTokenDecoder(data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
         embeddings = try Data(contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"), options: .mappedIfSafe)
     }
@@ -57,6 +60,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     }
 
     private func load(includeFallback: Bool = false) async throws {
+        guard !includeFallback || !fusedEditorOnly else { throw GraniteError.invalidBundle("fused-only bundle has no tiled editor fallback") }
         let separateFused = fusedEditor && splitEditorAssets
         let wantFused = separateFused && useComputeStream && !includeFallback
         guard !prepared || (includeFallback && !fallbackPrepared)
@@ -75,7 +79,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
             }
             let stages = bundle.modelNames.map { ($0, false) }
                 + (computePolicy != .ane ? (0..<16).map { ("encoder_\($0)", true) } : [])
-                + (computePolicy == .hybridAttention ? [("attention", true)] : [])
+                + (computePolicy == .hybridAttention && !fusedEditorOnly ? [("attention", true)] : [])
             for (name, gpu) in stages {
                 // The experimental separate assets duplicate weights. Avoid
                 // retaining both sets of ANE programs for the common path.
@@ -87,7 +91,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 stage = name
                 try Task.checkCancellation()
                 let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
-                let entries = !splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
+                let entries = !fusedEditorOnly && !splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
                     ? (fusedEditor ? ["main", "project", "finish"] : ["project", "finish"]) : ["main"]
                 if entries.allSatisfy({ functions[prefix + name + "/" + $0] != nil }) { continue }
                 func loadFunctions() async throws -> [String: InferenceFunction] {
@@ -151,11 +155,13 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         var (multi, pooled, _) = try await encode(pcm)
         let ctc = try await head("ctc_head", pooled)
         pooled = GraniteTileTensor(0, 0)
+        let audioCount = multi.count / 5
+        let slots = GraniteCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
+        guard audioCount + slots.count <= bundle.editorPositions else {
+            throw GraniteError.editorCapacityExceeded(required: audioCount + slots.count, capacity: bundle.editorPositions)
+        }
         var audio = try await project(multi)
         multi = GraniteTileTensor(0, 0)
-        let audioCount = audio.count
-        let slots = GraniteCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
-        guard audioCount + slots.count <= bundle.editorPositions else { throw GraniteError.inputTooLong }
         var input = GraniteTileTensor(2048, audioCount + slots.count)
         input.copy(audio, to: 0, count: audioCount)
         audio = GraniteTileTensor(0, 0)
@@ -253,6 +259,9 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
 
     func edit(_ initial: GraniteTileTensor) async throws -> (GraniteTileTensor, [Double], [[String: Double]]) {
         let length = initial.count
+        guard length <= bundle.editorPositions else {
+            throw GraniteError.editorCapacityExceeded(required: length, capacity: bundle.editorPositions)
+        }
         var hidden = initial
         var cosine = GraniteTileTensor(128, length), sine = GraniteTileTensor(128, length)
         for c in 0..<128 {

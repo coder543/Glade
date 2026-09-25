@@ -3,6 +3,12 @@ import Foundation
 public struct GraniteAudioChunk: Sendable {
     public let samples: [Float]
     public let startSample: Int64
+    // Keep the original recurrent VAD results for capacity-driven subdivision.
+    let speech: [SpeechProbability]
+
+    init(samples: [Float], startSample: Int64, speech: [SpeechProbability] = []) {
+        self.samples = samples; self.startSample = startSample; self.speech = speech
+    }
 }
 
 /// Bounded, contiguous chunks. Prefer a quiet 400-ms window in the final
@@ -16,12 +22,13 @@ public struct GraniteChunker: Sendable {
     public private(set) var consumedSamples: Int64 = 0
     public var bufferedSamples: Int { pending.count }
 
-    public init(maximumSeconds: Double = 60) throws {
+    public init(maximumSeconds: Double = 60, startSample: Int64 = 0) throws {
         guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= 60 else {
             throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 60 seconds")
         }
         maximum = Int(maximumSeconds * 16_000) / 320 * 320
         minimum = max(320, maximum * 3 / 4 / 320 * 320)
+        consumedSamples = startSample
     }
 
     public mutating func append(_ samples: [Float]) { pending.append(contentsOf: samples) }
@@ -38,7 +45,9 @@ public struct GraniteChunker: Sendable {
         } else {
             count = speechBoundary() ?? quietBoundary()
         }
-        let result = GraniteAudioChunk(samples: Array(pending.prefix(count)), startSample: consumedSamples)
+        let end = consumedSamples + Int64(count)
+        let probabilities = speech.filter { $0.startSample < end && $0.startSample + Int64($0.sampleCount) > consumedSamples }
+        let result = GraniteAudioChunk(samples: Array(pending.prefix(count)), startSample: consumedSamples, speech: probabilities)
         pending.removeFirst(count)
         consumedSamples += Int64(count)
         speech.removeAll { $0.startSample + Int64($0.sampleCount) <= consumedSamples - 3200 }

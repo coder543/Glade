@@ -1,6 +1,7 @@
 # Development
 
 - Swift library and CLI, targeting Apple silicon on macOS/iOS 27 with Core AI.
+- Shipping code must use public Apple APIs; no private ANE entry points or SPI.
 - Prefer ANE by default. GPU scheduling is explicit and experimental.
 - Preserve model semantics and all input audio. Quantization and chunking quality
   must be measured; do not infer accuracy from finite output or coherent text.

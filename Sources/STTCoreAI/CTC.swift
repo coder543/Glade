@@ -3,6 +3,7 @@ import Foundation
 public enum GraniteError: Error, LocalizedError, Sendable {
     case invalidBundle(String)
     case inputTooLong
+    case editorCapacityExceeded(required: Int, capacity: Int)
     case missingOutput(String)
     case nonfiniteOutput
     case stageFailed(String, String)
@@ -11,6 +12,7 @@ public enum GraniteError: Error, LocalizedError, Sendable {
         switch self {
         case .invalidBundle(let reason): "Invalid Granite model: \(reason)"
         case .inputTooLong: "This recording or its draft exceeds the installed Granite model’s supported input capacity."
+        case .editorCapacityExceeded(let required, let capacity): "The Granite draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."
         case .missingOutput(let name): "The Granite model did not produce \(name)."
         case .nonfiniteOutput: "The Granite model produced an invalid numerical result."
         case .stageFailed(let stage, let detail): "Granite \(stage) failed: \(detail)"

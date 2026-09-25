@@ -33,20 +33,39 @@ import os
         return file
     }
 
-    static func transcribe(_ path: String, runtime: any GraniteTranscribing, maximum: Double, vad: SileroVAD? = nil) async throws -> [String: Any] {
+    static func transcribe(_ path: String, runtime: any GraniteTranscribing, maximum: Double, vad: SileroVAD? = nil,
+                           boundaries: [(Int64, Int64)]? = nil) async throws -> [String: Any] {
         let file = try file(path)
         var chunker = try GraniteChunker(maximumSeconds: min(maximum, await runtime.maximumChunkSeconds))
         var segments: [[String: Any]] = []
+        var capacityRetries = 0
         await vad?.reset()
         let scope = signposter.beginInterval("Granite recording", id: signposter.makeSignpostID())
         defer { signposter.endInterval("Granite recording", scope) }
         let start = ProcessInfo.processInfo.systemUptime
-        func infer(_ chunk: GraniteAudioChunk) async throws -> [String: Any] {
-            let begin = ProcessInfo.processInfo.systemUptime
-            let output = try await runtime.transcribe(pcm: chunk.samples)
-            return ["text": output.text, "draft": output.draft, "start_sample": chunk.startSample,
-                    "end_sample": chunk.startSample + Int64(chunk.samples.count),
-                    "seconds": ProcessInfo.processInfo.systemUptime - begin]
+        func infer(_ chunk: GraniteAudioChunk) async throws {
+            let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+            capacityRetries += result.capacityRetries
+            for segment in result.segments {
+                segments.append(["text": segment.transcript.text, "draft": segment.transcript.draft,
+                                 "start_sample": segment.startSample,
+                                 "end_sample": segment.startSample + Int64(segment.sampleCount), "seconds": segment.seconds])
+            }
+        }
+        if let boundaries {
+            for (start, end) in boundaries {
+                guard start == file.framePosition, end > start, end <= file.length, end - start <= 60 * 16000,
+                      let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(end - start)) else {
+                    throw GraniteError.invalidBundle("invalid benchmark boundaries")
+                }
+                try file.read(into: buffer, frameCount: AVAudioFrameCount(end - start))
+                guard buffer.frameLength == end - start else { throw GraniteError.invalidBundle("unexpected boundary audio EOF") }
+                try await infer(.init(samples: Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))), startSample: start))
+            }
+            guard file.framePosition == file.length else { throw GraniteError.invalidBundle("benchmark boundaries omit audio") }
+            return ["text": segments.map { ($0["text"] as! String).trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " "),
+                    "seconds": ProcessInfo.processInfo.systemUptime - start, "start_uptime": start, "segments": segments,
+                    "consumed_samples": file.framePosition, "editor_capacity_retries": capacityRetries]
         }
         while file.framePosition < file.length {
             let count = AVAudioFrameCount(min(15 * 16_000, file.length - file.framePosition))
@@ -59,16 +78,16 @@ import os
             chunker.append(samples)
             if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
             while let chunk = chunker.next() {
-                segments.append(try await infer(chunk))
+                try await infer(chunk)
                 print("Chunk", segments.count, "end", chunker.consumedSamples, "seconds", segments.last!["seconds"]!)
             }
         }
         if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
-        while let chunk = chunker.next(final: true) { segments.append(try await infer(chunk)) }
+        while let chunk = chunker.next(final: true) { try await infer(chunk) }
         precondition(chunker.consumedSamples == file.length)
         return ["text": segments.map { ($0["text"] as! String).trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " "),
                 "seconds": ProcessInfo.processInfo.systemUptime - start, "start_uptime": start, "segments": segments,
-                "consumed_samples": chunker.consumedSamples]
+                "consumed_samples": chunker.consumedSamples, "editor_capacity_retries": capacityRetries]
     }
 
     static func run() async throws {
@@ -83,6 +102,13 @@ import os
         }
         print("Validate bundle")
         let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: model))
+        if args.contains("--delete-editor-cache") {
+            for name in bundle.modelNames where name.hasPrefix("editor_") && name != "editor_head" {
+                try AIModelCache.default.deleteEntries(for: bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath())
+            }
+            print("Deleted public editor cache entries for", model)
+            return
+        }
         print("Create runtime")
         let policy = GraniteComputePolicy(rawValue: option("--compute") ?? "ane")!
         let runtime: any GraniteTranscribing = bundle.tiles == nil
@@ -105,6 +131,24 @@ import os
         try await runtime.prepare()
         try await vad?.prepare()
         let load = ProcessInfo.processInfo.systemUptime - begin
+        if args.contains("--inspect-editor") {
+            guard let tiled = runtime as? GraniteTiledTranscriber else { throw GraniteError.invalidBundle("inspection requires tiled bundle") }
+            let source = try file(audio)
+            guard source.length <= 60 * 16_000,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: source.processingFormat, frameCapacity: AVAudioFrameCount(source.length)) else {
+                throw GraniteError.inputTooLong
+            }
+            try source.read(into: buffer)
+            let pcm = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+            let (multi, pooled, _) = try await tiled.encode(pcm)
+            let draft = try await tiled.head("ctc_head", pooled)
+            let positions = multi.count / 5 + GraniteCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
+            let report: [String: Any] = ["audio_positions": multi.count / 5, "draft_tokens": draft.count, "editor_positions": positions]
+            try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted,.sortedKeys]).write(to: URL(fileURLWithPath: output))
+            print(report)
+            await runtime.unload()
+            return
+        }
         if let referencePath = option("--transition-reference") {
             guard let tiled = runtime as? GraniteTiledTranscriber, bundle.tiles?.fusedEditor == true else {
                 throw GraniteError.invalidBundle("transition check requires a fused tiled bundle")
@@ -147,13 +191,20 @@ import os
             try await Task.sleep(for: .seconds(delay))
         }
         var runs: [[String: Any]] = []
+        var boundaries: [(Int64, Int64)]?
+        if let path = option("--boundaries-from") {
+            let report = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [String: Any]
+            let segments = (report["runs"] as! [[String: Any]])[0]["segments"] as! [[String: Any]]
+            boundaries = segments.map { (($0["start_sample"] as! NSNumber).int64Value, ($0["end_sample"] as! NSNumber).int64Value) }
+        }
         let thermal = ProcessInfo.processInfo.thermalState.rawValue
         for i in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
-            runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad))
+            runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad, boundaries: boundaries))
             print("Run", i + 1, runs.last!["seconds"]!)
             let report: [String: Any] = ["runtime": "Core AI production runtime and chunker", "model": model,
                 "compute_policy": policy.rawValue, "editor_dispatch": option("--editor-dispatch") ?? "stream-when-single-tile", "vad": option("--vad") ?? "none", "audio_seconds": Double(try file(audio).length) / 16_000, "load_seconds": load, "runs": runs,
                 "fused_editor": bundle.tiles?.fusedEditor ?? false,
+                "fused_editor_only": bundle.tiles?.fusedEditorOnly ?? false, "editor_capacity": bundle.editorPositions,
                 "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
                 "memory_bytes": memory(),

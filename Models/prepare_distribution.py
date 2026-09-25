@@ -17,7 +17,10 @@ def main():
     if metadata.get('layout')!='tiled-v1':raise ValueError('This packaging helper expects tiled-v1')
     if metadata.get('experimental_duplicate_editor_weights'):
         raise ValueError('The separate fused/fallback experiment duplicates editor weights; use the validated distribution bundle instead')
-    names=[f'encoder_{i}' for i in range(16)]+['ctc_head','projector','attention','editor_head']
+    if metadata.get('fused_editor_only') and (not metadata.get('fused_editor') or metadata.get('split_editor_assets') or metadata['editor_positions'] > metadata['query_tile'] or metadata['query_tile'] != metadata['key_tile']):
+        raise ValueError('Invalid fused-only configuration')
+    names=[f'encoder_{i}' for i in range(16)]+['ctc_head','projector','editor_head']
+    if not metadata.get('fused_editor_only'):names.append('attention')
     names += ([f'editor_{i}_{stage}' for i in range(40) for stage in ['project','finish']]
               if metadata.get('split_editor_assets') else [f'editor_{i}' for i in range(40)])
     args.output.parent.mkdir(parents=True,exist_ok=True)

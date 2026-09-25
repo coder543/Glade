@@ -9,6 +9,7 @@ public struct GraniteModelBundle: Sendable {
         public let key: Int
         public let splitEditorAssets: Bool
         public let fusedEditor: Bool
+        public let fusedEditorOnly: Bool
     }
     public static let revision = "a1e3416e25ce29ab3852778e54fa8b3bd59c4bf2"
     public static let editorContextLimit = 4096
@@ -38,8 +39,9 @@ public struct GraniteModelBundle: Sendable {
         if tiles != nil { return 120 }
         return min(Double(encoderFrames) / 50, Double(editorPositions - minimumEditLength) / 10)
     }
-    /// A duration that fits even if CTC emits a different token at every step.
-    /// This avoids depending on a guessed speaking rate when planning chunks.
+    /// Nominal chunk cap. Tiled bundles also check the actual draft capacity;
+    /// the recording runner subdivides chunks that exceed it. Fixed bundles
+    /// use a conservative cap that fits even a different token at every step.
     public var maximumChunkSeconds: Double {
         if tiles != nil { return 60 }
         var frames = min(encoderFrames, 3000)
@@ -99,6 +101,7 @@ public struct GraniteModelBundle: Sendable {
             let keyTile: Int?
             let splitEditorAssets: Bool?
             let fusedEditor: Bool?
+            let fusedEditorOnly: Bool?
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -116,6 +119,7 @@ public struct GraniteModelBundle: Sendable {
               metadata.headPositions == 32, metadata.vocabularyPartition == 2048,
               metadata.editorLayersPerStage == (tiled ? 1 : 8), text.numHiddenLayers == 40,
               metadata.layout == nil || tiled,
+              metadata.fusedEditorOnly != true || tiled,
               text.maxPositionEmbeddings == Self.editorContextLimit,
               text.hiddenSize == 2048, text.vocabSize == 100352, text.numAttentionHeads == 16,
               ["fp16", "int8"].contains(metadata.activationPrecision), ["fp16", "int8"].contains(metadata.weightPrecision),
@@ -133,18 +137,20 @@ public struct GraniteModelBundle: Sendable {
                   query > 0, query <= 1024, query % 32 == 0,
                   key > 0, key <= 1024, key % 32 == 0,
                   metadata.fusedEditor != true || query == key,
+                  metadata.fusedEditorOnly != true || (metadata.fusedEditor == true && metadata.splitEditorAssets != true && metadata.editorPositions <= query),
                   metadata.encoderFrameBuckets == nil, metadata.editorPositionBuckets == nil else {
                 throw GraniteError.invalidBundle("unsupported tile configuration")
             }
             tiles = Tiles(encoder: encoder, halo: halo, projector: metadata.encoderFrames,
                           query: query, key: key, splitEditorAssets: metadata.splitEditorAssets ?? false,
-                          fusedEditor: metadata.fusedEditor ?? false)
+                          fusedEditor: metadata.fusedEditor ?? false, fusedEditorOnly: metadata.fusedEditorOnly ?? false)
             let editorNames = (0..<40).flatMap { i in
                 metadata.splitEditorAssets == true
                     ? ["editor_\(i)_project", "editor_\(i)_finish"] + (metadata.fusedEditor == true ? ["editor_\(i)"] : [])
                     : ["editor_\(i)"]
             }
-            modelNames = (0..<16).map { "encoder_\($0)" } + ["ctc_head", "projector", "attention"] + editorNames + ["editor_head"]
+            modelNames = (0..<16).map { "encoder_\($0)" } + ["ctc_head", "projector"]
+                + (metadata.fusedEditorOnly == true ? [] : ["attention"]) + editorNames + ["editor_head"]
         } else {
             tiles = nil
             modelNames = Self.componentNames
@@ -152,7 +158,7 @@ public struct GraniteModelBundle: Sendable {
         encoderFrameBuckets = frameBuckets
         editorPositionBuckets = positionBuckets
         encoderFrames = frameBuckets.last!
-        editorPositions = tiled ? Self.editorContextLimit : positionBuckets.last!
+        editorPositions = tiled && metadata.fusedEditorOnly != true ? Self.editorContextLimit : positionBuckets.last!
         specializedEncoder = metadata.encoderFrameBuckets != nil
         specializedEditor = metadata.editorPositionBuckets != nil
         headPositions = metadata.headPositions

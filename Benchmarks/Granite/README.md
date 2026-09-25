@@ -173,19 +173,27 @@ all 40 editor layers in the full recording benchmark:
 
 ```sh
 python3 Benchmarks/Granite/export_fused_editor.py --checkpoint /path/to/checkpoint \
-  --bundle-base /path/to/corrected-w8a16-key1024 --output /path/to/fused-experiment \
-  --separate-fallback-assets
+  --bundle-base /path/to/corrected-w8a16-key1024 --output /path/to/fused-bundle \
+  --fused-only --positions 1024
 ```
 
-This experiment replaces each layer's three chained calls with one fused call
-when the complete editor context fits 1,024 positions. It retains full-key tiled
-attention for longer contexts. It is **not one graph containing all 40 layers**.
-The separate fallback assets duplicate editor weights, so this experiment is
-not a distribution bundle; the packaging helper rejects it. Omitting
-`--separate-fallback-assets` exports shared-weight entrypoints, which minimize
+This replaces each layer's three chained calls with one fused call when the
+complete editor context fits 1,024 positions. The recording runner splits and
+retries only chunks whose actual CTC draft exceeds that capacity. The 59-graph
+bundle has no fallback editor weights or separate attention graph. It is
+**not one graph containing all 40 layers**.
+The older `--separate-fallback-assets` diagnostic retains a tiled editor for
+longer direct chunk calls, duplicating its weights; the packaging helper rejects
+that prototype. Omitting both options exports shared-weight entrypoints, which minimize
 source size but currently fail ANE-preferred loading for this W8 export on the
 tested Core AI beta. Full-recording results belong in `RESULTS.md`, separately
 from the one-layer microbenchmark.
+
+The separate [public API investigation](COREAI_APIS.md) tests a dynamic fused
+Granite layer and multiple fixed sizes sharing one asset. It covers actual
+runtime shape specialization on ANE, its first-use costs, and public controls
+for compilation, layouts and scheduling. These probes do not change the
+production bundle's 1,024-position editor shape.
 
 `--eager-shared-quantization --with-tiled-entrypoints` tests a second shared-weight
 export route using one quantized Python module. It also exports successfully but
@@ -209,6 +217,22 @@ scopes nest inside the editor scope and must not be summed as independent time.
 public ANE-preferred cache entries before preparation. This was used to remove
 GPU fallbacks cached during an earlier resource-exhaustion incident. It is not a
 normal transcription option and does not change the exported graph or weights.
+
+`export_padding.py` exports scratch fused-only variants with identical common
+assets. The 20-second JFK fixture has 285 valid editor positions; the measured
+288/448/576 capacities approximate 20/30/40 seconds at that fixture's token rate,
+not guaranteed duration limits. `benchmark_padding.py` runs the intact clip in
+forward and reverse capacity order with separate warmup, loading, and inference
+times. It asserts one chunk and zero capacity retries for every timing sample.
+`ChunkedNative --inspect-editor` reports the actual CTC/audio position counts;
+`--boundaries-from RESULT_JSON` replays the exact segment ranges from another run.
+
+`GraphCalibration.swift` measures individual graphs, checks every completed
+output, and emits placement signposts. `export_compute_reference.py` creates
+dense FP16 convolution chains with orthogonal weights and an independent FP32
+oracle using the same FP16-rounded weights. This calibration uses public Core AI
+APIs; its operation rate is a workload measurement, not an ALU occupancy counter.
+`analyze_signposts.py --process-name stt-graph-calibration` selects its GPU events.
 
 `record_placement.py --trace /tmp/run.trace -- COMMAND...` attaches Core AI,
 Neural Engine, Metal and signpost instruments after the native benchmark warms

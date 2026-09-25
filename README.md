@@ -4,6 +4,7 @@ Swift speech transcription for macOS 27 and iOS 27, using Apple's Core AI
 runtime on Apple silicon. The current recognizer is **Granite Speech 4.1 2B NAR**.
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
+The shipping library and CLI use public Apple APIs only.
 
 ## Build and transcribe
 
@@ -25,14 +26,20 @@ are not mixed into transcript output.
 
 `--chunk-seconds 30` selects a lower chunk cap; the default cap is 60 seconds.
 Fixed exports with smaller editor capacity use a conservative lower cap.
+Fused-only bundles check the actual audio-plus-draft token count. If a chunk
+exceeds the editor graph's capacity, the recording runner splits that chunk
+near a pause and retries, reusing the original VAD probabilities. It preserves
+all samples and absolute offsets; it never truncates the draft or attention.
 The runtime never intentionally drops silence, noise, or a short final tail.
 Silero runs on CPU and chooses likely non-speech boundaries in the final quarter of a chunk.
 Without Silero, or if no sufficiently confident pause exists, the chunker chooses
 a low-energy boundary. This is final transcription, not a live streaming model.
 
 `--compute hybrid` runs some independent encoder tiles on the GPU concurrently
-with ANE tiles. `--compute hybrid-attention` also overlaps separate attention
-key tiles, preserving all keys and merge order. These modes load additional GPU
+with ANE tiles. With a tiled-editor bundle, `--compute hybrid-attention` also
+overlaps separate attention key tiles, preserving all keys and merge order.
+Fused-only bundles keep the complete editor on its ANE-preferred path in both
+hybrid modes. These modes load additional GPU
 specializations from the same weights.
 This can increase compilation time, memory and energy use. Benchmark results,
 accuracy differences and limitations are in [RESULTS](Benchmarks/Granite/RESULTS.md).
@@ -45,10 +52,11 @@ the supplied JFK benchmark reference; this is one recording, not a general
 accuracy claim. The full optimized trace has zero GPU intervals. CPU Silero
 processes the same recording in about 0.64 seconds by itself.
 
-A fused-editor prototype reaches **33.64 seconds** with the identical JFK
-transcript and zero GPU intervals in its full trace. It retains longer-context
-support, but its current export duplicates fallback weights and remains separate
-from the distribution bundle. See the measured limits and cache behavior in
+A fused-only editor reaches **33.33 seconds** median with the identical JFK
+transcript and boundaries. Its 59 graphs contain one copy of each editor layer;
+the full-recording API handles longer recordings through bounded chunks.
+The earlier full trace of these fused graphs has zero GPU intervals.
+See the measured limits and cache behavior in
 [RESULTS](Benchmarks/Granite/RESULTS.md#full-recording-editor-fusion).
 
 ## Swift library
@@ -94,3 +102,6 @@ Apple's Core AI tools are currently beta. Model compilation is cached per
 application and OS version. First compilation, cached loading, and transcription
 latency are distinct costs; a successful conversion is not evidence of efficient
 ANE execution. See the trace methodology in the benchmark documentation.
+The latest regular-file CLI check took roughly eight minutes on first use and
+3.51 seconds on a cached relaunch for a 20-second recording. These include
+preparation and are separate from the warm inference measurements above.

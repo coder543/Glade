@@ -66,6 +66,7 @@ def main():
     p.add_argument('--eager-shared-quantization',action='store_true',help='Quantize one eager module shared by all three entrypoints')
     p.add_argument('--bundle-base',type=Path,help='Export all 40 layers and link unchanged assets from a validated tiled bundle')
     p.add_argument('--separate-fallback-assets',action='store_true',help='Benchmark prototype: separate fused graphs alongside the existing tiled fallback, duplicating editor weights')
+    p.add_argument('--fused-only',action='store_true',help='Only fused editor graphs; recording runtime subdivides chunks exceeding this capacity')
     p.add_argument('--reuse',action='store_true')
     p.add_argument('--precision',choices=['fp16','w8a16'],default='w8a16')
     args=p.parse_args();torch.set_num_threads(2)
@@ -75,17 +76,19 @@ def main():
         p.error('layer range must be within the 40-layer editor')
     if args.separate_fallback_assets and not args.bundle_base:
         p.error('separate fallback assets require --bundle-base')
+    if args.fused_only and (args.separate_fallback_assets or args.with_tiled_entrypoints):
+        p.error('fused-only cannot include fallback entrypoints/assets')
     if args.bundle_base:
         metadata=json.loads((args.bundle_base/'metadata.json').read_text())
         if args.separate_fallback_assets and not metadata.get('split_editor_assets'):
             p.error('separate fallback experiment requires a base with split editor assets')
-        if metadata.get('layout') != 'tiled-v1' or metadata['query_tile'] != args.positions or metadata['key_tile'] != args.positions:
+        if metadata.get('layout') != 'tiled-v1' or (not args.fused_only and (metadata['query_tile'] != args.positions or metadata['key_tile'] != args.positions)):
             p.error('bundle base must use matching full key/query tiles')
         if ('int8' if args.precision == 'w8a16' else 'fp16') != metadata['weight_precision']:
             p.error('bundle precision must match unchanged components')
         args.output.mkdir(parents=True,exist_ok=True)
         for source in args.bundle_base.iterdir():
-            if source.name == 'metadata.json' or (not args.separate_fallback_assets and source.name.startswith('editor_') and source.name != 'editor_head.aimodel'):
+            if source.name == 'metadata.json' or (args.fused_only and source.name == 'attention.aimodel') or (not args.separate_fallback_assets and source.name.startswith('editor_') and source.name != 'editor_head.aimodel'):
                 continue
             destination=args.output/source.name
             if not destination.exists():destination.symlink_to(source.resolve(),target_is_directory=source.is_dir())
@@ -96,15 +99,20 @@ def main():
             s=args.positions
             inputs=dict(hidden=torch.zeros(1,2048,1,s,dtype=torch.float16),cos=torch.ones(1,128,1,s,dtype=torch.float16),sin=torch.zeros(1,128,1,s,dtype=torch.float16),mask=torch.zeros(1,s,1,1,dtype=torch.float16))
             module=FusedEditor(source)
-            if args.separate_fallback_assets:
+            if args.separate_fallback_assets or args.fused_only:
                 export(compress(module,inputs,args.precision),inputs,path)
             else:
                 export_shared(module,inputs,path,args.precision,args.eager_shared_quantization)
             del source,module,inputs
             gc.collect()
-        metadata.update(fused_editor=True,split_editor_assets=args.separate_fallback_assets)
+        metadata.update(fused_editor=True,split_editor_assets=args.separate_fallback_assets,fused_editor_only=args.fused_only)
+        if args.fused_only:
+            metadata.update(fused_editor_only=True, editor_positions=args.positions, query_tile=args.positions, key_tile=args.positions)
+            metadata.pop('experimental_duplicate_editor_weights',None)
         if args.separate_fallback_assets:
             metadata['experimental_duplicate_editor_weights']=True
+        else:
+            metadata.pop('experimental_duplicate_editor_weights',None)
         (args.output/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
         return
     if args.with_tiled_entrypoints and args.layers != 1:
