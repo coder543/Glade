@@ -43,21 +43,21 @@ hybrid modes. These modes load additional GPU
 specializations from the same weights.
 This can increase compilation time, memory and energy use. Benchmark results,
 accuracy differences and limitations are in [RESULTS](Benchmarks/Granite/RESULTS.md).
+Whole-chunk encoder bundles currently support ANE scheduling only; they reject
+the experimental hybrid policies instead of loading unused GPU specializations.
 
-On the current M3 full-recording check, corrected W8A16 with asynchronous editor
-chaining transcribes 18:15 of audio in 36.51 seconds median, versus 42.01 seconds
-for FP16. W8A16 keeps the small Conformer convolution output projections FP16 to
-avoid an observed ANE compilation sensitivity. Both score about 2.4% WER against
-the supplied JFK benchmark reference; this is one recording, not a general
-accuracy claim. The full optimized trace has zero GPU intervals. CPU Silero
-processes the same recording in about 0.64 seconds by itself.
+On the M3, the optimized W8A16 bundle transcribes the complete 18:15 JFK recording
+in **21.53 seconds median**, or **21.92 seconds with CPU Silero**. Shared static
+editor shapes, wider projector linear operations, and a whole-chunk encoder
+reduce the matched fixed-shape baseline from 32.94 seconds. All emitted tokens,
+chunk boundaries and 17,525,122 samples match that baseline. WER remains
+52 / 2,219 words (2.343%); this is one recording, not a general accuracy claim.
+The full trace contains 1,844 ANE predictions and zero target GPU intervals.
 
-A fused-only editor reaches **33.33 seconds** median with the identical JFK
-transcript and boundaries. Its 59 graphs contain one copy of each editor layer;
-the full-recording API handles longer recordings through bounded chunks.
-The earlier full trace of these fused graphs has zero GPU intervals.
-See the measured limits and cache behavior in
-[RESULTS](Benchmarks/Granite/RESULTS.md#full-recording-editor-fusion).
+The 59-asset bundle shares weights across editor shapes. It preserves the small
+Conformer convolution output projections in FP16 to avoid an observed compiler
+sensitivity. All timings exclude preparation and warmup. See
+[the measurements and remaining limits](Benchmarks/Granite/RESULTS.md#shared-shapes-and-whole-chunk-encoder).
 
 ## Swift library
 
@@ -78,7 +78,8 @@ try await session.transcribe(fileURL: audioURL) { segment in
 
 `GraniteTranscribing` and `VoiceActivityDetecting` allow model-free tests.
 `GraniteTiledTranscriber` also accepts a single bounded PCM chunk directly.
-Tiled attention retains all keys, the encoder preserves its boundary halos, and
+Tiled attention retains all keys. The encoder either preserves boundary halos or
+executes the entire bounded chunk without artificial tile boundaries, and
 CTC/edit operations retain the checkpoint's semantics. Chunks have independent
 contexts; no approximate attention window, transcript overlap deduplication, or
 audio filtering is applied. Segment times describe chunk intervals, not forced
@@ -102,6 +103,8 @@ Apple's Core AI tools are currently beta. Model compilation is cached per
 application and OS version. First compilation, cached loading, and transcription
 latency are distinct costs; a successful conversion is not evidence of efficient
 ANE execution. See the trace methodology in the benchmark documentation.
-The latest regular-file CLI check took roughly eight minutes on first use and
-3.51 seconds on a cached relaunch for a 20-second recording. These include
-preparation and are separate from the warm inference measurements above.
+The earlier fixed-shape regular-file CLI check took roughly eight minutes on
+first use and 3.51 seconds on a cached relaunch for a 20-second recording.
+The newer five-shape editor took 17.9 minutes to prepare in the benchmark process;
+the final optimized bundle subsequently loaded from cache in 0.86 seconds.
+These are different preparation/cache states, separate from warm inference.

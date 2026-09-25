@@ -41,7 +41,7 @@ def main():
     p.add_argument("--cpu", type=Path, help="Symbolicated time-profile table")
     p.add_argument("--process-name", default="granite-tiled-native")
     args = p.parse_args()
-    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite editor stream", "Granite recording", "Silero VAD", "Calibration graph")]
+    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite recording", "Silero VAD", "Calibration graph")]
     # Adding os_signpost to Core AI can expose the same event through multiple
     # table projections. Count a process/identifier/timestamp event only once.
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
@@ -59,7 +59,7 @@ def main():
     scope = max(recordings, key=lambda r: r["end"] - r["start"]) if recordings else None
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
-    intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite editor stream", "Silero VAD", "Calibration graph") and selected(r)]
+    intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Silero VAD", "Calibration graph") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"
     def hardware_selected(r):
         return selected(dict(start=r["start"], end=r["start"] + r["duration"]))

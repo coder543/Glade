@@ -48,6 +48,7 @@ import os
             capacityRetries += result.capacityRetries
             for segment in result.segments {
                 segments.append(["text": segment.transcript.text, "draft": segment.transcript.draft,
+                                 "token_ids": segment.transcript.tokenIDs,
                                  "start_sample": segment.startSample,
                                  "end_sample": segment.startSample + Int64(segment.sampleCount), "seconds": segment.seconds])
             }
@@ -199,12 +200,17 @@ import os
         }
         let thermal = ProcessInfo.processInfo.thermalState.rawValue
         for i in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
+            if let tiled = runtime as? GraniteTiledTranscriber { await tiled.resetEditorShapeCounts() }
             runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad, boundaries: boundaries))
+            if let tiled = runtime as? GraniteTiledTranscriber {
+                runs[runs.count - 1]["editor_shape_counts"] = await tiled.editorShapeCounts.reduce(into: [String: Int]()) { $0[String($1.key)] = $1.value }
+            }
             print("Run", i + 1, runs.last!["seconds"]!)
             let report: [String: Any] = ["runtime": "Core AI production runtime and chunker", "model": model,
                 "compute_policy": policy.rawValue, "editor_dispatch": option("--editor-dispatch") ?? "stream-when-single-tile", "vad": option("--vad") ?? "none", "audio_seconds": Double(try file(audio).length) / 16_000, "load_seconds": load, "runs": runs,
                 "fused_editor": bundle.tiles?.fusedEditor ?? false,
                 "fused_editor_only": bundle.tiles?.fusedEditorOnly ?? false, "editor_capacity": bundle.editorPositions,
+                "editor_position_buckets": bundle.editorPositionBuckets,
                 "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
                 "memory_bytes": memory(),

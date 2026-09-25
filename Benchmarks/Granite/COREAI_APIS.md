@@ -2,7 +2,8 @@
 
 Investigated on September 25, 2026: Xcode 27.0 (27A266a), macOS 27.0
 (26A428), M3, coreai-torch 0.4.2 and coreai-core 1.0.0b2. Shipping code must
-use public Apple APIs. These experiments do not change the production bundle.
+use public Apple APIs. The later full-model follow-up now uses shared static
+editor functions and whole-chunk encoder streaming in the Swift library.
 
 ## Swift runtime versus graph authoring
 
@@ -82,6 +83,9 @@ are unsupported.
 Source-weight sharing does not make every extra compiled shape free. Every
 shape still has a program and associated preparation/cache costs. The one-layer
 experiment does not establish the cost of 60 shapes through all 40 layers.
+The subsequent five-shape, 40-layer experiment adds only 4.70 MB to editor source
+storage but takes 17.9 minutes for initial preparation in its benchmark process.
+Full-model results are in [RESULTS](RESULTS.md#shared-shapes-and-whole-chunk-encoder).
 
 ## Other public controls worth measuring
 

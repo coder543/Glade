@@ -178,6 +178,29 @@ import Testing
         try JSONSerialization.data(withJSONObject: bad).write(to: metadataURL)
         #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
     }
+    let shared = metadata.merging(["editor_position_buckets": [288, 704, 832, 928, 1024]]) { _, value in value }
+    try JSONSerialization.data(withJSONObject: shared).write(to: metadataURL)
+    let shaped = try GraniteModelBundle(directory: url)
+    #expect(shaped.modelNames == bundle.modelNames)
+    #expect(shaped.editorPositions == 1024)
+    #expect(shaped.preparationFunctions["editor_39"] == "main_positions_288")
+    #expect(shaped.preparationFunctions["editor_head"] == "main")
+    #expect(shaped.entrypoint(for: "editor_0", capacity: 832) == "main_positions_832")
+    for invalid in [["editor_position_buckets": [832, 704, 1024]], ["editor_position_buckets": [288, 832]],
+                    ["fused_editor_only": false], ["editor_position_buckets": [288, 1024, 1056]]] as [[String: Any]] {
+        try JSONSerialization.data(withJSONObject: shared.merging(invalid) { _, value in value }).write(to: metadataURL)
+        #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
+    }
+    let whole = shared.merging(["encoder_tile": 3000, "encoder_halo": 0]) { _, value in value }
+    try JSONSerialization.data(withJSONObject: whole).write(to: metadataURL)
+    let wholeBundle = try GraniteModelBundle(directory: url)
+    #expect(wholeBundle.maximumAudioSeconds == 60)
+    #expect(wholeBundle.maximumChunkSeconds == 60)
+    #expect(wholeBundle.tiles?.halo == 0)
+    for invalid in [["encoder_tile": 3400], ["encoder_halo": 100], ["encoder_tile": 3000, "encoder_halo": 200]] {
+        try JSONSerialization.data(withJSONObject: whole.merging(invalid) { _, value in value }).write(to: metadataURL)
+        #expect(throws: GraniteError.self) { try GraniteModelBundle(directory: url) }
+    }
 }
 
 /// Metadata and sparse placeholder files only. These contain no model weights

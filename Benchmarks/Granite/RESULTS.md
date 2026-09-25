@@ -4,7 +4,108 @@ Measurements in progress, 2026-09-25. Hardware: MacBook Air M3, 16 GB;
 macOS 27.0 (26A428), Xcode 27.0 (27A266a). These results do not establish
 performance on other chips or an optimal implementation.
 
-## Current library results (September 25)
+## Shared shapes and whole-chunk encoder
+
+The full 1,095.320125-second JFK recording now takes **21.53 seconds median**,
+or **21.92 seconds with CPU Silero**. This is a warm end-to-end measurement of
+the production Swift inference runtime, including WAV reads, chunk selection,
+features, both networks and decoding. Preparation and a 20-second warmup are
+excluded. All runs use W8A16 with the existing FP16 Conformer output-projection
+workaround. No model context, valid tokens or audio samples are removed.
+
+| Configuration | Three full-file times | Median |
+| --- | --- | ---: |
+| Refreshed fused 1,024-position control | 33.059, 32.769, 32.943 s | 32.943 s |
+| Shared static editor shapes | 31.480, 30.811, 30.704 s | 30.811 s |
+| Shared shapes + wider projector linear operations | 29.886, 30.044, 29.718 s | 29.886 s |
+| Above + whole-chunk encoder stream | 22.015, 21.472, 21.531 s | **21.531 s** |
+| Above + CPU Silero | 21.846, 21.922, 22.773 s | **21.922 s** |
+
+The matched energy-chunker comparison reduces latency **34.64%**, reaching
+50.87 times real time. Every emitted token and all 21 chunk boundaries match
+across all 15 runs, including Silero. All 17,525,122 samples are consumed, with
+zero capacity retries. WER remains **52 / 2,219 = 2.343%** against the pinned
+benchmark reference. Thermal state is nominal. This does not establish broad
+ASR accuracy or performance on another chip.
+
+The editor selects the smallest fitting shape from 288, 704, 832, 928 and 1,024
+positions. The full recording uses those last four shapes 4, 13, 3 and 1 times,
+respectively. All 40 layers use named static functions sharing one weight
+payload per asset. The editor source assets total 1,435,156,936 bytes, only
+4,698,206 bytes more than the fixed-shape version. Initial preparation took
+1,075.21 seconds in this benchmark process; sharing weights does not eliminate
+per-shape compilation. The final bundle's later cached preparation took
+0.862 seconds. Ahead-of-time compilation was not changed or tested here.
+
+The projector now performs pointwise projections and feed-forward operations
+over all positions, reshaping only for the original per-window attention.
+Windows still cannot attend to one another. FP32 authoring relative RMS error
+against the earlier formulation is 5.80e-7; the W8A16 ANE probe is 0.004968.
+Its standalone median is 13.60 ms. End-to-end timing, rather than that isolated
+number, determines the table above.
+
+The encoder graph is 3,200 frames wide and accepts each existing chunk whole.
+Its pointwise Q/K/V projections run over the complete width. Attention executes
+in groups of four original 200-frame windows, with no change in receptive field.
+The runtime chains all 16 layers on a public `ComputeStream`, retaining the four
+hidden states needed by the projector and the pooling output. It avoids
+per-layer Swift readback and the old 200-frame halos at every tile boundary.
+Across JFK, graph frame work falls from 93,600 to 67,200 positions per layer
+(28.21% less); actual audio contains 54,766 feature frames. Chunks remain at most
+60 seconds. The whole-chunk path rejects inputs beyond its graph capacity and
+does not repeat a zero-halo graph on separate pieces of one chunk.
+
+Simply widening the original encoder to 3,000 or 3,200 frames failed ANE
+compilation and fell back, taking 70.65 and 72.71 ms in the first-layer probes.
+The revised layout passes authoring equivalence at 4.01e-7 relative RMS,
+and its first-layer ANE error is 0.04057, consistent with the corrected encoder
+baseline. It takes 35.73 ms. This experiment changes both projection layout and
+attention batching; it does not isolate which change fixes the compiler error.
+
+### Placement, arithmetic estimates and memory
+
+A separate full-recording trace with CPU Silero takes 23.765 seconds and contains
+**1,844 ANE predictions, zero target GPU intervals and no ambiguous attribution**.
+Silero executes 2,140 CPU calls. The traced timing is excluded from clean medians.
+
+| Stage | Runtime scope | ANE interval sum | ANE predictions |
+| --- | ---: | ---: | ---: |
+| Encoder stream | 13.279 s | 12.305 s | 336 |
+| Editor stream | 6.377 s | 5.505 s | 840 |
+| Projector | 0.943 s | 0.735 s | 57 |
+| CTC head | 1.044 s | 0.858 s | 439 |
+| Editor head | 0.630 s | 0.547 s | 172 |
+| CPU Silero | 0.604 s | 0 s | 0 |
+
+ANE intervals cover 83.94% of traced wall time. That is **not ALU occupancy**.
+`estimate_dense_work.py` counts dominant exported encoder/editor arithmetic,
+including padding, relative-position projections, attention products and halo
+work, using two operations per multiply-add. It excludes normalization,
+nonlinearities, copies and quantization overhead. Encoder work is 60.570 TF,
+or 4.922 TFLOP/s over its ANE intervals, approximately **29%** of the locally
+validated 17.2515-TFLOP/s dense reference. Editor work is 54.530 TF, or
+9.906 TFLOP/s, approximately **57%** of that reference. These are useful graph
+arithmetic rates, not hardware instruction counts, memory-bandwidth readings
+or measured occupancy. Compiler padding can add further executed work.
+
+The optimized clean run reports 2.094 GB lifetime peak client footprint and
+4.279 GB lifetime peak neural footprint. The refreshed fixed-shape control
+reports 1.334 GB and 3.428 GB respectively; the shared-editor-only run reports
+2.234 GB and 3.739 GB. These OS attribution counters are **not additive**, include
+preparation/warmup, and do not establish total system memory. Wider encoder
+execution improves throughput while increasing the reported neural peak.
+
+The encoder remains the largest opportunity: narrower shared shapes, fusion
+across consecutive layers, buffer reuse and queue depth merit experiments.
+The current result is not evidence that all remaining headroom has been used.
+
+Reports outside Git: `sttcoreai-shared-editor-control.json`,
+`sttcoreai-shared-editor-full.json`, `sttcoreai-shared-wide-projector-full.json`,
+`sttcoreai-whole-encoder-full.json`, `sttcoreai-whole-encoder-silero-full.json`,
+`sttcoreai-whole-encoder-placement.json`, `sttcoreai-shared-optimization-scores.json`.
+See [reproduction instructions](README.md#shared-shapes-and-whole-chunk-export).
+
+## Earlier library baselines (September 25)
 
 The runtime now lives in the standalone STTCoreAI Swift package; Lexeme imports
 that package. Default Granite scheduling prefers ANE, while encoder GPU overlap

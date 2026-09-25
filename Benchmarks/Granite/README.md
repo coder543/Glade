@@ -47,11 +47,52 @@ explicitly chunks long recordings before those calls, using a 60-second cap and
 Silero probabilities when available. All original samples are retained. The initial 1,200-frame/512-position export
 has a 24-second audio capacity and rejects oversized inputs explicitly. Exports
 can also contain multiple named input capacities sharing their source weights.
-The runtime selects the smallest fitting capacity and retains only the current
-executable function for each stage. Padding does not divide the recording or
+The runtime selects the smallest fitting capacity. The shared fused editor keeps
+its configured functions ready for shape changes. Padding does not divide the recording or
 remove valid attention context. The initial shape capacity is an export limit;
 independently, bundles must stay within the pinned checkpoint's configured 4,096
 editor positions. Increasing shapes does not extend the learned context.
+
+## Shared shapes and whole-chunk export
+
+The validated optimized W8A16 path uses five shared editor shapes, projector
+linear operations over all positions, and a 3,200-frame whole-chunk encoder.
+Its attention windows and chunk boundaries retain the earlier model semantics.
+Whole-chunk bundles use `encoder_halo: 0` and support ANE scheduling only.
+The 60-second recording policy leaves padding in the 64-second encoder graph;
+zero-halo graphs must never be used as separate acoustic tiles within a chunk.
+
+Starting from the corrected W8A16 fused-only bundle and existing 20-second FP32
+reference fixtures, choose new output directories and run sequentially:
+
+```sh
+python Benchmarks/Granite/export_enumerated_editor.py \
+  --checkpoint /path/to/checkpoint --base /path/to/fused-only \
+  --output /path/to/shared-editor
+python Benchmarks/Granite/export_wide_projector.py \
+  --checkpoint /path/to/checkpoint --base /path/to/shared-editor \
+  --reference /path/to/reference-jfk-20 --output /path/to/wide-projector
+python Benchmarks/Granite/export_whole_encoder.py \
+  --checkpoint /path/to/checkpoint --base /path/to/wide-projector \
+  --audio /path/to/jfk_rice_16k.wav --output /path/to/whole-encoder \
+  --frames 3200 --attention-window-batch 4 --layers 16
+xcrun swiftc -swift-version 6 -O -g -parse-as-library \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/ChunkedNative.swift \
+  -o /tmp/granite-tiled-native
+python Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
+  --model /path/to/whole-encoder --audio /path/to/jfk_rice_16k.wav \
+  --warmup /path/to/jfk_rice_16k_20s.wav --runs 3 --output /path/to/results.json
+```
+
+Add `--vad /path/to/silero/coreai` for the CPU Silero path. Use
+`record_placement.py` and `analyze_signposts.py` to verify execution, and
+`score_reference.py` for the pinned benchmark WER. `GraphCalibration.swift`
+validates the first encoder or projector graph against the exporters' FP32
+oracles. `estimate_dense_work.py` estimates main encoder/editor arithmetic from
+checkpoint shapes and actual benchmark shape counts; it is not a hardware
+occupancy counter. Generated bundles link common assets for experiments;
+`Models/prepare_distribution.py` creates a regular-file distribution without
+copying diagnostic audio tensors.
 
 ## Reusable tiles and the whole-recording experiment
 

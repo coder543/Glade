@@ -36,14 +36,14 @@ public struct GraniteModelBundle: Sendable {
         }
     }
     public var maximumAudioSeconds: Double {
-        if tiles != nil { return 120 }
+        if let tiles { return tiles.halo == 0 ? Double(tiles.encoder) / 50 : 120 }
         return min(Double(encoderFrames) / 50, Double(editorPositions - minimumEditLength) / 10)
     }
     /// Nominal chunk cap. Tiled bundles also check the actual draft capacity;
     /// the recording runner subdivides chunks that exceed it. Fixed bundles
     /// use a conservative cap that fits even a different token at every step.
     public var maximumChunkSeconds: Double {
-        if tiles != nil { return 60 }
+        if tiles != nil { return min(60, maximumAudioSeconds) }
         var frames = min(encoderFrames, 3000)
         while frames > 0 && frames / 5 + max(2 * ((frames + 3) / 4) + 1, minimumEditLength) > editorPositions {
             frames -= 1
@@ -132,13 +132,15 @@ public struct GraniteModelBundle: Sendable {
         if tiled {
             guard let encoder = metadata.encoderTile, let halo = metadata.encoderHalo,
                   let query = metadata.queryTile, let key = metadata.keyTile,
-                  halo == 200, encoder > 2 * halo, encoder <= 2400, encoder % 200 == 0,
+                  ((halo == 200 && encoder > 2 * halo && encoder <= 2400)
+                    || (halo == 0 && encoder > 0 && encoder <= 3200)), encoder % 200 == 0,
                   metadata.encoderFrames % 15 == 0,
                   query > 0, query <= 1024, query % 32 == 0,
                   key > 0, key <= 1024, key % 32 == 0,
                   metadata.fusedEditor != true || query == key,
                   metadata.fusedEditorOnly != true || (metadata.fusedEditor == true && metadata.splitEditorAssets != true && metadata.editorPositions <= query),
-                  metadata.encoderFrameBuckets == nil, metadata.editorPositionBuckets == nil else {
+                  metadata.encoderFrameBuckets == nil,
+                  metadata.editorPositionBuckets == nil || (metadata.fusedEditorOnly == true && positionBuckets.last == query) else {
                 throw GraniteError.invalidBundle("unsupported tile configuration")
             }
             tiles = Tiles(encoder: encoder, halo: halo, projector: metadata.encoderFrames,
@@ -201,6 +203,9 @@ public struct GraniteModelBundle: Sendable {
 
     func entrypoint(for name: String, capacity: Int?) -> String {
         if let tiles {
+            if specializedEditor, name.hasPrefix("editor_"), name != "editor_head", let capacity {
+                return "main_positions_\(capacity)"
+            }
             return !tiles.splitEditorAssets && !tiles.fusedEditor && name.hasPrefix("editor_") && name != "editor_head" ? "project" : "main"
         }
         let specialized = name == "encoder" || name == "projector" ? specializedEncoder
