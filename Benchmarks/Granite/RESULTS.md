@@ -278,6 +278,306 @@ Reports outside Git: `encoder-shape-comparison-single-process/{runs,summary}.jso
 `encoder-shape-comparison-short/{runs,summary}.json`,
 `sttcoreai-shared-encoder-{initial,short-cached,work,cache-audit,traced,placement}.json`.
 
+### Ahead-of-time compilation on M3
+
+The public `AIModel.deviceArchitectureName` returns **`h15g`** on this Mac.
+Using `coreai-build 3600.83.1` and the installed Metal toolchain
+`com.apple.dt.toolchain.Metal.32023.921.5`, every asset in the verified shared-
+encoder release was compiled sequentially with:
+
+```sh
+xcrun coreai-build compile component.aimodel --platform macOS \
+  --min-deployment-version 27.0 --preferred-compute neural-engine \
+  --architecture h15g --output component.h15g.aimodelc
+```
+
+**This did not produce a usable ANE distribution.** The compiler exited zero
+for all 59 assets, but 57 reported `ANECCompileOffline() failed` with
+`aneCompileStatus=1` and `CompilationFailure`. All 16 encoder layers, all 40
+editor layers and the editor vocabulary head failed. The CTC head and projector
+had no such error and carry fully-ANE/no-GPU compiler flags. Compiler flags
+remain diagnostics rather than execution measurements.
+
+| Logical, uncompressed storage | Source release | AoT output, including failures |
+| --- | ---: | ---: |
+| All 59 Granite assets | 2,320,408,104 bytes | 20,532,384,473 bytes |
+| Same unchanged auxiliary resources, including CPU Silero | 418,894,239 bytes | 418,894,239 bytes |
+| Bundle equivalent | **2,739,302,343 bytes (2.74 GB)** | **20,951,278,712 bytes (20.95 GB)** |
+
+The complete failed output is **7.65 times** the source release size. This is
+the measured sum of all outputs, not an extrapolation from one layer; generated
+assets were deleted after recording their file sizes, except for diagnostic
+controls retained for runtime checks. It is **not** a size estimate for a future
+working ANE AoT bundle. The previously measured working on-device Core AI cache
+is 2,328,696,892 bytes for these 59 source assets, excluding private driver
+storage. Its layout cannot simply be treated as a portable AoT distribution.
+
+The first shared encoder asset expands to 252,035,779 bytes, and the first
+shared editor asset to 392,843,238 bytes. A fixed-shape W8A16 encoder also fails
+(85,771,263 output bytes), as does an earlier FP16 encoder control
+(111,095,974 bytes). Therefore this failure is not limited to shared shape
+functions or to the W8A16 export. Those encoder controls differ in graph shape
+and do not isolate a particular failing operation.
+
+A small four-convolution FP16 control succeeds, growing from 526,819 to 547,951
+bytes and containing an offline ANE region. This establishes that the installed
+AoT path can produce ANE code; the failure is not universal on this installation.
+Its runtime oracle checks pass, and its trace contains **30 ANE predictions in
+30 calls, with zero GPU intervals**.
+
+The shared encoder's `.aimodelc` loads through the public Swift `AIModel` API
+and passes the existing FP32-oracle checks at all four capacities. Its Instruments
+trace records **120 calls, zero ANE predictions and 1,744 GPU intervals** within
+those calls. That directly confirms fallback for this representative failed
+artifact. It does not change the earlier source-model ANE placement result.
+
+Apple documents [AoT as reducing on-device specialization work](https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time),
+with some on-device work still required. An [open community report in Apple's repository](https://github.com/apple/coreai-models/issues/205)
+describes the same exit-zero/offline-ANE-failure symptom for linear INT4 on M4
+Max; our INT8 and FP16 cases do not establish the same underlying cause.
+Apple also documents [storage-pressure purging of default cache entries](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching).
+That makes low storage a plausible contributor to the earlier repeated
+preparations, but it does not prove why underlying ANE programs disappeared.
+The public persistent cache policy remains a separate, untested option here;
+it should not be assumed to fix every driver cache failure or survive OS updates.
+
+The three traces were archived on the scratch share and verified against every
+source file's SHA256 before deleting their local trace/XML copies. Subsequent
+cleanup removed another **1,758,674,620 logical regular-file bytes** of failed
+AoT assets, local comparison copies and eight identified diagnostic cache
+entries. This is in addition to failed outputs deleted during the size sweep.
+Small compiler diagnostics, inventories and the successful FP16 control are
+retained. Production caches, validated source bundles, checkpoint and audio were
+not removed. Local available space after cleanup was approximately 57 GiB; that
+reading is not a measurement of bytes reclaimed by the experiment.
+
+Raw size inventory, compiler logs, source hashes, controls and representative
+runtime/placement reports are under `aot-h15g/` on the scratch share. The size
+script requires explicit `--measure-fallbacks` to continue past an offline ANE
+failure, since the tool's exit code alone is insufficient.
+
+### Preparation: fused graphs versus separate assets
+
+The same first two or four encoder layers were exported as a single fused graph
+and compared with the existing individual-layer assets. Both use the unchanged
+3,200-frame context, four-window attention batches, and W8A16 with FP16
+Conformer output projections. Four-layer FP32 authoring relative RMS is
+7.63e-7. Source assets were copied to local storage before measuring, so these
+preparation times exclude network file reads.
+
+Four rounds alternate layer count and fused/split preparation order. Every
+public-cache-cleared run is immediately followed by a cached run in a fresh
+process, for **16 processes total**. Preparation measures `AIModel` creation
+plus `loadFunction`; it excludes tensor loading, cache deletion and inference.
+Cache clearing uses only the public API in this benchmark's own namespace.
+Lower-level compiler caches are not forcibly cleared, so these are not claims
+of completely cold physical compiler state.
+
+| Prefix | Split preparation, four runs | Fused preparation, four runs | Median split → fused |
+| --- | --- | --- | ---: |
+| 2 layers | 14.351, 14.307, 15.766, 14.459 s | 14.286, 14.476, 15.271, 14.646 s | **14.405 → 14.561 s (+1.08%)** |
+| 4 layers | 28.369, 29.062, 29.417, 29.033 s | 29.399, 35.458, 32.158, 30.029 s | **29.048 → 31.093 s (+7.04%)** |
+
+Fresh-process cached preparation medians are **10.17 ms split / 7.02 ms fused**
+for two layers and **18.99 ms / 8.94 ms** for four. All cached runs load
+successfully without rebuilding. Thermal state is nominal through the first
+three rounds; the fourth transitions to fair during four-layer preparation and
+remains fair. The slower four-layer fused preparation occurs in every round,
+including both preparation orders. Fused source sizes are slightly smaller:
+60,184,894 versus 60,812,891 bytes for two layers, and 119,573,396 versus
+121,456,939 bytes for four.
+
+Every run validates finite outputs against the FP32 oracle and reports equal
+FP16 arrays for fused and split execution (relative RMS between modes: zero).
+Relative RMS against FP32 is 0.045940 for two layers and 0.051946 for four;
+these are intermediate-tensor checks, not WER measurements. As a secondary
+measurement, the median of eight process-level inference medians per layout
+is 72.779 → 72.247 ms for two layers and 146.798 → 142.383 ms for four. Each
+process alternates modes for 20 timed predictions after three warmups.
+These small prefix gains are not a measured full-recording speedup.
+
+A separate four-layer trace records **92 ANE predictions across 23 split
+calls and 23 ANE predictions across 23 fused calls, with zero GPU intervals**.
+All four split graphs and both fused-prefix graphs carry fully-ANE/no-GPU
+compiler flags. A fresh cached four-layer process after tracing also succeeds,
+preparing the split path in 66.27 ms and the fused path in 8.62 ms without
+missing-program errors. This short sequence does not establish long-term cache
+retention or the cause of the earlier full-model failures.
+
+This experiment finds no compilation advantage from fusing these prefixes.
+It does not measure a single graph containing the complete model or merely
+putting independent functions inside one `.aimodel` container. The production
+runtime and its 59 assets remain unchanged. In particular, these results do
+not establish that graph splitting caused the earlier 19–24-minute full-bundle
+preparations, which included many shapes and missing-cache recovery.
+
+Packaging remains a separate decision: Core AI already supports multiple entry
+functions in one asset, as the production shape buckets demonstrate. The tested
+prefixes **fuse computation**, so they do not answer how an otherwise identical
+container holding all model functions would behave. The concrete current reason
+for split assets is granular source identity and cache recovery: the runtime's
+public cache-deletion call targets the failed asset, rather than one entire-model
+container. Earlier multi-entrypoint INT8 failures involved different layouts and
+do not prove a consolidated version of today's model would fail. There is no
+demonstrated requirement for exactly 59 assets. The library already accepts one
+model-bundle directory; one downloadable archive can preserve that interface
+without changing the validated graphs. Archive import is not implemented by
+these benchmark changes.
+
+Raw manifests, all per-process timings/checks and the aggregate report are in
+`encoder-compilation-comparison/` on the scratch share. The reusable driver
+is `benchmark_encoder_compilation.py`; `EncoderFusion.swift` provides explicit
+cache clearing and preparation-order controls.
+
+### Concurrent preparation through public APIs
+
+`PreparationConcurrency.swift` uses a bounded Swift throwing task group around
+public async `AIModel` creation followed by `loadFunction`. Four independent
+3,200-frame encoder assets are copied locally, and every benchmark process
+clears those four entries in its own public cache. Two reverse-order rounds
+compare 1/2/4 requests in flight; separate benchmark processes remain sequential.
+Lower-level compiler caches are not forcibly cleared.
+
+| Concurrent preparation requests | Two four-asset preparation times | Median | Reduction versus serial |
+| --- | --- | ---: | ---: |
+| 1 | 29.142, 29.253 s | **29.198 s** | — |
+| 2 | 27.815, 26.549 s | **27.182 s** | **6.90%** |
+| 4 | 25.523, 26.184 s | **25.854 s** | **11.45%** |
+
+All six runs are at nominal thermal state. The four-way result is faster in
+both rounds, but it is not four times faster. The recorded request intervals
+overlap: serial loads each take roughly 7.1–7.4 seconds, paired loads about
+13.3–14.2 seconds each, and four-way loads about 25.5–26.2 seconds each. Thus
+the public calls can run concurrently, while this workload scales only modestly.
+These intervals do not identify the internal compiler lock, worker count or
+resource responsible for the limited scaling.
+
+Each process then runs 13 checked four-layer predictions, including three
+warmups. All outputs are finite, repeat deterministically, have 0.051946
+relative RMS against the FP32 oracle, and produce exactly the same final-output
+SHA256 as serial preparation. Client lifetime peak footprints are 174–176 MB
+for serial and 200–202 MB for four-way preparation. Maximum resident set sizes
+are 113–118 MB and 295–297 MB respectively. These are different OS accounting
+metrics; neither includes total compiler-service/driver memory, and they must
+not be summed.
+
+A separate fresh four-way preparation followed by tracing produces **52 ANE
+predictions across 13 four-layer calls, with zero target GPU intervals**. Its
+output matches the same serial reference. All four cache entries carry fully-
+ANE/no-GPU compiler flags, consistent with that execution trace.
+
+This demonstrates a modest preparation benefit from separate assets on the
+M3. It does not measure the complete 59-asset, multiple-shape bundle, iPhone
+behavior or any improvement in transcription latency. Production preparation
+remains serial until a full-bundle correctness, placement and memory check
+supports changing it. The implementation uses public APIs and no dedicated
+thread or private compiler controls; Swift schedules the concurrent tasks.
+
+Reports and output hashes are under `preparation-concurrency/` on the scratch
+share; the driver is `benchmark_preparation_concurrency.py`.
+
+### Preparation beyond four concurrent loads
+
+The next probe prepares the same **16 fixed-shape encoder assets** in each
+process, then executes the complete encoder three times. Final hidden states
+and pooling outputs must exactly match the serial reference, including the
+intermediate self-conditioning path. The first four layers also retain their
+FP32-oracle check. Memory is sampled about once per second, separating the
+preparation interval from subsequent validation. All completed cases match
+the serial output SHA256
+`146055bb3801121d448ed505929045280b79b92bc3e9627ba844998951cc220d`.
+
+| Requested concurrency, default Swift executor | Actual maximum overlapping loads | Completed preparation times |
+| --- | ---: | --- |
+| 1 | 1 | 115.099 s; second run stopped by memory guard |
+| 4 | 4 | 103.659, 101.774 s |
+| 8 | 8 | 102.831, 100.861 s |
+| 16 | **8** | 103.926, 101.477 s |
+
+The sixteen-task case starts in two groups of eight, so it does **not** establish
+sixteen-way Core AI scaling. This suggests an interaction with the width-limited
+cooperative executor, not proof of an eight-request limit inside Core AI.
+Almost all elapsed preparation is inside async `AIModel` initialization;
+subsequent `loadFunction` calls take milliseconds. These timestamps do not
+locate an internal blocking operation. The four/eight medians differ by only
+0.870 seconds (0.85%). All completed preparations are at nominal thermal state.
+
+Preparation-only client footprint grows from about 70 MB serial to 157–161 MB
+at four and 246–249 MB at eight overlapping loads. Corresponding resident
+peaks are 111 MB, 300–304 MB and 519–523 MB. Compiler-service RSS ranges from
+1.87 GB early in the sweep to 4.41 GB in its last completed case; its baseline
+also grows between processes. These are separate, nonadditive accounting
+metrics. That retention prevents attributing all of a later service peak to
+its concurrency setting.
+
+The final serial repeat was stopped when compiler-service RSS exceeded the
+sweep's starting value by 3 GiB (4.59 GB total at the stop). The system still
+reported normal memory pressure, approximately 5.40 GB estimated available
+memory, and **zero new swapouts or swap-use growth**. The partial run is excluded.
+No system compiler service was terminated. Available memory here is
+free+inactive+speculative pages, not guaranteed allocatable capacity; existing
+swap use was about 2.83 GB before the sweep. The retained service's detailed
+VM map is unavailable to the unprivileged process, so the reason for retention
+is not established.
+
+Raw reports, per-load timestamps, observed overlap, safety-stop record and
+memory samples are in `preparation-scaling/` on the scratch share.
+
+A shorter follow-up uses a public Swift `TaskExecutor` backed by a concurrent
+Dispatch queue. The existing bounded task group still limits preparations.
+After checking that post-stop system pressure remained normal with more than
+5 GB estimated available, this follow-up runs just one 4/8/16 sequence, retaining
+the existing pressure/swap/headroom guards and adding an absolute **6 GiB
+compiler-RSS ceiling**. It does not retry the interrupted serial case or
+terminate/restart the system compiler. Existing local source copies are
+SHA256-verified before reuse, and every output is checked against the earlier
+serial reference.
+
+| Actual overlapping loads, Dispatch executor | Preparation time, one run | Preparation-only peak client footprint | Preparation-only peak client RSS |
+| --- | ---: | ---: | ---: |
+| 4 | **103.050 s** | **159 MB** | 274 MB |
+| 8 | **103.063 s** | **252 MB** | 489 MB |
+| 16 | **103.575 s** | **427 MB** | 888 MB |
+
+This time all sixteen preparations begin within 0.472 seconds, and their
+timestamps confirm **sixteen simultaneous outstanding loads**. Sixteen is
+0.51% slower than four in this follow-up, while client footprint is 2.68 times
+larger. It is a single controlled follow-up per setting, not a precise
+estimate of a small performance difference. Together with the repeated
+cooperative-executor results, it shows no useful throughput gain above four
+for these encoder assets. It does not identify an internal compiler lock or
+establish the best concurrency for other models.
+
+All follow-up cases pass the full encoder output comparison and repeated
+finite-output checks, at nominal thermal state. System pressure stays normal,
+with **no new swapouts or swap-use growth**; estimated available memory never
+falls below 4.41 GB. Compiler-service RSS reaches 5.34 GB across the follow-up,
+including retained state from earlier work. Compression reaches 3.55 GB, up
+from 2.59 GB during the first serial measurement; this session-wide change
+cannot be assigned to one concurrency setting. Client footprint, client RSS,
+compiler RSS and compression must not be added together as total model memory.
+
+A fresh process subsequently reloads the sixteen-way-prepared cache in
+**54.28 ms** and traces three complete encoder passes: **48 ANE predictions,
+zero target GPU intervals**, and the same serial-reference output SHA256.
+All sixteen cache entries carry fully-ANE/no-GPU compiler flags. The trace
+run also remains at normal memory pressure with no new swapping. This cached
+validation is separate from the cache-cleared preparation timings above.
+
+The useful result is bounded parallelism, rather than maximizing outstanding
+requests. Four remains the candidate for a later full-bundle test. This does
+not change production's serial preparation, the approximately 22-second
+transcription result, or its internal packaging. No 59-asset shared-shape or
+iPhone preparation claim is made. Follow-up reports are in
+`preparation-dispatch/`; the driver is `benchmark_preparation_scaling.py`.
+
+Both preparation traces were archived on the scratch share and verified
+file-by-file with SHA256 before local trace/XML removal. Cleanup then removed
+**1,611,998,206 logical regular-file bytes** from the two local source-copy
+directories and three diagnostic cache namespaces. Validated source bundles,
+audio and production caches remain. Available local storage afterward is
+about 49.6 GiB; logical removed bytes do not measure physical space reclaimed.
+
 ### Relative-position projection follow-up
 
 The current encoder evaluates small relative-position projections inside each

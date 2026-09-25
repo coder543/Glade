@@ -23,7 +23,7 @@ import os
     static func run() async throws {
         setbuf(stdout, nil)
         let args = CommandLine.arguments
-        guard args.count >= 3 else { print("EncoderFusion MANIFEST OUTPUT [--trace-delay SECONDS]"); return }
+        guard args.count >= 3 else { print("EncoderFusion MANIFEST OUTPUT [--rebuild-cache] [--fused-first] [--trace-delay SECONDS]"); return }
         let url = URL(fileURLWithPath: args[1]), root = url.deletingLastPathComponent()
         let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url))
         guard [2, 4].contains(manifest.layers) else { throw GraniteError.invalidBundle("expected a 2- or 4-layer prefix") }
@@ -39,20 +39,43 @@ import os
         let expectedData = try Data(contentsOf: root.appendingPathComponent(manifest.expected))
         let expected = expectedData.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
         guard expected.count == manifest.output_shape.reduce(1, *) else { throw GraniteError.invalidBundle("oracle byte count") }
-        var preparation: [String: Double] = [:]
+        let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+        let splitAssets = (0..<manifest.layers).map {
+            URL(fileURLWithPath: manifest.base).appendingPathComponent("encoder_\($0).aimodel")
+        }
+        let fusedAsset = URL(fileURLWithPath: manifest.asset)
+        if args.contains("--rebuild-cache") {
+            for asset in splitAssets + [fusedAsset] {
+                try AIModelCache.default.deleteEntry(for: asset, options: options)
+            }
+        }
+        let preparationThermal = ProcessInfo.processInfo.thermalState.rawValue
+        var preparation: [String: Double] = [:], modelLoad: [String: Double] = [:], functionLoad: [String: Double] = [:]
         func load(_ asset: URL, label: String) async throws -> InferenceFunction {
             let start = ProcessInfo.processInfo.systemUptime
-            let model = try await AIModel(contentsOf: asset, options: .init(preferredComputeUnitKind: .neuralEngine))
+            let model = try await AIModel(contentsOf: asset, options: options)
+            let modelReady = ProcessInfo.processInfo.systemUptime
             guard let fn = try model.loadFunction(named: "main") else { throw GraniteError.missingOutput("main") }
-            preparation[label] = ProcessInfo.processInfo.systemUptime - start
+            let ready = ProcessInfo.processInfo.systemUptime
+            preparation[label] = ready - start
+            modelLoad[label] = modelReady - start
+            functionLoad[label] = ready - modelReady
             print("Loaded", label, preparation[label]!)
             return fn
         }
         var split: [InferenceFunction] = []
-        for i in 0..<manifest.layers {
-            split.append(try await load(URL(fileURLWithPath: manifest.base).appendingPathComponent("encoder_\(i).aimodel"), label: "split_\(i)"))
+        let fused: InferenceFunction
+        if args.contains("--fused-first") {
+            fused = try await load(fusedAsset, label: "fused")
+            for (i, asset) in splitAssets.enumerated() {
+                split.append(try await load(asset, label: "split_\(i)"))
+            }
+        } else {
+            for (i, asset) in splitAssets.enumerated() {
+                split.append(try await load(asset, label: "split_\(i)"))
+            }
+            fused = try await load(fusedAsset, label: "fused")
         }
-        let fused = try await load(URL(fileURLWithPath: manifest.asset), label: "fused")
         if let i = args.firstIndex(of: "--trace-delay"), i + 1 < args.count {
             print("Trace ready pid", getpid())
             try await Task.sleep(for: .seconds(Double(args[i + 1])!))
@@ -100,6 +123,11 @@ import os
         }
         let report: [String: Any] = ["asset": manifest.asset, "layers": manifest.layers,
             "preparation_seconds": preparation, "runs": records, "worst_relative_rms_vs_fp32": errors,
+            "model_creation_seconds": modelLoad, "function_loading_seconds": functionLoad,
+            "public_cache_cleared": args.contains("--rebuild-cache"),
+            "preparation_order": args.contains("--fused-first") ? "fused-first" : "split-first",
+            "thermal_before_preparation": preparationThermal,
+            "preparation_scope": "AIModel creation plus loadFunction, excluding cache deletion and inference. Public cache deletion does not establish that every lower-level system compiler cache is cold. Neither path's compilation overlaps the other.",
             "fused_vs_split_relative_rms": sqrt(delta / norm),
             "fused_exactly_matches_split": verified["fused"] == verified["split"],
             "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,

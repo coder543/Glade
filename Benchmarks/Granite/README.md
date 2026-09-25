@@ -126,6 +126,111 @@ the projector and two heads into 59 `.aimodel` assets. An encoder-only export
 reuses unchanged editor assets. This keeps source changes and compilation
 independent; it does not guarantee that the OS retains every compiled program.
 
+### Ahead-of-time size and preparation experiments
+
+Query the target using the public `AIModel.deviceArchitectureName` API. For the
+test M3 this is `h15g`. Compile only the intended architecture when measuring
+download size; omitting `--architecture` builds multiple architectures.
+
+```sh
+python Benchmarks/Granite/measure_aot_size.py \
+  --source /path/to/verified-shared-encoder-release \
+  --work /path/to/local-aot-work --report /path/to/aot-report \
+  --architecture h15g
+```
+
+This script expects the verified 59-asset release and its `SHA256.json`. It
+records logical uncompressed bytes, source hashes, compiler logs and package
+placement metadata. It retains only the first encoder/editor outputs by default;
+other compiled outputs are measured then removed. A zero compiler exit code can
+accompany an explicit offline ANE compilation failure. The script stops on that
+failure unless `--measure-fallbacks` is explicitly supplied for a size diagnostic.
+That option does **not** produce a validated ANE distribution. `--reuse-existing`
+checks retained outputs' source hashes; preserve their original logs under the
+report's `logs/` directory to retain failure diagnostics. Hardware placement and
+numerical correctness still require a runtime test.
+
+For a controlled comparison of graph fusion and separate assets, export two-
+and four-layer encoder prefixes as described below, then run:
+
+```sh
+xcrun swiftc -swift-version 6 -O -g -parse-as-library \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/EncoderFusion.swift \
+  -o /tmp/granite-encoder-compilation
+python Benchmarks/Granite/benchmark_encoder_compilation.py \
+  --binary /tmp/granite-encoder-compilation \
+  --manifests /path/to/prefix-2/manifest.json /path/to/prefix-4/manifest.json \
+  --local-work /path/to/new-local-assets --output /path/to/new-results
+```
+
+All source assets are copied locally before timing. Four rounds alternate layer
+count and fused/split preparation order. Each cache-cleared run is immediately
+followed by a fresh-process cached run. Clearing uses only public
+`AIModelCache.deleteEntry` in the diagnostic executable's cache namespace; it
+does not force every lower-level system compiler cache cold. Preparation times
+separate model creation from function loading. The same harness validates
+real-speech outputs and measures inference after preparation. This is a prefix
+comparison, not a full-model monolithic export or a test of simply repackaging
+separate functions inside one container.
+
+For bounded parallel preparation, use the same four-layer fixture with a
+separate diagnostic executable:
+
+```sh
+xcrun swiftc -swift-version 6 -O -g -parse-as-library \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/PreparationConcurrency.swift \
+  -o /tmp/granite-preparation-concurrency
+python Benchmarks/Granite/benchmark_preparation_concurrency.py \
+  --binary /tmp/granite-preparation-concurrency \
+  --manifest /path/to/prefix-4/manifest.json \
+  --local-work /path/to/new-local-assets --output /path/to/new-results
+```
+
+One process uses a bounded Swift task group to prepare four independent assets
+through public async `AIModel` calls, then loads each function. The driver runs
+one, two and four concurrent requests in two reverse-order rounds, with public
+cache clearing before each process. Processes remain sequential, and inference
+begins only after all preparation completes. Per-asset intervals show whether
+requests overlap; the concurrency setting does not measure internal compiler
+thread count. Each run checks the FP32 oracle and must produce the same output
+SHA256 as serial preparation. Client memory peaks exclude compiler-service and
+driver allocations. Trace the resulting functions separately before drawing an
+ANE performance conclusion. This experiment does not change production startup.
+
+To investigate higher concurrency and memory, build the same Swift harness as
+`/tmp/granite-preparation-scaling` and run `benchmark_preparation_scaling.py`
+with the same four arguments. That driver prepares all 16 existing encoder
+assets at each of 1/4/8/16 concurrent requests, in reverse-order rounds. It
+executes the complete encoder afterward, propagates self-conditioning and
+checks the final hidden/pool bytes against serial preparation. The first four
+layers retain the FP32 oracle check. Preparation memory samples include client
+footprint/resident bytes, compiler-service RSS, compression, pressure and swap.
+Its automatic guards stop only the benchmark process group if memory pressure
+rises, the available estimate falls below 2.5 GiB, new swapouts exceed 256 MiB,
+swap use grows over 512 MiB, client footprint exceeds 2 GiB, compiler RSS grows
+over 3 GiB within a sweep or exceeds 6 GiB total, or local storage falls below
+12 GiB. It requires 4 GiB estimated
+headroom before each case. The available estimate uses free, inactive and
+speculative pages and is not a guarantee of allocatable memory; OS pressure
+and swap are checked independently. Compiler services are never terminated.
+
+Requested task count is not necessarily achieved concurrency. On this M3 the
+default cooperative executor allowed only eight overlapping model
+preparations even when sixteen tasks were requested. `--executor dispatch`
+uses a public Swift `TaskExecutor` backed by a concurrent Dispatch queue;
+`maximum_overlapping_loads` is calculated from the actual per-load timestamps.
+The bounded task group remains the limit on independent model preparations.
+This follows the public [task executor preference API](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0417-task-executor-preference.md),
+without private runtime hooks or compiler-service controls.
+
+For a shorter follow-up, use `--levels 4 8 16 --rounds 1` and supply the
+already-validated serial output with `--reference-hash SHA256`. The default
+performs both forward and reverse orders. `--reuse-local-work` verifies every
+source file's hash before reusing local copies. Keep sweeps bounded: compiler
+service RSS can remain elevated across processes and repeated compilations.
+The report retains any safety stop, and interrupted cases are excluded from
+completed timing and correctness results.
+
 ### Encoder queue and fusion experiments
 
 `ChunkedNative.swift --encoder-batch N` bounds the number of encoder layers

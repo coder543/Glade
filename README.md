@@ -65,6 +65,16 @@ assets. In paired tests with CPU Silero, this reduces full-file latency from
 identical transcript tokens and chunk boundaries. Both policies ran at the same
 fair thermal state. See the [comparison and startup costs](Benchmarks/Granite/RESULTS.md#full-model-shared-encoder-shapes).
 
+Treat the model directory as one bundle: callers supply one path, while the
+59 Core AI assets, tokenizer, embeddings and optional Silero are internal details.
+Separate assets give the current runtime an individual cache-recovery boundary:
+it can invalidate and rebuild the asset whose functions failed to load. They
+also let unchanged components retain their source identity across updates.
+This does not establish a requirement for exactly 59 assets, or an inference
+advantage over putting the same functions in one container. An archive can be
+the download unit without changing those internals; the current CLI expects an
+extracted directory, not an archive. See the [AoT and preparation experiments](Benchmarks/Granite/RESULTS.md#ahead-of-time-compilation-on-m3).
+
 ## Swift library
 
 Add `.package(path: "../sttcoreai")` and the `STTCoreAI` library product to a
