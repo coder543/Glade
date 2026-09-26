@@ -32,6 +32,7 @@ struct GraniteTileTensor: Sendable {
     mutating func copy(_ source: GraniteTileTensor, from: Int = 0, to: Int, count n: Int, channelOffset: Int = 0) {
         precondition(from >= 0 && from + n <= source.count && to >= 0 && to + n <= count)
         precondition(channelOffset + source.channels <= channels)
+        guard n > 0 else { return }
         values.withUnsafeMutableBufferPointer { target in
             source.values.withUnsafeBufferPointer { input in
                 for c in 0..<source.channels {

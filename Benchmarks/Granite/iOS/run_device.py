@@ -24,6 +24,7 @@ def main():
     p.add_argument('--runs', type=int, default=3)
     p.add_argument('--settle', type=float, default=0, help='Diagnostic wait after preparation, excluded from timing')
     p.add_argument('--prepare-only', action='store_true', help='Diagnostic load/memory probe; no inference')
+    p.add_argument('--two-pass', action='store_true', help='Recording-wide acoustic then editor pass; needs --runs 1 and --vad')
     shapes = p.add_mutually_exclusive_group()
     shapes.add_argument('--active-shapes', action='store_true', help='Retain only the selected shape per network stage (current iOS default)')
     shapes.add_argument('--all-shapes', action='store_true', help='Diagnostic control retaining every shape')
@@ -33,6 +34,8 @@ def main():
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
     args = p.parse_args()
     assert args.runs > 0
+    if args.two_pass and (args.runs != 1 or not args.vad or args.trace or args.prepare_only):
+        p.error('--two-pass needs --runs 1 and --vad, without --trace or --prepare-only')
     assert not args.trace or (args.trace.suffix == '.trace' and not args.trace.exists())
     args.output.mkdir(parents=True, exist_ok=False)
     remote = f'benchmark-{uuid.uuid4().hex}.json'
@@ -48,6 +51,8 @@ def main():
         command += ['--settle', str(args.settle)]
     if args.prepare_only:
         command += ['--prepare-only']
+    if args.two_pass:
+        command += ['--two-pass']
     if args.active_shapes:
         command += ['--active-shapes']
     if args.all_shapes:
@@ -61,7 +66,7 @@ def main():
         with (args.output/'console.log').open('w') as log, (args.output/'trace.log').open('w') as trace_log:
             for line in target.stdout:
                 log.write(line); log.flush()
-                if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Verified ', 'Idle timer', 'Scene phase:', 'Granite benchmark failed')):
+                if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Two-pass:', 'Verified ', 'Idle timer', 'Scene phase:', 'Granite benchmark failed')):
                     print(line.strip()[:240], flush=True)
                 match = re.fullmatch(r'Trace ready pid (\d+)', line.strip())
                 if match and args.trace:
@@ -88,7 +93,7 @@ def main():
                     child.kill(); child.wait()
     copied = {}
     with (args.output/'transfer.log').open('w') as log:
-        for suffix in ['', '.error.json', '.progress.json', '.preparation.json']:
+        for suffix in ['', '.error.json', '.progress.json', '.preparation.json', '.stages.json']:
             name = 'result.json'+suffix
             copy = subprocess.run(['xcrun', 'devicectl', 'device', 'copy', 'from', '--device', args.device,
                 '--domain-type', 'appDataContainer', '--domain-identifier', APP,
@@ -115,6 +120,7 @@ def main():
             return [(s['start_sample'], s['end_sample'], s['token_ids']) for s in run['segments']]
         matches = [dict(run=i+1, tokens_and_boundaries_match=signature(run) == signature(reference),
                         samples_match=run['consumed_samples'] == reference['consumed_samples'],
+                        drafts_match=[s['draft'] for s in run['segments']] == [s['draft'] for s in reference['segments']],
                         text_matches=run['text'] == reference['text']) for i, run in enumerate(report['runs'])]
         (args.output/'comparison.json').write_text(json.dumps(dict(reference=str(args.reference), runs=matches), indent=2)+'\n')
         print(json.dumps(matches), flush=True)

@@ -6,7 +6,10 @@ model. It is separate from Lexeme and routine unit tests. Its only UIKit use is
 testing and restores the idle timer afterward. Keep the app in the foreground;
 this does not override manual locking or grant background inference time.
 
-Build sequentially using the project's signing team (or supply your own team):
+Build sequentially using the project's signing team (or supply your own team).
+The standalone harness uses `@testable import STTCoreAI` to exercise our own
+internal two-pass stage boundary; build with `ENABLE_TESTABILITY=YES` even in
+Release. This does not enable private Apple APIs or change Lexeme's build.
 
 The harness uses the public `com.apple.developer.kernel.increased-memory-limit`
 entitlement, as Lexeme already does. On the tested iPhone 15 Pro Max this raises
@@ -18,7 +21,7 @@ GRANITE_DEVICE='your-connected-device-UDID'
 xcodebuild -project Benchmarks/Granite/iOS/GraniteBenchmark.xcodeproj \
   -scheme GraniteBenchmark -configuration Release -destination "id=$GRANITE_DEVICE" \
   -derivedDataPath /tmp/granite-iphone-build -allowProvisioningUpdates \
-  -collect-test-diagnostics never build
+  -collect-test-diagnostics never ENABLE_TESTABILITY=YES build
 xcrun devicectl device install app --device "$GRANITE_DEVICE" \
   /tmp/granite-iphone-build/Build/Products/Release-iphoneos/GraniteBenchmark.app
 ```
@@ -48,8 +51,21 @@ pass. The default warmup is the separate 20-second clip. Each run retains the
 prepared Granite functions but uses the normal recording chunker and capacity
 retry policy. The wrapper defers runtime unloading until all repetitions finish.
 
-On iOS, the whole-chunk fused ANE runtime defaults to retaining the selected
-shape's functions. It releases previous shape handles when changing capacity,
+For the recording-wide memory experiment, add `--two-pass --all-shapes --runs 1`
+and supply `--vad granite-w8a16/silero`. It runs CPU Silero first, encodes all
+segments to the same lossless local FP16 spool as the Mac experiment, releases
+the acoustic stage, then loads the editor and emits every segment in order.
+One fresh process produces one complete pass. Preparation, per-stage warmup,
+acoustic/editor passes, stage switching, app footprint and scene lifecycle are
+reported separately. The screen remains awake and shows chunk progress in both
+passes. Progress rendering and persistent checkpoint writes are included in
+these diagnostic timings. As on the Mac experimental path, a capacity miss is
+an error rather than permission to truncate a draft. `--prepare-only` and
+Instruments tracing currently use the interleaved benchmark path.
+
+The interleaved benchmark and direct per-chunk iOS runtime default to retaining
+the selected shape's functions. The public recording API instead defaults to
+two passes with an in-memory handoff and all shapes within each active stage. It releases previous shape handles when changing capacity,
 without changing attention, audio, weights, or predictions. `--all-shapes`
 retains all functions for comparison; `--active-shapes` explicitly selects the
 iOS default. Initial preparation still allocates model-wide backend resources;

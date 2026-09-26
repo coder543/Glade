@@ -20,8 +20,8 @@ swift run -c release sttcoreai --model /path/to/granite-bundle \
 The CLI decodes formats supported by AVFoundation, downmixes to mono, and uses
 a persistent converter to resample to 16 kHz. Audio buffering is bounded; input
 duration does not require proportionally more model memory. Plain text is emitted
-one chunk per line. `--json` emits JSON Lines with text, start sample and sample
-count at 16 kHz. Output files must not already exist. Preparation and diagnostics
+one chunk per line. `--json` emits JSON Lines with text, draft, token IDs, start
+sample and sample count at 16 kHz. Output files must not already exist. Preparation and diagnostics
 are not mixed into transcript output.
 
 `--chunk-seconds 30` selects a lower chunk cap; the default cap is 60 seconds.
@@ -65,15 +65,27 @@ assets. In paired tests with CPU Silero, this reduces full-file latency from
 identical transcript tokens and chunk boundaries. Both policies ran at the same
 fair thermal state. See the [comparison and startup costs](Benchmarks/Granite/RESULTS.md#full-model-shared-encoder-shapes).
 
-The iPhone 15 Pro Max completes the same full recording in **40.88 seconds**
-while thermally nominal, with identical tokens and boundaries. Consecutive
-runs slow as thermal state reaches serious. Its supported runtime defaults to
-retaining the selected shape's functions, while macOS retains all shapes for
-speed. The phone's sampled app-footprint peak is **5.77 GB**. Mac measurements
-identify substantial retained per-layer workspace and per-shape resources;
-neural and client memory accounting differ between platforms. See
-[phone results](Benchmarks/Granite/RESULTS.md#iphone-15-pro-max) and
-[the memory investigation](Benchmarks/Granite/RESULTS.md#mac-memory-attribution-follow-up).
+The default recording API uses two passes for whole-chunk fused ANE bundles:
+CPU Silero plans boundaries, the acoustic stage encodes all chunks, then the
+editor processes those chunks after the acoustic stage is released. The lossless
+FP16 handoff stays in RAM by default, including iOS (about 44.8 MB for JFK).
+`STTHandoffStorage.disk` is an explicit option; neither mode changes model
+computation or discards audio. Capacity retries preserve all input samples.
+Progress covers both passes; transcript callbacks begin during editing.
+
+Staged execution retains all supported shapes within the active stage by default
+on both platforms. Direct/interleaved iOS execution still defaults to retaining
+only the selected shape; explicit residency overrides remain available.
+
+The disk-backed two-pass experiment reduces peak Mac neural attribution from
+**4.688 to 2.627 GB**, and client footprint from **2.121 to 1.238 GB**. Upfront
+Silero plus transcription work takes 21.21 seconds; cached loading brings the
+session to 25.06 seconds. On iPhone 15 Pro Max, the same experimental schedule
+completes with **4.06 GB** sampled app footprint, compared with 5.77 GB for the
+previous interleaved path. All drafts, tokens and boundaries match. The phone's
+30.03-second session includes a brief inactive startup and is not a controlled
+uninterrupted timing. See [phone results](Benchmarks/Granite/RESULTS.md#iphone-two-pass-follow-up)
+and the [memory budget](Benchmarks/Granite/RESULTS.md#two-pass-offline-memory-experiment).
 
 Treat the model directory as one bundle: callers supply one path, while the
 59 Core AI assets, tokenizer, embeddings and optional Silero are internal details.

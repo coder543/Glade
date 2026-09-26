@@ -5,7 +5,9 @@ import Darwin
 import Foundation
 import Observation
 import os
-import STTCoreAI
+// Access our library's experimental stage boundary in this benchmark only.
+// Apple runtime calls still use public Core AI APIs exclusively.
+@testable import STTCoreAI
 import SwiftUI
 import Synchronization
 
@@ -234,6 +236,12 @@ private enum DeviceBenchmark {
         let arguments = ProcessInfo.processInfo.arguments
         let retainAllShapes: Bool? = arguments.contains("--all-shapes") ? true
             : (arguments.contains("--active-shapes") ? false : nil)
+        if arguments.contains("--two-pass") {
+            let runtime = try GraniteTiledTranscriber(bundle: bundle, retainAllShapes: retainAllShapes,
+                                                      preparationProgress: preparationProgress)
+            return try await runTwoPass(runtime: runtime, bundle: bundle, state: state,
+                                        output: output, progress: progress)
+        }
         let base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
         let activeShapes = (base as? GraniteTiledTranscriber)?.retainAllShapes != true
         let runtime = BenchmarkRuntime(base)
@@ -321,6 +329,142 @@ private enum DeviceBenchmark {
         try write(report, to: output)
         return "Complete. Preparation: \(preparation) s. Runs: \(runs.map { $0["seconds"]! }).\n\n\(runs.last!["text"]!)"
     }
+    /// Same stage APIs and lossless handoff as the Mac experiment. This path
+    /// intentionally benchmarks one complete recording per fresh app process.
+    static func runTwoPass(runtime: GraniteTiledTranscriber, bundle: GraniteModelBundle,
+                           state: borrowing Mutex<SampleState>, output: URL,
+                           progress: @escaping @Sendable (String) async -> Void) async throws -> String {
+        guard Int(option("--runs") ?? "1") == 1,
+              !ProcessInfo.processInfo.arguments.contains("--prepare-only"), option("--trace-delay") == nil,
+              let audioName = option("--audio"), let vadName = option("--vad") else {
+            throw GraniteError.invalidBundle("two-pass benchmark needs --runs 1 and --vad; preparation-only and tracing are separate experiments")
+        }
+        let root = URL.documentsDirectory
+        let file = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
+        guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1 else {
+            throw GraniteError.invalidBundle("benchmark expects mono 16 kHz WAV")
+        }
+        struct Boundary { let start: Int64; let count: Int }
+        func read(_ source: AVAudioFile, start: Int64, count: Int) throws -> [Float] {
+            guard start >= 0, (320...960_000).contains(count), start + Int64(count) <= source.length,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: source.processingFormat, frameCapacity: AVAudioFrameCount(count)) else {
+                throw GraniteError.invalidBundle("invalid two-pass audio boundary")
+            }
+            source.framePosition = start
+            try source.read(into: buffer, frameCount: AVAudioFrameCount(count))
+            guard buffer.frameLength == count else { throw GraniteError.invalidBundle("unexpected audio EOF") }
+            return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: count))
+        }
+        let start = ProcessInfo.processInfo.systemUptime
+        let thermalStart = ProcessInfo.processInfo.thermalState.rawValue
+        var checkpoints: [[String: Any]] = []
+        var times: [String: Double] = [:]
+        var warmupSeconds = 0.0
+        func checkpoint(_ phase: String) async throws {
+            state.withLock { $0.phase = phase; $0.peak = max($0.peak, footprint()) }
+            let memory = memorySnapshot()
+            checkpoints.append(["phase": phase, "seconds": ProcessInfo.processInfo.systemUptime - start, "memory": memory])
+            let message = "\(phase) — footprint \(memory["client_footprint_bytes", default: 0] / 1_000_000) MB"
+            print(message)
+            await progress(message)
+            try write(["phase": phase, "checkpoints": checkpoints], to: output.appendingPathExtension("stages.json"))
+        }
+        let vad = try SileroVAD(directory: root.appendingPathComponent(vadName), computePolicy: .cpu)
+        let spool = try GraniteEncodedChunkSpool()
+        defer { try? spool.remove() }
+        var records: [GraniteEncodedChunkSpool.Record] = []
+        var segments: [BenchmarkRuntime.Segment] = []
+        var warmRecord: GraniteEncodedChunkSpool.Record?
+        do {
+            try await checkpoint("Two-pass: finding speech boundaries")
+            var begin = ProcessInfo.processInfo.systemUptime
+            try await vad.prepare()
+            await vad.reset()
+            let reader = try STTAudioFileReader(url: root.appendingPathComponent(audioName))
+            var chunker = try GraniteChunker(maximumSeconds: 60)
+            var boundaries: [Boundary] = []
+            while let pcm = try reader.read() {
+                try Task.checkCancellation()
+                chunker.append(pcm)
+                chunker.appendSpeech(try await vad.analyze(pcm, final: false))
+                while let chunk = chunker.next() { boundaries.append(.init(start: chunk.startSample, count: chunk.samples.count)) }
+            }
+            chunker.appendSpeech(try await vad.analyze([], final: true))
+            while let chunk = chunker.next(final: true) { boundaries.append(.init(start: chunk.startSample, count: chunk.samples.count)) }
+            guard chunker.consumedSamples == file.length else { throw GraniteError.invalidBundle("VAD planning omitted audio") }
+            await vad.unload()
+            times["vad_plan"] = ProcessInfo.processInfo.systemUptime - begin
+            try await checkpoint("Two-pass: \(boundaries.count) chunks planned")
+
+            begin = ProcessInfo.processInfo.systemUptime
+            try await runtime.prepare(stage: .acoustic)
+            times["acoustic_load"] = ProcessInfo.processInfo.systemUptime - begin
+            try await checkpoint("Two-pass: acoustic stage prepared")
+            if let warmup = option("--warmup") {
+                begin = ProcessInfo.processInfo.systemUptime
+                let short = try AVAudioFile(forReading: root.appendingPathComponent(warmup))
+                let encoded = try await runtime.encodeChunk(pcm: read(short, start: 0, count: Int(short.length)))
+                warmRecord = try spool.append(encoded, startSample: 0, index: Int.max)
+                warmupSeconds += ProcessInfo.processInfo.systemUptime - begin
+                try await checkpoint("Two-pass: acoustic warmup complete")
+            }
+            begin = ProcessInfo.processInfo.systemUptime
+            for (index, boundary) in boundaries.enumerated() {
+                try Task.checkCancellation()
+                let encoded = try await runtime.encodeChunk(pcm: read(file, start: boundary.start, count: boundary.count))
+                records.append(try spool.append(encoded, startSample: boundary.start, index: index))
+                try await checkpoint("Two-pass: encoded \(index + 1)/\(boundaries.count)")
+            }
+            times["acoustic_pass"] = ProcessInfo.processInfo.systemUptime - begin
+
+            begin = ProcessInfo.processInfo.systemUptime
+            await runtime.unload()
+            try await checkpoint("Two-pass: acoustic stage released")
+            try await runtime.prepare(stage: .editor)
+            times["stage_switch_and_editor_load"] = ProcessInfo.processInfo.systemUptime - begin
+            try await checkpoint("Two-pass: editor prepared")
+            if let warmRecord {
+                begin = ProcessInfo.processInfo.systemUptime
+                _ = try await runtime.editChunk(spool.read(warmRecord))
+                warmupSeconds += ProcessInfo.processInfo.systemUptime - begin
+                try await checkpoint("Two-pass: editor warmup complete")
+            }
+            begin = ProcessInfo.processInfo.systemUptime
+            for record in records {
+                try Task.checkCancellation()
+                let transcript = try await runtime.editChunk(spool.read(record))
+                segments.append(.init(transcript: transcript, start: record.startSample,
+                                      end: record.startSample + Int64(record.sampleCount)))
+                try await checkpoint("Two-pass: edited \(record.index + 1)/\(records.count)")
+            }
+            times["editor_pass"] = ProcessInfo.processInfo.systemUptime - begin
+            begin = ProcessInfo.processInfo.systemUptime
+            await runtime.unload()
+            times["final_unload"] = ProcessInfo.processInfo.systemUptime - begin
+            try await checkpoint("Two-pass: complete, model released")
+        } catch { await runtime.unload(); await vad.unload(); throw error }
+        let end = ProcessInfo.processInfo.systemUptime
+        times["warmup"] = warmupSeconds
+        times["session_excluding_warmup"] = end - start - warmupSeconds
+        times["transcription_and_vad"] = times["vad_plan", default: 0] + times["acoustic_pass", default: 0] + times["editor_pass", default: 0]
+        let memory = state.withLock { ["peak_client_footprint_bytes": $0.peak, "minimum_available_app_bytes": $0.minimumAvailable] }
+        let text = segments.map { $0.transcript.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " ")
+        let run: [String: Any] = ["seconds": times["session_excluding_warmup"]!, "times": times,
+            "segments": segments.map(\.json), "consumed_samples": file.length, "text": text,
+            "memory": memory, "memory_at_end": memorySnapshot(), "checkpoints": checkpoints,
+            "lifecycle": lifecycleReport(from: start, to: end), "thermal_start": thermalStart,
+            "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
+            "spool_bytes": records.reduce(0) { $0 + $1.byteCount }]
+        try write(["complete": true, "mode": "two-pass", "runs": [run], "model": option("--model")!,
+            "shape_residency": runtime.retainAllShapes ? "all" : "selected", "audio": audioName,
+            "audio_seconds": Double(file.length) / 16000, "revision": GraniteModelBundle.revision,
+            "weight_precision": bundle.weightPrecision, "activation_precision": bundle.activationPrecision,
+            "os": ProcessInfo.processInfo.operatingSystemVersionString, "device_architecture": AIModel.deviceArchitectureName,
+            "low_power_mode": ProcessInfo.processInfo.isLowPowerModeEnabled,
+            "scope": "One full recording using upfront CPU Silero and the same internal two-pass stage APIs/spool as the Mac benchmark. Public Apple runtime APIs only. Session includes stage preparation and progress/checkpoint overhead; explicit per-stage warmups excluded. Per-stage timings identify preparation separately. Process footprint sampled every 50 ms and at checkpoints, with task lifetime peak also reported. iOS neural footprint is included in app footprint. No independent memory cutoff."], to: output)
+        return "Two-pass complete. \(String(format: "%.2f", times["session_excluding_warmup"]!)) s; peak app footprint \(memory["peak_client_footprint_bytes", default: 0] / 1_000_000) MB.\n\n\(text)"
+    }
+
     static func footprint() -> UInt64 {
         vmInfo()?.phys_footprint ?? 0
     }

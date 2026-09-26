@@ -45,9 +45,10 @@ peak nor evidence that iOS kills this app at 5.49 GB. No matching termination
 report was recovered, so the exact cause of that termination is unconfirmed.
 
 Selecting one shape's handles leaves initial preparation memory essentially
-unchanged, but permits all three full-file passes above to finish. The public
-runtime uses this policy by default for supported whole-chunk fused ANE
-bundles on iOS; macOS retains all shapes by default. Explicit overrides support
+unchanged, but permits all three full-file passes above to finish. Direct/interleaved
+inference uses this policy by default for supported whole-chunk fused ANE
+bundles on iOS; the recording API now stages the networks separately and
+retains all shapes within its active stage. Explicit overrides support
 controlled comparisons. No Lexeme LLM memory preference was changed.
 
 The initial preparation's 2,357-second wall time includes existing encoder
@@ -61,6 +62,171 @@ later work; the memory investigation continues on the Mac at the user's request.
 Raw reports and exact comparisons: `iphone-15-pro-max/full-active-shapes/`,
 `short-increased-memory/`, `preparation-memory/`, and `scores.json` on the
 scratch share. [Harness instructions](iOS/README.md).
+
+## iPhone two-pass follow-up
+
+A fresh physical-iPhone run of the explicit disk-backed two-pass harness on
+2026-09-25 at 22:21 CDT completes all 21 JFK chunks and 17,525,122 samples.
+Drafts, tokens, text and chunk boundaries match the Mac reference exactly.
+The runtime retains all shapes within each separate stage. No LLM memory
+preference or custom memory guard is involved.
+
+| Measurement | Result |
+| --- | ---: |
+| Sampled app footprint peak | 4,060,318,184 B |
+| Task lifetime app footprint peak | 4,063,791,592 B |
+| Minimum sampled application headroom | 2,382,132,760 B |
+| Session excluding warmup | 30.026 s |
+| VAD + acoustic/editor passes | 27.099 s |
+| Lossless disk handoff | 44,830,720 B |
+
+The app becomes active 0.257 s after startup and remains active thereafter;
+the conservative foreground validator therefore flags this session. Treat the
+time as diagnostic, not an uninterrupted controlled benchmark. Thermal state
+stays nominal and Low Power Mode is off. The phone's neural ledger is included
+in app footprint and must not be added again. All model resources unload,
+leaving 181 MB app footprint and zero neural attribution. Reports and exact
+comparisons are archived under `iphone-15-pro-max/two-pass-disk/`.
+
+The production `STTRecordingTranscriber` now defaults to this stage ordering
+for supported fused ANE bundles, but keeps the handoff in RAM on both platforms.
+Disk storage is opt-in. The public implementation preserves capacity-driven
+subdivision, cancellation cleanup, bounded input PCM, and ordered transcript
+callbacks. It reports encoding and editing progress. All 27 model-free tests
+pass, including both handoff modes, subdivision, short tails and failure cleanup.
+These measured phone memory/timing numbers describe the earlier disk harness,
+not a fresh measurement of the production in-memory path.
+The public CLI with default scheduling and RAM handoff also completes the full
+JFK file on macOS with all 21 boundaries, drafts, token IDs and consumed samples
+matching the reference exactly (`two-pass-memory/public-default-comparison.json`).
+
+## Two-pass offline memory experiment
+
+The proposed recording-wide stage split works on the M3 without changing any
+draft, final token, chunk boundary, or consumed sample. First prepare only the
+encoder, CTC head and projector; process all chunks in recording order; write
+each chunk's projected acoustic FP16 values to a temporary spool, retaining
+small draft/offset records; release those functions; then prepare the editor and final head and
+process every spool record in order. Input embeddings are loaded with the
+editor and released at runtime unloading. No ANE values or function handles
+escape into the spool. The original per-chunk inference and experimental staged
+path use the same acoustic/editor methods, graphs, shapes and quantization.
+
+Fresh-process measurements on the complete 1,095.320125-second JFK recording,
+with all shape handles retained within the active stage:
+
+| Measurement | Interleaved chunks | Recording-wide two-pass |
+| --- | ---: | ---: |
+| Reference-boundary replay: prediction and bounded I/O | 20.666 s | 20.267 s |
+| Fresh Silero planning plus prediction and bounded I/O | 21.224 s | 21.213 s |
+| Session with Silero, cached loading and final unloading | 23.876 s | 25.064 s |
+| Peak neural attribution, Silero run | 4.688 GB | **2.627 GB** |
+| Peak client footprint, Silero run | 2.121 GB | **1.238 GB** |
+| Temporary acoustic payload | None | **44,830,720 bytes** |
+
+The two-pass neural peak is **44.0% lower**, and client peak is **41.6% lower**
+in the Silero comparison. These macOS counters are separate attribution
+categories, not figures to add into total-system physical memory or directly
+substitute for iPhone application footprint. This experiment did not run on the
+phone. All four runs begin and end thermally nominal and match all 21 reference
+drafts, final token arrays, decoded texts, boundaries and 17,525,122 samples.
+
+The complete two-pass Silero session spends 0.749 s preparing/running VAD and
+planning boundaries, 0.440 s preparing the acoustic stage, 13.763 s in the
+acoustic pass plus spool writes, 1.362 s releasing that stage and loading the
+editor, and 6.701 s in the editor pass plus spool reads and decoding. The total
+also includes bundle/tokenizer setup and final unloading. Approximately 0.57 s
+of explicit 20-second warmup is excluded; compilation and a final one-second
+diagnostic settling wait are excluded. These are single paired diagnostic
+runs, not clean multi-trial medians or evidence of a throughput improvement.
+Model assets remain on the network share, resolving to the same originals;
+only the input embedding table is a SHA256-verified local file to avoid the
+previously established network-share heap-copy artifact. Spooling is local.
+
+In the boundary replay, acoustic neural allocation reaches 2,061,369,344 bytes.
+Editor preparation is 1,955,446,784 bytes, rising to 2,626,535,424 after warmup.
+The old acoustic allocation disappears during stage loading without inserting
+a sleep at the transition. The final diagnostic settling sample reaches zero
+neural attribution. Thus the peak matches the larger stage rather than their
+sum, despite deferred resource destruction immediately after `unload()`.
+
+`TwoPass.swift` remains an explicit disk-backed benchmark. It plans with the
+production CPU Silero/chunker, or replays a reference's boundaries, and fails
+on a capacity miss rather than silently truncating a draft. The production
+recording API now uses the same stage ordering with RAM handoff by default,
+while preserving recursive capacity subdivision and cancellation cleanup.
+Final transcript output starts during the second pass. The optional lossless
+spool has tests for bit preservation (including negative zero and subnormals),
+metadata, overwrite prevention, truncation and invalid dimensions. No model
+data or audio is checked into Git.
+
+Build the explicit benchmark with the existing cache namespace:
+
+```sh
+xcrun swiftc -parse-as-library -O -whole-module-optimization \
+  -target arm64-apple-macos27.0 Sources/STTCoreAI/*.swift \
+  Benchmarks/Granite/MemoryLog.swift Benchmarks/Granite/TwoPass.swift \
+  -o /tmp/granite-two-pass/granite-tiled-native
+```
+
+Pass `--model`, `--audio`, `--reference`, `--output`, `--memory-log`,
+`--warmup`, `--mode two-pass|interleaved`, and optionally `--vad`. The reference
+is a `ChunkedNative` report containing `runs[0].segments`. `--active-shapes`
+is available but was not used for these measurements. The executable name
+matters for public Core AI cache reuse. Preparation checks used a separate
+process before the measurements. Raw reports, counters, logs and theoretical
+payload accounting are in `two-pass-memory/` on the scratch share.
+
+### Comparison with mathematical storage needs
+
+The current compiled constant payloads, excluding program metadata and private
+driver caches, plus the external FP16 input table are:
+
+| Numerical payload | Bytes |
+| --- | ---: |
+| Encoder layers | 488,971,216 |
+| Initial CTC head | 103,166,740 |
+| Acoustic projector | 79,896,808 |
+| Editor layers | 1,427,623,200 |
+| Final vocabulary head | 205,730,388 |
+| External FP16 input embedding table | 411,041,792 |
+| **Total, all stages** | **2,716,430,144** |
+| **Acoustic stage only** | **672,034,764** |
+| **Editor stage including input table** | **2,044,395,380** |
+
+This is numerical storage, not a guarantee of resident memory. The original
+tied embedding weights are represented both by a separate FP16 input table
+and the quantized output head in this implementation. Read-only mappings also
+need not have every page resident, particularly for the input table's sparse
+row lookups. A naive calculation of unique parameters times one byte misses
+these distinctions, FP16 exceptions and other graph constants.
+
+Live activations are much smaller than multiple gigabytes. At the largest
+3,200-frame encoder shape, one 1,024-channel FP16 hidden state is 6.55 MB, its
+4,096-channel feed-forward expansion is 26.21 MB, and the four encoder states
+kept for the projector together take 26.21 MB. Encoder attention retains the
+model's local 200-frame windows. At the largest 1,024-position editor shape,
+one hidden state is 4.19 MB and all 16 heads' dense FP16 attention scores total
+33.55 MB; keeping separate softmax probabilities doubles that last amount.
+Exact tiling/fusion can reduce simultaneous storage. The vocabulary head
+already uses bounded 32-position, 2,048-vocabulary partitions.
+
+Inference does not mathematically need a separate copy of every layer's scratch
+at once, a persistent autoregressive KV cache, or saved training activations.
+With every current weight resident and effective buffer reuse, the mathematical
+budget is about 2.72 GB plus tens to a few hundred MB of live tensors; separating
+the stages instead starts from the larger stage's 2.04-GB numerical payload.
+Neither is a demonstrated Core AI resident-memory target: compiler layouts,
+weight repacking, program storage and retained per-function/per-shape buffers
+add costs not determined by tensor dimensions alone.
+
+Measured all-stage neural allocation alone is 4.688 GB versus 2.305 GB of graph
+constants (the external input table is outside that comparison). Preparation
+accounts for 0.905 GB above that payload, and first prediction retains another
+1.478 GB. These are observed differences, not a complete identification of
+each buffer or proof that every excess byte is avoidable. Staging demonstrably
+removes the acoustic stage's retained cost; the editor's internal resource
+overhead remains an optimization opportunity.
 
 ## Mac memory attribution follow-up
 
