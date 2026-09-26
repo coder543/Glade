@@ -1,4 +1,6 @@
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import Foundation
 import os
 
@@ -20,6 +22,7 @@ public protocol VoiceActivityDetecting: Sendable {
 
 /// Pinned Silero 16-kHz VAD, with persistent LSTM state and 64-sample context.
 /// Independent convolutions are batched; recurrent updates retain frame order.
+#if canImport(CoreAI)
 public actor SileroVAD: VoiceActivityDetecting {
     public enum ComputePolicy: String, Sendable {
         case cpu
@@ -112,3 +115,5 @@ public actor SileroVAD: VoiceActivityDetecting {
         return probabilities
     }
 }
+
+#endif

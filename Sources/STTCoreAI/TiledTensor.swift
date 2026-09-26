@@ -1,5 +1,7 @@
 import Accelerate
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import Foundation
 
 struct GraniteTileTensor: Sendable {
@@ -42,6 +44,7 @@ struct GraniteTileTensor: Sendable {
             }
         }
     }
+    #if canImport(CoreAI)
     func array(shape: [Int]? = nil) -> NDArray {
         var result = NDArray(shape: shape ?? [1, channels, 1, count], scalarType: .float16)
         let view = result.mutableView(as: Float16.self)
@@ -104,6 +107,7 @@ struct GraniteTileTensor: Sendable {
             }
         }
     }
+    #endif
 }
 
 // Online FP32 softmax across all key tiles. No attention-window approximation.

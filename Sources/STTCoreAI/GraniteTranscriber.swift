@@ -1,4 +1,6 @@
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import Foundation
 import os
 
@@ -52,15 +54,20 @@ extension GraniteModelBundle {
     public func makeTranscriber(computePolicy: GraniteComputePolicy = .ane,
                                retainAllShapes: Bool? = nil,
                                preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
+        #if canImport(CoreAI)
         if tiles != nil { return try GraniteTiledTranscriber(bundle: self, computePolicy: computePolicy,
             retainAllShapes: retainAllShapes, preparationProgress: preparationProgress) }
         guard computePolicy == .ane else { throw GraniteError.invalidBundle("hybrid scheduling requires tiled assets") }
         return try GraniteTranscriber(bundle: self, preparationProgress: preparationProgress)
+        #else
+        throw GraniteError.unsupportedPlatform
+        #endif
     }
 }
 
 /// Final NAR inference retaining the entire supplied audio and editor context.
 /// Exported shapes currently limit capacity; input is never split or truncated.
+#if canImport(CoreAI)
 public actor GraniteTranscriber: GraniteTranscribing {
     public let bundle: GraniteModelBundle
     private let features = GraniteFeatures()
@@ -283,3 +290,5 @@ public actor GraniteTranscriber: GraniteTranscribing {
         return output
     }
 }
+
+#endif

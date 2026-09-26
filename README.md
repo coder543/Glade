@@ -8,7 +8,10 @@ The shipping library and CLI use public Apple APIs only.
 
 ## Build and transcribe
 
-Requires Xcode 27. Model weights are separate from this repository.
+Requires Xcode 27. Model weights are separate from this repository. The library
+also builds for iOS Simulator without Core AI: audio helpers and protocols remain
+available, while `makeTranscriber` throws `GraniteError.unsupportedPlatform`.
+Inference requires a physical Apple device.
 
 ```sh
 swift build -c release --product sttcoreai
@@ -149,3 +152,15 @@ These are different preparation/cache states, separate from warm inference.
 Later experiments also encountered cached assets whose underlying ANE programs
 were missing. The runtime retries through the public cache API, but rebuilding
 can take many minutes. Stable cache retention remains an unresolved startup issue.
+
+## Published model assets
+
+The W8A16 shared-shape Granite assets are available under Apache-2.0 at
+[coder543/granite-speech-4.1-2b-nar-coreai](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-coreai),
+revision `b0794f5dfc8bebdd3db1471a15bcd1ed05f08788` (about 2.73 GB).
+This Granite-only distribution omits optional Silero. Apple's
+`coreai_torch.debugging.debug_info.strip_debug_info` removed export source
+metadata; all 59 graphs were reloaded and their signatures and operation
+statistics compared before publication. Remote file sizes and Git/LFS hashes
+were checked against the included SHA-256 manifest. The unstripped benchmark
+artifacts remain separate; removing debug metadata changes artifact hashes.

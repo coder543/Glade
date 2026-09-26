@@ -1,6 +1,7 @@
 import Foundation
 
 public enum GraniteError: Error, LocalizedError, Sendable {
+    case unsupportedPlatform
     case invalidBundle(String)
     case inputTooLong
     case editorCapacityExceeded(required: Int, capacity: Int)
@@ -10,6 +11,7 @@ public enum GraniteError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
+        case .unsupportedPlatform: "Granite requires Core AI on a physical Apple device; it is unavailable in Simulator."
         case .invalidBundle(let reason): "Invalid Granite model: \(reason)"
         case .inputTooLong: "This recording or its draft exceeds the installed Granite model’s supported input capacity."
         case .editorCapacityExceeded(let required, let capacity): "The Granite draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."

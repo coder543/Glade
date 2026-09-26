@@ -1,4 +1,6 @@
+#if canImport(CoreAI)
 import CoreAI
+#endif
 import Foundation
 import os
 
@@ -26,6 +28,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
 
 /// Executes one bounded audio chunk using reusable fixed-size tiles. Encoder
 /// halos and full-key attention preserve the complete context within the chunk.
+#if canImport(CoreAI)
 public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
     public let bundle: GraniteModelBundle
     public let computePolicy: GraniteComputePolicy
@@ -696,3 +699,5 @@ public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
     }
 
 }
+
+#endif

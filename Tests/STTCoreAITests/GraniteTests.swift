@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import STTCoreAI
 
+#if canImport(CoreAI)
 @Test func directTilePackingPreservesPaddingAndValues() {
     let input = GraniteTileTensor((0..<91).map { Float16($0) / 100 }, 7, 13)
     for start in [-40, -13, -4, 0, 5, 12, 13, 20] {
@@ -11,6 +12,8 @@ import Testing
     }
     #expect(GraniteTileTensor(input.array()).values == input.values)
 }
+
+#endif
 
 @Test func vectorPackingPreservesAllFiniteHalfValuesAndRounding() {
     let halves = (0...UInt16.max).map(Float16.init(bitPattern:)).filter { !$0.isNaN }
