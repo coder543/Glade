@@ -17,6 +17,7 @@ from coreai_torch import TorchConverter, get_decomp_table
 from coreai.runtime import AIModel, NDArray, SpecializationOptions, ComputeUnitKind
 from safetensors import safe_open
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from ane import bc1s
 from common import psnr, save_json
 

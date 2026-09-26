@@ -8,7 +8,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from coreai_torch import TorchConverter, get_decomp_table
-from reference import load, features, encode, decode, vocabulary, REPOSITORY, REVISION
+from reference import load, features, encode, decode, vocabulary, identity
 from ane import Subsampling, Encoder, SpeechEncoder, compress
 
 
@@ -33,7 +33,19 @@ def main():
         help='Flatten independent spatial lanes into width for pointwise projections only')
     p.add_argument('--fused-qkv', action='store_true',
         help='Combine independent Q/K/V output rows into one projection')
+    p.add_argument('--split-glu', action='store_true',
+        help='Separate gate projections; diagnostic workaround for offline compiler slice failures')
+    p.add_argument('--native-layer-norm', action='store_true',
+        help='Retain high-level LayerNorm for a numerical/compiler comparison')
+    p.add_argument('--bounded-norm-variance', action='store_true',
+        help='Scale centered values before squaring to avoid FP16 overflow')
+    p.add_argument('--accurate-silu', action='store_true',
+        help='Use an equivalent exp/division expression to test native SiLU accuracy')
     a = p.parse_args()
+    if a.native_layer_norm and a.bounded_norm_variance:
+        p.error('choose one normalization formulation')
+    if a.split_glu and a.wide_spatial_projections:
+        p.error('split GLU currently requires scalar projection layout')
     if a.query_tile and a.relative_attention != 'gather':
         p.error('query tiling requires --relative-attention gather')
     if a.fuse_subsampling and a.only_stage == 'subsampling':
@@ -64,13 +76,14 @@ def main():
     ids, times = decode(model, expected)
     sp = vocabulary(a.checkpoint)
     print('Reference', sp.decode(ids), flush=True)
-    metadata = dict(format='parakeet-tdt-coreai-v1', repository=REPOSITORY, revision=REVISION,
-        frame_buckets=a.frames, precision=a.precision, blank_id=1024, vocabulary_size=1025,
+    metadata = dict(format='parakeet-tdt-coreai-v1', repository=identity(model)[0], revision=identity(model)[1],
+        frame_buckets=a.frames, precision=a.precision, blank_id=model.config.blank_token_id, vocabulary_size=model.config.vocab_size,
         durations=[0, 1, 2, 3, 4], maximum_symbols_per_frame=10, query_tile=a.query_tile,
         relative_attention=a.relative_attention, fused_subsampling=a.fuse_subsampling,
         encoder_batch_size=a.encoder_batch, encoder_batch_layout=a.encoder_batch_layout,
         wide_spatial_projections=a.wide_spatial_projections,
-        fused_qkv=a.fused_qkv)
+        fused_qkv=a.fused_qkv, split_glu=a.split_glu, native_layer_norm=a.native_layer_norm,
+        bounded_norm_variance=a.bounded_norm_variance, accurate_silu=a.accurate_silu)
     (a.output/'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
     (a.output/'vocabulary.json').write_text(json.dumps([
         ' ⁇ ' if sp.is_unknown(i) else '' if sp.is_control(i) else sp.id_to_piece(i)
@@ -126,12 +139,21 @@ def main():
             inputs = dict(mel=x, mask1=masks[0], mask2=masks[1], mask3=masks[2]) if name == 'subsampling' else dict(hidden=h, valid=valid)
             module = subs if name == 'subsampling' else Encoder(model, capacity,
                 query_tile=a.query_tile, relative_attention=a.relative_attention,
-                wide_spatial_projections=a.wide_spatial_projections, fused_qkv=a.fused_qkv).eval()
+                wide_spatial_projections=a.wide_spatial_projections, fused_qkv=a.fused_qkv, split_glu=a.split_glu).eval()
             if a.fuse_subsampling:
                 inputs = dict(mel=x, mask1=masks[0], mask2=masks[1], mask3=masks[2], valid=valid)
                 module = SpeechEncoder(model, capacity, query_tile=a.query_tile,
                     relative_attention=a.relative_attention,
-                    wide_spatial_projections=a.wide_spatial_projections, fused_qkv=a.fused_qkv).eval()
+                    wide_spatial_projections=a.wide_spatial_projections, fused_qkv=a.fused_qkv, split_glu=a.split_glu).eval()
+            if a.native_layer_norm:
+                from layout_attention import replace_norms
+                replace_norms(module)
+            if a.bounded_norm_variance:
+                from layout_attention import bound_norm_variance
+                bound_norm_variance(module)
+            if a.accurate_silu and name == 'encoder':
+                from activation import replace_silu
+                assert replace_silu(module) == 72
             actual = module(**inputs)
             relative = 0.
             lane_checks = []

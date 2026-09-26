@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import uuid
 
@@ -33,6 +34,8 @@ def main():
     p.add_argument('--reference', type=Path, help='Mac JSON with runs[].segments and token_ids')
     p.add_argument('--output', type=Path, required=True, help='New directory for logs and reports')
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
+    p.add_argument('--trace-all-processes', action='store_true',
+        help='Device-wide trace when xctrace cannot resolve the remote app PID; filter by app during analysis')
     args = p.parse_args()
     assert args.runs > 0
     if args.native and (args.verify_bundle or args.two_pass):
@@ -80,12 +83,15 @@ def main():
                     options.write_text(json.dumps({'os_signpost': {
                         'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI', 'STTCoreAI'],
                         'recordAllProcessesInSingleProcessMode': False}}))
+                    target_options = ['--all-processes'] if args.trace_all_processes else ['--attach', match[1]]
                     tracer = subprocess.Popen(['xcrun', 'xctrace', 'record', '--device', args.device,
                         '--template', 'Core AI', '--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
-                        '--instrument', 'os_signpost', '--recording-options', str(options), '--attach', match[1],
+                        '--instrument', 'os_signpost', '--recording-options', str(options), *target_options,
                         '--output', str(args.trace), '--time-limit', '180s'], stdout=trace_log, stderr=subprocess.STDOUT)
             target.wait()
             if tracer:
+                if args.trace_all_processes and tracer.poll() is None:
+                    tracer.send_signal(signal.SIGINT)
                 tracer.wait(timeout=210)
     finally:
         # devicectl --console forwards this signal to the benchmark app.

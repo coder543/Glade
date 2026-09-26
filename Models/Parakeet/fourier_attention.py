@@ -49,6 +49,7 @@ class FourierAttention(LayoutAttention):
         # Obtain exactly the same FP32 projected table as the original gather
         # path, then change its representation. The checkpoint is not modified.
         super().__init__(source, norm, capacity, factor_relative=False)
+        del self.indices  # The complete Fourier basis replaces indexed lookup.
         period = 2*capacity-1
         angle = (torch.arange(capacity).double()[:, None]
             *torch.arange(capacity).double()[None, :]*(2*math.pi/period))

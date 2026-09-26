@@ -70,7 +70,8 @@ private func footprint() -> UInt64 {
         if args.contains("--profile") {
             timing = { name, seconds in profile.withLock { $0[name, default: []].append(seconds) } }
         } else { timing = nil }
-        let runtime = try TurboCTCTranscriber(bundle: bundle, preparationProgress: { p in
+        let encoderConcurrency = Int(option("--encoder-concurrency") ?? "2") ?? 2
+        let runtime = try TurboCTCTranscriber(bundle: bundle, encoderConcurrency: encoderConcurrency, preparationProgress: { p in
             print("Prepare \(p.asset) \(p.phase.rawValue) \(p.completedAssets)/\(p.totalAssets) \(p.seconds)s")
         }, diagnosticOutput: observer, stageTiming: timing)
         let begin = ProcessInfo.processInfo.systemUptime
@@ -90,13 +91,17 @@ private func footprint() -> UInt64 {
             let thermal = ProcessInfo.processInfo.thermalState.rawValue
             let begin = ProcessInfo.processInfo.systemUptime
             var results: [GraniteTranscript] = []
-            for chunk in chunks { results.append(try await runtime.transcribe(pcm: chunk.samples)) }
+            for first in stride(from: 0, to: chunks.count, by: 32) {
+                results += try await runtime.transcribeBatch(pcm: chunks[first..<min(chunks.count, first+32)].map(\.samples))
+            }
             let seconds = ProcessInfo.processInfo.systemUptime - begin
             guard results.map(\.tokenIDs) == expected else { throw GraniteError.invalidBundle("unstable TurboCTC token sequence") }
             let text = results.map(\.text).joined(separator: " ")
             let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
             runs.append(["run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
                 "rtfx": duration / seconds, "text": text, "token_ids": results.map(\.tokenIDs),
+                "word_timings": try JSONSerialization.jsonObject(with: JSONEncoder().encode(results.map(\.wordTimings))),
+                "token_timings": try JSONSerialization.jsonObject(with: JSONEncoder().encode(results.map(\.tokenTimings))),
                 "peak_footprint_bytes": peak.withLock { $0 }, "thermal_start": thermal,
                 "stage_seconds": profile.withLock { $0 },
                 "thermal_end": ProcessInfo.processInfo.thermalState.rawValue])
@@ -107,6 +112,7 @@ private func footprint() -> UInt64 {
         let report: [String: Any] = ["backend": "Core AI, ANE preferred", "model": model, "audio": audio,
             "weight_precision": bundle.weightPrecision, "activation_precision": bundle.activationPrecision,
             "revision": TurboCTCModelBundle.revision, "preparation_seconds": preparation,
+            "encoder_concurrency": encoderConcurrency,
             "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
             "diagnostics": diagnostics != nil, "frame_buckets": bundle.frameBuckets,
             "stage_boundaries": bundle.stageBoundaries,

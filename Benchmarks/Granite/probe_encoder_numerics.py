@@ -3,10 +3,11 @@ import argparse
 from pathlib import Path
 import torch
 from torch.nn import functional as F
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import load_source
 from tiled import EncoderTile
 from export_tiled import compress
-from probe import export
+from export_utils import export
 
 class Boundaries(EncoderTile):
     def forward(self, hidden, mask, valid, importance):

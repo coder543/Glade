@@ -2,9 +2,12 @@ import Foundation
 
 /// Bounded chunk batching is a runtime capability, not a shared model graph.
 protocol STTBatchTranscribing: GraniteTranscribing {
+    var recordingFixedChunks: Bool { get async }
     var recordingBatchSize: Int { get async }
     func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
 }
+
+extension STTBatchTranscribing { var recordingFixedChunks: Bool { false } }
 
 enum STTBatchRecording {
     static func transcribe(fileURL: URL, runtime: any STTBatchTranscribing,
@@ -13,9 +16,9 @@ enum STTBatchRecording {
                           onProgress: @Sendable (STTRecordingProgress) async -> Void,
                           onSegment: @Sendable (STTTranscriptSegment) async throws -> Void) async throws {
         let batchSize = await runtime.recordingBatchSize
-        guard (1...32).contains(batchSize) else { throw GraniteError.invalidBundle("invalid recording batch size") }
+        guard (1...128).contains(batchSize) else { throw GraniteError.invalidBundle("invalid recording batch size") }
         let reader = try STTAudioFileReader(url: fileURL)
-        var chunker = try GraniteChunker(maximumSeconds: maximum)
+        var chunker = try GraniteChunker(maximumSeconds: maximum, fixedLength: await runtime.recordingFixedChunks)
         var pending: [GraniteAudioChunk] = []
         var completed = 0
         let duration = max(reader.duration, 0.001)
@@ -31,7 +34,8 @@ enum STTBatchRecording {
             for (chunk, transcript) in zip(pending, results) {
                 try Task.checkCancellation()
                 try await onSegment(.init(text: transcript.text, startSample: chunk.startSample,
-                    sampleCount: chunk.samples.count, draft: transcript.draft, tokenIDs: transcript.tokenIDs))
+                    sampleCount: chunk.samples.count, draft: transcript.draft, tokenIDs: transcript.tokenIDs,
+                    wordTimings: transcript.wordTimings, tokenTimings: transcript.tokenTimings))
                 completed += 1
                 await onProgress(.init(phase: .transcribing, completedChunks: completed, totalChunks: nil,
                     fractionCompleted: min(1, Double(chunk.startSample+Int64(chunk.samples.count))/16000/duration)))

@@ -20,10 +20,12 @@ sequentially.
 ```sh
 python Models/GraniteTurboCTC/export.py --checkpoint CHECKPOINT \
   --audio JFK_20S.wav --output BUNDLE --precision w8a16 \
-  --preserve-conv-down --boundaries 0 16 --frames 512 1024 1536 2048 2560 3072
+  --preserve-conv-down --relative-attention fourier --window-batch 4 \
+  --boundaries 0 16 --frames 3072 --split-glu --partition-head
 swift build -c release --jobs 2 --product turboctc-coreai-bench
 python Benchmarks/Granite/run_clean.py .build/release/turboctc-coreai-bench \
-  --model BUNDLE --audio AUDIO.wav --output RESULT.json --chunks CHUNKS.txt
+  --model BUNDLE --audio AUDIO.wav --output RESULT.json --chunks CHUNKS.txt \
+  --encoder-concurrency 2
 ```
 
 `--diagnostics DIRECTORY` materializes stage outputs for numerical investigation
@@ -55,10 +57,26 @@ c++ -std=c++17 -O3 -DNDEBUG -arch arm64 \
 ```
 
 The selected export fuses all 16 layers, retains convolution output weights in
-FP16, and shares six capacities across one set of weights. The measured results,
+FP16, and has one 3,072-frame capacity. It uses separate GLU projections and
+partitioned vocabulary projections. Relative attention
+uses the complete finite Fourier representation of the learned 255-offset
+table for each 128-position window. Its projection constants remain FP16;
+no offset or Fourier coefficient is truncated. The default runtime overlaps
+two independent chunk predictions and preserves output order. Recording input
+is bounded to eight chunks by default, with only two active predictions.
+The measured results,
 accuracy differences and rejected experiments are in [RESULTS.md](RESULTS.md).
 ANE preference alone is not evidence of operator placement or arithmetic
 utilization; the final full-file trace separately verifies ANE predictions.
+
+On iPhone 15 Pro Max, the six-shape source logged an ANE compilation failure
+and ran on the GPU. Selecting only its unchanged 3,072-frame graph prepared in
+113.4 seconds and ran the full speech at a median 289×, with exact token and
+chunk parity. A separate completed trace captured 21 unique ANE predictions
+across all 21 stage calls and zero target-process GPU intervals. The first
+single-shape preparation followed related graph tests, so underlying cache
+reuse is not excluded. See [phone evidence](iphone-placement-2026-09-26.json).
+Additional shape configurations require their own physical-device qualification.
 
 For intact-clip accuracy, run `evaluate.py` sequentially with `--backend reference`,
 `--backend coreai`, and `--backend cpp`, the same pinned `--manifest`, and distinct
@@ -74,3 +92,16 @@ SHA256 checksums. Neither export nor packaging publishes it. The Swift CLI
 detects this bundle's format automatically; Swift clients construct
 `TurboCTCModelBundle(directory:).makeTranscriber()` and pass that specialized
 runtime to `STTRecordingTranscriber` for bounded whole-file transcription.
+
+For a control export, use `--relative-attention gather`; the existing learned
+table is then quantized as before unless `--preserve-relative` is specified.
+`export_attention_probe.py` compares four distinct source blocks against an
+independent Transformers oracle, then exports matched gather/FP16-table and
+Fourier window-batch probes. Numerical checks precede conversion; native
+placement, latency and transcript checks remain necessary. Full-file reports
+and probe measurements are preserved in
+[`fourier-optimization-2026-09-26.json`](fourier-optimization-2026-09-26.json).
+
+Next device experiment: one 3,072-frame shape with `--no-split-glu`, keeping
+`--partition-head` and the remaining configuration fixed. Compare preparation,
+placement, latency and transcript parity before changing the release defaults.

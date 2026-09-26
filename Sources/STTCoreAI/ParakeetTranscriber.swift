@@ -23,8 +23,9 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Parakeet")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
-    var recordingBatchSize: Int { decoderPlacement == .cpu ? 16 : 1 }
+    public var maximumChunkSeconds: Double { min(bundle.runtimePolicy?.chunkSeconds ?? 60, maximumAudioSeconds) }
+    var recordingFixedChunks: Bool { bundle.runtimePolicy?.chunkPolicy == "fixed" }
+    var recordingBatchSize: Int { bundle.runtimePolicy?.decoderBatchSize ?? (decoderPlacement == .cpu ? 16 : 1) }
 
     public init(bundle: ParakeetModelBundle,
                 decoderPlacement: ParakeetDecoderPlacement = .cpu,
@@ -40,6 +41,9 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         self.encoderConcurrency = encoderConcurrency
         features = try ParakeetFeatures(directory: bundle.directory)
         decoder = try ParakeetCPUDecoder(directory: bundle.directory)
+        guard decoder.vocabularySize == bundle.vocabularySize else {
+            throw GraniteError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
+        }
         self.decoderPlacement = decoderPlacement
         self.decoderOptions = decoderOptions
         progress = preparationProgress
@@ -61,21 +65,38 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
             let start = ProcessInfo.processInfo.systemUptime
             await progress?(.init(asset: name, completedAssets: index, totalAssets: stages.count,
                 functionCount: bundle.frameBuckets.count, phase: .starting, seconds: 0))
-            let model = try await AIModel(contentsOf: bundle.directory.appendingPathComponent(name+".aimodel"),
-                options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
-            for frames in bundle.frameBuckets {
-                guard let function = try model.loadFunction(named: "frames_\(frames)") else {
-                    throw GraniteError.missingOutput(name)
+            let asset = try CoreAIModelAsset.required(in: bundle.directory, named: name)
+            for attempt in 0..<2 {
+                do {
+                    let modelStart = ProcessInfo.processInfo.systemUptime
+                    let model = try await AIModel(contentsOf: asset,
+                        options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+                    timing?("prepare_\(name)_model", ProcessInfo.processInfo.systemUptime-modelStart)
+                    for frames in bundle.frameBuckets {
+                        let functionStart = ProcessInfo.processInfo.systemUptime
+                        guard let function = try model.loadFunction(named: "frames_\(frames)") else {
+                            throw GraniteError.missingOutput(name)
+                        }
+                        if name == "subsampling" || bundle.fusedSubsampling,
+                           case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "lengths") {
+                            lengthsAreFloat32 = descriptor.scalarType == .float32
+                        }
+                        if name == "subsampling" || bundle.fusedSubsampling,
+                           case .ndArray = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "mask1") {
+                            subsamplingUsesMasks = true
+                        }
+                        functions["\(name)/\(frames)"] = function
+                        timing?("prepare_\(name)_frames_\(frames)", ProcessInfo.processInfo.systemUptime-functionStart)
+                    }
+                    break
+                } catch let error as GraniteError { throw error }
+                catch {
+                    guard attempt == 0 else { throw error }
+                    try Task.checkCancellation()
+                    for frames in bundle.frameBuckets { functions.removeValue(forKey: "\(name)/\(frames)") }
+                    try AIModelCache.default.deleteEntry(for: asset,
+                        options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
                 }
-                if name == "subsampling" || bundle.fusedSubsampling,
-                   case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "lengths") {
-                    lengthsAreFloat32 = descriptor.scalarType == .float32
-                }
-                if name == "subsampling" || bundle.fusedSubsampling,
-                   case .ndArray = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "mask1") {
-                    subsamplingUsesMasks = true
-                }
-                functions["\(name)/\(frames)"] = function
             }
             await progress?(.init(asset: name, completedAssets: index+1, totalAssets: stages.count,
                 functionCount: bundle.frameBuckets.count, phase: .ready,
@@ -91,14 +112,14 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         let interval = signposter.beginInterval("Parakeet decoder", id: signposter.makeSignpostID())
         defer { signposter.endInterval("Parakeet decoder", interval) }
         let start = ProcessInfo.processInfo.systemUptime
-        let result: (text: String, tokens: [Int], times: [Int])
+        let result: (text: String, tokens: [Int], times: [Int], durations: [Int])
         if let graphDecoder {
             result = try await graphDecoder.decode(encoded: input.values, frames: input.frames, capacity: input.capacity, weights: decoder)
         } else {
             result = try decoder.decode(encoded: input.values, frames: input.frames, capacity: input.capacity)
         }
         timing?("decoder", ProcessInfo.processInfo.systemUptime-start)
-        return GraniteTranscript(text: result.text, tokenIDs: result.tokens, audioSeconds: Double(pcm.count)/16000)
+        return try decoder.transcript(result, sampleCount: pcm.count)
     }
 
     /// Independent chunk computations with decoder weights reused across a bounded
@@ -159,13 +180,13 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         let interval = signposter.beginInterval("Parakeet decoder", id: signposter.makeSignpostID())
         defer { signposter.endInterval("Parakeet decoder", interval) }
         let start = ProcessInfo.processInfo.systemUptime
-        let results: [(text: String, tokens: [Int], times: [Int])]
+        let results: [(text: String, tokens: [Int], times: [Int], durations: [Int])]
         if let graphDecoder {
             results = try await graphDecoder.decodeBatch(inputs.map { ($0.values, $0.frames, $0.capacity) }, weights: decoder)
         } else { results = try decoder.decodeBatch(inputs.map { ($0.values, $0.frames, $0.capacity) }) }
         timing?("decoder", ProcessInfo.processInfo.systemUptime-start)
-        return results.enumerated().map { i, result in
-            GraniteTranscript(text: result.text, tokenIDs: result.tokens, audioSeconds: Double(inputs[i].samples)/16000)
+        return try results.enumerated().map { i, result in
+            try decoder.transcript(result, sampleCount: inputs[i].samples)
         }
     }
 
@@ -198,7 +219,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         var shape = [1, 1024, 1, capacity]
         shape[batchAxis] = batch
         var packed = NDArray(shape: shape, scalarType: .float16)
-        var packedView = packed.mutableView(as: Float16.self)
+        let packedView = packed.mutableView(as: Float16.self)
         packedView.withUnsafeMutablePointer { destination, _, strides in
             for c in 0..<1024 { for lane in 0..<batch { for t in 0..<capacity {
                 destination[c*strides[1]+lane*strides[batchAxis]+t*strides[3]] = 0
@@ -244,7 +265,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         }
         try await prepare()
         var melArray = NDArray(shape: [1, 1, 128, capacity*8], scalarType: .float16)
-        var melView = melArray.mutableView(as: Float16.self)
+        let melView = melArray.mutableView(as: Float16.self)
         melView.withUnsafeMutablePointer { destination, _, strides in
             mel.withUnsafeBufferPointer { source in
                 for t in 0..<physicalFrames { for c in 0..<128 {
@@ -278,6 +299,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
             hidden = try await run("encoder", capacity, subsamplingInputs)
         } else {
             hidden = try await run("subsampling", capacity, subsamplingInputs)
+            if let diagnostic { try diagnostic("subsampling", Self.read(hidden)) }
         }
         return EncoderInput(hidden: hidden, frames: validFrames, capacity: capacity, samples: pcm.count)
     }

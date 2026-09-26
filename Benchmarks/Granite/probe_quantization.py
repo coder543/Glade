@@ -10,9 +10,10 @@ from torch import nn
 from coreai_opt.quantization import Quantizer, QuantizerConfig, ModuleQuantizerConfig
 from coreai.runtime import AIModel, NDArray, SpecializationOptions, ComputeUnitKind
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from ane import Editor, bc1s
 from common import load_editor_layers, psnr, save_json
-from probe import export
+from export_utils import export
 
 
 class EditorOutputs(Editor):

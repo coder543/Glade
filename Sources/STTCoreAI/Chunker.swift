@@ -19,13 +19,15 @@ public struct GraniteChunker: Sendable {
     private var speech: [SpeechProbability] = []
     private let maximum: Int
     private let minimum: Int
+    private let fixedLength: Bool
     public private(set) var consumedSamples: Int64 = 0
     public var bufferedSamples: Int { pending.count }
 
-    public init(maximumSeconds: Double = 60, startSample: Int64 = 0) throws {
-        guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= 60 else {
-            throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 60 seconds")
+    public init(maximumSeconds: Double = 60, startSample: Int64 = 0, fixedLength: Bool = false) throws {
+        guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= (fixedLength ? 300 : 60) else {
+            throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 60 seconds (300 for fixed chunks)")
         }
+        self.fixedLength = fixedLength
         maximum = Int(maximumSeconds * 16_000) / 320 * 320
         minimum = max(320, maximum * 3 / 4 / 320 * 320)
         consumedSamples = startSample
@@ -43,7 +45,7 @@ public struct GraniteChunker: Sendable {
         if final && pending.count <= maximum {
             count = pending.count
         } else {
-            count = speechBoundary() ?? quietBoundary()
+            count = fixedLength ? maximum : speechBoundary() ?? quietBoundary()
         }
         let end = consumedSamples + Int64(count)
         let probabilities = speech.filter { $0.startSample < end && $0.startSample + Int64($0.sampleCount) > consumedSamples }

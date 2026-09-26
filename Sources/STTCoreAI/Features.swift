@@ -1,4 +1,5 @@
 import Accelerate
+import STTAccelerate
 import Foundation
 
 /// IBM's frontend: HTK mel, unnormalized triangular filters, periodic Hann,
@@ -68,9 +69,9 @@ public struct GraniteFeatures: Sendable {
             }
             if batch == 1 {
                 // Keep the NAR frontend's established reduction order.
-                cblas_sgemv(CblasRowMajor, CblasNoTrans, 80, 257, 1, filters, 257, power, 1, 0, &mel, 1)
+                stt_sgemv(false, 80, 257, 1, filters, 257, power, 1, 0, &mel, 1)
             } else {
-                cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(count), 80, 257,
+                stt_sgemm(false, true, Int32(count), 80, 257,
                             1, power, 257, filters, 257, 0, &mel, 80)
             }
             for i in 0..<(count * 80) {

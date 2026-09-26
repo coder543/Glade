@@ -47,9 +47,11 @@ import Synchronization
                     display.text = result
                 } catch {
                     display.text = error.localizedDescription
+                    let diagnostics = CoreAIModelAsset.diagnosticDescription(error)
                     let output = DeviceBenchmark.option("--output") ?? "benchmark-result.json"
-                    try? DeviceBenchmark.write(["error": display.text], to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
+                    try? DeviceBenchmark.write(["error": display.text, "diagnostics": diagnostics], to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
                     print("Granite benchmark failed: \(display.text)")
+                    print(diagnostics)
                     exitCode = 1
                 }
                 screenSleep.setScreenSleepDisabled(false)
@@ -85,6 +87,7 @@ private actor BenchmarkRuntime: GraniteTranscribing {
     func release() async { await base.unload() }
     func reset() { predictions.removeAll(); segments.removeAll() }
     func append(_ segment: STTTranscriptSegment) { segments.append(segment) }
+    func appendPredictions(_ values: [GraniteTranscript]) { predictions.append(contentsOf: values) }
     func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
         let result = try await base.transcribe(pcm: pcm)
         predictions.append(result)
@@ -106,7 +109,37 @@ private actor BenchmarkRuntime: GraniteTranscribing {
     }
 }
 
+/// Preserve the model's batching capability while retaining the same ordered
+/// recording collector. Erasing it would serialize TurboCTC in this harness.
+private actor BatchBenchmarkRuntime: STTBatchTranscribing {
+    let base: any STTBatchTranscribing
+    let recorder: BenchmarkRuntime
+    init(base: any STTBatchTranscribing, recorder: BenchmarkRuntime) {
+        self.base = base
+        self.recorder = recorder
+    }
+    var maximumAudioSeconds: Double { get async { await base.maximumAudioSeconds } }
+    var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
+    var recordingBatchSize: Int { get async { await base.recordingBatchSize } }
+    var recordingFixedChunks: Bool { get async { await base.recordingFixedChunks } }
+    func prepare() async throws { try await recorder.prepare() }
+    func unload() {} // The recorder releases the underlying model after all runs.
+    func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+        try await recorder.transcribe(pcm: pcm)
+    }
+    func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+        let results = try await base.transcribeBatch(pcm: pcm)
+        await recorder.appendPredictions(results)
+        return results
+    }
+}
+
 private enum DeviceBenchmark {
+    #if DEBUG
+    static let hostBuildConfiguration = "Debug"
+    #else
+    static let hostBuildConfiguration = "Release"
+    #endif
     struct LifecycleEvent: Sendable, Codable {
         let state: String
         let uptime: Double
@@ -177,6 +210,7 @@ private enum DeviceBenchmark {
         let root = URL.documentsDirectory
         let output = root.appendingPathComponent(option("--output") ?? "benchmark-result.json")
         let state = Mutex(SampleState())
+        let stageTimings = Mutex<[String: [Double]]>([:])
         let started = ProcessInfo.processInfo.systemUptime
         let sampler = Task.detached {
             var lastHeartbeat = 0.0
@@ -252,14 +286,21 @@ private enum DeviceBenchmark {
         if isNative {
             base = NativeBenchmarkRuntime(url: modelDirectory)
         } else if let turboBundle {
-            base = try turboBundle.makeTranscriber(preparationProgress: preparationProgress)
+            base = try TurboCTCTranscriber(bundle: turboBundle, preparationProgress: preparationProgress,
+                stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
         } else if let bundle {
             base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
         } else { throw GraniteError.invalidBundle("missing model metadata") }
         let activeShapes = !isTurboCTC && !isNative && (base as? GraniteTiledTranscriber)?.retainAllShapes != true
         let runtime = BenchmarkRuntime(base)
         let vad = try option("--vad").map { try SileroVAD(directory: root.appendingPathComponent($0)) }
-        let recording = try STTRecordingTranscriber(runtime: runtime, vad: vad)
+        let recordingRuntime: any GraniteTranscribing
+        if let batched = base as? any STTBatchTranscribing {
+            recordingRuntime = BatchBenchmarkRuntime(base: batched, recorder: runtime)
+        } else {
+            recordingRuntime = runtime
+        }
+        let recording = try STTRecordingTranscriber(runtime: recordingRuntime, vad: vad)
         try await runtime.prepare()
         try await vad?.prepare()
         let preparation = ProcessInfo.processInfo.systemUptime - preparationStart
@@ -285,6 +326,7 @@ private enum DeviceBenchmark {
         func transcribe(_ name: String, phase: String) async throws -> [String: Any] {
             state.withLock { $0.phase = phase; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
             await runtime.reset()
+            stageTimings.withLock { $0.removeAll(keepingCapacity: true) }
             let url = root.appendingPathComponent(name)
             let file = try AVAudioFile(forReading: url)
             guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1 else {
@@ -305,6 +347,7 @@ private enum DeviceBenchmark {
             return ["seconds": seconds, "segments": segments.map(\.json), "consumed_samples": file.length,
                     "text": segments.map { $0.transcript.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " "),
                     "memory": memory, "memory_at_end": memorySnapshot(), "lifecycle": lifecycleReport(from: start, to: end),
+                    "stage_timings": stageTimings.withLock { $0 },
                     "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue]
         }
         let warmup = try await transcribe(option("--warmup") ?? audioName, phase: "Warmup")
@@ -317,6 +360,7 @@ private enum DeviceBenchmark {
         let source = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
         var runs: [[String: Any]] = []
         var report: [String: Any] = ["model": modelName,
+            "host_build_configuration": hostBuildConfiguration,
             "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : "Core AI, ANE preferred",
             "revision": isNative ? "GGUF recorded separately" : isTurboCTC ? TurboCTCModelBundle.revision : GraniteModelBundle.revision,
             "weight_precision": isNative ? "Q8_0" : turboBundle?.weightPrecision ?? bundle!.weightPrecision,

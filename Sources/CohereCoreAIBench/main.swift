@@ -1,0 +1,127 @@
+import Foundation
+import CoreAI
+import STTCoreAI
+import Synchronization
+import Darwin
+
+@main struct CohereBenchmark {
+    static func main() async {
+        setbuf(stdout,nil)
+        do { try await run() }
+        catch { FileHandle.standardError.write(Data((error.localizedDescription+"\n").utf8)); exit(1) }
+    }
+    static func run() async throws {
+        let args = CommandLine.arguments
+        func option(_ name: String) -> String? {
+            guard let i = args.firstIndex(of:name), i+1 < args.count else { return nil }; return args[i+1]
+        }
+        guard let model = option("--model"), let audio = option("--audio"), let output = option("--output") else {
+            print("cohere-coreai-bench --model BUNDLE --audio FILE --output JSON [--batch-size 8] [--encoder-concurrency 2] [--runs 3] [--decoder ane|cpu|gpu] [--allocate-decoder-outputs] [--profile] [--respecialize]"); return
+        }
+        let directory = URL(fileURLWithPath:model)
+        let bundle = try CohereModelBundle(directory:directory)
+        let respecialize = args.contains("--respecialize")
+        if respecialize {
+            let names = ["subsampling"] + (0..<(bundle.stageBoundaries.count-1)).map { "encoder_\($0)" }
+                + (option("--decoder") == "cpu" ? [] : ["decoder_cross", "decoder_step"])
+            for name in names {
+                let asset = directory.appendingPathComponent("\(name).aimodel").resolvingSymlinksInPath()
+                guard FileManager.default.fileExists(atPath: asset.path) else {
+                    throw GraniteError.invalidBundle("respecialization requires source asset \(name)")
+                }
+                try AIModelCache.default.deleteEntries(for: asset)
+                print("Removed public Core AI cache entries for \(name)")
+            }
+        }
+        let reader = try STTAudioFileReader(url:URL(fileURLWithPath:audio))
+        let chunkSeconds = Double(option("--chunk-seconds") ?? "35") ?? 35
+        guard chunkSeconds <= bundle.maximumAudioSeconds else { throw GraniteError.invalidBundle("chunk too long") }
+        var planner = try GraniteChunker(maximumSeconds:chunkSeconds)
+        var chunks: [GraniteAudioChunk] = []
+        while let pcm = try reader.read() {
+            planner.append(pcm)
+            while let chunk = planner.next() { chunks.append(chunk) }
+        }
+        while let chunk = planner.next(final:true) { chunks.append(chunk) }
+        if let path = option("--chunks") {
+            try (chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator:"\n")+"\n").write(toFile:path,atomically:true,encoding:.utf8)
+        }
+        if let path = option("--features-output") {
+            let features = try CohereFeatures(directory:directory).extract(chunks[0].samples)
+            try features.withUnsafeBytes { try Data($0).write(to:URL(fileURLWithPath:path)) }
+            if args.contains("--features-only") { return }
+        }
+        let batch = Int(option("--batch-size") ?? "8") ?? 8
+        let concurrency = Int(option("--encoder-concurrency") ?? "2") ?? 2
+        let profile = Mutex<[String:[Double]]>([:])
+        let preparationStages = Mutex<[String:Double]>([:])
+        let timing: (@Sendable (String,Double)->Void)?
+        if args.contains("--profile") { timing = { name,seconds in profile.withLock { $0[name,default:[]].append(seconds) } } } else { timing = nil }
+        let peak = Mutex<[String:UInt64]>(MemoryMetrics.snapshot())
+        let sampler = Task.detached {
+            while !Task.isCancelled {
+                let current = MemoryMetrics.snapshot()
+                peak.withLock { p in for (key,value) in current { p[key] = max(p[key,default:0],value) } }
+                try? await Task.sleep(for:.milliseconds(20))
+            }
+        }
+        defer { sampler.cancel() }
+        let runtime = try CohereTranscriber(bundle:bundle,language:option("--language") ?? "en",batchSize:batch,encoderConcurrency:concurrency,decoderPlacement:CohereDecoderPlacement(rawValue:option("--decoder") ?? "ane") ?? .ane,reuseDecoderOutputs:!args.contains("--allocate-decoder-outputs"),
+            preparationProgress: { p in
+                print("Prepare \(p.asset) \(p.phase.rawValue) \(p.completedAssets)/\(p.totalAssets) \(p.seconds)s")
+                if p.phase == .ready { preparationStages.withLock { $0[p.asset] = p.seconds } }
+            },stageTiming:timing)
+        if let path = option("--reference-projected") {
+            let data = try Data(contentsOf:URL(fileURLWithPath:path))
+            let source = data.withUnsafeBytes { Array($0.bindMemory(to:Float.self)) }
+            let capacity = source.count/1024, frames = (chunks[0].samples.count/160+7)/8
+            var values = source
+            for t in 0..<capacity { for c in 0..<1024 { values[c*capacity+t] = source[t*1024+c] } }
+            let results = try await runtime.decode(chunks:[.init(values:values,frames:frames,capacity:capacity,sampleCount:chunks[0].samples.count)])
+            try JSONSerialization.data(withJSONObject:["text":results[0].text,"token_ids":results[0].tokenIDs,"stage_seconds":profile.withLock{$0}],options:[.prettyPrinted,.sortedKeys]).write(to:URL(fileURLWithPath:output))
+            print(results[0].text); return
+        }
+        let begin = ProcessInfo.processInfo.systemUptime
+        try await runtime.prepare()
+        let preparation = ProcessInfo.processInfo.systemUptime-begin
+        print("Prepared in \(preparation)s")
+        if let path = option("--encoder-output") {
+            let encoded = try await runtime.encode(pcm:chunks[0].samples)
+            try encoded.values.withUnsafeBytes { try Data($0).write(to:URL(fileURLWithPath:path)) }
+        }
+        var expected: [[Int]] = []
+        for first in stride(from:0,to:chunks.count,by:batch) {
+            let results = try await runtime.transcribeBatch(pcm:chunks[first..<min(chunks.count,first+batch)].map(\.samples))
+            expected += results.map(\.tokenIDs)
+        }
+        if let delay = option("--trace-delay").flatMap(Double.init) {
+            print("Trace ready pid \(getpid())"); try await Task.sleep(for:.seconds(delay))
+        }
+        var runs: [[String:Any]] = []
+        for index in 0..<(Int(option("--runs") ?? "3") ?? 3) {
+            peak.withLock { $0 = MemoryMetrics.snapshot() }; profile.withLock { $0.removeAll() }
+            let thermal = ProcessInfo.processInfo.thermalState.rawValue
+            let begin = ProcessInfo.processInfo.systemUptime
+            var results: [GraniteTranscript] = []
+            for first in stride(from:0,to:chunks.count,by:batch) {
+                results += try await runtime.transcribeBatch(pcm:chunks[first..<min(chunks.count,first+batch)].map(\.samples))
+            }
+            let seconds = ProcessInfo.processInfo.systemUptime-begin
+            guard results.map(\.tokenIDs) == expected else { throw GraniteError.invalidBundle("unstable Cohere tokens") }
+            let duration = Double(chunks.reduce(0){$0+$1.samples.count})/16000
+            let text = results.map(\.text).joined(separator:" ")
+            runs.append(["run":index+1,"inference_seconds":seconds,"audio_seconds":duration,"rtfx":duration/seconds,
+                "text":text,"token_ids":results.map(\.tokenIDs),"sampled_peak_bytes":peak.withLock{$0},
+                "thermal_start":thermal,"thermal_end":ProcessInfo.processInfo.thermalState.rawValue,"stage_seconds":profile.withLock{$0}])
+            print("Run \(index+1): \(seconds)s, \(duration/seconds)x, memory \(peak.withLock{$0})")
+            if chunks.count == 1 { print(text) }
+        }
+        await runtime.unload()
+        let report: [String:Any] = ["model":model,"audio":audio,"revision":CohereModelBundle.revision,"precision":bundle.precision,
+            "decoder_placement":option("--decoder") ?? "ane","reuse_decoder_outputs":!args.contains("--allocate-decoder-outputs"),"batch_size":batch,"encoder_concurrency":concurrency,"preparation_seconds":preparation,
+            "preparation_asset_seconds":preparationStages.withLock{$0},"public_cache_invalidated":respecialize,
+            "timing_scope":"Prepared runtime, frontend plus encoder and decoder; excludes file reading and chunk planning",
+            "chunks":chunks.map{["start_sample":$0.startSample,"sample_count":Int64($0.samples.count)]},"runs":runs]
+        try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]).write(to:URL(fileURLWithPath:output))
+    }
+}

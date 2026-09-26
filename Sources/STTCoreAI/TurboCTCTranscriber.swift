@@ -5,24 +5,33 @@ import os
 
 /// Specialized CTC pipeline. Fused stage outputs remain NDArrays; only input
 /// features and the eight partition winners cross the CPU boundary.
-public actor TurboCTCTranscriber: GraniteTranscribing {
+public actor TurboCTCTranscriber: STTBatchTranscribing {
     public let bundle: TurboCTCModelBundle
     private let features = TurboCTCFeatures()
     private let decoder: GraniteTokenDecoder
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
+    private let encoderConcurrency: Int
     private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let stageTiming: (@Sendable (String, Double) -> Void)?
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "TurboCTC")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
+    // Keep the bounded queue supplied across chunk boundaries without retaining
+    // the entire recording. At the default this is at most eight 60-second chunks.
+    var recordingBatchSize: Int { encoderConcurrency * 4 }
 
     public init(bundle: TurboCTCModelBundle,
+                encoderConcurrency: Int = 2,
                 preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
                 diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil,
                 stageTiming: (@Sendable (String, Double) -> Void)? = nil) throws {
         self.bundle = bundle
+        guard (1...4).contains(encoderConcurrency) else {
+            throw GraniteError.invalidBundle("TurboCTC encoder concurrency must be 1...4")
+        }
+        self.encoderConcurrency = encoderConcurrency
         self.preparationProgress = preparationProgress
         self.diagnosticOutput = diagnosticOutput
         self.stageTiming = stageTiming
@@ -38,31 +47,15 @@ public actor TurboCTCTranscriber: GraniteTranscribing {
             await preparationProgress?(.init(asset: name, completedAssets: index, totalAssets: bundle.modelNames.count,
                 functionCount: bundle.frameBuckets.count, phase: .starting, seconds: 0))
             let begin = ProcessInfo.processInfo.systemUptime
-            let asset = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
+            let asset = try CoreAIModelAsset.required(in: bundle.directory, named: name)
             let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
-            func load() async throws -> [String: InferenceFunction] {
-                let model = try await AIModel(contentsOf: asset, options: options)
-                var loaded: [String: InferenceFunction] = [:]
-                for capacity in bundle.frameBuckets {
-                    try Task.checkCancellation()
-                    let entry = "frames_\(capacity)"
-                    guard let function = try model.loadFunction(named: entry) else { throw GraniteError.missingOutput(entry) }
-                    loaded[name + "/" + entry] = function
-                }
-                return loaded
-            }
-            let loaded: [String: InferenceFunction]
-            do { loaded = try await load() }
-            catch let error as GraniteError { throw error }
-            catch {
-                try Task.checkCancellation()
+            let loaded = try await CoreAIModelAsset.loadFunctions(asset: asset, options: options,
+                names: bundle.frameBuckets.map { "frames_\($0)" }) { message in
                 await preparationProgress?(.init(asset: name, completedAssets: index, totalAssets: bundle.modelNames.count,
                     functionCount: bundle.frameBuckets.count, phase: .retrying,
-                    seconds: ProcessInfo.processInfo.systemUptime - begin, detail: error.localizedDescription))
-                try AIModelCache.default.deleteEntry(for: asset, options: options)
-                loaded = try await load()
+                    seconds: ProcessInfo.processInfo.systemUptime - begin, detail: message))
             }
-            functions.merge(loaded) { _, new in new }
+            for (entry, function) in loaded { functions[name + "/" + entry] = function }
             await preparationProgress?(.init(asset: name, completedAssets: index + 1, totalAssets: bundle.modelNames.count,
                 functionCount: bundle.frameBuckets.count, phase: .ready, seconds: ProcessInfo.processInfo.systemUptime - begin))
         }
@@ -72,6 +65,40 @@ public actor TurboCTCTranscriber: GraniteTranscribing {
         guard !busy else { throw GraniteError.invalidBundle("a TurboCTC transcription is already running") }
         busy = true
         defer { busy = false }
+        return try await transcribeChunk(pcm: pcm)
+    }
+
+    /// Schedule independent, unchanged chunks while preserving result order.
+    /// Each call owns its input/output tensors; only prepared functions are shared.
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+        guard !busy, (1...32).contains(pcm.count) else {
+            throw GraniteError.invalidBundle("TurboCTC batch requires 1...32 chunks and an idle runtime")
+        }
+        busy = true
+        defer { busy = false }
+        guard pcm.allSatisfy({ $0.count <= Int(maximumAudioSeconds * 16000) }) else {
+            throw GraniteError.inputTooLong
+        }
+        try await prepare()
+        return try await withThrowingTaskGroup(of: (Int, GraniteTranscript).self) { group in
+            let initial = min(encoderConcurrency, pcm.count)
+            for index in 0..<initial {
+                group.addTask { (index, try await self.transcribeChunk(pcm: pcm[index], prepared: true)) }
+            }
+            var next = initial, results: [(Int, GraniteTranscript)] = []
+            while let result = try await group.next() {
+                results.append(result)
+                if next < pcm.count {
+                    let index = next
+                    group.addTask { (index, try await self.transcribeChunk(pcm: pcm[index], prepared: true)) }
+                    next += 1
+                }
+            }
+            return results.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+    }
+
+    private func transcribeChunk(pcm: [Float], prepared: Bool = false) async throws -> GraniteTranscript {
         guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
         try Task.checkCancellation()
         let featureInterval = signposter.beginInterval("TurboCTC frontend", id: signposter.makeSignpostID())
@@ -84,7 +111,7 @@ public actor TurboCTCTranscriber: GraniteTranscribing {
         let frames = mel.count / 320
         guard frames >= 4 else { return GraniteTranscript(text: "", audioSeconds: Double(pcm.count) / 16000) }
         guard let capacity = bundle.frameBuckets.first(where: { $0 >= frames }) else { throw GraniteError.inputTooLong }
-        try await prepare()
+        if !prepared { try await prepare() }
         var packed = [Float16](repeating: 0, count: 320 * capacity)
         for t in 0..<frames { for c in 0..<320 { packed[c * capacity + t] = Float16(mel[t * 320 + c]) } }
         var hidden = Self.array(packed, channels: 320, positions: capacity)
@@ -114,8 +141,12 @@ public actor TurboCTCTranscriber: GraniteTranscribing {
                 try diagnosticOutput?(name, "indices", ids)
                 let winners = try GraniteCTC.winners(scores: s, indices: ids, positions: capacity / 4,
                     partitionSize: 2048, vocabularySize: 16384)
-                let tokens = GraniteCTC.collapse(Array(winners.prefix(frames / 4)), blank: 0)
-                return GraniteTranscript(text: try decoder.decode(tokens), tokenIDs: tokens, audioSeconds: Double(pcm.count) / 16000)
+                let aligned = GraniteCTC.alignedCollapse(Array(winners.prefix(frames / 4)), blank: 0)
+                let duration = Double(pcm.count) / 16000
+                let tokenTimings = try STTWordAlignment.tokens(ids: aligned.tokens, starts: aligned.starts, ends: aligned.ends,
+                    frameSeconds: 0.08, audioSeconds: duration)
+                return GraniteTranscript(text: try decoder.decode(aligned.tokens), tokenIDs: aligned.tokens, audioSeconds: duration,
+                    wordTimings: try decoder.wordTimings(tokenTimings), tokenTimings: tokenTimings)
             }
             guard let output = result.remove("hidden")?.ndArray else { throw GraniteError.missingOutput(name) }
             guard output.scalarType == .float16 else { throw GraniteError.invalidBundle("TurboCTC hidden states must be FP16") }

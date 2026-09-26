@@ -1,0 +1,119 @@
+{
+  "model": "Parakeet V2 quality 45s/240s candidate",
+  "status": "Investigating; replacement not published",
+  "native_vs_fp32_encoder_relative_rms": 0.13577954471111298,
+  "padding_control": "Valid native tensors identical for capacities 576 and 3008",
+  "normalization_controls": "Native LayerNorm and bounded variance rewrites produced identical native output",
+  "layer_diagnostic": {
+    "asset": "/private/tmp/parakeet-v2-layer-diagnostic/model.aimodel",
+    "diagnostic_only": true,
+    "finite": true,
+    "note": "One diagnostic prediction. No qualification decision or performance measurement.",
+    "output_shape": [
+      1,
+      1024,
+      25,
+      576
+    ],
+    "prepare_seconds": 54.2775740417419,
+    "relative_rms_by_height_slice": [
+      0.0008073624869534908,
+      0.005542567377377617,
+      0.007390487651244385,
+      0.008647342217272577,
+      0.009233491511855232,
+      0.009484749787181713,
+      0.009837251491382265,
+      0.01022812499822203,
+      0.010065636016572625,
+      0.011233568749368835,
+      0.011987657699619398,
+      0.013163877916790708,
+      0.014178544849123825,
+      0.014930758126455302,
+      0.014848510466890001,
+      0.01411846262379298,
+      0.014795411366827908,
+      0.014364191101707462,
+      0.013809056536381682,
+      0.013503007278230537,
+      0.04621177534029622,
+      0.07994847505362211,
+      0.10164420742959562,
+      0.12909649445667593,
+      0.13482852229507275
+    ]
+  },
+  "block20_exact_native_input": {
+    "asset": "/private/tmp/parakeet-v2-block20-diagnostic/model.aimodel",
+    "diagnostic_only": true,
+    "finite": true,
+    "note": "One diagnostic prediction. No qualification decision or performance measurement.",
+    "output_shape": [
+      1,
+      1024,
+      6,
+      576
+    ],
+    "prepare_seconds": 2.067594916676171,
+    "relative_rms_by_height_slice": [
+      0,
+      0.0017315488518990852,
+      0.001764992705393651,
+      0.0071176004832895455,
+      0.007303500784222186,
+      0.0059879665175039745
+    ]
+  },
+  "convolution20_exact_native_input": {
+    "asset": "/private/tmp/parakeet-v2-conv20-diagnostic/model.aimodel",
+    "diagnostic_only": true,
+    "finite": true,
+    "note": "One diagnostic prediction. No qualification decision or performance measurement.",
+    "output_shape": [
+      1,
+      1024,
+      8,
+      576
+    ],
+    "prepare_seconds": 0.17254133336246014,
+    "relative_rms_by_height_slice": [
+      0.0005454936016749971,
+      0.0005055889330133816,
+      0.0007103722357968155,
+      0.0008233041952038327,
+      0.0008445624304851739,
+      0.000988661543569745,
+      0.019536890113179883,
+      0.02109977323977454
+    ]
+  },
+  "activation_formulas": {
+    "asset": "/private/tmp/parakeet-v2-activation-diagnostic/model.aimodel",
+    "diagnostic_only": true,
+    "finite": true,
+    "note": "One diagnostic prediction. No qualification decision or performance measurement.",
+    "output_shape": [
+      1,
+      1024,
+      4,
+      576
+    ],
+    "prepare_seconds": 0.1344065833836794,
+    "relative_rms_by_height_slice": [
+      0.019516579630994388,
+      0.019516579630994388,
+      0.0004400218526784751,
+      0.0008729213932348679
+    ]
+  },
+  "activation_formula_order": [
+    "silu",
+    "x*sigmoid(x)",
+    "x/(1+exp(-x))",
+    "0.5*x*(1+tanh(0.5*x))"
+  ],
+  "full_encoder_exp_silu_candidate": "/tmp/parakeet-v2-quality-exp-silu",
+  "full_encoder_exp_silu_status": "Exported and FP32 authoring parity checked; native inference pending",
+  "caveat": "Diagnostic outputs can change fusion. Last layer diagnostic output matches production within 1.2521e-6 relative RMS. Preferred ANE is not proof of placement."
+}

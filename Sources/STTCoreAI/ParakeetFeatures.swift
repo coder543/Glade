@@ -1,4 +1,5 @@
 import Accelerate
+import STTAccelerate
 import Foundation
 
 /// V2's own frontend: preemphasis, symmetric Hann, zero-padded STFT, Slaney
@@ -83,7 +84,7 @@ public struct ParakeetFeatures: Sendable {
                     output[base+256] = 0.25 * imaginary[0] * imaginary[0]
                 }
             }
-            cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(count), 128, 257,
+            stt_sgemm(false, true, Int32(count), 128, 257,
                         1, power, Int32(powerPitch), filters, 257, 0, &mel, 128)
             mel.withUnsafeMutableBufferPointer { input in
                 result.withUnsafeMutableBufferPointer { output in

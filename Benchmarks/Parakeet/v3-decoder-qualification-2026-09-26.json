@@ -1,0 +1,14 @@
+{
+  "repository": "nvidia/parakeet-tdt-0.6b-v3",
+  "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+  "vocabulary_size": 8193,
+  "blank_id": 8192,
+  "recurrent_joint_calls": 12,
+  "lanes": 16,
+  "max_absolute_recurrent_error": 1.239776611328125e-05,
+  "fp32_token_duration_parity": true,
+  "lossless_fp16_id_pairs_checked": 8193,
+  "tokenizer_random_sequences_checked": 100,
+  "byte_fallback": false,
+  "note": "Native W8A16/FP16 parity, accuracy and placement are separate checks."
+}

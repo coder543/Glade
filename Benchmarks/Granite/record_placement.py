@@ -7,13 +7,16 @@ import sys
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--trace',type=Path,required=True)
-    p.add_argument('--telemetry',type=Path);p.add_argument('command',nargs=argparse.REMAINDER);args=p.parse_args()
+    p.add_argument('--telemetry',type=Path)
+    p.add_argument('--preparation',action='store_true',help='Attach before preparation (benchmark must support --preparation-trace-delay)')
+    p.add_argument('command',nargs=argparse.REMAINDER);args=p.parse_args()
     command=args.command[1:] if args.command[:1]==['--'] else args.command
     assert command and not args.trace.exists()
     options=args.trace.with_suffix('.options.json')
     options.write_text(json.dumps({'os_signpost':{'dynamicTracingEnabledSubsystems':['Lexeme.GraniteCoreAI','STTCoreAI'],'recordAllProcessesInSingleProcessMode':False}}))
     target_log=args.trace.with_suffix('.target.log');trace_log=args.trace.with_suffix('.record.log')
-    target=subprocess.Popen([sys.executable,str(Path(__file__).with_name('run_clean.py')),*command,'--trace-delay','15'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    delay_option='--preparation-trace-delay' if args.preparation else '--trace-delay'
+    target=subprocess.Popen([sys.executable,str(Path(__file__).with_name('run_clean.py')),*command,delay_option,'15'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     tracer=None;telemetry=None
     try:
         with target_log.open('w') as log, trace_log.open('w') as trace_output:

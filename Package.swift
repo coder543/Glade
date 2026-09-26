@@ -9,14 +9,19 @@ let package = Package(
         .executable(name: "sttcoreai", targets: ["STTCoreAICLI"]),
         .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
         .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"]),
-        .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"])
+        .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
+        .executable(name: "cohere-coreai-bench", targets: ["CohereCoreAIBench"])
     ],
     targets: [
-        .target(name: "STTCoreAI"),
+        .target(name: "STTAccelerate", cSettings: [
+            .define("ACCELERATE_NEW_LAPACK"), .define("ACCELERATE_LAPACK_ILP64")
+        ], linkerSettings: [.linkedFramework("Accelerate")]),
+        .target(name: "STTCoreAI", dependencies: ["STTAccelerate"]),
         .executableTarget(name: "STTCoreAICLI", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "GraniteCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["STTCoreAI"]),
-        .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI"])
+        .executableTarget(name: "CohereCoreAIBench", dependencies: ["STTCoreAI"]),
+        .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"])
     ]
 )

@@ -6,6 +6,7 @@ from pathlib import Path
 import statistics
 
 from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import save_json
 from evaluate import word_errors
 

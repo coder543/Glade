@@ -11,18 +11,32 @@ public enum GraniteError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .unsupportedPlatform: "Granite requires Core AI on a physical Apple device; it is unavailable in Simulator."
-        case .invalidBundle(let reason): "Invalid Granite model: \(reason)"
-        case .inputTooLong: "This recording or its draft exceeds the installed Granite model’s supported input capacity."
+        case .unsupportedPlatform: "Core AI speech models require a physical Apple device; they are unavailable in Simulator."
+        case .invalidBundle(let reason): "Invalid speech model: \(reason)"
+        case .inputTooLong: "This recording or its draft exceeds the installed model’s supported input capacity."
         case .editorCapacityExceeded(let required, let capacity): "The Granite draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."
-        case .missingOutput(let name): "The Granite model did not produce \(name)."
-        case .nonfiniteOutput: "The Granite model produced an invalid numerical result."
-        case .stageFailed(let stage, let detail): "Granite \(stage) failed: \(detail)"
+        case .missingOutput(let name): "The speech model did not produce \(name)."
+        case .nonfiniteOutput: "The speech model produced an invalid numerical result."
+        case .stageFailed(let stage, let detail): "Speech model \(stage) failed: \(detail)"
         }
     }
 }
 
 public enum GraniteCTC {
+    /// Collapse repeats while retaining each nonblank run's acoustic interval.
+    /// Blank-separated repeated labels remain separate tokens.
+    static func alignedCollapse(_ ids: [Int], blank: Int) -> (tokens: [Int], starts: [Int], ends: [Int]) {
+        var tokens: [Int] = [], starts: [Int] = [], ends: [Int] = []
+        var previous: Int?
+        for (frame, id) in ids.enumerated() {
+            if id != blank {
+                if id != previous { tokens.append(id); starts.append(frame); ends.append(frame+1) }
+                else { ends[ends.count-1] = frame+1 }
+            }
+            previous = id
+        }
+        return (tokens, starts, ends)
+    }
     public static func collapse(_ ids: [Int], blank: Int) -> [Int] {
         var result: [Int] = []
         var previous: Int?

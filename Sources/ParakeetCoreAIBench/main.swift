@@ -1,18 +1,8 @@
 import Foundation
+import CoreAI
 import STTCoreAI
 import Synchronization
 import Darwin
-
-private func footprint() -> UInt64 {
-    var info = task_vm_info_data_t()
-    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
-    let status = withUnsafeMutablePointer(to: &info) { p in
-        p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-        }
-    }
-    return status == KERN_SUCCESS ? info.phys_footprint : 0
-}
 
 @main struct ParakeetBenchmark {
     private struct Chunk {
@@ -36,6 +26,14 @@ private func footprint() -> UInt64 {
             return
         }
         let bundle = try ParakeetModelBundle(directory: URL(fileURLWithPath: model))
+        if args.contains("--respecialize") {
+            // Clear only this bundle's public cache entries, never the system
+            // cache or another model. Underlying ANE cache state stays opaque.
+            for name in bundle.modelNames {
+                try AIModelCache.default.deleteEntries(for: bundle.directory.appendingPathComponent(name + ".aimodel"))
+            }
+            print("Invalidated public Core AI cache entries for \(bundle.modelNames.count) assets")
+        }
         let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
         let chunkSeconds = Double(option("--chunk-seconds") ?? "15") ?? 15
         guard chunkSeconds.isFinite, chunkSeconds >= 0.1, chunkSeconds <= bundle.maximumAudioSeconds else {
@@ -70,11 +68,14 @@ private func footprint() -> UInt64 {
             let features = try ParakeetFeatures(directory: bundle.directory).extract(chunk.samples)
             try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
         }
-        let peak = Mutex<UInt64>(footprint())
+        var memoryPhases = ["audio_loaded": MemoryMetrics.snapshot()]
+        let peak = Mutex<[String: UInt64]>(MemoryMetrics.snapshot())
         let sampler = Task.detached {
             while !Task.isCancelled {
-                let value = footprint()
-                peak.withLock { $0 = max($0, value) }
+                let values = MemoryMetrics.snapshot()
+                peak.withLock { peaks in
+                    for (key, value) in values { peaks[key] = max(peaks[key, default: 0], value) }
+                }
                 try? await Task.sleep(for: .milliseconds(20))
             }
         }
@@ -103,9 +104,15 @@ private func footprint() -> UInt64 {
             encoderConcurrency: encoderConcurrency, preparationProgress: { p in
             print("Prepare \(p.asset) \(p.phase.rawValue) \(p.completedAssets)/\(p.totalAssets) \(p.seconds)s")
         }, stageTiming: timing, diagnosticOutput: observer)
+        if let delay = option("--preparation-trace-delay").flatMap(Double.init) {
+            print("Trace ready pid \(getpid())")
+            try await Task.sleep(for: .seconds(delay))
+        }
         let begin = ProcessInfo.processInfo.systemUptime
         try await runtime.prepare()
         let preparation = ProcessInfo.processInfo.systemUptime - begin
+        let preparationStages = profile.withLock { $0 }
+        memoryPhases["prepared"] = MemoryMetrics.snapshot()
         print("Prepared in \(preparation)s")
         var expected: [[Int]] = []
         var independentTexts: [String] = []
@@ -114,6 +121,7 @@ private func footprint() -> UInt64 {
             expected.append(result.tokenIDs)
             independentTexts.append(result.text)
         }
+        memoryPhases["warmed"] = MemoryMetrics.snapshot()
         if let delay = option("--trace-delay").flatMap(Double.init) {
             print("Trace ready pid \(getpid())")
             try await Task.sleep(for: .seconds(delay))
@@ -122,7 +130,7 @@ private func footprint() -> UInt64 {
         var firstBatchTokens: [[Int]]?
         var runs: [[String: Any]] = []
         for index in 0..<(Int(option("--runs") ?? "3") ?? 3) {
-            peak.withLock { $0 = footprint() }
+            peak.withLock { $0 = MemoryMetrics.snapshot() }
             profile.withLock { $0.removeAll() }
             let thermal = ProcessInfo.processInfo.thermalState.rawValue
             let begin = ProcessInfo.processInfo.systemUptime
@@ -133,6 +141,10 @@ private func footprint() -> UInt64 {
                 }
             } else { for chunk in chunks { results.append(try await runtime.transcribe(pcm: chunk.samples)) } }
             let seconds = ProcessInfo.processInfo.systemUptime - begin
+            let endMemory = MemoryMetrics.snapshot()
+            peak.withLock { peaks in
+                for (key, value) in endMemory { peaks[key] = max(peaks[key, default: 0], value) }
+            }
             let tokens = results.map(\.tokenIDs)
             let differences = expected.indices.filter { tokens[$0] != expected[$0] }
             guard differences.isEmpty || (args.contains("--allow-decoder-rounding") && placement != .cpu) else {
@@ -144,14 +156,19 @@ private func footprint() -> UInt64 {
             let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
             runs.append(["run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
                 "rtfx": duration / seconds, "text": text, "token_ids": results.map(\.tokenIDs),
+                "word_timings": try JSONSerialization.jsonObject(with: JSONEncoder().encode(results.map(\.wordTimings))),
+                "token_timings": try JSONSerialization.jsonObject(with: JSONEncoder().encode(results.map(\.tokenTimings))),
                 "different_from_separate_decoding_chunks": differences,
-                "peak_footprint_bytes": peak.withLock { $0 }, "thermal_start": thermal,
+                "peak_footprint_bytes": peak.withLock { $0["client_footprint", default: 0] },
+                "sampled_peak_bytes": peak.withLock { $0 }, "end_memory_bytes": endMemory,
+                "thermal_start": thermal,
                 "stage_seconds": profile.withLock { $0 },
                 "thermal_end": ProcessInfo.processInfo.thermalState.rawValue])
-            print("Run \(index + 1): \(seconds)s, \(duration / seconds)x, \(peak.withLock { $0 }) bytes")
+            print("Run \(index + 1): \(seconds)s, \(duration / seconds)x, memory \(peak.withLock { $0 })")
             if chunks.count == 1 { print(text) }
         }
         await runtime.unload()
+        memoryPhases["unloaded"] = MemoryMetrics.snapshot()
         let report: [String: Any] = ["backend": "Core AI, ANE preferred", "model": model, "audio": audio,
             "precision": bundle.precision, "decoder_placement": placement.rawValue, "decoder_batch_size": batchSize,
             "encoder_concurrency": encoderConcurrency,
@@ -159,9 +176,14 @@ private func footprint() -> UInt64 {
             "encoder_batch_layout": bundle.encoderBatchLayout,
             "decoder_options": decoderOptions.rawValue, "fused_subsampling": bundle.fusedSubsampling,
             "chunk_policy": chunkPolicy, "chunk_seconds": chunkSeconds, "chunk_overlap_seconds": 0,
-            "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0", "preparation_seconds": preparation,
+            "repository": bundle.repository, "revision": bundle.revision, "preparation_seconds": preparation,
+            "preparation_stage_seconds": preparationStages,
+            "public_cache_invalidated": args.contains("--respecialize"),
+            "preparation_scope": "runtime.prepare(): Core AI model initialization and function loading; host sidecar reads, audio I/O, chunk planning, warmup and inference excluded",
             "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
             "diagnostics": diagnostics != nil, "frame_buckets": bundle.frameBuckets,
+            "memory_phases_bytes": memoryPhases,
+            "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
             "separate_decoding_text": independentTexts.joined(separator: " "), "separate_decoding_token_ids": expected,
             "chunks": chunks.map { ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)] }, "runs": runs]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: output))

@@ -12,6 +12,7 @@ from tokenizers import Tokenizer
 from transformers import AutoModel
 from transformers.dynamic_module_utils import get_class_from_dynamic_module
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import REVISION
 
 

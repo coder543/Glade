@@ -1,0 +1,26 @@
+{
+  "reason": "No significant first-load improvement demonstrated; ship source assets only.",
+  "removed": [
+    {
+      "path": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26/bundles/parakeet-short-aot-compiled/decoder.aimodelc",
+      "bytes": 50585660
+    },
+    {
+      "path": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26/bundles/parakeet-short-aot-compiled/decoder_batch.aimodelc",
+      "bytes": 12283921
+    },
+    {
+      "path": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26/bundles/parakeet-short-aot-compiled/encoder.aimodelc",
+      "bytes": 633184707
+    },
+    {
+      "path": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26/bundles/parakeet-short-aot-compiled/subsampling.aimodelc",
+      "bytes": 4407889
+    },
+    {
+      "path": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26/bundles/granite5-aot-compiled/stage_0.aimodelc",
+      "bytes": 563651400
+    }
+  ],
+  "bytes": 1264113577
+}

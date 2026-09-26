@@ -1,0 +1,719 @@
+[
+  {
+    "source": "/tmp/parakeet-v2-source",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-source",
+    "files": [
+      {
+        "path": ".cache/huggingface/.gitignore",
+        "bytes": 1,
+        "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1"
+      },
+      {
+        "path": ".cache/huggingface/CACHEDIR.TAG",
+        "bytes": 191,
+        "sha256": "f6572428f6d5e1575e73a1502895a8731f10757dfbb634909c6e154b849af91d"
+      },
+      {
+        "path": ".cache/huggingface/download/README.md.lock",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": ".cache/huggingface/download/README.md.metadata",
+        "bytes": 100,
+        "sha256": "10c9837b1fc2de095aed7d6df3dca2f56b1614a4faabf3abae66b4d9dc571e05"
+      },
+      {
+        "path": ".cache/huggingface/download/parakeet-tdt-0.6b-v2.nemo.lock",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": ".cache/huggingface/download/parakeet-tdt-0.6b-v2.nemo.metadata",
+        "bytes": 124,
+        "sha256": "262794d057a1a5d87660fd728a6acdf448929f824cccf33c8e13e936179fa2d4"
+      },
+      {
+        "path": ".cache/huggingface/trees/ae9ad07059c7c739ffaf932226a8fe64ae2620b0.json",
+        "bytes": 676,
+        "sha256": "66a7602687658563180f4a98cd079ab30ae4a1abc89d733ec4cf5bf7c9a942b1"
+      },
+      {
+        "path": "4cf78c8ca4ca44fca36c3754478fb188_vocab.txt",
+        "bytes": 5066,
+        "sha256": "70b25deed256d79365a3c290d6191c31cc2315d952faf18d5c3a334f46e4866e"
+      },
+      {
+        "path": "705f11d22dc04b169effc35ce5cd1361_tokenizer.model",
+        "bytes": 251396,
+        "sha256": "5a3a82c48998709f9bc9f5db2924d99a899d20bf82550ca52272da7c7557b0a0"
+      },
+      {
+        "path": "README.md",
+        "bytes": 23599,
+        "sha256": "e2d10f955eb14a871092de134d2e82a59f494f001a181111fb95c74805763c65"
+      },
+      {
+        "path": "a4715c7f6b2d4c2bb709306073d0c0a4_tokenizer.vocab",
+        "bytes": 10393,
+        "sha256": "dbe7ec6bd066c4526080940e1614e6582b9161515e856c2c39a1d49267c88cbc"
+      },
+      {
+        "path": "model_config.yaml",
+        "bytes": 21015,
+        "sha256": "43d879d29bf1c56a029074d08eb245e7cbd83a3c0f7798004eb2de2a38885c11"
+      },
+      {
+        "path": "model_weights.ckpt",
+        "bytes": 2471920514,
+        "sha256": "fb1cbe2765fb80c02c0f874b6ea2c2bd24048c3618c092584fd086c6366e48a9"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/parakeet-v2-coreai-192",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-coreai-192",
+    "files": [
+      {
+        "path": "decoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "7ac634cb575d6af573376d56faf30a2792b0b0a7f3c8fb440d0de10f51c7958c"
+      },
+      {
+        "path": "decoder.aimodel/main.mlirb",
+        "bytes": 23975255,
+        "sha256": "35bc1d0d1882c3430291555db1286b1c73f63d4cb99efcd749c628ce3e4630df"
+      },
+      {
+        "path": "decoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "de79dbdcce128df09c2670184fd82c1d7275bfa44a137e5e111fb1ed365632f1"
+      },
+      {
+        "path": "decoder.f32",
+        "bytes": 34448920,
+        "sha256": "2e8f17ed0d5c0dbcc38e7d80cccfb5d7a0566c6298ec604bc4d084bd3c9e7446"
+      },
+      {
+        "path": "decoder.json",
+        "bytes": 921,
+        "sha256": "ba4c8d22191ce5e6b4cc8c1898491f7a41deb5b7096d5c219b1bfcfd3e0d0d76"
+      },
+      {
+        "path": "decoder_batch.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "1d5814879272a831570ec12f04a4353bbd7ad52c72fb2e27858f44ca75dabf34"
+      },
+      {
+        "path": "decoder_batch.aimodel/main.mlirb",
+        "bytes": 12006178,
+        "sha256": "36d6ef8a991d866cd4f0e1f56e4f5b405bd32a8018f04ff13978272478e73dd6"
+      },
+      {
+        "path": "decoder_batch.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "8383285ce7785c20d0162f3103bdcaa58d966bcab92aacc2ddb94a5d145d64d4"
+      },
+      {
+        "path": "encoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "fd1bb2befdd97d9987a89f1ca50a695670a4e9d10b3cb8a5c59c4b01a89ab818"
+      },
+      {
+        "path": "encoder.aimodel/main.mlirb",
+        "bytes": 626970422,
+        "sha256": "c86487f0794d1c8d942fff17876b39d4b4493eb67aef517e2fe7389fe320944f"
+      },
+      {
+        "path": "encoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "5d3c29fb42891d07c16081e915a446a066489342f586d2fe976dcbd1014ac13a"
+      },
+      {
+        "path": "mel-filter.f32",
+        "bytes": 131584,
+        "sha256": "621d722a4bb3d53cbece1297b7c2058a359d37b52ae6bd45d902fe4427a415d4"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 361,
+        "sha256": "b08cc189b12941a2d8763163dad5e264bb17e5d1883fdac22158faaffc5a8768"
+      },
+      {
+        "path": "reference-encoder.f32",
+        "bytes": 491520,
+        "sha256": "144da8065df28509eef69ff046db38c219028586fdcf9080768d059263ed464b"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 786432,
+        "sha256": "7c04c264bf114d2776d2b320aefd9ea08cfd948e2d1db3ed36fbdb2d5a9ae54f"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 1590,
+        "sha256": "c3a63963eeb858c7a67e5b3cbdc20bee6a39ef0b41572690400bbad574e1f090"
+      },
+      {
+        "path": "subsampling.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "0bbd7ff9e77cbe8efd05c62bd2fb81ff66390035601dfee646d06b99ce2cacfc"
+      },
+      {
+        "path": "subsampling.aimodel/main.mlirb",
+        "bytes": 4351415,
+        "sha256": "b3be6b46fa72c82f2d13fc39b8ff326d7bfb92a2c4be3c88e49d6ccf39baeb15"
+      },
+      {
+        "path": "subsampling.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "998282e662a3f12907ec0e2a825a43df41168e9d1a9e7fdf0050fa8dacc550c9"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 8436,
+        "sha256": "48693f548b3e85b4d40f1314cc6052e61b0a3868d6b6a0500da3ad9405c04463"
+      },
+      {
+        "path": "window.f32",
+        "bytes": 1600,
+        "sha256": "7f26d47d05919cf2a1a323072ff6c7da0ef35fd3472c5147d100e47ef84112cd"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/parakeet-v2-coreai-192-factored",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-coreai-192-factored",
+    "files": [
+      {
+        "path": "decoder.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192/decoder.aimodel"
+      },
+      {
+        "path": "decoder.f32",
+        "bytes": 34448920,
+        "sha256": "2e8f17ed0d5c0dbcc38e7d80cccfb5d7a0566c6298ec604bc4d084bd3c9e7446"
+      },
+      {
+        "path": "decoder.json",
+        "bytes": 921,
+        "sha256": "ba4c8d22191ce5e6b4cc8c1898491f7a41deb5b7096d5c219b1bfcfd3e0d0d76"
+      },
+      {
+        "path": "decoder_batch.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192/decoder_batch.aimodel"
+      },
+      {
+        "path": "encoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "d40dd6dfa2ece81e1637c47c0a5679f35d3e04fb7ae60202c7922e260fa99f34"
+      },
+      {
+        "path": "encoder.aimodel/main.mlirb",
+        "bytes": 659474928,
+        "sha256": "c5f52d8a6bf9b31cf89f7d608c1746226979de8e5c9999654ec9987ad7a7cf75"
+      },
+      {
+        "path": "encoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "2d98c664e09a7c7a340a60d865577581bf8da2553a85c8690e125f5d45ef4f5d"
+      },
+      {
+        "path": "mel-filter.f32",
+        "bytes": 131584,
+        "sha256": "621d722a4bb3d53cbece1297b7c2058a359d37b52ae6bd45d902fe4427a415d4"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 399,
+        "sha256": "1126000b5250eb5f950a49baa36ce4ba505a2f7d09972cec6d41176debd0dab1"
+      },
+      {
+        "path": "reference-encoder.f32",
+        "bytes": 491520,
+        "sha256": "144da8065df28509eef69ff046db38c219028586fdcf9080768d059263ed464b"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 786432,
+        "sha256": "7c04c264bf114d2776d2b320aefd9ea08cfd948e2d1db3ed36fbdb2d5a9ae54f"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 1488,
+        "sha256": "e29c33a818906ad440aaee9e726c153878b6c86056d94d457a01d069264d0993"
+      },
+      {
+        "path": "subsampling.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192/subsampling.aimodel"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 8436,
+        "sha256": "48693f548b3e85b4d40f1314cc6052e61b0a3868d6b6a0500da3ad9405c04463"
+      },
+      {
+        "path": "window.f32",
+        "bytes": 1600,
+        "sha256": "7f26d47d05919cf2a1a323072ff6c7da0ef35fd3472c5147d100e47ef84112cd"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/parakeet-v2-coreai-192-fourier",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-coreai-192-fourier",
+    "files": [
+      {
+        "path": "decoder.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192-wide-decoder/decoder.aimodel"
+      },
+      {
+        "path": "decoder.f32",
+        "bytes": 34448920,
+        "sha256": "2e8f17ed0d5c0dbcc38e7d80cccfb5d7a0566c6298ec604bc4d084bd3c9e7446"
+      },
+      {
+        "path": "decoder.json",
+        "bytes": 921,
+        "sha256": "ba4c8d22191ce5e6b4cc8c1898491f7a41deb5b7096d5c219b1bfcfd3e0d0d76"
+      },
+      {
+        "path": "decoder_batch.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192-wide-decoder/decoder_batch.aimodel"
+      },
+      {
+        "path": "encoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "ba35ba984e47644b3231eee5bd16f70d06434cc9d41ee0d932d1e34d0e98f881"
+      },
+      {
+        "path": "encoder.aimodel/main.mlirb",
+        "bytes": 627523215,
+        "sha256": "2b0f189d66f33d2fa4ae7f450e36bb06fd6a44ed22bc0edf644135533d9333d3"
+      },
+      {
+        "path": "encoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "4056ae2bfb34709f92bce3ff05a43a49dd1d93028833c05ff972afe59ec145ff"
+      },
+      {
+        "path": "mel-filter.f32",
+        "bytes": 131584,
+        "sha256": "621d722a4bb3d53cbece1297b7c2058a359d37b52ae6bd45d902fe4427a415d4"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 490,
+        "sha256": "881bad696977d853ebe3e9c5b08ab45f7b0f434d46a96a7f069bd7deee3ba9c0"
+      },
+      {
+        "path": "reference-encoder.f32",
+        "bytes": 491520,
+        "sha256": "144da8065df28509eef69ff046db38c219028586fdcf9080768d059263ed464b"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 786432,
+        "sha256": "7c04c264bf114d2776d2b320aefd9ea08cfd948e2d1db3ed36fbdb2d5a9ae54f"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 1713,
+        "sha256": "88f8d5b37e1be077a94eca53d744558def33973204e9d02712fb38313d9a0b7d"
+      },
+      {
+        "path": "subsampling.aimodel",
+        "symlink": "/tmp/parakeet-v2-coreai-192-wide-decoder/subsampling.aimodel"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 8436,
+        "sha256": "48693f548b3e85b4d40f1314cc6052e61b0a3868d6b6a0500da3ad9405c04463"
+      },
+      {
+        "path": "window.f32",
+        "bytes": 1600,
+        "sha256": "7f26d47d05919cf2a1a323072ff6c7da0ef35fd3472c5147d100e47ef84112cd"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/parakeet-v2-coreai-3776-sinusoidal",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-coreai-3776-sinusoidal",
+    "files": [
+      {
+        "path": "decoder.aimodel",
+        "symlink": "/private/tmp/parakeet-v2-coreai-192/decoder.aimodel"
+      },
+      {
+        "path": "decoder.f32",
+        "bytes": 34448920,
+        "sha256": "2e8f17ed0d5c0dbcc38e7d80cccfb5d7a0566c6298ec604bc4d084bd3c9e7446"
+      },
+      {
+        "path": "decoder.json",
+        "bytes": 921,
+        "sha256": "ba4c8d22191ce5e6b4cc8c1898491f7a41deb5b7096d5c219b1bfcfd3e0d0d76"
+      },
+      {
+        "path": "decoder_batch.aimodel",
+        "symlink": "/private/tmp/parakeet-decoder-wide.aimodel"
+      },
+      {
+        "path": "encoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "42ee23b5b5739a481d60464a9d2290a3b49de8fef47aff891a3c538bf87f4aeb"
+      },
+      {
+        "path": "encoder.aimodel/main.mlirb",
+        "bytes": 674183127,
+        "sha256": "93ffd0007f7befdb692e27adf6c5418299a37df84da85e4baef4ba7fc35e21b9"
+      },
+      {
+        "path": "encoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "3555e2bdbe6bd14682f52355dfebbdc53ae1f32ee4c0a3f853761bd0ddc901aa"
+      },
+      {
+        "path": "mel-filter.f32",
+        "bytes": 131584,
+        "sha256": "621d722a4bb3d53cbece1297b7c2058a359d37b52ae6bd45d902fe4427a415d4"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 573,
+        "sha256": "42c985ad31fab07e21cad7da264df9e3928bbf60d146320b925eac141aece9f9"
+      },
+      {
+        "path": "reference-encoder.f32",
+        "bytes": 9666560,
+        "sha256": "04fa67496b0b8dcbb838cf3a76da516e1c8cf31031d7b55844b33dbb6b579b47"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 15466496,
+        "sha256": "1815d22827e90d65ae43cf0d38c8b4162a452f023c8c99ab3a4757e5740373c6"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 25383,
+        "sha256": "e2e9272985160bf3ef2045d2dddbd2ebd9bccc31a3ae5340edd73d72a79f1a72"
+      },
+      {
+        "path": "subsampling.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "d80884f9f0de36eb317c4262fcc3ff441cf0a1fe1827958ebaaeb33a973c6885"
+      },
+      {
+        "path": "subsampling.aimodel/main.mlirb",
+        "bytes": 4351417,
+        "sha256": "2c6b90efc7434c0d70a117c07c48ac2c58513f065a47ea7fcc6f9d579b6a6d8e"
+      },
+      {
+        "path": "subsampling.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "2c2168a1f613a668daf208de9a6a5032577bac2a30d814896971d0bef31c19b5"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 8436,
+        "sha256": "48693f548b3e85b4d40f1314cc6052e61b0a3868d6b6a0500da3ad9405c04463"
+      },
+      {
+        "path": "window.f32",
+        "bytes": 1600,
+        "sha256": "7f26d47d05919cf2a1a323072ff6c7da0ef35fd3472c5147d100e47ef84112cd"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/parakeet-v2-quality-dual-source",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/parakeet-v2-quality-dual-source",
+    "files": [
+      {
+        "path": "decoder.f32",
+        "bytes": 34448920,
+        "sha256": "2e8f17ed0d5c0dbcc38e7d80cccfb5d7a0566c6298ec604bc4d084bd3c9e7446"
+      },
+      {
+        "path": "decoder.json",
+        "bytes": 921,
+        "sha256": "ba4c8d22191ce5e6b4cc8c1898491f7a41deb5b7096d5c219b1bfcfd3e0d0d76"
+      },
+      {
+        "path": "encoder.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "7c5a786535f18d5a9ed2d36500a14fb0966d04c01f9dd590f1f12c1fc50cc721"
+      },
+      {
+        "path": "encoder.aimodel/main.mlirb",
+        "bytes": 676952511,
+        "sha256": "fd3e504608d3f908fd66ac583cba7d82ed94881985b2f805800a09adec2917b4"
+      },
+      {
+        "path": "encoder.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "6b433e78dca7e35152f5fcecdb4906f22ba69d7ae380bfa67a16080302196c9d"
+      },
+      {
+        "path": "mel-filter.f32",
+        "bytes": 131584,
+        "sha256": "621d722a4bb3d53cbece1297b7c2058a359d37b52ae6bd45d902fe4427a415d4"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 582,
+        "sha256": "d490017e26ed79ec2773a370f0e6710eb47bf0fe5e8c7ad744f4ccf7e9bfac06"
+      },
+      {
+        "path": "reference-encoder.f32",
+        "bytes": 640000,
+        "sha256": "57f991198a4d768d44c522f030e17b17b435d2b04932810792c67d634ad648b3"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 1024512,
+        "sha256": "3ec77f28e9b7856c4424595734183af67b5253adb8c64933479fd42f74b09e5e"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 2646,
+        "sha256": "3539031c85c13d280f159371e41281756ac7138f4289db836105d51e7c4a386a"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 8436,
+        "sha256": "48693f548b3e85b4d40f1314cc6052e61b0a3868d6b6a0500da3ad9405c04463"
+      },
+      {
+        "path": "window.f32",
+        "bytes": 1600,
+        "sha256": "7f26d47d05919cf2a1a323072ff6c7da0ef35fd3472c5147d100e47ef84112cd"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/granite5-coreai-final",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/granite5-coreai-final",
+    "files": [
+      {
+        "path": "fixture-0.json",
+        "bytes": 597,
+        "sha256": "a90ab6b1ac49f3ef36367564dd65e8b5e7bbfff312091b9bc1d0f96b533d506b"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 623,
+        "sha256": "fee26162bbcc95f6876bd6d39f3ee8097b0bea421398f9a117a257c0a8c19d2c"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 654080,
+        "sha256": "933d2516d726da78b30d1c7c348e24f3d91fb8bf2879aba5a0031c2093214cf5"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 826,
+        "sha256": "08b0f99b946b543f5bb5f52721d5b2022b1b40972aa3bea92a1ccfc3cb8777ce"
+      },
+      {
+        "path": "stage-0-hidden.f16",
+        "bytes": 327680,
+        "sha256": "0020a217ef56bf3dd57f01f0d6a4df46646e87fb9259539cc60b2f849a9527f3"
+      },
+      {
+        "path": "stage-0-output-0.f32",
+        "bytes": 4096,
+        "sha256": "be4336e107b78aa004b2109310de983d2c18eb46a20f999a02e10118cc6c618e"
+      },
+      {
+        "path": "stage-0-output-1.f32",
+        "bytes": 4096,
+        "sha256": "34bcedde0ddaed1a1dcadcc19b4a1c997102cbe53ec948fe969800aa14583bc3"
+      },
+      {
+        "path": "stage-0-valid.f16",
+        "bytes": 1024,
+        "sha256": "14dc10aea5105f2685b704d5c8cbb402a9c59cc187d802d5a094d5637367f195"
+      },
+      {
+        "path": "stage_0.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "65c4c2c08ccbb079fea8b5495d75d92f02f3a88384187ce37db146c0f6ab62fe"
+      },
+      {
+        "path": "stage_0.aimodel/main.mlirb",
+        "bytes": 513138563,
+        "sha256": "2c6b0c7bc8b464b37cea4e6a012d6a4849e3e49348e6ac07670793365223f6b6"
+      },
+      {
+        "path": "stage_0.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "fc697fd387f2c0d1a06463280533b8f84a6cc580cfaaf2085bc4aef5ad4e708d"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 1137492,
+        "sha256": "3ee80b02f0119a040a70eb909c20fac8271c173d7e71d195a3b35f77780061e6"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/granite5-release",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/granite5-release",
+    "files": [
+      {
+        "path": "LICENSE",
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "README.md",
+        "bytes": 1239,
+        "sha256": "a2bac5aa0ea91cabeaf5b6e6a77438c997649ccfcb1785561d6256dec3c74324"
+      },
+      {
+        "path": "SHA256.json",
+        "bytes": 1006,
+        "sha256": "6c84c333658b21efa292c56422099c60b5d434b2e42545906ca13e3a7fdde40b"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 623,
+        "sha256": "fee26162bbcc95f6876bd6d39f3ee8097b0bea421398f9a117a257c0a8c19d2c"
+      },
+      {
+        "path": "stage_0.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "65c4c2c08ccbb079fea8b5495d75d92f02f3a88384187ce37db146c0f6ab62fe"
+      },
+      {
+        "path": "stage_0.aimodel/main.mlirb",
+        "bytes": 513138563,
+        "sha256": "2c6b0c7bc8b464b37cea4e6a012d6a4849e3e49348e6ac07670793365223f6b6"
+      },
+      {
+        "path": "stage_0.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "fc697fd387f2c0d1a06463280533b8f84a6cc580cfaaf2085bc4aef5ad4e708d"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 1137492,
+        "sha256": "3ee80b02f0119a040a70eb909c20fac8271c173d7e71d195a3b35f77780061e6"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/granite5-coreai-fourier",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/granite5-coreai-fourier",
+    "files": [
+      {
+        "path": "fixture-0.json",
+        "bytes": 597,
+        "sha256": "a90ab6b1ac49f3ef36367564dd65e8b5e7bbfff312091b9bc1d0f96b533d506b"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 687,
+        "sha256": "e63c7c996ee2195c073e7e58568d4c434bc3b77ba79cca087937fd4a428825a6"
+      },
+      {
+        "path": "reference-features.f32",
+        "bytes": 654080,
+        "sha256": "933d2516d726da78b30d1c7c348e24f3d91fb8bf2879aba5a0031c2093214cf5"
+      },
+      {
+        "path": "reference.json",
+        "bytes": 826,
+        "sha256": "08b0f99b946b543f5bb5f52721d5b2022b1b40972aa3bea92a1ccfc3cb8777ce"
+      },
+      {
+        "path": "stage-0-hidden.f16",
+        "bytes": 327680,
+        "sha256": "0020a217ef56bf3dd57f01f0d6a4df46646e87fb9259539cc60b2f849a9527f3"
+      },
+      {
+        "path": "stage-0-output-0.f32",
+        "bytes": 4096,
+        "sha256": "a06cbfadcf7cf060d638c091fc28098c3bf8a900ebf72b52dc53c3d67a28699a"
+      },
+      {
+        "path": "stage-0-output-1.f32",
+        "bytes": 4096,
+        "sha256": "34bcedde0ddaed1a1dcadcc19b4a1c997102cbe53ec948fe969800aa14583bc3"
+      },
+      {
+        "path": "stage-0-valid.f16",
+        "bytes": 1024,
+        "sha256": "14dc10aea5105f2685b704d5c8cbb402a9c59cc187d802d5a094d5637367f195"
+      },
+      {
+        "path": "stage_0.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "702d1bdb06ccb857dda8d42062b6bf8b531d2a99229807abc4b91f2b9ff49bc2"
+      },
+      {
+        "path": "stage_0.aimodel/main.mlirb",
+        "bytes": 515105044,
+        "sha256": "3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2"
+      },
+      {
+        "path": "stage_0.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "c784a28e3a7490b617e261aafbf1bcb0ef48323733f930053069ed387c0397c0"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 1137492,
+        "sha256": "3ee80b02f0119a040a70eb909c20fac8271c173d7e71d195a3b35f77780061e6"
+      }
+    ]
+  },
+  {
+    "source": "/tmp/granite5-fourier-release",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/release-qualification-sources-2026-09-26/granite5-fourier-release",
+    "files": [
+      {
+        "path": "LICENSE",
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "README.md",
+        "bytes": 1463,
+        "sha256": "1b82bae5435945623ae89d5549de3fae7a0e866209da5ecce81705260e1e90fb"
+      },
+      {
+        "path": "SHA256.json",
+        "bytes": 1006,
+        "sha256": "1f6f0ceb6a1a69ac31258efa7a9a7d62a5d2bbfd5da3481a268fb346b6746831"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 687,
+        "sha256": "e63c7c996ee2195c073e7e58568d4c434bc3b77ba79cca087937fd4a428825a6"
+      },
+      {
+        "path": "stage_0.aimodel/main.hash",
+        "bytes": 32,
+        "sha256": "702d1bdb06ccb857dda8d42062b6bf8b531d2a99229807abc4b91f2b9ff49bc2"
+      },
+      {
+        "path": "stage_0.aimodel/main.mlirb",
+        "bytes": 515105044,
+        "sha256": "3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2"
+      },
+      {
+        "path": "stage_0.aimodel/metadata.json",
+        "bytes": 105,
+        "sha256": "c784a28e3a7490b617e261aafbf1bcb0ef48323733f930053069ed387c0397c0"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 1137492,
+        "sha256": "3ee80b02f0119a040a70eb909c20fac8271c173d7e71d195a3b35f77780061e6"
+      }
+    ]
+  }
+]

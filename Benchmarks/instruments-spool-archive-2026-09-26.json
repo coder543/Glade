@@ -1,0 +1,218 @@
+[
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsetWYpu.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsetWYpu.ktrace",
+    "bytes": 1501264800,
+    "sha256": "0f65d093b078f7a06224ec653b1a2b45820ccad7f03b3e911423f75bcc1ae5da"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsLI9KDp.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsLI9KDp.ktrace",
+    "bytes": 1151669368,
+    "sha256": "c9c8073a7159e3ec4d8c7d823554049f269726ba6efa49b1780e8141ae33d9a7"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instruments1wwXLJ.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instruments1wwXLJ.ktrace",
+    "bytes": 1109136968,
+    "sha256": "a9d82873290904b48de94a5406c96d0646a4759a3ab60660be6653dba4d7bfde"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instruments27VZqy.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instruments27VZqy.ktrace",
+    "bytes": 1101201904,
+    "sha256": "b86e0dce5c67c57ee59134d5b5fbeb8527df46f97815965ab6938205f98bcab3"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsTCsDVd.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsTCsDVd.ktrace",
+    "bytes": 1025103504,
+    "sha256": "c00b15754c1db43850c0335b5be30cf02bcd49851ac7352b0fca68702bdd279f"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsXdR5al.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsXdR5al.ktrace",
+    "bytes": 1021837984,
+    "sha256": "d002b267093644c49e7fa42e4898c785e827109392b5684397f02e2e68277c0c"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsqLHfqg.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsqLHfqg.ktrace",
+    "bytes": 855593408,
+    "sha256": "7574e5a1c633ba4c428775125cfd54fd1ab448ff7701627c67cdb96c74d4ba69"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsgVoRbQ.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsgVoRbQ.ktrace",
+    "bytes": 834987112,
+    "sha256": "aa14faea69e8906ab214f712c7b1d4fb1c99380af41e7b9775a5b32df966e048"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentstLvygs.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentstLvygs.ktrace",
+    "bytes": 651844616,
+    "sha256": "686d7a26a558107bbc94fc7ed0a1ff1ac6ba99665d44d839ba63104679de5f2d"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsvdnFW7.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsvdnFW7.ktrace",
+    "bytes": 587388424,
+    "sha256": "89499527b6fbf5503f4e8dd25002d8ccf91268ca3b73032eced7afa30ee704bd"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsHxbc0W.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsHxbc0W.ktrace",
+    "bytes": 549651992,
+    "sha256": "e5af8a350e1e01d3a460e1b9781d49991039fc40ed1e8aaf8b459978ba5aefa5"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instruments0Vl8cU.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instruments0Vl8cU.ktrace",
+    "bytes": 505461992,
+    "sha256": "304a41ef6e6979203fc3047811ce604b5fa88a3876e704b43af148ddb6853fba"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentslxQH7w.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentslxQH7w.ktrace",
+    "bytes": 492787744,
+    "sha256": "d088d6a626e4c8e45c878457d01fbe89cc68050b44aeb0e222bb2fdcc8e777fb"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsL1xHog.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsL1xHog.ktrace",
+    "bytes": 395458136,
+    "sha256": "f7736336fefd007bc0ddc464c5e4160044609e17bf235800f6414cfa189690b0"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsuGxVuj.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsuGxVuj.ktrace",
+    "bytes": 394175536,
+    "sha256": "5931c8a9f9966fa7fd14e54f17929d5db5e491733f7979dd396283ce46f11c8f"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsHd7hgQ.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsHd7hgQ.ktrace",
+    "bytes": 391970240,
+    "sha256": "bd338d4051ecb9dd3a5ab208f444c38571b3f13499f4d7645dcfbd421746849a"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentszYC9O7.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentszYC9O7.ktrace",
+    "bytes": 376519024,
+    "sha256": "adaf0452b0046e9f5137a3507b0ab670212734b36c0e4ed828f6dc4a16dad854"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instruments90rng7.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instruments90rng7.ktrace",
+    "bytes": 350188728,
+    "sha256": "93a3510683e09b311260d431ea1c5bd8fecebec7d2c2a23d04c3a4ae2a227552"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentstVEYDd.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentstVEYDd.ktrace",
+    "bytes": 302949328,
+    "sha256": "3d9b23f7182166365f91c2f238a422edafaabec8b05e877db08d1868ded493a0"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsQRaQd3.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsQRaQd3.ktrace",
+    "bytes": 243988528,
+    "sha256": "9398aaf6cc87bff2221aa2de8774f6614aafb2d7ee967a85af0457e7dc6d467e"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsUgNQiz.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsUgNQiz.ktrace",
+    "bytes": 215871736,
+    "sha256": "cb785353b768ffcdcf79744eab775688e7080de7442b559530e22528da5223b4"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsNCNRgn.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsNCNRgn.ktrace",
+    "bytes": 215033152,
+    "sha256": "df4d3be685faab7abde8882460fb08218e25d43b405fbcad5ebe4bd07045ddd0"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentszRsKDL.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentszRsKDL.ktrace",
+    "bytes": 201193024,
+    "sha256": "e61764f4cb0fef66cb47463c0089f0b86f799fe0154ec4abcb4105a6c5655fde"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsUMbcmV.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsUMbcmV.ktrace",
+    "bytes": 200984672,
+    "sha256": "dc8fdd6f4c170bf180456874c44dcdc97d0be75ed6d4997f42c3f075325b1af7"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instruments2xLhsw.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instruments2xLhsw.ktrace",
+    "bytes": 193411840,
+    "sha256": "c1618e8a07967aa25c3bcc15b24d34ce0b734849cda41ea924d4bf05bfe48816"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsSSqGw7.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsSSqGw7.ktrace",
+    "bytes": 191886216,
+    "sha256": "2081c931368d8f45d97b5ef245141fc79ffca62543438c5b5cbb9d26baaa631c"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsJ19tqO.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsJ19tqO.ktrace",
+    "bytes": 175413536,
+    "sha256": "5e1dc9f8b9caa2324df411fdbb8045b06143bd8c5b01eeb29be38b05cde0684b"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsbZWLJQ.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsbZWLJQ.ktrace",
+    "bytes": 167948128,
+    "sha256": "d91f6afd2d8ed81adeedd77050f7c2fcb0a3b8efd0071a0411c1c5043763d0b3"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsnMUsCe.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsnMUsCe.ktrace",
+    "bytes": 165333896,
+    "sha256": "8148a68d67b5c33bdd0887ab1a2f211fd30ede15b525d86e6d752542e809facd"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsvXHG0B.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsvXHG0B.ktrace",
+    "bytes": 163732544,
+    "sha256": "dd0d73ebede376b4a92ae755f4d05a59385931328ef5651fbdf06580f51cbc38"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentshfeHvw.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentshfeHvw.ktrace",
+    "bytes": 146370744,
+    "sha256": "dbc87c538457bf074ad8fd1f335d5bd4b4d4f4a91e41777fd013da70db3faaa1"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsrPlM1d.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsrPlM1d.ktrace",
+    "bytes": 139522440,
+    "sha256": "1d10ba1314e655118cfd4873df0a4b6a07c63684e1f3ecb7e60283d0a8ef433a"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsx9zdyA.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsx9zdyA.ktrace",
+    "bytes": 137567688,
+    "sha256": "15dad3c836a4c8022c21488de142961e89af33f7c721358a986db1ab52e8f7ea"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsp3e8pT.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsp3e8pT.ktrace",
+    "bytes": 131353744,
+    "sha256": "718fa0449f21407ab215b2445d7896362157917d08c7cf515c736efc1cb9238a"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentskHOP13.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentskHOP13.ktrace",
+    "bytes": 120540872,
+    "sha256": "76a5f45a13d0c365dd2413c49c8f09e3928d0e6aaab33d92dba0d7703e6b479c"
+  },
+  {
+    "source": "/private/var/folders/f0/rlz60lj51hd29snjtgfcxzch0000gn/T/instrumentsbAcSIS.ktrace",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/instruments-spools-2026-09-26/instrumentsbAcSIS.ktrace",
+    "bytes": 108277496,
+    "sha256": "4bfb6a5b14ee765e1e0c1ff3c6a055ff71b24ea8deab87f63320b08259f4f4cf"
+  }
+]

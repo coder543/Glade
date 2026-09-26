@@ -1,0 +1,19 @@
+{
+  "capacity": 768,
+  "fp32_tiled_vs_dense": {
+    "relative_rms": 1.1912397468449853e-07,
+    "max_absolute": 0.00439453125
+  },
+  "fp64_tiled_vs_dense": {
+    "relative_rms": 6.704048747067443e-16,
+    "max_absolute": 1.4551915228366852e-11
+  },
+  "fp32_dense_vs_fp64": {
+    "relative_rms": 7.642456212729193e-07,
+    "max_absolute": 0.010032999008217303
+  },
+  "fp32_tiled_vs_fp64": {
+    "relative_rms": 7.575545880327357e-07,
+    "max_absolute": 0.010032999008217303
+  }
+}

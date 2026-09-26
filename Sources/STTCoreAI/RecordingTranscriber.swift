@@ -6,9 +6,14 @@ public struct STTTranscriptSegment: Sendable, Codable {
     public let sampleCount: Int
     public let draft: String
     public let tokenIDs: [Int]
-    public init(text: String, startSample: Int64, sampleCount: Int, draft: String = "", tokenIDs: [Int] = []) {
+    /// Relative to this segment's start, not to the recording. Add startSeconds once.
+    public let wordTimings: [STTWordTiming]?
+    public let tokenTimings: [STTTokenTiming]?
+    public init(text: String, startSample: Int64, sampleCount: Int, draft: String = "", tokenIDs: [Int] = [],
+                wordTimings: [STTWordTiming]? = nil, tokenTimings: [STTTokenTiming]? = nil) {
         self.text = text; self.startSample = startSample; self.sampleCount = sampleCount
         self.draft = draft; self.tokenIDs = tokenIDs
+        self.wordTimings = wordTimings; self.tokenTimings = tokenTimings
     }
     public var startSeconds: Double { Double(startSample) / 16_000 }
     public var endSeconds: Double { Double(startSample + Int64(sampleCount)) / 16_000 }
@@ -35,10 +40,10 @@ public actor STTRecordingTranscriber {
     private var busy = false
 
     public init(runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
-                maximumChunkSeconds: Double = 60,
+                maximumChunkSeconds: Double = 300,
                 scheduling: STTRecordingScheduling = .automatic,
                 handoffStorage: STTHandoffStorage = .memory) throws {
-        _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds)
+        _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
         self.runtime = runtime; self.vad = vad; self.maximum = maximumChunkSeconds
         self.scheduling = scheduling; self.handoffStorage = handoffStorage
     }
@@ -75,7 +80,8 @@ public actor STTRecordingTranscriber {
                 return
             }
             let reader = try STTAudioFileReader(url: fileURL)
-            var chunker = try GraniteChunker(maximumSeconds: min(maximum, await runtime.maximumChunkSeconds))
+            var chunker = try GraniteChunker(maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
+                fixedLength: await (runtime as? any STTBatchTranscribing)?.recordingFixedChunks ?? false)
             var completed = 0
             let duration = max(reader.duration, 0.001)
             try await runtime.prepare()
@@ -114,7 +120,8 @@ public actor STTRecordingTranscriber {
             try Task.checkCancellation()
             try await callback(STTTranscriptSegment(text: segment.transcript.text, startSample: segment.startSample,
                                                    sampleCount: segment.sampleCount, draft: segment.transcript.draft,
-                                                   tokenIDs: segment.transcript.tokenIDs))
+                                                   tokenIDs: segment.transcript.tokenIDs,
+                                                   wordTimings: segment.transcript.wordTimings, tokenTimings: segment.transcript.tokenTimings))
             completed += 1
             await progress(.init(phase: .transcribing, completedChunks: completed, totalChunks: nil,
                 fractionCompleted: min(1, Double(segment.startSample + Int64(segment.sampleCount)) / 16000 / duration)))

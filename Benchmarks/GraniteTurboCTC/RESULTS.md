@@ -4,6 +4,75 @@ Measured on the 16-GB M3 MacBook Air, macOS 27 build 26A428, September 26, 2026.
 This is a specialized CTC implementation, not the Granite 4.1 editor runtime.
 All shipping inference uses public Core AI APIs.
 
+## Fourier attention and concurrent submission
+
+The optimized six-shape model processes full JFK in **2.267 seconds median**
+(**483.09x real time**), versus a fresh **3.625-second** control with the existing
+gather implementation. This is **37.4% less elapsed time**, or a **1.60x speedup**.
+The existing 21 contiguous chunks and every input sample are preserved.
+
+| Configuration | Median full JFK seconds |
+| --- | ---: |
+| Existing gather graph, one call at a time | 3.624568 |
+| Existing gather graph, two concurrent calls | 3.309445 |
+| Fourier graph, window batch 4, two concurrent calls | **2.267337** |
+| Same final Fourier graph, four concurrent calls | 2.267412 |
+
+The selected result is five warm runs: 2.256534, 2.275409, 2.272999, 2.267337,
+and 2.246466 seconds. Controls use three runs. These include the CPU frontend,
+model execution and CTC decoding; file reading, chunk planning, preparation and
+warmup are excluded. Concurrent stage sums overlap and are not additive wall
+time. The 20-second clip takes **40.114 ms median**, versus the earlier 56.742 ms.
+The previous matched transcribe.cpp result remains 10.068 seconds; it was not
+rerun for this experiment.
+
+The relative-position rewrite represents the complete learned 255-offset table
+with 256 real Fourier coordinates. It replaces indexed gather with projections
+and rotations, retaining every offset and frequency. It changes floating-point
+order and keeps the new projection constants in FP16. A matched gather control
+with FP16 relative weights took 27.702 ms for four real blocks, versus 27.756 ms
+with the original quantized relative table and 16.777 ms for Fourier. Changing
+relative-weight precision therefore does not explain the measured speedup.
+
+Window batches 1/2/4/8 measured 17.137/16.725/16.777/16.664 ms in that probe.
+Full-recording tests reversed the slight isolated advantage of batch 8: its
+two-shape bundle took 2.295 seconds versus 2.269 seconds for batch 4. The final
+export keeps batch 4 and all six original shared-weight capacities. Two-call
+concurrency matches four-call throughput with fewer active predictions, so two
+is the new default. Whole-recording input remains bounded to eight chunks by
+default, and callbacks stay ordered.
+
+Every full-recording run, all twelve additional clips, the 20-second clip, and
+30-/40-second native shape controls retain **identical token sequences to the
+existing Core AI implementation**. The existing JFK precision tradeoff remains:
+61/2,220 Whisper-normalized word errors versus 56/2,220 for the FP32 source.
+All six capacities pass FP32 frame-ID parity before conversion. The release
+build and all 35 model-free tests pass. These samples are limited quality checks.
+
+A separate Instruments run with serial submission observed ANE predictions for
+all 21 graph calls and zero target GPU intervals. All six functions carry
+fully-ANE compiler placement flags. These establish placement, not ALU occupancy.
+Traced timings are excluded from the performance table.
+
+The attributed runtime package is **516,257,187 bytes**; its single source asset
+is about 515.1 MB and its public Core AI cache about 517.0 MB. First preparation
+took **326.9 seconds**, versus 230.5 seconds for the fresh gather control. This
+is a source asset requiring device specialization, with a longer cold startup
+in exchange for faster warm execution. Process footprint does not include all
+memory owned by ANE drivers or services.
+
+[`fourier-optimization-2026-09-26.json`](fourier-optimization-2026-09-26.json)
+records individual measurements, numerical checks, source hashes, cache details
+and the reproduction command. Earlier measurements below describe the original
+gather implementation.
+
+The optimized package is archived with verified SHA256 checksums at
+`/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26`.
+The local package is `/tmp/granite5-fourier-release`. About 4.46 GB of temporary
+probe models, losing variants, checkpoint copies and their public caches were
+removed after preserving the reports. Both the original control and optimized
+six-shape model remain available locally.
+
 ## Warm, matched-chunk comparison
 
 The complete JFK WAV contains 17,525,122 samples (1,095.320125 seconds). The

@@ -14,6 +14,8 @@ import os
         let active_positions: Int
         let output_shape: [Int]
         let flops: Double
+        let function: String?
+        let output_name: String?
     }
     static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Calibration")
     static func values(_ array: NDArray) -> [Float16] {
@@ -60,7 +62,8 @@ import os
         let options = SpecializationOptions(preferredComputeUnitKind: args.contains("--gpu") ? .gpu : .neuralEngine)
         func load() async throws -> InferenceFunction {
             let model = try await AIModel(contentsOf: asset, options: options)
-            guard let fn = try model.loadFunction(named: "main") else { throw GraniteError.missingOutput("main") }
+            let name = manifest.function ?? "main"
+            guard let fn = try model.loadFunction(named: name) else { throw GraniteError.missingOutput(name) }
             return fn
         }
         let fn: InferenceFunction
@@ -84,7 +87,8 @@ import os
             let start = ProcessInfo.processInfo.systemUptime
             var result = try await fn.run(inputs: inputs)
             let predictionSeconds = ProcessInfo.processInfo.systemUptime - start
-            guard let output = result.remove("output")?.ndArray else { throw GraniteError.missingOutput("output") }
+            let name = manifest.output_name ?? "output"
+            guard let output = result.remove(name)?.ndArray else { throw GraniteError.missingOutput(name) }
             let actual = values(output)
             let completedSeconds = ProcessInfo.processInfo.systemUptime - start
             signposter.endInterval("Calibration graph", scope)

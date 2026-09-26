@@ -1,0 +1,421 @@
+{
+  "tokens_exact": true,
+  "token_starts_exact": false,
+  "max_frame_error": 1,
+  "word_text_exact": true,
+  "native_words": [
+    {
+      "endSeconds": 2.32,
+      "startSeconds": 1.76,
+      "text": "President"
+    },
+    {
+      "endSeconds": 2.96,
+      "startSeconds": 2.32,
+      "text": "Pitzer,"
+    },
+    {
+      "endSeconds": 3.92,
+      "startSeconds": 3.6,
+      "text": "Mr."
+    },
+    {
+      "endSeconds": 4.4,
+      "startSeconds": 4,
+      "text": "Vice"
+    },
+    {
+      "endSeconds": 5.04,
+      "startSeconds": 4.4,
+      "text": "President,"
+    },
+    {
+      "endSeconds": 6.8,
+      "startSeconds": 5.68,
+      "text": "Governor,"
+    },
+    {
+      "endSeconds": 8.64,
+      "startSeconds": 7.76,
+      "text": "Congressman"
+    },
+    {
+      "endSeconds": 9.44,
+      "startSeconds": 8.64,
+      "text": "Thomas,"
+    },
+    {
+      "endSeconds": 10.32,
+      "startSeconds": 9.84,
+      "text": "Senator"
+    },
+    {
+      "endSeconds": 10.8,
+      "startSeconds": 10.32,
+      "text": "Wiley,"
+    },
+    {
+      "endSeconds": 10.96,
+      "startSeconds": 10.88,
+      "text": "and"
+    },
+    {
+      "endSeconds": 11.6,
+      "startSeconds": 10.96,
+      "text": "Congressman"
+    },
+    {
+      "endSeconds": 12.08,
+      "startSeconds": 11.6,
+      "text": "Miller,"
+    },
+    {
+      "endSeconds": 12.88,
+      "startSeconds": 12.56,
+      "text": "Mr."
+    },
+    {
+      "endSeconds": 13.6,
+      "startSeconds": 13.040000000000001,
+      "text": "Webb,"
+    },
+    {
+      "endSeconds": 14.08,
+      "startSeconds": 13.84,
+      "text": "Mr."
+    },
+    {
+      "endSeconds": 14.8,
+      "startSeconds": 14.32,
+      "text": "Bell,"
+    }
+  ],
+  "native_tokens": [
+    {
+      "endSeconds": 2.08,
+      "startSeconds": 1.76,
+      "tokenID": 7096
+    },
+    {
+      "endSeconds": 2.32,
+      "startSeconds": 2.08,
+      "tokenID": 2762
+    },
+    {
+      "endSeconds": 2.56,
+      "startSeconds": 2.32,
+      "tokenID": 373
+    },
+    {
+      "endSeconds": 2.72,
+      "startSeconds": 2.56,
+      "tokenID": 301
+    },
+    {
+      "endSeconds": 2.96,
+      "startSeconds": 2.72,
+      "tokenID": 2322
+    },
+    {
+      "endSeconds": 3.6,
+      "startSeconds": 3.2800000000000002,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 3.7600000000000002,
+      "startSeconds": 3.6,
+      "tokenID": 356
+    },
+    {
+      "endSeconds": 3.92,
+      "startSeconds": 3.7600000000000002,
+      "tokenID": 7871
+    },
+    {
+      "endSeconds": 4,
+      "startSeconds": 3.92,
+      "tokenID": 7883
+    },
+    {
+      "endSeconds": 4.16,
+      "startSeconds": 4,
+      "tokenID": 444
+    },
+    {
+      "endSeconds": 4.4,
+      "startSeconds": 4.16,
+      "tokenID": 1205
+    },
+    {
+      "endSeconds": 4.72,
+      "startSeconds": 4.4,
+      "tokenID": 7096
+    },
+    {
+      "endSeconds": 5.04,
+      "startSeconds": 4.72,
+      "tokenID": 2762
+    },
+    {
+      "endSeconds": 5.68,
+      "startSeconds": 5.36,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 5.92,
+      "startSeconds": 5.68,
+      "tokenID": 497
+    },
+    {
+      "endSeconds": 6.16,
+      "startSeconds": 5.92,
+      "tokenID": 353
+    },
+    {
+      "endSeconds": 6.48,
+      "startSeconds": 6.16,
+      "tokenID": 1522
+    },
+    {
+      "endSeconds": 6.8,
+      "startSeconds": 6.48,
+      "tokenID": 294
+    },
+    {
+      "endSeconds": 7.76,
+      "startSeconds": 7.44,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 7.92,
+      "startSeconds": 7.76,
+      "tokenID": 417
+    },
+    {
+      "endSeconds": 8.16,
+      "startSeconds": 7.92,
+      "tokenID": 1870
+    },
+    {
+      "endSeconds": 8.4,
+      "startSeconds": 8.16,
+      "tokenID": 5476
+    },
+    {
+      "endSeconds": 8.64,
+      "startSeconds": 8.4,
+      "tokenID": 1317
+    },
+    {
+      "endSeconds": 8.8,
+      "startSeconds": 8.64,
+      "tokenID": 357
+    },
+    {
+      "endSeconds": 9.120000000000001,
+      "startSeconds": 8.8,
+      "tokenID": 1423
+    },
+    {
+      "endSeconds": 9.44,
+      "startSeconds": 9.120000000000001,
+      "tokenID": 297
+    },
+    {
+      "endSeconds": 9.52,
+      "startSeconds": 9.44,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 10.16,
+      "startSeconds": 9.84,
+      "tokenID": 7329
+    },
+    {
+      "endSeconds": 10.32,
+      "startSeconds": 10.16,
+      "tokenID": 2901
+    },
+    {
+      "endSeconds": 10.48,
+      "startSeconds": 10.32,
+      "tokenID": 499
+    },
+    {
+      "endSeconds": 10.72,
+      "startSeconds": 10.48,
+      "tokenID": 787
+    },
+    {
+      "endSeconds": 10.8,
+      "startSeconds": 10.72,
+      "tokenID": 7893
+    },
+    {
+      "endSeconds": 10.88,
+      "startSeconds": 10.8,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 10.96,
+      "startSeconds": 10.88,
+      "tokenID": 575
+    },
+    {
+      "endSeconds": 11.040000000000001,
+      "startSeconds": 10.96,
+      "tokenID": 417
+    },
+    {
+      "endSeconds": 11.200000000000001,
+      "startSeconds": 11.040000000000001,
+      "tokenID": 1870
+    },
+    {
+      "endSeconds": 11.36,
+      "startSeconds": 11.200000000000001,
+      "tokenID": 5476
+    },
+    {
+      "endSeconds": 11.6,
+      "startSeconds": 11.36,
+      "tokenID": 1317
+    },
+    {
+      "endSeconds": 11.76,
+      "startSeconds": 11.6,
+      "tokenID": 356
+    },
+    {
+      "endSeconds": 12.08,
+      "startSeconds": 11.76,
+      "tokenID": 6312
+    },
+    {
+      "endSeconds": 12.56,
+      "startSeconds": 12.32,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 12.72,
+      "startSeconds": 12.56,
+      "tokenID": 356
+    },
+    {
+      "endSeconds": 12.88,
+      "startSeconds": 12.72,
+      "tokenID": 7871
+    },
+    {
+      "endSeconds": 13.040000000000001,
+      "startSeconds": 12.88,
+      "tokenID": 7883
+    },
+    {
+      "endSeconds": 13.200000000000001,
+      "startSeconds": 13.040000000000001,
+      "tokenID": 499
+    },
+    {
+      "endSeconds": 13.44,
+      "startSeconds": 13.200000000000001,
+      "tokenID": 666
+    },
+    {
+      "endSeconds": 13.6,
+      "startSeconds": 13.44,
+      "tokenID": 7886
+    },
+    {
+      "endSeconds": 13.84,
+      "startSeconds": 13.6,
+      "tokenID": 7877
+    },
+    {
+      "endSeconds": 14,
+      "startSeconds": 13.84,
+      "tokenID": 356
+    },
+    {
+      "endSeconds": 14.08,
+      "startSeconds": 14,
+      "tokenID": 7871
+    },
+    {
+      "endSeconds": 14.32,
+      "startSeconds": 14.08,
+      "tokenID": 7883
+    },
+    {
+      "endSeconds": 14.56,
+      "startSeconds": 14.32,
+      "tokenID": 426
+    },
+    {
+      "endSeconds": 14.8,
+      "startSeconds": 14.56,
+      "tokenID": 530
+    },
+    {
+      "endSeconds": 15.120000000000001,
+      "startSeconds": 14.8,
+      "tokenID": 7877
+    }
+  ],
+  "reference_token_frames": [
+    22,
+    26,
+    29,
+    32,
+    34,
+    41,
+    45,
+    47,
+    49,
+    50,
+    52,
+    55,
+    59,
+    67,
+    71,
+    74,
+    77,
+    81,
+    93,
+    97,
+    100,
+    102,
+    105,
+    108,
+    110,
+    114,
+    119,
+    123,
+    127,
+    129,
+    131,
+    134,
+    135,
+    136,
+    137,
+    138,
+    140,
+    142,
+    145,
+    147,
+    154,
+    157,
+    159,
+    161,
+    163,
+    165,
+    168,
+    170,
+    173,
+    175,
+    176,
+    179,
+    182,
+    185
+  ]
+}

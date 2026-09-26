@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 import soundfile as sf
 import torch
-from reference import load, features, encode, decode, vocabulary, REPOSITORY, REVISION
+from reference import load, features, encode, decode, vocabulary, identity
 
 
 @torch.inference_mode()
@@ -33,12 +33,12 @@ def main():
         mel, mask = features(pcm[start:start+count], weights)
         encoded = encode(model, mel, mask)
         assert torch.isfinite(encoded).all()
-        ids, times = decode(model, encoded)
+        ids, times, durations = decode(model, encoded, return_durations=True)
         record = dict(start_sample=start, sample_count=count, token_ids=ids,
-                      token_frames=times, text=sp.decode(ids), seconds=time.perf_counter()-begin)
+                      token_frames=times, token_durations=durations, text=sp.decode(ids), seconds=time.perf_counter()-begin)
         records.append(record)
         print(f'{index+1}/{len(plan)}: {record["seconds"]:.3f}s {record["text"]}', flush=True)
-    report = dict(backend='FP32 checkpoint reference, CPU', repository=REPOSITORY, revision=REVISION,
+    report = dict(backend='FP32 checkpoint reference, CPU', repository=identity(model)[0], revision=identity(model)[1],
                   audio=str(a.audio), chunk_plan=str(a.chunks), chunks=records,
                   text=' '.join(r['text'] for r in records),
                   note='Accuracy oracle; not an optimized reference timing benchmark.')

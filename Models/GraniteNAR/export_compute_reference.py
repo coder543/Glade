@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import torch
 from torch import nn
-from probe import export
+from export_utils import export
 
 
 @torch.no_grad()

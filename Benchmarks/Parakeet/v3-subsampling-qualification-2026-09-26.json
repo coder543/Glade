@@ -1,0 +1,191 @@
+{
+  "subsampling-2272-manifest": {
+    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "inputs": {
+      "mel": {
+        "path": "subsampling-2272-mel.f16",
+        "shape": [
+          1,
+          1,
+          128,
+          18176
+        ]
+      },
+      "mask1": {
+        "path": "subsampling-2272-mask1.f16",
+        "shape": [
+          1,
+          1,
+          9088,
+          1
+        ]
+      },
+      "mask2": {
+        "path": "subsampling-2272-mask2.f16",
+        "shape": [
+          1,
+          1,
+          4544,
+          1
+        ]
+      },
+      "mask3": {
+        "path": "subsampling-2272-mask3.f16",
+        "shape": [
+          1,
+          1,
+          2272,
+          1
+        ]
+      }
+    },
+    "expected": "subsampling-2272-expected.f32",
+    "output_shape": [
+      1,
+      1024,
+      1,
+      2272
+    ],
+    "active_positions": 2272,
+    "flops": 0,
+    "function": "frames_2272",
+    "output_name": "hidden",
+    "source_relative_rms": 9.654279153892276e-08,
+    "source_max_absolute": 0.006103515625,
+    "rounding_check": {
+      "fp64_relative_rms": 5.534690573385892e-16,
+      "fp64_max_absolute": 1.318767317570746e-11,
+      "fp32_dense_relative_to_fp64": 7.587684825220327e-07,
+      "fp32_tiled_relative_to_fp64": 7.540903059858476e-07
+    },
+    "tile_frames": 192,
+    "halo_encoder_frames": 1,
+    "encoder_context_changed": false
+  },
+  "subsampling-3776-manifest": {
+    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "inputs": {
+      "mel": {
+        "path": "subsampling-3776-mel.f16",
+        "shape": [
+          1,
+          1,
+          128,
+          30208
+        ]
+      },
+      "mask1": {
+        "path": "subsampling-3776-mask1.f16",
+        "shape": [
+          1,
+          1,
+          15104,
+          1
+        ]
+      },
+      "mask2": {
+        "path": "subsampling-3776-mask2.f16",
+        "shape": [
+          1,
+          1,
+          7552,
+          1
+        ]
+      },
+      "mask3": {
+        "path": "subsampling-3776-mask3.f16",
+        "shape": [
+          1,
+          1,
+          3776,
+          1
+        ]
+      }
+    },
+    "expected": "subsampling-3776-expected.f32",
+    "output_shape": [
+      1,
+      1024,
+      1,
+      3776
+    ],
+    "active_positions": 3750,
+    "flops": 0,
+    "function": "frames_3776",
+    "output_name": "hidden",
+    "source_relative_rms": 5.455326501646596e-08,
+    "source_max_absolute": 0.005615234375,
+    "rounding_check": {
+      "fp64_relative_rms": 4.061465111308951e-16,
+      "fp64_max_absolute": 1.7280399333685637e-11,
+      "fp32_dense_relative_to_fp64": 7.599978762140072e-07,
+      "fp32_tiled_relative_to_fp64": 7.583628786810756e-07
+    },
+    "tile_frames": 192,
+    "halo_encoder_frames": 1,
+    "encoder_context_changed": false
+  },
+  "subsampling-768-manifest": {
+    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "inputs": {
+      "mel": {
+        "path": "subsampling-768-mel.f16",
+        "shape": [
+          1,
+          1,
+          128,
+          6144
+        ]
+      },
+      "mask1": {
+        "path": "subsampling-768-mask1.f16",
+        "shape": [
+          1,
+          1,
+          3072,
+          1
+        ]
+      },
+      "mask2": {
+        "path": "subsampling-768-mask2.f16",
+        "shape": [
+          1,
+          1,
+          1536,
+          1
+        ]
+      },
+      "mask3": {
+        "path": "subsampling-768-mask3.f16",
+        "shape": [
+          1,
+          1,
+          768,
+          1
+        ]
+      }
+    },
+    "expected": "subsampling-768-expected.f32",
+    "output_shape": [
+      1,
+      1024,
+      1,
+      768
+    ],
+    "active_positions": 768,
+    "flops": 0,
+    "function": "frames_768",
+    "output_name": "hidden",
+    "source_relative_rms": 1.1912397468449853e-07,
+    "source_max_absolute": 0.00439453125,
+    "rounding_check": {
+      "fp64_relative_rms": 6.704048747067443e-16,
+      "fp64_max_absolute": 1.4551915228366852e-11,
+      "fp32_dense_relative_to_fp64": 7.642456212729193e-07,
+      "fp32_tiled_relative_to_fp64": 7.575545880327357e-07
+    },
+    "tile_frames": 192,
+    "halo_encoder_frames": 1,
+    "encoder_context_changed": false
+  }
+}

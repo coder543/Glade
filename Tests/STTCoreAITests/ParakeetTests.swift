@@ -96,7 +96,7 @@ import Testing
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     var metadata: [String: Any] = ["format": "parakeet-tdt-coreai-v1",
-        "repository": "nvidia/parakeet-tdt-0.6b-v2", "precision": "w8a16",
+        "repository": "nvidia/parakeet-tdt-0.6b-v2", "revision": "test", "precision": "w8a16",
         "frame_buckets": [128, 256, 768], "blank_id": 1024, "vocabulary_size": 1025,
         "durations": [0, 1, 2, 3, 4], "maximum_symbols_per_frame": 10]
     func write() throws {
@@ -111,6 +111,16 @@ import Testing
     let bundle = try ParakeetModelBundle(directory: directory)
     #expect(bundle.maximumAudioSeconds == 61.43)
     #expect(bundle.encoderBatchSize == 1)
+    metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
+    metadata["blank_id"] = 8192
+    metadata["vocabulary_size"] = 8193
+    try write()
+    #expect(try ParakeetModelBundle(directory: directory).vocabularySize == 8193)
+    metadata["blank_id"] = 1024
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v2"
+    metadata["vocabulary_size"] = 1025
     metadata["encoder_batch_size"] = 4
     try write()
     #expect(try ParakeetModelBundle(directory: directory).encoderBatchSize == 4)
@@ -144,4 +154,39 @@ import Testing
     metadata["fused_subsampling"] = false
     try write()
     #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+}
+
+@Test func fixedQualityChunkingKeepsFiveMinutesAndTailWithoutDroppingSamples() throws {
+    var chunker = try GraniteChunker(maximumSeconds: 300, fixedLength: true)
+    chunker.append([Float](repeating: 0, count: 300*16000+713))
+    let firstValue = chunker.next()
+    let first = try #require(firstValue)
+    #expect(first.samples.count == 300*16000)
+    #expect(first.startSample == 0)
+    let pending = chunker.next()
+    #expect(pending == nil)
+    let tailValue = chunker.next(final: true)
+    let tail = try #require(tailValue)
+    #expect(tail.samples.count == 713)
+    #expect(tail.startSample == 300*16000)
+    #expect(chunker.bufferedSamples == 0)
+}
+
+@Test func parakeetRuntimePolicyValidatesCapacityAndDecoderLimits() throws {
+    var settings: [String: Any] = ["profile": "quality", "chunk_policy": "fixed", "chunk_seconds": 75,
+        "encoder_concurrency": 2, "decoder": "cpu", "decoder_batch_size": 3,
+        "decoder_reuse_outputs": false, "decoder_cache_features": false]
+    func policy() throws -> ParakeetRuntimePolicy {
+        try JSONDecoder().decode(ParakeetRuntimePolicy.self, from: JSONSerialization.data(withJSONObject: settings))
+    }
+    try policy().validate(maximumAudioSeconds: 81.91)
+    #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 61.43) }
+    settings["decoder_batch_size"] = 128
+    #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
+    settings["decoder"] = "ane"
+    settings["decoder_reuse_outputs"] = true
+    settings["decoder_cache_features"] = true
+    try policy().validate(maximumAudioSeconds: 81.91)
+    settings["chunk_policy"] = "unknown"
+    #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
 }

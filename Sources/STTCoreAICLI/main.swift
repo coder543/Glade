@@ -6,10 +6,11 @@ import STTCoreAI
     static let usage = """
     Usage: sttcoreai --model BUNDLE [--vad SILERO_BUNDLE]
                     [--compute ane|hybrid|hybrid-attention]
-                    [--chunk-seconds 60] [--output FILE] [--json] AUDIO_FILE
+                    [--chunk-seconds 60] [--language en] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes using Granite 4.1 NAR, Granite 5.0 TurboCTC or Parakeet V2 and Core AI.
-    Default: prefer ANE, bounded 60-second chunks, transcript on stdout.
+    Transcribes using Granite 4.1 NAR, Granite 5.0 TurboCTC, Parakeet V2/V3 or Cohere Transcribe and Core AI.
+    Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
+    --language sets Cohere's language hint (default en).
     --vad selects boundaries using Silero; all audio is retained.
     --compute hybrid is experimental. JSON output is one segment per line.
     macOS 27+, Apple silicon. First use specializes models for this device.
@@ -28,7 +29,7 @@ import STTCoreAI
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         var options: [String: String] = [:], audio: String?, json = false
         var index = 0
-        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output"]
+        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output", "--language"]
         while index < args.count {
             let arg = args[index]
             if arg == "--json" { json = true }
@@ -41,7 +42,7 @@ import STTCoreAI
             index += 1
         }
         guard let model = options["--model"], let audio else { throw GraniteError.invalidBundle(usage) }
-        guard let maximum = Double(options["--chunk-seconds"] ?? "60"),
+        guard let maximum = Double(options["--chunk-seconds"] ?? "300"),
               let compute = GraniteComputePolicy(rawValue: options["--compute"] ?? "ane") else {
             throw GraniteError.invalidBundle("invalid chunk duration or compute policy")
         }
@@ -56,8 +57,11 @@ import STTCoreAI
             guard compute == .ane else { throw GraniteError.invalidBundle("TurboCTC currently supports ANE scheduling only") }
             runtime = try TurboCTCModelBundle(directory: directory).makeTranscriber()
         } else if metadata?["format"] as? String == "parakeet-tdt-coreai-v1" {
-            guard compute == .ane else { throw GraniteError.invalidBundle("Parakeet uses ANE encoder and CPU decoder scheduling") }
+            guard compute == .ane else { throw GraniteError.invalidBundle("Parakeet uses its bundle scheduling profile") }
             runtime = try ParakeetModelBundle(directory: directory).makeTranscriber()
+        } else if metadata?["format"] as? String == "cohere-transcribe-coreai-v1" {
+            guard compute == .ane else { throw GraniteError.invalidBundle("Cohere uses ANE encoder and decoder scheduling") }
+            runtime = try CohereModelBundle(directory: directory).makeTranscriber(language: options["--language"] ?? "en")
         } else {
             runtime = try GraniteModelBundle(directory: directory).makeTranscriber(computePolicy: compute)
         }

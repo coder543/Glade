@@ -1,0 +1,1210 @@
+{
+  "date": "2026-09-26",
+  "hardware": "M3 MacBook Air16GB",
+  "status": "Validated: full finite Fourier attention, window batch4, concurrency2, all six original shapes. No context or chunk changes.",
+  "scope": "Same1095.320125s JFK recording and21 contiguous chunks up to60s. Warm timings include frontend and inference; preparation and file reading/chunk planning excluded.",
+  "full_recording_concurrency": [
+    {
+      "concurrency": 1,
+      "source": "granite5-opt-gather-c1.json",
+      "source_sha256": "28758e646a48fd36c8010410fc76370dd6ca4b4aaae21427d2806d921bbebc09",
+      "median_seconds": 3.6245678333798423,
+      "tokens_identical_to_prior": true,
+      "runs": [
+        {
+          "inference_seconds": 3.62220508325845,
+          "peak_footprint_bytes": 705955232,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.6245678333798423,
+          "peak_footprint_bytes": 705381792,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.6541650416329503,
+          "peak_footprint_bytes": 706053536,
+          "thermal_start": 0,
+          "thermal_end": 0
+        }
+      ],
+      "preparation_seconds": 230.49440108332783
+    },
+    {
+      "concurrency": 2,
+      "source": "granite5-opt-gather-c2.json",
+      "source_sha256": "c340b9774043181480d61a15e08fe02f4e70acfb554450feaefcc703b8d82dc4",
+      "median_seconds": 3.309445249964483,
+      "tokens_identical_to_prior": true,
+      "runs": [
+        {
+          "inference_seconds": 3.309445249964483,
+          "peak_footprint_bytes": 125666024,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.3372098749969155,
+          "peak_footprint_bytes": 128631528,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.3061774583766237,
+          "peak_footprint_bytes": 129336040,
+          "thermal_start": 0,
+          "thermal_end": 0
+        }
+      ],
+      "preparation_seconds": 0.03365479165222496
+    },
+    {
+      "concurrency": 4,
+      "source": "granite5-opt-gather-c4.json",
+      "source_sha256": "f08b617796cbd12cef4d9f11dd5ab73f3af2a435acb2214d31625ae09261c4a1",
+      "median_seconds": 3.331611791625619,
+      "tokens_identical_to_prior": true,
+      "runs": [
+        {
+          "inference_seconds": 3.3096671249950305,
+          "peak_footprint_bytes": 142033664,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.336487541673705,
+          "peak_footprint_bytes": 145294080,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 3.331611791625619,
+          "peak_footprint_bytes": 145621760,
+          "thermal_start": 0,
+          "thermal_end": 0
+        }
+      ],
+      "preparation_seconds": 0.029088416718877852
+    }
+  ],
+  "four_block_probes": [
+    {
+      "name": "fourier-w1-r16-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/fourier-w1-r16-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "fourier",
+        "window_batch": 1,
+        "preserve_relative": true,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 5.257242605694046e-07,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Full255-offset finite table, no truncation"
+      },
+      "result_sha256": "9f85b49b101d0ed6fb2550cdd3afa211632a784966373afb6bbda9d4b6b2244c",
+      "median_seconds": 0.017137458315119147,
+      "load_seconds": 21.31885670835618,
+      "worst_relative_rms_error": 0.00974561456534331,
+      "successful_validated_calls": 291,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/fourier-w1-r16-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 124178274,
+        "compiled_cache_bytes": 119719929,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 119457228,
+            "source_hash": "05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae",
+            "cache_present": true,
+            "cache_bytes": 119719929,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 167,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118301436
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fourier-w2-r16-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/fourier-w2-r16-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "fourier",
+        "window_batch": 2,
+        "preserve_relative": true,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 5.257242605694046e-07,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Full255-offset finite table, no truncation"
+      },
+      "result_sha256": "ee9c68c89a5236d020412ac9c4d9a7431acecb9e174edd5f9ac5f13d2df7ed25",
+      "median_seconds": 0.01672516670078039,
+      "load_seconds": 12.960955083253793,
+      "worst_relative_rms_error": 0.00974561456534331,
+      "successful_validated_calls": 298,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/fourier-w2-r16-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 123652176,
+        "compiled_cache_bytes": 119114664,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 118931130,
+            "source_hash": "25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42",
+            "cache_present": true,
+            "cache_bytes": 119114664,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 167,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118301436
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fourier-w4-r16-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/fourier-w4-r16-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "fourier",
+        "window_batch": 4,
+        "preserve_relative": true,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 5.257242605694046e-07,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Full255-offset finite table, no truncation"
+      },
+      "result_sha256": "f850ffa242a9d7838f45fa27328bdc490f168448d826b3f3d70bda1a526fcf1c",
+      "median_seconds": 0.0167766249505803,
+      "load_seconds": 15.718573666643351,
+      "worst_relative_rms_error": 0.00974561456534331,
+      "successful_validated_calls": 297,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/fourier-w4-r16-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 123478757,
+        "compiled_cache_bytes": 118885899,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 118757711,
+            "source_hash": "c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085",
+            "cache_present": true,
+            "cache_bytes": 118885899,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 167,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118301436
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fourier-w8-r16-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/fourier-w8-r16-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "fourier",
+        "window_batch": 8,
+        "preserve_relative": true,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 5.257242605694046e-07,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Full255-offset finite table, no truncation"
+      },
+      "result_sha256": "38d3fd8b083c332e9c6a14cfe74651acb6e7556674aa0f2d70ac5342dfb18b92",
+      "median_seconds": 0.01666383328847587,
+      "load_seconds": 13.245015708380379,
+      "worst_relative_rms_error": 0.00974561456534331,
+      "successful_validated_calls": 299,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/fourier-w8-r16-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 123298840,
+        "compiled_cache_bytes": 118658048,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 118577794,
+            "source_hash": "eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565",
+            "cache_present": true,
+            "cache_bytes": 118658048,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 167,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118301436
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "gather-w4-r16-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/gather-w4-r16-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "gather",
+        "window_batch": 4,
+        "preserve_relative": true,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 0.0,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Original learned table and gather"
+      },
+      "result_sha256": "df8aa666d65aa27d246707173dcc45981665d0c27178b4623f26d88a901ee7c9",
+      "median_seconds": 0.02770200010854751,
+      "load_seconds": 10.333798166597262,
+      "worst_relative_rms_error": 0.009740662368728404,
+      "successful_validated_calls": 182,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/gather-w4-r16-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 123613908,
+        "compiled_cache_bytes": 118988704,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 118892891,
+            "source_hash": "ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046",
+            "cache_present": true,
+            "cache_bytes": 118988704,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 166,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118562552
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "gather-w4-r8-l2-6-s3072",
+      "manifest": {
+        "asset": "/tmp/granite5-fourier-probes/gather-w4-r8-l2-6-s3072/model.aimodel",
+        "inputs": {
+          "hidden": {
+            "path": "hidden.f16",
+            "shape": [
+              1,
+              1024,
+              1,
+              768
+            ]
+          },
+          "valid": {
+            "path": "valid.f16",
+            "shape": [
+              1,
+              1,
+              1,
+              768
+            ]
+          }
+        },
+        "expected": "expected.f32",
+        "output_shape": [
+          1,
+          1024,
+          1,
+          768
+        ],
+        "active_positions": 767,
+        "flops": 0,
+        "flops_scope": "Latency and numerical probe only; no throughput claim.",
+        "relative_attention": "gather",
+        "window_batch": 4,
+        "preserve_relative": false,
+        "precision": "w8a16",
+        "source_relative_rms": 6.010594688632409e-07,
+        "authoring_relative_rms": 0.0,
+        "block_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "input_frame_capacity": 3072,
+        "relative_representation": "Original learned table and gather"
+      },
+      "result_sha256": "c3283a4cb6833e33916891043c0c540cf3cd3de209bcd5c23448826b613b2d17",
+      "median_seconds": 0.02775562508031726,
+      "load_seconds": 9.909144666744396,
+      "worst_relative_rms_error": 0.00976212542878349,
+      "successful_validated_calls": 182,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "placement": {
+        "bundle": "/tmp/granite5-fourier-probes/gather-w4-r8-l2-6-s3072",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "source_bundle_bytes": 123486702,
+        "compiled_cache_bytes": 118861619,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "model",
+            "source_bytes": 118765685,
+            "source_hash": "56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6",
+            "cache_present": true,
+            "cache_bytes": 118861619,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 166,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 118431992
+                  }
+                ],
+                "functions": {
+                  "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "probe_scope": "Four distinct real blocks2..5 at3072 input frames /768 post-subsampling positions; full128-position attention windows and unchanged temporal convolution.Three warmups,>=5s predictions; finite and independent numerical checks outside timer. Compiler placement flags are not execution traces or ALU occupancy.",
+  "full_fourier_candidates": [
+    {
+      "window_batch": 4,
+      "encoder_concurrency": 2,
+      "source": "granite5-fourier-w4-long-full.json",
+      "sha256": "a4e8dcacef14b5e625170527e2e9758755e8395b52e23db83a1cbcc5ebe33f24",
+      "median_seconds": 2.268976083258167,
+      "preparation_seconds": 172.77692933334038,
+      "all_tokens_match_previous": true,
+      "runs": [
+        {
+          "inference_seconds": 2.2785924583440647,
+          "rtfx": 480.7003204934719,
+          "peak_footprint_bytes": 355796120,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 2.268976083258167,
+          "rtfx": 482.7376247294596,
+          "peak_footprint_bytes": 359826584,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 2.2637757083866745,
+          "rtfx": 483.8465758520759,
+          "peak_footprint_bytes": 359990424,
+          "thermal_start": 0,
+          "thermal_end": 0
+        }
+      ],
+      "cache": {
+        "bundle": "/tmp/granite5-fourier-w4-long",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+        "source_bundle_bytes": 514819739,
+        "compiled_cache_bytes": 511720726,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "stage_0",
+            "source_bytes": 510715765,
+            "source_hash": "d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa",
+            "cache_present": true,
+            "cache_bytes": 511720726,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 669,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 506772476
+                  }
+                ],
+                "functions": {
+                  "frames_2560_ZeK85dfuQivqpYL6ttB4_A_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  },
+                  "frames_3072_GN3FSSB99FtCdNjFgh7gVg_1": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "window_batch": 8,
+      "encoder_concurrency": 2,
+      "source": "granite5-fourier-w8-long-full.json",
+      "sha256": "42471b5cb4fb6377e362980e24da2268a6b55b9258f7698ed27c282870ae0eac",
+      "median_seconds": 2.29501691670157,
+      "preparation_seconds": 143.26624445838388,
+      "all_tokens_match_previous": true,
+      "runs": [
+        {
+          "inference_seconds": 2.2969139583874494,
+          "rtfx": 476.86597967690983,
+          "peak_footprint_bytes": 182436824,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 2.2831618333002552,
+          "rtfx": 479.73827742939324,
+          "peak_footprint_bytes": 185418712,
+          "thermal_start": 0,
+          "thermal_end": 0
+        },
+        {
+          "inference_seconds": 2.29501691670157,
+          "rtfx": 477.2601530860213,
+          "peak_footprint_bytes": 184550360,
+          "thermal_start": 0,
+          "thermal_end": 0
+        }
+      ],
+      "cache": {
+        "bundle": "/tmp/granite5-fourier-w8-long",
+        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+        "source_bundle_bytes": 513335052,
+        "compiled_cache_bytes": 509801954,
+        "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+        "components": [
+          {
+            "component": "stage_0",
+            "source_bytes": 509231078,
+            "source_hash": "4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e",
+            "cache_present": true,
+            "cache_bytes": 509801954,
+            "specializations": [
+              {
+                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "version": "7.0.63",
+                "gpu_adapter_present": "NO",
+                "unique_constant_resources": 669,
+                "weight_payloads": [
+                  {
+                    "name": "resources.bin",
+                    "bytes": 506772476
+                  }
+                ],
+                "functions": {
+                  "frames_2560_ZeK85dfuQivqpYL6ttB4_A_0": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  },
+                  "frames_3072_GN3FSSB99FtCdNjFgh7gVg_1": {
+                    "fully_placed_on_ane": true,
+                    "no_gpu_activity": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "selection": "Fourier relative attention with window_batch4 and runtime concurrency2. Four-call concurrency ties two calls; two is the lower-residency default.",
+  "final_full_recording": {
+    "source": "granite5-fourier-final-full.json",
+    "source_sha256": "a3cb9fca6297de02d9de5b79d96e5e67292f513d6559dfd9048065ad7984e108",
+    "encoder_concurrency": 2,
+    "preparation_seconds": 326.8960683334153,
+    "median_seconds": 2.267337291734293,
+    "median_rtfx": 483.08653899578667,
+    "audio_seconds": 1095.320125,
+    "chunks": 21,
+    "runs": [
+      {
+        "inference_seconds": 2.2565335833933204,
+        "rtfx": 485.3994343628975,
+        "peak_footprint_bytes": 628868632,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.2465335832675919,
+          "stage_0": 4.08565000013914
+        }
+      },
+      {
+        "inference_seconds": 2.2754091249080375,
+        "rtfx": 481.3728278620084,
+        "peak_footprint_bytes": 629098008,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.26885695825330913,
+          "stage_0": 4.087045416701585
+        }
+      },
+      {
+        "inference_seconds": 2.272999041713774,
+        "rtfx": 481.88323219624453,
+        "peak_footprint_bytes": 629622296,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.2977661247132346,
+          "stage_0": 4.051132832770236
+        }
+      },
+      {
+        "inference_seconds": 2.267337291734293,
+        "rtfx": 483.08653899578667,
+        "peak_footprint_bytes": 630081048,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.29683462518732995,
+          "stage_0": 4.043435833300464
+        }
+      },
+      {
+        "inference_seconds": 2.2464657083619386,
+        "rtfx": 487.57482516778657,
+        "peak_footprint_bytes": 629818904,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.3003225417342037,
+          "stage_0": 4.01017920835875
+        }
+      }
+    ]
+  },
+  "final_four_call_control": {
+    "source": "granite5-fourier-final-c4.json",
+    "source_sha256": "73182c21e591a5386b1ec35ae55b89f0a36edd68f147c8e756ba9c5789fec8e9",
+    "encoder_concurrency": 4,
+    "preparation_seconds": 0.04666162491776049,
+    "median_seconds": 2.267411999986507,
+    "median_rtfx": 483.0706219277829,
+    "audio_seconds": 1095.320125,
+    "chunks": 21,
+    "runs": [
+      {
+        "inference_seconds": 2.267411999986507,
+        "rtfx": 483.0706219277829,
+        "peak_footprint_bytes": 147292976,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.263550708652474,
+          "stage_0": 7.961143541499041
+        }
+      },
+      {
+        "inference_seconds": 2.2700660000555217,
+        "rtfx": 482.5058500383735,
+        "peak_footprint_bytes": 148489008,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.2906822918448597,
+          "stage_0": 7.93927404191345
+        }
+      },
+      {
+        "inference_seconds": 2.2659681249642745,
+        "rtfx": 483.37843455643,
+        "peak_footprint_bytes": 150045488,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.2752712917281315,
+          "stage_0": 7.95021399972029
+        }
+      }
+    ]
+  },
+  "final_20_second_clip": {
+    "source": "granite5-fourier-final-20s.json",
+    "source_sha256": "6d42fc7cd006acc44055f5a75904fb0d780c764023196b3192f023129d886091",
+    "encoder_concurrency": 2,
+    "preparation_seconds": 0.028483874979428947,
+    "median_seconds": 0.04011354164686054,
+    "median_rtfx": 498.58474666909115,
+    "audio_seconds": 20,
+    "chunks": 1,
+    "runs": [
+      {
+        "inference_seconds": 0.04013158334419131,
+        "rtfx": 498.36060113722925,
+        "peak_footprint_bytes": 19235464,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.002616249956190586,
+          "stage_0": 0.03628825000487268
+        }
+      },
+      {
+        "inference_seconds": 0.04011354164686054,
+        "rtfx": 498.58474666909115,
+        "peak_footprint_bytes": 19956360,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.002443833276629448,
+          "stage_0": 0.036746208323165774
+        }
+      },
+      {
+        "inference_seconds": 0.04075116664171219,
+        "rtfx": 490.7834952516021,
+        "peak_footprint_bytes": 20693640,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.0025342083536088467,
+          "stage_0": 0.03720691672060639
+        }
+      },
+      {
+        "inference_seconds": 0.039900833391584456,
+        "rtfx": 501.24266337299684,
+        "peak_footprint_bytes": 21398152,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.0025087082758545876,
+          "stage_0": 0.03644670837093145
+        }
+      },
+      {
+        "inference_seconds": 0.03993220825213939,
+        "rtfx": 500.8488354492264,
+        "peak_footprint_bytes": 22119048,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "stage_sums": {
+          "frontend": 0.0025441667530685663,
+          "stage_0": 0.036473083309829235
+        }
+      }
+    ]
+  },
+  "improvement": {
+    "fresh_baseline_seconds": 3.6245678333798423,
+    "runtime_speedup": 1.598601075628849,
+    "latency_reduction_fraction": 0.37445306696880243,
+    "original_transcribecpp_seconds": 10.068230417,
+    "transcribecpp_comparison_note": "Previously measured matched-chunk reference, not rerun for these optimizations."
+  },
+  "quality": {
+    "full_jfk_chunks": 21,
+    "all_five_runs_token_identical_to_existing_coreai": true,
+    "same_chunk_boundaries_and_all_input_samples": true,
+    "all_twelve_other_clips_token_identical_to_existing_coreai": true,
+    "additional_clip_evaluation": {
+      "word_errors": 2,
+      "reference_words": 253,
+      "wer": 0.007905138339920948,
+      "normalization": "transformers Whisper EnglishTextNormalizer, empty spelling mapping"
+    },
+    "twenty_second_clip_tokens_unchanged": true,
+    "native_30_and_40_second_shape_controls_tokens_unchanged": true,
+    "existing_jfk_whisper_word_errors": 61,
+    "existing_jfk_whisper_reference_words": 2220,
+    "existing_jfk_primary_word_errors": 128,
+    "existing_jfk_primary_reference_words": 2219,
+    "limitation": "This preserves existing Core AI output on these samples, not bit parity with the original FP32 checkpoint or a broad accuracy certification."
+  },
+  "placement": {
+    "calls": 21,
+    "ane_predictions": 21,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "stage_0": {
+        "calls": 21,
+        "calls_with_ane": 21,
+        "ane_predictions": 21,
+        "gpu_intervals": 0,
+        "interval_ms": 2396.2131629999994,
+        "ane_ms": 2321.1945410000003,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 2.396213163,
+    "ane_prediction_seconds": 2.321194541,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0,
+    "scope": "Separate full-file Instruments trace with concurrency1 for unambiguous call attribution; traced times are excluded from ordinary performance medians."
+  },
+  "cache": {
+    "bundle": "/tmp/granite5-coreai-fourier",
+    "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+    "source_bundle_bytes": 517235759,
+    "compiled_cache_bytes": 517040866,
+    "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
+    "components": [
+      {
+        "component": "stage_0",
+        "source_bytes": 515105181,
+        "source_hash": "3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2",
+        "cache_present": true,
+        "cache_bytes": 517040866,
+        "specializations": [
+          {
+            "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+            "version": "7.0.63",
+            "gpu_adapter_present": "NO",
+            "unique_constant_resources": 669,
+            "weight_payloads": [
+              {
+                "name": "resources.bin",
+                "bytes": 506772476
+              }
+            ],
+            "functions": {
+              "frames_1024_J_3lIhvSvArn2AeQfNFTPw_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              },
+              "frames_1536_g1fr3R22Y0ZLdoWLgiXCQw_1": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              },
+              "frames_2048_QI8fm3UZ48AHEsIMhAqMKg_2": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              },
+              "frames_2560_ZeK85dfuQivqpYL6ttB4_A_3": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              },
+              "frames_3072_GN3FSSB99FtCdNjFgh7gVg_4": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              },
+              "frames_512_BF1-95HqtJv9kgw_iPwN5w_5": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "validation": {
+    "release_unit_tests": 35,
+    "python_authoring_syntax": "passed",
+    "fp32_export_frame_id_parity": "passed for every capacity",
+    "capacities": [
+      512,
+      1024,
+      1536,
+      2048,
+      2560,
+      3072
+    ]
+  },
+  "timing_caveats": [
+    "Warm medians include frontend, model and CTC decoding; exclude file reading, chunk planning, loading, compilation and warmup.",
+    "Concurrent stage sums overlap and do not add to wall time.",
+    "phys_footprint samples exclude system/driver-owned ANE memory and can miss brief peaks.",
+    "Cold initial preparation rose from230.49s in the fresh gather control to326.90s for the six-shape Fourier asset."
+  ],
+  "command": [
+    ".build/release/turboctc-coreai-bench",
+    "--model",
+    "BUNDLE",
+    "--audio",
+    "JFK_FULL_WAV",
+    "--output",
+    "RESULT_JSON",
+    "--runs",
+    "5",
+    "--profile",
+    "--encoder-concurrency",
+    "2"
+  ],
+  "storage": {
+    "package_bytes": 516257187,
+    "local_package": "/tmp/granite5-fourier-release",
+    "archived_package": "/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26",
+    "archive_sha256_verified": true,
+    "checksum_manifest_sha256": "1f6f0ceb6a1a69ac31258efa7a9a7d62a5d2bbfd5da3481a268fb346b6746831",
+    "cleanup": {
+      "removed": [
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae",
+          "bytes": 119719929,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046",
+          "bytes": 118988704,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565",
+          "bytes": 118658048,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42",
+          "bytes": 119114664,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085",
+          "bytes": 118885899,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6",
+          "bytes": 118861619,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa",
+          "bytes": 511720726,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e",
+          "bytes": 509801954,
+          "kind": "temporary public Core AI cache"
+        },
+        {
+          "path": "/tmp/granite5-fourier-probes",
+          "bytes": 741717120,
+          "kind": "temporary source/fixture bundle"
+        },
+        {
+          "path": "/tmp/granite5-fourier-w4-long",
+          "bytes": 514819739,
+          "kind": "temporary source/fixture bundle"
+        },
+        {
+          "path": "/tmp/granite5-fourier-w8-long",
+          "bytes": 513335052,
+          "kind": "temporary source/fixture bundle"
+        },
+        {
+          "path": "/tmp/granite5-opt-source",
+          "bytes": 947364420,
+          "kind": "temporary source/fixture bundle"
+        },
+        {
+          "path": "/tmp/granite5-fourier-shape-40s.wav",
+          "bytes": 2560080,
+          "kind": "generated diagnostic crop"
+        },
+        {
+          "path": "/tmp/granite5-fourier-shape-30s.wav",
+          "bytes": 1920080,
+          "kind": "generated diagnostic crop"
+        }
+      ],
+      "logical_bytes_removed": 4457468034,
+      "preserved": [
+        "/tmp/granite5-coreai-final",
+        "/tmp/granite5-coreai-fourier",
+        "/tmp/granite5-fourier-release",
+        "/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26"
+      ],
+      "archive_verified": true
+    }
+  }
+}

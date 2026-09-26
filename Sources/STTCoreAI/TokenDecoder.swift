@@ -48,4 +48,13 @@ struct GraniteTokenDecoder: Sendable {
         }
         return String(decoding: bytes, as: UTF8.self)
     }
+
+    func wordTimings(_ timings: [STTTokenTiming]) throws -> [STTWordTiming]? {
+        let pieces = try timings.map { token -> [UInt8] in
+            if special.contains(token.tokenID) { return [] }
+            guard let piece = tokens[token.tokenID] else { throw GraniteError.invalidBundle("missing timing token") }
+            return piece
+        }
+        return try STTWordAlignment.words(pieces: pieces, timings: timings)
+    }
 }

@@ -1,0 +1,485 @@
+{
+  "date": "2026-09-26",
+  "device": "iPhone 15 Pro Max",
+  "os": "iOS 27.0 (24A437)",
+  "audio": "We choose to go to the Moon speech",
+  "audio_seconds": 1095.320125,
+  "published_graph_matches_lexeme_installed_hash": true,
+  "precision": "W8A16",
+  "runs": {
+    "release_initial": {
+      "raw_report": "/tmp/granite5-phone-fourier-placement-r2/result.json",
+      "prepare_seconds": 610.8499811666552,
+      "measured_runs": [
+        {
+          "seconds": 13.549666750011966,
+          "rtfx": 80.83742170256937,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "consumed_samples": 17525122,
+          "segment_count": 21,
+          "client_peak_bytes": 738286016,
+          "stage_seconds_sum": {}
+        }
+      ]
+    },
+    "release_traced": {
+      "raw_report": "/tmp/granite5-phone-fourier-placement-r3/result.json",
+      "prepare_seconds": 15.952047375030816,
+      "measured_runs": [
+        {
+          "seconds": 13.134098750073463,
+          "rtfx": 83.39514920990476,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "consumed_samples": 17525122,
+          "segment_count": 21,
+          "client_peak_bytes": 830216448,
+          "stage_seconds_sum": {}
+        }
+      ]
+    },
+    "debug_control": {
+      "raw_report": "/tmp/granite5-phone-fourier-debug/result.json",
+      "prepare_seconds": 15.464214416686445,
+      "measured_runs": [
+        {
+          "seconds": 17.671439583296888,
+          "rtfx": 61.982506848808214,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "consumed_samples": 17525122,
+          "segment_count": 21,
+          "client_peak_bytes": 754243888,
+          "stage_seconds_sum": {
+            "frontend": 11.276580874691717,
+            "stage_0": 17.317946374765597
+          }
+        },
+        {
+          "seconds": 17.90917908330448,
+          "rtfx": 61.15970586396632,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "consumed_samples": 17525122,
+          "segment_count": 21,
+          "client_peak_bytes": 730077488,
+          "stage_seconds_sum": {
+            "frontend": 12.79279108310584,
+            "stage_0": 15.438366207992658
+          }
+        },
+        {
+          "seconds": 31.332307083299384,
+          "rtfx": 34.958170239044506,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "consumed_samples": 17525122,
+          "segment_count": 21,
+          "client_peak_bytes": 748083528,
+          "stage_seconds_sum": {
+            "frontend": 12.027197999996133,
+            "stage_0": 41.44673379173037
+          }
+        }
+      ]
+    },
+    "release_split_glu_partitioned": {
+      "raw_report": "/tmp/granite5-phone-split-glu-clean/result.json",
+      "prepare_seconds": 686.2718992499867,
+      "ane_compiler_failure": true,
+      "load_lifecycle": {
+        "events": [
+          {
+            "seconds_from_start": 0.1380888749845326,
+            "state": "active"
+          },
+          {
+            "seconds_from_start": 474.3035462916596,
+            "state": "inactive"
+          },
+          {
+            "seconds_from_start": 477.5473347916268,
+            "state": "active"
+          }
+        ],
+        "initial_state": "inactive",
+        "uninterrupted_foreground": false
+      },
+      "user_explained_inactive_transition": "Notification Center, approximately 3.24 seconds; no background event recorded.",
+      "token_and_chunk_parity": {
+        "reference": "/tmp/granite5-phone-fourier-placement-r2/result.json",
+        "runs": [
+          {
+            "run": 1,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          },
+          {
+            "run": 2,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          },
+          {
+            "run": 3,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          }
+        ]
+      },
+      "measured_runs": [
+        {
+          "seconds": 14.358188208309002,
+          "rtfx": 76.28539959980078,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.4127962086349726,
+            "stage_0": 25.75911070825532
+          }
+        },
+        {
+          "seconds": 21.101882916642353,
+          "rtfx": 51.906274398677354,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.42492045823019,
+            "stage_0": 38.3776357085444
+          }
+        },
+        {
+          "seconds": 19.854365499923006,
+          "rtfx": 55.16772243385202,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.42621099995449185,
+            "stage_0": 35.993736916338094
+          }
+        }
+      ],
+      "placement_note": "ANE compiler failure logged, no hardware trace of this variant yet. Do not attribute its latency to ANE execution."
+    },
+    "release_single3072": {
+      "raw_report": "/tmp/granite5-phone-single3072-clean/result.json",
+      "prepare_seconds": 113.40308845834807,
+      "compiler_errors_logged": false,
+      "load_instant_memory": {
+        "available_app_bytes": 5844121760,
+        "client_footprint_bytes": 598329184,
+        "client_peak_bytes": 736938232,
+        "neural_footprint_bytes": 526172160,
+        "neural_footprint_compressed_bytes": 0,
+        "neural_nofootprint_bytes": 0,
+        "neural_nofootprint_peak_bytes": 0,
+        "neural_nofootprint_total_bytes": 0
+      },
+      "load_lifecycle": {
+        "events": [
+          {
+            "seconds_from_start": 0.17427729163318872,
+            "state": "active"
+          }
+        ],
+        "initial_state": "inactive",
+        "uninterrupted_foreground": false
+      },
+      "token_and_chunk_parity": {
+        "reference": "/tmp/granite5-phone-split-glu-clean/result.json",
+        "runs": [
+          {
+            "run": 1,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          },
+          {
+            "run": 2,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          },
+          {
+            "run": 3,
+            "tokens_and_boundaries_match": true,
+            "samples_match": true,
+            "drafts_match": true,
+            "text_matches": true
+          }
+        ]
+      },
+      "measured_runs": [
+        {
+          "seconds": 3.1154669583775103,
+          "rtfx": 351.5749451473646,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.1511744582094252,
+            "stage_0": 5.378736041835509
+          }
+        },
+        {
+          "seconds": 3.7871273750206456,
+          "rtfx": 289.22188681177613,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.2082235001726076,
+            "stage_0": 6.573886333266273
+          }
+        },
+        {
+          "seconds": 4.474975333316252,
+          "rtfx": 244.7656229175895,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "foreground": true,
+          "stage_seconds_sum": {
+            "frontend": 0.2728401250205934,
+            "stage_0": 7.645352666848339
+          }
+        }
+      ],
+      "cache_caveat": "First preparation of this distinct one-shape asset on this device, after related six-shape compilation attempts. Underlying ANE cache reuse is opaque; not a proven pristine-device cold start."
+    }
+  },
+  "placement": {
+    "calls": 21,
+    "ane_predictions": 0,
+    "target_gpu_intervals": 1573,
+    "per_stage": {
+      "stage_0": {
+        "calls": 21,
+        "calls_with_ane": 0,
+        "ane_predictions": 0,
+        "gpu_intervals": 2831,
+        "interval_ms": 23619.739666999994,
+        "ane_ms": 0.0,
+        "gpu_ms": 22074.920248
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 1258,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": {
+      "name": "Granite recording",
+      "stage": "Run 1",
+      "start": 43436796166,
+      "end": 56571927375,
+      "process": "GraniteBenchmark (10052)"
+    },
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 12.934461918,
+    "frontend_calls": 21,
+    "frontend_seconds": 0.373034586,
+    "ane_prediction_seconds": 0.0,
+    "target_gpu_seconds": 12.19081596,
+    "ane_gpu_overlap_seconds": 0.0,
+    "wall_seconds": 13.135131209,
+    "outside_graph_seconds": 0.20066929100000053,
+    "outside_frontend_and_graph_seconds": 0.17150349899999995,
+    "prediction_interval_coverage": 0.0
+  },
+  "caveats": [
+    "Release traced run is diagnostic, not a clean timing reference.",
+    "Trace warned of 63 lost log/signpost messages, but all 21 expected model calls and 21 frontend calls plus full recording scope were matched.",
+    "Concurrent per-stage interval sums overlap; use union coverage for wall-time comparison.",
+    "GPU fallback observed after ANE compiler CompilationFailure; preferred ANE setting does not guarantee ANE execution.",
+    "Debug third run was unusually slow with normal reported thermal state; cause is unestablished.",
+    "FluidAudio 125x inclusive repairs and >200x before repairs are user-reported baselines, not a matched run in this harness."
+  ],
+  "single_shape_control": {
+    "source_frame_buckets": [
+      512,
+      1024,
+      1536,
+      2048,
+      2560,
+      3072
+    ],
+    "frame_buckets": [
+      3072
+    ],
+    "assets": [
+      {
+        "asset": "stage_0.aimodel",
+        "retained_entry": "frames_3072",
+        "retained_graph_digest": "81d6acc6984c7e543be20207d85db2b0dc6cf87092a18b5042d2fe03494ce755",
+        "source_hash": "b480e4d294d44539acf4cb45357fcace9c724e642dfb7cb76ebbd3fb4f022140",
+        "output_hash": "ee6b162d40fb5032add77b073ca987eec10142f6625a7dd23b0ba22b97a6860a",
+        "source_bytes": 532023712,
+        "output_bytes": 525859881
+      }
+    ],
+    "note": "Graph selection only. Does not establish native parity, ANE placement or cold-cache status."
+  },
+  "baseline_scores": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "result.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 123,
+              "reference_words": 2219,
+              "wer": 0.055430374042361424
+            },
+            "whisper": {
+              "errors": 56,
+              "reference_words": 2220,
+              "wer": 0.025225225225225224
+            }
+          }
+        ]
+      },
+      {
+        "result": "result.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 123,
+              "reference_words": 2219,
+              "wer": 0.055430374042361424
+            },
+            "whisper": {
+              "errors": 56,
+              "reference_words": 2220,
+              "wer": 0.025225225225225224
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "single_shape_placement": {
+    "calls": 21,
+    "ane_predictions": 21,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "stage_0": {
+        "calls": 21,
+        "calls_with_ane": 21,
+        "ane_predictions": 22,
+        "gpu_intervals": 0,
+        "interval_ms": 5698.393001,
+        "ane_ms": 2970.185877,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 1,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": {
+      "name": "Granite recording",
+      "stage": "Run 1",
+      "start": 43530899375,
+      "end": 46803680916,
+      "process": "GraniteBenchmark (10439)"
+    },
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 3.152894376,
+    "frontend_calls": 21,
+    "frontend_seconds": 0.182971878,
+    "ane_prediction_seconds": 2.837126877,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0,
+    "wall_seconds": 3.272781541,
+    "outside_graph_seconds": 0.11988716500000018,
+    "outside_frontend_and_graph_seconds": 0.09576466400000028,
+    "prediction_interval_coverage": 0.8668855044119794
+  },
+  "single_shape_cached_prepare_seconds": 0.3308194166747853,
+  "single_shape_trace_notes": [
+    "First attempt disconnected before the recording and was rejected.",
+    "Second trace completed without warnings; all 21 expected calls and recording boundaries were captured.",
+    "One overlapping concurrent scope encloses two ANE intervals; 21 is the unique prediction count, not the sum of per-scope counts."
+  ],
+  "release": {
+    "repository": "coder543/granite-speech-5.0-470m-turboctc-coreai",
+    "revision": "bbf9015e913ca3236e0ce11dbbcdedc904b0cf74",
+    "files_verified": 8,
+    "total_bytes": 525611406,
+    "phone_graph_before_debug_removal": true,
+    "packaging_preserves_signatures_and_operation_statistics": true
+  },
+  "packaged_mac": {
+    "mac20": {
+      "prepare_seconds": 87.89340749999974,
+      "times_seconds": [
+        0.11861062503885478,
+        0.1188001666450873,
+        0.11952920828480273,
+        0.11941912502516061,
+        0.12343966669868678
+      ],
+      "token_and_chunk_parity": true,
+      "word_timing_validation": true,
+      "raw_report": "/tmp/granite5-single3072-mac20.json"
+    },
+    "macfull": {
+      "prepare_seconds": 0.01722895831335336,
+      "times_seconds": [
+        2.4169347083661705,
+        2.409240166656673,
+        2.4115096249151975
+      ],
+      "token_and_chunk_parity": true,
+      "word_timing_validation": true,
+      "raw_report": "/tmp/granite5-single3072-macfull.json"
+    },
+    "scores": {
+      "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+      "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+      "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+      "results": [
+        {
+          "result": "granite5-single3072-macfull.json",
+          "stable": true,
+          "scores": [
+            {
+              "benchmark": {
+                "errors": 128,
+                "reference_words": 2219,
+                "wer": 0.05768364127985579
+              },
+              "whisper": {
+                "errors": 61,
+                "reference_words": 2220,
+                "wer": 0.027477477477477478
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,10 @@ specialized `TurboCTCTranscriber`. Pass `--model` with that bundle's Documents
 directory. TurboCTC runs one encoder pass; `--two-pass` is rejected. Its shared
 shape functions remain loaded across warm repetitions. Preparation and idle
 prevention use the same harness, without changing either model's computation.
+The recording adapter preserves the runtime's batch capability and ordered
+results, so the harness uses the same bounded concurrent scheduling as the
+library. TurboCTC reports frontend and graph-call durations separately; sums of
+concurrent graph durations are not elapsed wall time.
 
 For a matched TurboCTC comparison, `--native --model MODEL_Q8_0.gguf` selects
 Lexeme's packaged transcribe.cpp with Metal and four CPU threads. The same
@@ -110,6 +114,8 @@ SwiftUI scene-phase events identify foreground interruptions during preparation
 and each pass. A phone call can suspend the app even with the idle timer disabled.
 Exclude passes whose `lifecycle.uninterrupted_foreground` is false from clean
 timing comparisons; the harness preserves their outputs and elapsed times.
+`host_build_configuration` identifies Debug versus Release. Relaunching an
+installed Debug app without a debugger does not enable Release optimization.
 
 For a separate placement run, add `--trace /tmp/granite-phone.trace --runs 1`.
 The driver waits for the prepared app's attach point and records Core AI, ANE,
@@ -118,3 +124,10 @@ report clean timing runs separately. Export and analyze the relevant tables with
 the parent directory's `analyze_signposts.py`, using process name
 `GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
 remove local diagnostic intermediates after analysis.
+If Xcode cannot resolve the remote app PID, `--trace-all-processes` records the
+device and stops the trace when the benchmark exits. Filter signposts and GPU
+activity by `--process-name GraniteBenchmark` during analysis; ANE intervals
+have temporal attribution only. Review trace data-loss warnings and confirm
+that the recording and expected model scopes are complete. A preferred ANE
+setting alone does not establish placement: an ANE compiler failure can leave
+a successfully loaded model executing on the GPU.

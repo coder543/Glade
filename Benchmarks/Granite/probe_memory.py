@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from coreai.runtime import AIModel, NDArray, SpecializationOptions, ComputeUnitKind
 from memory import autorelease_pool, usage
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import save_json
 
 

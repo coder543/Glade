@@ -9,12 +9,17 @@ public struct GraniteTranscript: Sendable {
     public let draft: String
     public let tokenIDs: [Int]
     public let audioSeconds: Double
+    /// Nil means the recognizer supplies no acoustic word alignment.
+    public let wordTimings: [STTWordTiming]?
+    public let tokenTimings: [STTTokenTiming]?
 
-    public init(text: String, draft: String = "", tokenIDs: [Int] = [], audioSeconds: Double) {
+    public init(text: String, draft: String = "", tokenIDs: [Int] = [], audioSeconds: Double,
+                wordTimings: [STTWordTiming]? = nil, tokenTimings: [STTTokenTiming]? = nil) {
         self.text = text
         self.draft = draft
         self.tokenIDs = tokenIDs
         self.audioSeconds = audioSeconds
+        self.wordTimings = wordTimings; self.tokenTimings = tokenTimings
     }
 }
 

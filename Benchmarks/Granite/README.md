@@ -1,5 +1,9 @@
 # Granite development and measurements
 
+Model authoring, reference execution and packaging are in
+[`Models/GraniteNAR`](../../Models/GraniteNAR/README.md). This directory contains
+benchmark drivers, diagnostics and measured results.
+
 The runtime now lives in the `STTCoreAI` library at this repository's root.
 Lexeme imports the sibling `../sttcoreai` package. The public audio-file CLI is
 `swift run -c release sttcoreai`; the commands below include earlier diagnostic
@@ -66,13 +70,13 @@ Starting from the corrected W8A16 fused-only bundle and existing 20-second FP32
 reference fixtures, choose new output directories and run sequentially:
 
 ```sh
-python Benchmarks/Granite/export_enumerated_editor.py \
+python Models/GraniteNAR/export_enumerated_editor.py \
   --checkpoint /path/to/checkpoint --base /path/to/fused-only \
   --output /path/to/shared-editor
-python Benchmarks/Granite/export_wide_projector.py \
+python Models/GraniteNAR/export_wide_projector.py \
   --checkpoint /path/to/checkpoint --base /path/to/shared-editor \
   --reference /path/to/reference-jfk-20 --output /path/to/wide-projector
-python Benchmarks/Granite/export_whole_encoder.py \
+python Models/GraniteNAR/export_whole_encoder.py \
   --checkpoint /path/to/checkpoint --base /path/to/wide-projector \
   --audio /path/to/jfk_rice_16k.wav --output /path/to/whole-encoder \
   --frames 3200 --attention-window-batch 4 --layers 16
@@ -91,7 +95,7 @@ validates the first encoder or projector graph against the exporters' FP32
 oracles. `estimate_dense_work.py` estimates main encoder/editor arithmetic from
 checkpoint shapes and actual benchmark shape counts; it is not a hardware
 occupancy counter. Generated bundles link common assets for experiments;
-`Models/prepare_distribution.py` creates a regular-file distribution without
+`Models/GraniteNAR/package.py` creates a regular-file distribution without
 copying diagnostic audio tensors.
 
 ### Full-model encoder padding comparison
@@ -103,7 +107,7 @@ The runtime chooses the smallest fitting encoder capacity and retains the
 original valid mask, attention windows and chunk boundaries.
 
 ```sh
-python Benchmarks/Granite/export_enumerated_encoder.py \
+python Models/GraniteNAR/export_enumerated_encoder.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --output /path/to/shared-encoder
 python Benchmarks/Granite/benchmark_encoder_shapes.py \
@@ -254,7 +258,7 @@ individual layer graphs chained through `ComputeStream`, and one fused graph.
 Its assets are diagnostic only; they are not a complete model bundle.
 
 ```sh
-python Benchmarks/Granite/export_encoder_fusion_probe.py \
+python Models/GraniteNAR/export_encoder_fusion_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --layers 2 --output /path/to/encoder-prefix
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
@@ -275,7 +279,7 @@ To test shared encoder shapes independently, export the first-layer probe and
 run the generic shape harness. The output directory must be new:
 
 ```sh
-python Benchmarks/Granite/export_encoder_shapes_probe.py \
+python Models/GraniteNAR/export_encoder_shapes_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --output /path/to/encoder-shapes
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
@@ -296,7 +300,7 @@ variants for clean timing; interleaving the GPU-fallback case can confound the
 following ANE call with device-transition costs.
 
 ```sh
-python Benchmarks/Granite/export_encoder_relative_probe.py \
+python Models/GraniteNAR/export_encoder_relative_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --output /path/to/relative-probe
 python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
@@ -456,7 +460,7 @@ asynchronous chaining, and a fused editor-layer graph. To extend fusion through
 all 40 editor layers in the full recording benchmark:
 
 ```sh
-python3 Benchmarks/Granite/export_fused_editor.py --checkpoint /path/to/checkpoint \
+python3 Models/GraniteNAR/export_fused_editor.py --checkpoint /path/to/checkpoint \
   --bundle-base /path/to/corrected-w8a16-key1024 --output /path/to/fused-bundle \
   --fused-only --positions 1024
 ```
@@ -530,7 +534,7 @@ Materialize a scratch export before importing it into Lexeme. This resolves
 experiment symlinks into ordinary files without changing the source bundle:
 
 ```sh
-python3 Models/prepare_distribution.py --source /path/to/validated-bundle \
+python3 Models/GraniteNAR/package.py --source /path/to/validated-bundle \
   --output /path/to/new-distribution-bundle --silero /path/to/silero-bundle
 ```
 

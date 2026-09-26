@@ -60,7 +60,7 @@ class FusionConvolution(Convolution):
             value, gate = self.up(n).chunk(2, 1)
             gate = gate.sigmoid()
         y = self.depth(value*gate*valid)
-        return self.down(F.silu(y*self.scale+self.bias))
+        return self.down(self.activation(y*self.scale+self.bias))
 
 
 class ConvFusionChain(nn.Module):

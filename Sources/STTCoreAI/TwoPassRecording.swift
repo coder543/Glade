@@ -102,7 +102,8 @@ enum GraniteTwoPassRecording {
             try Task.checkCancellation()
             end += Int64(encoded.sampleCount)
             try await onSegment(.init(text: transcript.text, startSample: start, sampleCount: encoded.sampleCount,
-                                      draft: transcript.draft, tokenIDs: transcript.tokenIDs))
+                                      draft: transcript.draft, tokenIDs: transcript.tokenIDs,
+                                      wordTimings: transcript.wordTimings, tokenTimings: transcript.tokenTimings))
             await onProgress(.init(phase: .editing, completedChunks: index + 1, totalChunks: count,
                 fractionCompleted: 0.5 + 0.5 * Double(end) / Double(total)))
         }

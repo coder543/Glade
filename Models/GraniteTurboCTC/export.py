@@ -33,16 +33,25 @@ def main():
     p.add_argument('--checkpoint', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--audio', type=Path, required=True)
-    p.add_argument('--frames', type=int, nargs='+', default=[512, 1024, 1536, 2048, 2560, 3072])
+    p.add_argument('--frames', type=int, nargs='+', default=[3072],
+                   help='Static capacities; the single-shape default is qualified on iPhone and Mac')
     p.add_argument('--boundaries', type=int, nargs='+', default=[0, 16])
     p.add_argument('--precision', choices=['fp16', 'w8a16'], default='w8a16')
     p.add_argument('--window-batch', type=int, default=4)
+    p.add_argument('--relative-attention', choices=['gather', 'fourier'], default='fourier')
+    p.add_argument('--preserve-relative', action='store_true', help='Matched FP16 relative-table control; automatic for Fourier constants')
     p.add_argument('--batched-heads', action='store_true', help='Diagnostic layout; currently fails ANE compilation on M3')
     p.add_argument('--preserve-conv-down', action=argparse.BooleanOptionalAction, default=True,
                    help='Keep convolution output weights in FP16; disabling failed numerical validation')
     p.add_argument('--preserve-ctc', action='store_true', help='Diagnostic FP16 CTC projections; no measured accuracy benefit')
     p.add_argument('--only-stage', type=int)
+    p.add_argument('--split-glu', action=argparse.BooleanOptionalAction, default=True,
+                   help='Separate gate projections in the device-qualified graph')
+    p.add_argument('--partition-head', action=argparse.BooleanOptionalAction, default=True,
+                   help='Project vocabulary partitions separately, avoiding slices after a wide convolution')
     args = p.parse_args()
+    assert args.window_batch > 0
+    args.preserve_relative |= args.relative_attention == 'fourier'
     assert args.frames == sorted(set(args.frames)) and all(s > 0 and s % 512 == 0 for s in args.frames)
     assert args.boundaries == sorted(set(args.boundaries)) and args.boundaries[0] == 0 and args.boundaries[-1] == 16
     args.output.mkdir(parents=True, exist_ok=True)
@@ -77,11 +86,14 @@ def main():
         weight_precision='int8' if args.precision == 'w8a16' else 'fp16', activation_precision='fp16',
         preserve_convolution_down=args.preserve_conv_down, preserve_ctc=args.preserve_ctc,
         batched_heads=args.batched_heads, window_batch=args.window_batch)
+    metadata.update(relative_attention=args.relative_attention, preserve_relative=args.preserve_relative,
+        split_glu=args.split_glu, partition_head=args.partition_head)
     meta_path = args.output/'metadata.json'
     if meta_path.exists():
         existing = json.loads(meta_path.read_text())
-        for flag in ['preserve_ctc', 'batched_heads']:
+        for flag in ['preserve_ctc', 'batched_heads', 'preserve_relative', 'split_glu', 'partition_head']:
             existing.setdefault(flag, False)
+        existing.setdefault('relative_attention', 'gather')
         assert existing == metadata, 'Refuse to mix different export configurations'
     meta_path.write_text(json.dumps(metadata, indent=2)+'\n')
     shutil.copy2(args.checkpoint/'tokenizer.json', args.output/'tokenizer.json')
@@ -104,7 +116,8 @@ def main():
             mask = torch.zeros(1, 1, 1, width)
             mask[..., :count] = 1
             inputs = dict(hidden=x, valid=mask)
-            module = Stage(model, start, stop, args.window_batch, args.batched_heads).eval()
+            module = Stage(model, start, stop, args.window_batch, args.batched_heads, args.relative_attention,
+                args.split_glu, args.partition_head).eval()
             actual = module(**inputs)
             if stop == 16:
                 scores, indices = actual
@@ -130,7 +143,7 @@ def main():
                     fixture['outputs'].append(dict(path=path, shape=list(value.shape)))
                 (args.output/f'fixture-{stage_index}.json').write_text(json.dumps(fixture, indent=2)+'\n')
             inputs = {name: value.half() for name, value in inputs.items()}
-            module = compress(module, inputs, args.precision, args.preserve_conv_down, args.preserve_ctc)
+            module = compress(module, inputs, args.precision, args.preserve_conv_down, args.preserve_ctc, args.preserve_relative)
             begin = time.perf_counter()
             ep = torch.export.export(module, tuple(inputs.values())).run_decompositions(get_decomp_table())
             converter.add_exported_program(ep, entrypoint_name=f'frames_{capacity}', input_names=list(inputs),

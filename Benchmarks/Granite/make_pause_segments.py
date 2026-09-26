@@ -8,6 +8,7 @@ import hashlib
 from pathlib import Path
 import numpy as np
 import soundfile as sf
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import save_json
 
 

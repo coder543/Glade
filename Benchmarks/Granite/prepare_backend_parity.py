@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from ane import EditorLayer, bc1s
 from common import load_editor_layers
 from tiled import EditorProject, stabilize_editor

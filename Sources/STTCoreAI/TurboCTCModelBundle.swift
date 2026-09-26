@@ -45,8 +45,10 @@ public struct TurboCTCModelBundle: Sendable {
         weightPrecision = m.weight_precision
         activationPrecision = m.activation_precision
         for name in modelNames {
-            for file in ["main.mlirb", "main.hash", "metadata.json"] {
-                guard FileManager.default.fileExists(atPath: directory.appendingPathComponent("\(name).aimodel/\(file)").path) else {
+            let asset = try CoreAIModelAsset.required(in: directory, named: name)
+            let files = asset.pathExtension == "aimodelc" ? ["main.hash", "metadata.json"] : ["main.mlirb", "main.hash", "metadata.json"]
+            for file in files {
+                guard FileManager.default.fileExists(atPath: asset.appendingPathComponent(file).path) else {
                     throw GraniteError.invalidBundle("missing TurboCTC \(name)/\(file)")
                 }
             }
@@ -56,9 +58,11 @@ public struct TurboCTCModelBundle: Sendable {
         }
     }
 
-    public func makeTranscriber(preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
+    public func makeTranscriber(encoderConcurrency: Int = 2,
+                               preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
         #if canImport(CoreAI)
-        return try TurboCTCTranscriber(bundle: self, preparationProgress: preparationProgress)
+        return try TurboCTCTranscriber(bundle: self, encoderConcurrency: encoderConcurrency,
+                                      preparationProgress: preparationProgress)
         #else
         throw GraniteError.unsupportedPlatform
         #endif

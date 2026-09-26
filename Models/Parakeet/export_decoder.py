@@ -12,14 +12,15 @@ from ane import linear
 class Decision(nn.Module):
     def __init__(self, model):
         super().__init__()
+        self.size = model.config.vocab_size
         self.head = model.joint.head
-        self.register_buffer('indices', torch.arange(1025).float()[None, :])
+        self.register_buffer('indices', torch.arange(self.size).float()[None, :])
         self.register_buffer('durations', torch.arange(5).float()[None, :])
 
     def forward(self, prediction, encoder):
         logits = self.head(F.relu(prediction+encoder))
-        token, duration = logits[:, :1025], logits[:, 1025:]
-        token = torch.where(token == token.amax(-1, keepdim=True), self.indices, 1025.).amin(-1, keepdim=True)
+        token, duration = logits[:, :self.size], logits[:, self.size:]
+        token = torch.where(token == token.amax(-1, keepdim=True), self.indices, float(self.size)).amin(-1, keepdim=True)
         duration = torch.where(duration == duration.amax(-1, keepdim=True), self.durations, 5.).amin(-1, keepdim=True)
         return token, duration
 
@@ -54,10 +55,29 @@ class BatchedStep(nn.Module):
     """BC1S layout, with independent utterances along S for ANE weight reuse."""
     def __init__(self, model):
         super().__init__()
+        self.size = model.config.vocab_size
         source = Step(model)
         self.hh0, self.ih1, self.hh1, self.project, self.head = [linear(x) for x in
             (source.hh0, source.ih1, source.hh1, source.project, model.joint.head)]
-        self.register_buffer('indices', torch.arange(1025).float()[None, :, None, None])
+        if self.size <= 2048:
+            self.register_buffer('indices', torch.arange(self.size).float()[None, :, None, None])
+        else:
+            # Never represent a global 8K token ID in FP16. Each head partition
+            # returns a local ID <= 2047; the host combines (partition, local).
+            self.parts = nn.ModuleList()
+            for first in range(0, self.size, 2048):
+                last = min(first+2048, self.size)
+                head = nn.Linear(640, last-first)
+                head.weight = nn.Parameter(model.joint.head.weight[first:last].detach().clone())
+                head.bias = nn.Parameter(model.joint.head.bias[first:last].detach().clone())
+                self.parts.append(linear(head))
+            duration = nn.Linear(640, 5)
+            duration.weight = nn.Parameter(model.joint.head.weight[self.size:].detach().clone())
+            duration.bias = nn.Parameter(model.joint.head.bias[self.size:].detach().clone())
+            self.duration_head = linear(duration)
+            del self.head
+            self.register_buffer('indices', torch.arange(2048).float()[None, :, None, None])
+            self.register_buffer('part_indices', torch.arange(len(self.parts)).float()[None, :, None, None])
         self.register_buffer('durations', torch.arange(5).float()[None, :, None, None])
 
     def forward(self, gates, hidden, cell, prediction, encoder, update):
@@ -70,9 +90,23 @@ class BatchedStep(nn.Module):
         prediction = self.project(h1)*update+prediction*(1-update)
         hidden = torch.cat([h0, h1], 1)*update+hidden*(1-update)
         cell = torch.cat([c0, c1], 1)*update+cell*(1-update)
-        logits = self.head(F.relu(prediction+encoder))
-        token, duration = logits[:, :1025], logits[:, 1025:]
-        token = torch.where(token == token.amax(1, keepdim=True), self.indices, 1025.).amin(1, keepdim=True)
+        joint = F.relu(prediction+encoder)
+        if self.size <= 2048:
+            logits = self.head(joint)
+            token, duration = logits[:, :self.size], logits[:, self.size:]
+            token = torch.where(token == token.amax(1, keepdim=True), self.indices, float(self.size)).amin(1, keepdim=True)
+        else:
+            scores, locals = [], []
+            for head in self.parts:
+                values = head(joint)
+                score = values.amax(1, keepdim=True)
+                local = torch.where(values == score, self.indices[:, :values.shape[1]], 2048.).amin(1, keepdim=True)
+                scores.append(score); locals.append(local)
+            scores, locals = torch.cat(scores, 1), torch.cat(locals, 1)
+            part = torch.where(scores == scores.amax(1, keepdim=True), self.part_indices, float(len(self.parts))).amin(1, keepdim=True)
+            local = torch.where(self.part_indices == part, locals, 2048.).amin(1, keepdim=True)
+            token = torch.cat([part, local], 1)
+            duration = self.duration_head(joint)
         duration = torch.where(duration == duration.amax(1, keepdim=True), self.durations, 5.).amin(1, keepdim=True)
         return hidden, cell, prediction, token, duration
 

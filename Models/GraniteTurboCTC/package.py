@@ -43,6 +43,10 @@ The graph accepts model-specific log-mel/delta features and a validity mask;
 it does not accept raw audio. A host frontend and CTC collapse/tokenizer are required.
 Weights are {metadata['weight_precision']}, activations are FP16; convolution
 output projections retain FP16 weights. Static entry points share weights.
+Relative attention: {metadata.get('relative_attention', 'gather')}.
+Relative-position projection weights retain FP16 when
+`preserve_relative` is true in metadata; the Fourier form retains every offset
+and frequency, with no attention-window or context reduction.
 Capacity buckets (50 input frames/second): {metadata['frame_buckets']}.
 Split longer recordings into bounded utterances without discarding audio.
 
@@ -57,7 +61,8 @@ the OS/device. SHA256.json records every distributed file except itself.
                 digest = hashlib.file_digest(stream, 'sha256').hexdigest()
             entries.append(dict(path=str(path.relative_to(args.output)), bytes=path.stat().st_size, sha256=digest))
     (args.output/'SHA256.json').write_text(json.dumps(entries, indent=2)+'\n')
-    print(sum(entry['bytes'] for entry in entries), 'bytes in', len(entries)+1, 'files')
+    total_bytes = sum(entry['bytes'] for entry in entries) + (args.output/'SHA256.json').stat().st_size
+    print(total_bytes, 'bytes in', len(entries)+1, 'files')
 
 
 if __name__ == '__main__':

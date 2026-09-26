@@ -1,0 +1,71 @@
+{
+  "calls": 185,
+  "ane_predictions": 756,
+  "target_gpu_intervals": 0,
+  "per_stage": {
+    "subsampling": {
+      "calls": 36,
+      "calls_with_ane": 36,
+      "ane_predictions": 39,
+      "gpu_intervals": 0,
+      "interval_ms": 1007.5080379999998,
+      "ane_ms": 233.562748,
+      "gpu_ms": 0.0
+    },
+    "encoder_0": {
+      "calls": 36,
+      "calls_with_ane": 36,
+      "ane_predictions": 41,
+      "gpu_intervals": 0,
+      "interval_ms": 3128.9486660000007,
+      "ane_ms": 1800.925418,
+      "gpu_ms": 0.0
+    },
+    "encoder_1": {
+      "calls": 36,
+      "calls_with_ane": 36,
+      "ane_predictions": 38,
+      "gpu_intervals": 0,
+      "interval_ms": 2627.835751999999,
+      "ane_ms": 1759.294167,
+      "gpu_ms": 0.0
+    },
+    "encoder_2": {
+      "calls": 36,
+      "calls_with_ane": 36,
+      "ane_predictions": 38,
+      "gpu_intervals": 0,
+      "interval_ms": 3335.5612099999994,
+      "ane_ms": 1758.585833,
+      "gpu_ms": 0.0
+    },
+    "encoder_3": {
+      "calls": 36,
+      "calls_with_ane": 36,
+      "ane_predictions": 38,
+      "gpu_intervals": 0,
+      "interval_ms": 2623.5788750000006,
+      "ane_ms": 1760.1939570000004,
+      "gpu_ms": 0.0
+    },
+    "Cohere decoder": {
+      "calls": 5,
+      "calls_with_ane": 5,
+      "ane_predictions": 576,
+      "gpu_intervals": 0,
+      "interval_ms": 5614.523127,
+      "ane_ms": 4460.894920000001,
+      "gpu_ms": 0.0
+    }
+  },
+  "ambiguous_ane_intervals": 14,
+  "ambiguous_gpu_intervals": 0,
+  "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+  "recording": null,
+  "shape_loading_seconds": 0.0,
+  "shape_loads": [],
+  "graph_seconds": 12.481708125,
+  "ane_prediction_seconds": 11.232262878,
+  "target_gpu_seconds": 0.0,
+  "ane_gpu_overlap_seconds": 0.0
+}

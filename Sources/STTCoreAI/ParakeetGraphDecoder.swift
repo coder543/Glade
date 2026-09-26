@@ -29,29 +29,23 @@ struct ParakeetGraphDecoder {
         self.options = options
         self.timing = stageTiming
         embeddingGates = weights.halfEmbeddingGates()
-        let model = try await AIModel(contentsOf: directory.appendingPathComponent("decoder.aimodel"),
-            options: SpecializationOptions(preferredComputeUnitKind: placement == .gpu ? .gpu : .neuralEngine))
-        guard let step = try model.loadFunction(named: "step"), let joint = try model.loadFunction(named: "joint") else {
-            throw GraniteError.missingOutput("Parakeet decoder")
-        }
-        self.step = step
-        self.joint = joint
-        let batchURL = directory.appendingPathComponent("decoder_batch.aimodel")
+        let specialization = SpecializationOptions(preferredComputeUnitKind: placement == .gpu ? .gpu : .neuralEngine)
+        let scalar = try await CoreAIModelAsset.loadFunctions(
+            asset: CoreAIModelAsset.required(in: directory, named: "decoder"), options: specialization,
+            names: ["step", "joint"], onRetry: { _ in })
+        self.step = scalar["step"]!
+        self.joint = scalar["joint"]!
         var batches: [Int: InferenceFunction] = [:]
-        if FileManager.default.fileExists(atPath: batchURL.path) {
-            let batched = try await AIModel(contentsOf: batchURL,
-                options: SpecializationOptions(preferredComputeUnitKind: placement == .gpu ? .gpu : .neuralEngine))
-            for size in [16, 32, 64, 128] {
-                if batched.functionNames.contains("batch_\(size)") {
-                    batches[size] = try batched.loadFunction(named: "batch_\(size)")
-                }
-            }
+        if let batchURL = CoreAIModelAsset.existing(in: directory, named: "decoder_batch") {
+            let loaded = try await CoreAIModelAsset.loadFunctions(asset: batchURL, options: specialization,
+                onRetry: { _ in })
+            for size in [16, 32, 64, 128] { batches[size] = loaded["batch_\(size)"] }
         }
         self.batches = batches
     }
 
     func decodeBatch(_ inputs: [(encoded: [Float], frames: Int, capacity: Int)], weights: ParakeetCPUDecoder) async throws
-        -> [(text: String, tokens: [Int], times: [Int])] {
+        -> [(text: String, tokens: [Int], times: [Int], durations: [Int])] {
         guard !inputs.isEmpty, inputs.count <= 128,
               let batch = batches.keys.filter({ $0 >= inputs.count }).min(),
               let function = batches[batch],
@@ -66,11 +60,21 @@ struct ParakeetGraphDecoder {
             values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
             return result
         }
-        func decisions(_ value: NDArray, limit: Int) throws -> [Int] {
+        func decisions(_ value: NDArray, limit: Int, splitToken: Bool = false) throws -> [Int] {
             guard value.scalarType == .float16 else { throw GraniteError.nonfiniteOutput }
-            return try value.view(as: Float16.self).withUnsafePointer { p, _, stride in
-                try inputs.indices.map { b in
-                    let v = Float(p[b*stride[3]])
+            return try value.view(as: Float16.self).withUnsafePointer { p, shape, stride in
+                guard shape.count == 4, shape[0] == 1, shape[1] == (splitToken ? 2 : 1),
+                      shape[2] == 1, shape[3] == batch else { throw GraniteError.invalidBundle("invalid decoder decision shape") }
+                return try inputs.indices.map { b in
+                    var v = Float(p[b*stride[3]])
+                    if splitToken {
+                        let local = Float(p[stride[1]+b*stride[3]])
+                        guard v.isFinite, v >= 0, v <= 4, v.rounded() == v,
+                              local.isFinite, local >= 0, local < 2048, local.rounded() == local else {
+                            throw GraniteError.nonfiniteOutput
+                        }
+                        v = v*2048+local
+                    }
                     guard v.isFinite, v >= 0, v < Float(limit), v.rounded() == v else { throw GraniteError.nonfiniteOutput }
                     return Int(v)
                 }
@@ -87,7 +91,8 @@ struct ParakeetGraphDecoder {
         var nextHidden = array([Float16](repeating: 0, count: 1280*batch), 1280)
         var nextCell = array([Float16](repeating: 0, count: 1280*batch), 1280)
         var nextPrediction = array([Float16](repeating: 0, count: 640*batch), 640)
-        var tokenOutput = array([Float16](repeating: 0, count: batch), 1)
+        let tokenChannels = weights.vocabularySize > 2048 ? 2 : 1
+        var tokenOutput = array([Float16](repeating: 0, count: batch*tokenChannels), tokenChannels)
         var durationOutput = array([Float16](repeating: 0, count: batch), 1)
         // A decoder step consumes a single frame. Cache those frames in FP16
         // and time-major order, avoiding repeated strided conversion in the loop.
@@ -99,8 +104,8 @@ struct ParakeetGraphDecoder {
             }
             return values
         } : []
-        var previous = [Int](repeating: 1024, count: inputs.count), frame = [Int](repeating: 0, count: inputs.count), atFrame = frame
-        var tokens = [[Int]](repeating: [], count: inputs.count), times = tokens
+        var previous = [Int](repeating: weights.blankID, count: inputs.count), frame = [Int](repeating: 0, count: inputs.count), atFrame = frame
+        var tokens = [[Int]](repeating: [], count: inputs.count), times = tokens, tokenDurations = tokens
         var first = true
         if profile { timing?("decoder_setup", ProcessInfo.processInfo.systemUptime-setupStart) }
         var prepareSeconds = 0.0, inferenceSeconds = 0.0, decisionsSeconds = 0.0
@@ -118,12 +123,12 @@ struct ParakeetGraphDecoder {
             // mutable views respect its physical strides and value semantics.
             update.mutableView(as: Float16.self).withUnsafeMutablePointer { p, _, strides in
                 for b in inputs.indices {
-                    p[b*strides[3]] = frame[b] < inputs[b].frames && (first || previous[b] != 1024) ? 1 : 0
+                    p[b*strides[3]] = frame[b] < inputs[b].frames && (first || previous[b] != weights.blankID) ? 1 : 0
                 }
             }
             gates.mutableView(as: Float16.self).withUnsafeMutablePointer { p, _, strides in
                 embeddingGates.withUnsafeBufferPointer { table in
-                    for b in inputs.indices where frame[b] < inputs[b].frames && (first || previous[b] != 1024) {
+                    for b in inputs.indices where frame[b] < inputs[b].frames && (first || previous[b] != weights.blankID) {
                         let source = table.baseAddress!+previous[b]*2560
                         for c in 0..<2560 { p[c*strides[1]+b*strides[3]] = source[c] }
                     }
@@ -162,7 +167,7 @@ struct ParakeetGraphDecoder {
                 swap(&hidden, &nextHidden)
                 swap(&cell, &nextCell)
                 swap(&prediction, &nextPrediction)
-                emitted = try decisions(tokenOutput, limit: 1025)
+                emitted = try decisions(tokenOutput, limit: weights.vocabularySize, splitToken: tokenChannels == 2)
                 durations = try decisions(durationOutput, limit: 5)
             } else {
                 var output = try await function.run(inputs: ["gates":gates, "hidden":hidden,
@@ -174,14 +179,14 @@ struct ParakeetGraphDecoder {
                 hidden = h
                 cell = c
                 prediction = p
-                emitted = try decisions(t, limit: 1025)
+                emitted = try decisions(t, limit: weights.vocabularySize, splitToken: tokenChannels == 2)
                 durations = try decisions(d, limit: 5)
             }
             if profile { inferenceSeconds += decisionsStart-inferenceStart }
             for b in inputs.indices where frame[b] < inputs[b].frames {
                 previous[b] = emitted[b]
                 var advance = durations[b]
-                if previous[b] != 1024 { tokens[b].append(previous[b]); times[b].append(frame[b]) }
+                if previous[b] != weights.blankID { tokens[b].append(previous[b]); times[b].append(frame[b]); tokenDurations[b].append(advance) }
                 else if advance == 0 { advance = 1 }
                 atFrame[b] += 1
                 if atFrame[b] >= 10 && advance == 0 { advance = 1 }
@@ -190,23 +195,23 @@ struct ParakeetGraphDecoder {
             }
             if profile { decisionsSeconds += ProcessInfo.processInfo.systemUptime-decisionsStart }
         }
-        return inputs.indices.map { (weights.text(tokens[$0]), tokens[$0], times[$0]) }
+        return inputs.indices.map { (weights.text(tokens[$0]), tokens[$0], times[$0], tokenDurations[$0]) }
     }
 
     func decode(encoded: [Float], frames: Int, capacity: Int, weights: ParakeetCPUDecoder) async throws
-        -> (text: String, tokens: [Int], times: [Int]) {
+        -> (text: String, tokens: [Int], times: [Int], durations: [Int]) {
         var hidden = Self.array([Float](repeating: 0, count: 1280))
         var cell = Self.array([Float](repeating: 0, count: 1280))
         var prediction: NDArray?
-        var previous = 1024, frame = 0, atFrame = 0
-        var tokens: [Int] = [], times: [Int] = []
+        var previous = weights.blankID, frame = 0, atFrame = 0
+        var tokens: [Int] = [], times: [Int] = [], tokenDurations: [Int] = []
         var feature = [Float](repeating: 0, count: 640)
         while frame < frames {
             try Task.checkCancellation()
             for i in 0..<640 { feature[i] = encoded[i*capacity+frame] }
             let encoder = Self.array(feature)
             var result: InferenceFunction.Outputs
-            if let predicted = prediction, previous == 1024 {
+            if let predicted = prediction, previous == weights.blankID {
                 result = try await joint.run(inputs: ["prediction": predicted, "encoder": encoder])
             } else {
                 result = try await step.run(inputs: ["gates": Self.array(weights.embeddingGates(previous)),
@@ -220,16 +225,16 @@ struct ParakeetGraphDecoder {
             guard let token = result.remove("token")?.ndArray, let duration = result.remove("duration")?.ndArray else {
                 throw GraniteError.missingOutput("TDT decision")
             }
-            previous = try Self.scalar(token, limit: 1025)
+            previous = try Self.scalar(token, limit: weights.vocabularySize)
             var advance = try Self.scalar(duration, limit: 5)
-            if previous != 1024 { tokens.append(previous); times.append(frame) }
+            if previous != weights.blankID { tokens.append(previous); times.append(frame); tokenDurations.append(advance) }
             else if advance == 0 { advance = 1 }
             atFrame += 1
             if atFrame >= 10 && advance == 0 { advance = 1 }
             if advance > 0 { atFrame = 0 }
             frame += advance
         }
-        return (weights.text(tokens), tokens, times)
+        return (weights.text(tokens), tokens, times, tokenDurations)
     }
 
     private static func array(_ values: [Float]) -> NDArray {

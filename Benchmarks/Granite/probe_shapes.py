@@ -10,10 +10,11 @@ import numpy as np
 import torch
 from coreai.runtime import AIModel, NDArray, SpecializationOptions, ComputeUnitKind
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from ane import Editor, bc1s
 from common import load_editor_layers, psnr, save_json
 from export_pipeline import shape_specializations
-from probe import export
+from export_utils import export
 from coreai_torch import TorchConverter, get_decomp_table
 
 

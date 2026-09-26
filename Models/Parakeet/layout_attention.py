@@ -27,6 +27,30 @@ def replace_norms(module):
             replace_norms(child)
 
 
+class BoundedVarianceNorm(Norm):
+    """Scale centered values before squaring, preserving the original epsilon.
+
+    sum((x/sqrt(C))**2) equals mean(x**2) but avoids overflowing individual
+    squares in half precision when the channel variance itself is representable.
+    """
+    def __init__(self, source):
+        nn.Module.__init__(self)
+        self.weight, self.bias, self.epsilon = source.weight, source.bias, source.epsilon
+
+    def forward(self, x):
+        y = x-x.mean(1, keepdim=True)
+        variance = (y*(x.shape[1]**-0.5)).square().sum(1, keepdim=True)
+        return y*torch.rsqrt(variance+self.epsilon)*self.weight+self.bias
+
+
+def bound_norm_variance(module):
+    for name, child in list(module.named_children()):
+        if isinstance(child, Norm):
+            setattr(module, name, BoundedVarianceNorm(child))
+        else:
+            bound_norm_variance(child)
+
+
 class SinusoidalRelative(nn.Module):
     """Evaluate PE(query-key) by angle subtraction, without indexed lookup.
 
@@ -62,6 +86,9 @@ class LayoutAttention(Attention):
         self.fused_qkv = fused_qkv
         self.factor_relative = factor_relative
         if factor_relative:
+            # No lookup survives this formulation. Avoid retaining an unused
+            # S-by-S int64 table when authoring long full-context graphs.
+            del self.indices
             angles = torch.arange(capacity).float()[:, None] / (
                 10000**(torch.arange(0, 1024, 2).float()/1024))[None, :]
             output_weight = nn.Parameter(torch.cat([angles.cos(), angles.sin()], 1)[:, :, None, None])

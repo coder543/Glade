@@ -30,9 +30,10 @@ class FeedForward(nn.Module):
     def __init__(self, source, norm):
         super().__init__()
         self.norm, self.up, self.down = Norm(norm), linear(source.linear1), linear(source.linear2)
+        self.activation = nn.SiLU()
 
     def forward(self, x):
-        return self.down(F.silu(self.up(self.norm(x))))
+        return self.down(self.activation(self.up(self.norm(x))))
 
 
 class Attention(nn.Module):
@@ -111,11 +112,12 @@ class Convolution(nn.Module):
         scale = bn.weight.detach()/torch.sqrt(bn.running_var+bn.eps)
         self.register_buffer('scale', scale[None, :, None, None])
         self.register_buffer('bias', (bn.bias.detach()-bn.running_mean*scale)[None, :, None, None])
+        self.activation = nn.SiLU()
 
     def forward(self, x, valid):
         a, b = self.up(self.norm(x)).chunk(2, 1)
         y = self.depth(a*b.sigmoid()*valid)
-        return self.down(F.silu(y*self.scale+self.bias))
+        return self.down(self.activation(y*self.scale+self.bias))
 
 
 class Block(nn.Module):
@@ -168,7 +170,7 @@ def fuse_attention_qkv(attention):
 
 class Encoder(nn.Module):
     def __init__(self, model, capacity, start=0, stop=24, query_tile=0, factor_relative=False,
-                 relative_attention=None, wide_spatial_projections=False, fused_qkv=False):
+                 relative_attention=None, wide_spatial_projections=False, fused_qkv=False, split_glu=False):
         super().__init__()
         mode = relative_attention or ('sinusoidal' if factor_relative else 'gather')
         assert mode in ('gather', 'sinusoidal', 'fourier')
@@ -181,27 +183,37 @@ class Encoder(nn.Module):
             from wide_batch import WideBlock
             self.blocks = nn.ModuleList([WideBlock(source, capacity) for source in sources])
         else:
-            self.blocks = nn.ModuleList([Block(source, capacity, query_tile) for source in sources])
-        if (mode == 'sinusoidal' or (mode == 'gather' and fused_qkv)) and not wide_spatial_projections:
-            assert query_tile == 0
-            from layout_attention import LayoutAttention
-            for block, source in zip(self.blocks, sources):
-                block.attention = LayoutAttention(source.self_attn, source.norm_self_att,
-                    capacity, factor_relative=mode == 'sinusoidal')
-        elif mode == 'fourier':
+            # Replace each attention module before constructing the next block.
+            # Long-context gather indices are quadratic and are unused by the
+            # dense formulations; retaining 24 temporary copies wastes RAM.
+            self.blocks = nn.ModuleList()
+            for source in sources:
+                block = Block(source, capacity, query_tile)
+                if mode == 'sinusoidal' or (mode == 'gather' and fused_qkv):
+                    assert query_tile == 0
+                    from layout_attention import LayoutAttention
+                    block.attention = LayoutAttention(source.self_attn, source.norm_self_att,
+                        capacity, factor_relative=mode == 'sinusoidal')
+                elif mode == 'fourier':
+                    from fourier_attention import FourierAttention
+                    block.attention = FourierAttention(source.self_attn, source.norm_self_att, capacity)
+                self.blocks.append(block)
+        if mode == 'fourier' and wide_spatial_projections:
             from fourier_attention import FourierAttention
             for block, source in zip(self.blocks, sources):
                 attention = FourierAttention(source.self_attn, source.norm_self_att, capacity)
-                if wide_spatial_projections:
-                    # WideAttention already preserves independent lanes for QK/V
-                    # and flattens pointwise projections. Replace only its basis.
-                    block.attention.relative = nn.ModuleList([
-                        WideRelativeProjection(relative) for relative in attention.relative])
-                else:
-                    block.attention = attention
+                # WideAttention preserves independent lanes for QK/V and
+                # flattens pointwise projections. Replace only its basis.
+                block.attention.relative = nn.ModuleList([
+                    WideRelativeProjection(relative) for relative in attention.relative])
         if fused_qkv:
             for block in self.blocks:
                 fuse_attention_qkv(block.attention)
+        if split_glu:
+            assert not wide_spatial_projections
+            from conv_fusion import FusionConvolution
+            for block, source in zip(self.blocks, sources):
+                block.conv = FusionConvolution(source.conv, source.norm_conv, split_glu=True)
         self.project = linear(model.encoder_projector) if stop == 24 else nn.Identity()
 
     def forward(self, hidden, valid):
@@ -237,12 +249,12 @@ class Subsampling(nn.Module):
 class SpeechEncoder(nn.Module):
     """Fuse the existing subsampling and encoder without a host handoff."""
     def __init__(self, model, capacity, query_tile=0, factor_relative=True,
-                 relative_attention=None, wide_spatial_projections=False, fused_qkv=False):
+                 relative_attention=None, wide_spatial_projections=False, fused_qkv=False, split_glu=False):
         super().__init__()
         self.subsampling = Subsampling(model)
         self.encoder = Encoder(model, capacity, query_tile=query_tile, factor_relative=factor_relative,
             relative_attention=relative_attention, wide_spatial_projections=wide_spatial_projections,
-            fused_qkv=fused_qkv)
+            fused_qkv=fused_qkv, split_glu=split_glu)
 
     def forward(self, mel, mask1, mask2, mask3, valid):
         return self.encoder(self.subsampling(mel, mask1, mask2, mask3), valid)

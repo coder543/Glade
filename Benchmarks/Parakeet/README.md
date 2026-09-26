@@ -4,6 +4,9 @@ This implementation starts from NVIDIA's NeMo checkpoint, not from FluidAudio's
 code or converted models. FluidAudio is only invoked through its public API as
 a timing/accuracy reference. Phone measurements are deferred.
 
+The separate [five-minute full-context experiment](LONG_CONTEXT.md) and
+[AoT investigation](../AOT.md) retain the short bundle below as a control.
+
 Final verification: **1.898 seconds median** for JFK with the finite Fourier
 relative-attention basis and batched decoder, consistent with the earlier
 1.889-second measurement. The earlier original-runtime control took 3.157
@@ -57,7 +60,7 @@ Pinned inputs:
 - Published FluidAudio V2 bundle revision
   `ee09c569f73759e6d44c9bd16766f477b2b36d39`. Its internals are not inspected.
 - JFK reference from stt-bench-matrix revision
-  `4689df1aec5dd0e96b223caf3a9a176675c10fa5`. Audio is 1095.320125 seconds.
+  `4689df1aec5dd0e96b223caf3a9a176675c10fa5`. Audio is JFK's “We choose to go to the Moon” speech, lasting 18 minutes 15 seconds.
 
 `FluidAudioReference` is an isolated benchmark package, not a library dependency:
 
@@ -128,7 +131,7 @@ are diagnostic claims; Instruments is required to verify actual execution.
 
 ## M3 matched-window measurements (2026-09-26)
 
-Full JFK, 1,095.320125 seconds, 74 fixed contiguous chunks, one warmup and
+Full “We choose to go to the Moon” recording, 18 minutes 15 seconds, 74 fixed contiguous chunks, one warmup and
 three measured runs. Both controlled harnesses consume identical PCM chunks.
 Numbers are medians; loading and compilation are excluded.
 
@@ -373,7 +376,7 @@ the isolated attention/block experiments.
 ## Continuing toward a 1.7-second full-recording target
 
 The decoder/frontend experiments first reached **2.116636 seconds**, down from
-2.385870 seconds. This is the same 1,095.320125-second JFK recording and 74 fixed,
+2.385870 seconds. This is the same 18-minute 15-second JFK recording and 74 fixed,
 contiguous chunks: 73 full 15-second chunks and one 0.320125-second remainder,
 with no overlap or context changes. All runs use encoder capacity 192 and
 concurrency 4. The main improvement below comes from decoding more independent

@@ -8,8 +8,9 @@ import numpy as np
 import torch
 from coreai.runtime import AIModel, NDArray, SpecializationOptions, ComputeUnitKind
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import psnr, save_json
-from probe import export
+from export_utils import export
 from tiled import AttentionTile, merge_attention
 
 

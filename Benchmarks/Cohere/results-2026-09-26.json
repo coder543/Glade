@@ -1,0 +1,458 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27 build 26A428",
+  "date": "2026-09-26",
+  "model": "CohereLabs/cohere-transcribe-03-2026",
+  "revision": "76b8b23e8607f35f0265a23d481b338fb0e26aea",
+  "audio_seconds": 1095.320125,
+  "audio_sha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+  "timing_scope": "Warm prepared runtime, including frontend/encoder/decoder/tokenization; excludes file decode, chunk planning, model loading and compilation.",
+  "runs": [
+    {
+      "report": "cohere-native-full-cpu8.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "cpu-fp32",
+      "preparation_seconds": 0.2022237500641495,
+      "seconds": [
+        23.474571208353154,
+        23.59625229157973,
+        23.53867483336944
+      ],
+      "median_seconds": 23.53867483336944,
+      "rtfx": 46.53278626574283,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 4097427640
+    },
+    {
+      "report": "cohere-native-full-ane-w8-b8.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 14.2115434166044,
+      "seconds": [
+        13.984937750035897,
+        14.184154083370231,
+        13.995861541596241
+      ],
+      "median_seconds": 13.995861541596241,
+      "rtfx": 78.26028585269054,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 2953151520
+    },
+    {
+      "report": "cohere-native-full-ane-w8-b32.json",
+      "batch": 32,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 27.44429283333011,
+      "seconds": [
+        13.1344706666423,
+        13.209737375029363
+      ],
+      "median_seconds": 13.172104020835832,
+      "rtfx": 83.15453045826287,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 4917118152
+    },
+    {
+      "report": "cohere-native-full-ane-w8-grow.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 72.41187970840838,
+      "seconds": [
+        12.237643083324656,
+        12.22419579164125,
+        12.152661416563205
+      ],
+      "median_seconds": 12.22419579164125,
+      "rtfx": 89.60263265326346,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 3224044936
+    },
+    {
+      "report": "cohere-native-full-ane-w8-grow-reuse.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 0.10257229174021631,
+      "seconds": [
+        12.341668499982916,
+        12.123163875075988
+      ],
+      "median_seconds": 12.232416187529452,
+      "rtfx": 89.54241812967769,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 3101672624
+    },
+    {
+      "report": "cohere-native-full-ane-fused48.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 149.2475612499984,
+      "seconds": [
+        12.567101083346643,
+        12.320837583276443,
+        12.050317833316512
+      ],
+      "median_seconds": 12.320837583276443,
+      "rtfx": 88.89981039005993,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 3404449304
+    },
+    {
+      "report": "cohere-final-full.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 54.662921208306216,
+      "seconds": [
+        12.115463166614063,
+        12.185936333378777,
+        12.283600458293222
+      ],
+      "median_seconds": 12.185936333378777,
+      "rtfx": 89.88395270044072,
+      "stable": true,
+      "text_sha256": "dffe744b7035ae7e87e388c081293ff18c6d306e74049e8b7701df88874c3de9",
+      "peak_client_plus_ane_bytes": 3138225544
+    },
+    {
+      "report": "cohere-native20.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "cpu-fp32",
+      "preparation_seconds": 116.12420108332299,
+      "seconds": [
+        0.8130325833335519,
+        0.8105343333445489,
+        0.8094382083509117
+      ],
+      "median_seconds": 0.8105343333445489,
+      "rtfx": 24.67508059464056,
+      "stable": true,
+      "text_sha256": "42fe08cbe53cea5b5764c32a655c4672ba85f7b1588046e2c5034c8a0b97299b",
+      "peak_client_plus_ane_bytes": 3561473800
+    },
+    {
+      "report": "cohere-native20-ane.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 16.47784733341541,
+      "seconds": [
+        11.27437862509396,
+        11.131679499987513,
+        11.143442124943249
+      ],
+      "median_seconds": 11.143442124943249,
+      "rtfx": 1.7947775719346553,
+      "stable": true,
+      "text_sha256": "42fe08cbe53cea5b5764c32a655c4672ba85f7b1588046e2c5034c8a0b97299b",
+      "peak_client_plus_ane_bytes": 10742925592
+    },
+    {
+      "report": "cohere-native20-ane-timecache.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 14.695848958333954,
+      "seconds": [
+        0.5950683749979362,
+        0.6189744583098218,
+        0.633443291648291
+      ],
+      "median_seconds": 0.6189744583098218,
+      "rtfx": 32.311510970278505,
+      "stable": true,
+      "text_sha256": "42fe08cbe53cea5b5764c32a655c4672ba85f7b1588046e2c5034c8a0b97299b",
+      "peak_client_plus_ane_bytes": 2588607448
+    },
+    {
+      "report": "cohere-native20-gpu-timecache.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "gpu",
+      "preparation_seconds": 2.436052583390847,
+      "seconds": [
+        0.9444307499798015,
+        1.246185166761279,
+        0.8851328749442473
+      ],
+      "median_seconds": 0.9444307499798015,
+      "rtfx": 21.176777651964148,
+      "stable": true,
+      "text_sha256": "42fe08cbe53cea5b5764c32a655c4672ba85f7b1588046e2c5034c8a0b97299b",
+      "peak_client_plus_ane_bytes": 2622850680
+    },
+    {
+      "report": "cohere-cpp-full.json",
+      "batch": null,
+      "concurrency": null,
+      "decoder": null,
+      "preparation_seconds": null,
+      "seconds": [
+        44.006710916,
+        45.103466208,
+        46.450474125
+      ],
+      "median_seconds": 45.103466208,
+      "rtfx": 24.284610853383217,
+      "stable": true,
+      "text_sha256": "65c93cf132bb03dbb246ca8a3f6d9c626d479aabf61dbe2e7865b93359661ef7",
+      "peak_client_bytes": 2708916984
+    },
+    {
+      "report": "cohere-final20.json",
+      "batch": 8,
+      "concurrency": 2,
+      "decoder": "ane",
+      "preparation_seconds": 0.2449246667092666,
+      "seconds": [
+        0.44781616667751223,
+        0.518330583232455,
+        0.5286587083246559
+      ],
+      "median_seconds": 0.518330583232455,
+      "rtfx": 38.58541372433474,
+      "peak_client_plus_ane_bytes": 2463335216,
+      "stable": true,
+      "text_sha256": "42fe08cbe53cea5b5764c32a655c4672ba85f7b1588046e2c5034c8a0b97299b"
+    }
+  ],
+  "scores": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "cohere-reference-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 51,
+              "reference_words": 2219,
+              "wer": 0.02298332582244254
+            },
+            "whisper": {
+              "errors": 42,
+              "reference_words": 2220,
+              "wer": 0.01891891891891892
+            }
+          }
+        ]
+      },
+      {
+        "result": "cohere-native-full-ane-w8-b8.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 51,
+              "reference_words": 2219,
+              "wer": 0.02298332582244254
+            },
+            "whisper": {
+              "errors": 42,
+              "reference_words": 2220,
+              "wer": 0.01891891891891892
+            }
+          }
+        ]
+      },
+      {
+        "result": "cohere-native-full-ane-w8-b32.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 51,
+              "reference_words": 2219,
+              "wer": 0.02298332582244254
+            },
+            "whisper": {
+              "errors": 42,
+              "reference_words": 2220,
+              "wer": 0.01891891891891892
+            }
+          }
+        ]
+      },
+      {
+        "result": "cohere-cpp-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 50,
+              "reference_words": 2219,
+              "wer": 0.02253267237494367
+            },
+            "whisper": {
+              "errors": 41,
+              "reference_words": 2220,
+              "wer": 0.018468468468468467
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "archive": "/Volumes/aiscratch/lexeme-granite-coreai/cohere-2026-09-26",
+  "placement": {
+    "calls": 185,
+    "ane_predictions": 756,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 36,
+        "calls_with_ane": 36,
+        "ane_predictions": 39,
+        "gpu_intervals": 0,
+        "interval_ms": 1007.5080379999998,
+        "ane_ms": 233.562748,
+        "gpu_ms": 0.0
+      },
+      "encoder_0": {
+        "calls": 36,
+        "calls_with_ane": 36,
+        "ane_predictions": 41,
+        "gpu_intervals": 0,
+        "interval_ms": 3128.9486660000007,
+        "ane_ms": 1800.925418,
+        "gpu_ms": 0.0
+      },
+      "encoder_1": {
+        "calls": 36,
+        "calls_with_ane": 36,
+        "ane_predictions": 38,
+        "gpu_intervals": 0,
+        "interval_ms": 2627.835751999999,
+        "ane_ms": 1759.294167,
+        "gpu_ms": 0.0
+      },
+      "encoder_2": {
+        "calls": 36,
+        "calls_with_ane": 36,
+        "ane_predictions": 38,
+        "gpu_intervals": 0,
+        "interval_ms": 3335.5612099999994,
+        "ane_ms": 1758.585833,
+        "gpu_ms": 0.0
+      },
+      "encoder_3": {
+        "calls": 36,
+        "calls_with_ane": 36,
+        "ane_predictions": 38,
+        "gpu_intervals": 0,
+        "interval_ms": 2623.5788750000006,
+        "ane_ms": 1760.1939570000004,
+        "gpu_ms": 0.0
+      },
+      "Cohere decoder": {
+        "calls": 5,
+        "calls_with_ane": 5,
+        "ane_predictions": 576,
+        "gpu_intervals": 0,
+        "interval_ms": 5614.523127,
+        "ane_ms": 4460.894920000001,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 14,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 12.481708125,
+    "ane_prediction_seconds": 11.232262878,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "bundle_bytes": 2249946145,
+  "swift_tests": {
+    "count": 39,
+    "model_free": true
+  },
+  "cli": {
+    "command": [
+      ".build/release/sttcoreai",
+      "--model",
+      "/Users/joshleverette/workspace/sttcoreai-models/cohere-transcribe-w8a16",
+      "--language",
+      "en",
+      "--json",
+      "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav"
+    ],
+    "scope": "New CLI process per run; includes cached preparation, file decode, chunk planning, frontend, encoder, decoder, tokenization and JSON output",
+    "runs": [
+      {
+        "run": 1,
+        "whole_file_seconds": 12.195207291981205,
+        "rtfx": 89.81562172544726,
+        "sample_count": 17525122,
+        "segments": 36,
+        "exact_token_parity": true
+      },
+      {
+        "run": 2,
+        "whole_file_seconds": 12.245217624935322,
+        "rtfx": 89.44880838782034,
+        "sample_count": 17525122,
+        "segments": 36,
+        "exact_token_parity": true
+      },
+      {
+        "run": 3,
+        "whole_file_seconds": 12.174180208006874,
+        "rtfx": 89.97075008628634,
+        "sample_count": 17525122,
+        "segments": 36,
+        "exact_token_parity": true
+      }
+    ]
+  },
+  "cli_first_process_short_seconds": 192.27,
+  "storage_cleanup": {
+    "removed_intermediates": [
+      {
+        "path": "/tmp/cohere-coreai-448",
+        "bytes": 3075174371
+      },
+      {
+        "path": "/tmp/cohere-coreai-448-w8decoder",
+        "bytes": 152773045
+      },
+      {
+        "path": "/tmp/cohere-coreai-448-w8-b32",
+        "bytes": 153346867
+      },
+      {
+        "path": "/tmp/cohere-coreai-448-w8-grow",
+        "bytes": 157102347
+      },
+      {
+        "path": "/tmp/cohere-coreai-448-fused48",
+        "bytes": 2011083472
+      },
+      {
+        "path": "/tmp/cohere-decoder-widthcache",
+        "bytes": 303469676
+      }
+    ],
+    "bytes": 5852949778,
+    "retained_bundle": "/Users/joshleverette/workspace/sttcoreai-models/cohere-transcribe-w8a16",
+    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/cohere-2026-09-26"
+  }
+}

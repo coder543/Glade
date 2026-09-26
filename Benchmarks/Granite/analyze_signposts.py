@@ -41,7 +41,7 @@ def main():
     p.add_argument("--cpu", type=Path, help="Symbolicated time-profile table")
     p.add_argument("--process-name", default="granite-tiled-native")
     args = p.parse_args()
-    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite shape loading", "Granite recording", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet decoder")]
+    events = [r for r in rows(args.signposts) if r["process"].startswith(args.process_name + " (") and r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite shape loading", "Granite recording", "Silero VAD", "Calibration graph", "TurboCTC stage", "TurboCTC frontend", "Parakeet encoder", "Parakeet decoder", "Cohere encoder", "Cohere decoder")]
     # Adding os_signpost to Core AI can expose the same event through multiple
     # table projections. Count a process/identifier/timestamp event only once.
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
@@ -60,7 +60,8 @@ def main():
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
     shape_loads = [r for r in intervals if r["name"] == "Granite shape loading" and selected(r)]
-    intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet decoder") and selected(r)]
+    frontend_intervals = [r for r in intervals if r["name"] == "TurboCTC frontend" and selected(r)]
+    intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet decoder", "Cohere encoder", "Cohere decoder") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"
     def hardware_selected(r):
         return selected(dict(start=r["start"], end=r["start"] + r["duration"]))
@@ -97,6 +98,8 @@ def main():
     report["shape_loading_seconds"] = union_ns((r["start"], r["end"]) for r in shape_loads) / 1e9
     report["shape_loads"] = shape_loads
     report["graph_seconds"] = union_ns((r["start"], r["end"]) for r in intervals) / 1e9
+    report["frontend_calls"] = len(frontend_intervals)
+    report["frontend_seconds"] = union_ns((r["start"], r["end"]) for r in frontend_intervals) / 1e9
     report["ane_prediction_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in ane) / 1e9
     report["target_gpu_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in gpu) / 1e9
     combined = union_ns([(r["start"], r["start"] + r["duration"]) for r in ane + gpu]) / 1e9
@@ -104,6 +107,8 @@ def main():
     if scope:
         report["wall_seconds"] = (scope["end"] - scope["start"]) / 1e9
         report["outside_graph_seconds"] = report["wall_seconds"] - report["graph_seconds"]
+        report["outside_frontend_and_graph_seconds"] = report["wall_seconds"] - union_ns(
+            (r["start"], r["end"]) for r in intervals + frontend_intervals) / 1e9
         report["prediction_interval_coverage"] = report["ane_prediction_seconds"] / report["wall_seconds"]
         if args.cpu: report["cpu_samples"] = cpu_samples(args.cpu, scope)
     save_json(args.output, report)

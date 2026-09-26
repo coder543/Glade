@@ -186,7 +186,7 @@ and runtime caches outside Git. Raw experiment reports are under
 For the real-layer experiment, after generating the padding fixtures:
 
 ```sh
-python3 Benchmarks/Granite/export_dynamic_editor.py \
+python3 Models/GraniteNAR/export_dynamic_editor.py \
   --checkpoint /path/to/checkpoint --padding-root /path/to/padding-sweep \
   --output /path/to/new-shape-probe
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \

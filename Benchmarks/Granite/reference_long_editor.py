@@ -15,6 +15,7 @@ import torch
 from safetensors import safe_open
 from tokenizers import Tokenizer
 
+import model_imports  # Locate model authoring from a standalone benchmark invocation.
 from common import collapse, load_editor_layers, source_types, save_json
 from memory import usage
 

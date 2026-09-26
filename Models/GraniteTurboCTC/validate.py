@@ -43,8 +43,10 @@ def main():
         valid = torch.zeros(1, 1, 1, width, dtype=torch.float16)
         valid[..., :count] = 1
         inputs = dict(hidden=hidden, valid=valid)
-        module = compress(Stage(model, start, stop, m['window_batch'], m.get('batched_heads', False)), inputs,
-            'w8a16' if m['weight_precision'] == 'int8' else 'fp16', m['preserve_convolution_down'], m.get('preserve_ctc', False))
+        module = compress(Stage(model, start, stop, m['window_batch'], m.get('batched_heads', False),
+            m.get('relative_attention', 'gather'), m.get('split_glu', False), m.get('partition_head', False)), inputs,
+            'w8a16' if m['weight_precision'] == 'int8' else 'fp16', m['preserve_convolution_down'],
+            m.get('preserve_ctc', False), m.get('preserve_relative', False))
         if args.activation_reference == 'fp32':
             # Isolate weight quantization from CPU FP16 kernel accumulation.
             # Source weights were already quantized/rounded by compress().

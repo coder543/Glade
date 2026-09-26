@@ -1,0 +1,644 @@
+{
+  "first": {
+    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "batch_size": 8,
+    "chunks": [
+      {
+        "sample_count": 320000,
+        "start_sample": 0
+      }
+    ],
+    "decoder_placement": "ane",
+    "encoder_concurrency": 2,
+    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/cohere",
+    "precision": "w8a16",
+    "preparation_asset_seconds": {
+      "decoder_cross": 0.375147583312355,
+      "decoder_step": 67.58174587506801,
+      "encoder_0": 27.23295866663102,
+      "encoder_1": 26.70697295840364,
+      "encoder_2": 27.196795583353378,
+      "encoder_3": 27.663046083413064,
+      "subsampling": 3.4014714165823534
+    },
+    "preparation_seconds": 180.47532283328474,
+    "public_cache_invalidated": true,
+    "reuse_decoder_outputs": true,
+    "revision": "76b8b23e8607f35f0265a23d481b338fb0e26aea",
+    "runs": [
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.4107317916350439,
+        "rtfx": 48.69357670216825,
+        "run": 1,
+        "sampled_peak_bytes": {
+          "client_footprint": 279577704,
+          "client_plus_neural_nofootprint": 2504918120,
+          "compressed": 3686400,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 471203840
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.20852004166226834
+          ],
+          "encoder_0": [
+            0.04764520830940455
+          ],
+          "encoder_1": [
+            0.046669250004924834
+          ],
+          "encoder_2": [
+            0.04657837504055351
+          ],
+          "encoder_3": [
+            0.04670129157602787
+          ],
+          "frontend": [
+            0.009519666666164994
+          ],
+          "subsampling": [
+            0.003858666750602424
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      },
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.4092989166965708,
+        "rtfx": 48.86404332906353,
+        "run": 2,
+        "sampled_peak_bytes": {
+          "client_footprint": 292013136,
+          "client_plus_neural_nofootprint": 2517353552,
+          "compressed": 3686400,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 471220224
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.2091771666891873
+          ],
+          "encoder_0": [
+            0.04747437499463558
+          ],
+          "encoder_1": [
+            0.04679712501820177
+          ],
+          "encoder_2": [
+            0.046418416663073
+          ],
+          "encoder_3": [
+            0.046576708322390914
+          ],
+          "frontend": [
+            0.008008125005289912
+          ],
+          "subsampling": [
+            0.0036382083781063557
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      },
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.5184755000518635,
+        "rtfx": 38.5746288841023,
+        "run": 3,
+        "sampled_peak_bytes": {
+          "client_footprint": 293307496,
+          "client_plus_neural_nofootprint": 2518647912,
+          "compressed": 3686400,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 474906624
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.3137567916419357
+          ],
+          "encoder_0": [
+            0.0474322916707024
+          ],
+          "encoder_1": [
+            0.04929987504146993
+          ],
+          "encoder_2": [
+            0.04659154172986746
+          ],
+          "encoder_3": [
+            0.04689366673119366
+          ],
+          "frontend": [
+            0.006284083356149495
+          ],
+          "subsampling": [
+            0.0031567499972879887
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      }
+    ],
+    "timing_scope": "Prepared runtime, frontend plus encoder and decoder; excludes file reading and chunk planning"
+  },
+  "cached": {
+    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "batch_size": 8,
+    "chunks": [
+      {
+        "sample_count": 320000,
+        "start_sample": 0
+      }
+    ],
+    "decoder_placement": "ane",
+    "encoder_concurrency": 2,
+    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/cohere",
+    "precision": "w8a16",
+    "preparation_asset_seconds": {
+      "decoder_cross": 0.004551375051960349,
+      "decoder_step": 0.017946541658602655,
+      "encoder_0": 0.01619195833336562,
+      "encoder_1": 0.01404045824892819,
+      "encoder_2": 0.014074208331294358,
+      "encoder_3": 0.012150083319284022,
+      "subsampling": 0.009102375013753772
+    },
+    "preparation_seconds": 0.10956262506078929,
+    "public_cache_invalidated": false,
+    "reuse_decoder_outputs": true,
+    "revision": "76b8b23e8607f35f0265a23d481b338fb0e26aea",
+    "runs": [
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.4411575415870175,
+        "rtfx": 45.3352784768274,
+        "run": 1,
+        "sampled_peak_bytes": {
+          "client_footprint": 227803928,
+          "client_plus_neural_nofootprint": 2453144344,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 176144384
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.24079345830250531
+          ],
+          "encoder_0": [
+            0.04745345830451697
+          ],
+          "encoder_1": [
+            0.04772808332927525
+          ],
+          "encoder_2": [
+            0.04649366671219468
+          ],
+          "encoder_3": [
+            0.04704658326227218
+          ],
+          "frontend": [
+            0.006283125025220215
+          ],
+          "subsampling": [
+            0.0027202083729207516
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      },
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.41126754169818014,
+        "rtfx": 48.630144546339,
+        "run": 2,
+        "sampled_peak_bytes": {
+          "client_footprint": 233816856,
+          "client_plus_neural_nofootprint": 2459157272,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 176160768
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.21077383332885802
+          ],
+          "encoder_0": [
+            0.04676066664978862
+          ],
+          "encoder_1": [
+            0.047016500029712915
+          ],
+          "encoder_2": [
+            0.04857783333864063
+          ],
+          "encoder_3": [
+            0.04707429162226617
+          ],
+          "frontend": [
+            0.006454374990426004
+          ],
+          "subsampling": [
+            0.002888541668653488
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      },
+      {
+        "audio_seconds": 20,
+        "inference_seconds": 0.40393808332737535,
+        "rtfx": 49.51253874171309,
+        "run": 3,
+        "sampled_peak_bytes": {
+          "client_footprint": 235864856,
+          "client_plus_neural_nofootprint": 2461205272,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 2225340416,
+          "resident": 176209920
+        },
+        "stage_seconds": {
+          "decoder": [
+            0.2067023750860244
+          ],
+          "encoder_0": [
+            0.04659204161725938
+          ],
+          "encoder_1": [
+            0.04684525006450713
+          ],
+          "encoder_2": [
+            0.04661083337850869
+          ],
+          "encoder_3": [
+            0.046640750020742416
+          ],
+          "frontend": [
+            0.006334749981760979
+          ],
+          "subsampling": [
+            0.003026083344593644
+          ]
+        },
+        "text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "thermal_end": 0,
+        "thermal_start": 0,
+        "token_ids": [
+          [
+            4092,
+            632,
+            531,
+            2007,
+            13784,
+            2393,
+            13785,
+            810,
+            913,
+            4092,
+            13784,
+            10010,
+            536,
+            13784,
+            10994,
+            1494,
+            12704,
+            13784,
+            5478,
+            2572,
+            647,
+            1107,
+            13783,
+            13784,
+            556,
+            10994,
+            1494,
+            635,
+            7433,
+            13784,
+            2393,
+            13785,
+            923,
+            13786,
+            13786,
+            13784,
+            2393,
+            13785,
+            648,
+            661,
+            13784,
+            5136,
+            2517,
+            13784,
+            10128,
+            2304,
+            1463,
+            5273,
+            13784,
+            11165,
+            556,
+            11821,
+            13785
+          ]
+        ]
+      }
+    ],
+    "timing_scope": "Prepared runtime, frontend plus encoder and decoder; excludes file reading and chunk planning"
+  }
+}

@@ -1,0 +1,2275 @@
+{
+  "date": "2026-09-26",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27, 26A428",
+  "audio_seconds": 1095.320125,
+  "audio_sha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+  "model_revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+  "configurations": {
+    "five-minute-c1-cpu": {
+      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "backend": "Core AI, ANE preferred",
+      "chunk_overlap_seconds": 0,
+      "chunk_policy": "fixed",
+      "chunk_seconds": 300,
+      "chunks": [
+        {
+          "sample_count": 4800000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 4800000
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 9600000
+        },
+        {
+          "sample_count": 3125122,
+          "start_sample": 14400000
+        }
+      ],
+      "decoder_batch_size": 4,
+      "decoder_options": 0,
+      "decoder_placement": "cpu",
+      "diagnostics": false,
+      "encoder_batch_layout": "height",
+      "encoder_batch_size": 1,
+      "encoder_concurrency": 1,
+      "frame_buckets": [
+        3776
+      ],
+      "fused_subsampling": false,
+      "memory_phases_bytes": {
+        "audio_loaded": {
+          "client_footprint": 111346384,
+          "client_plus_neural_nofootprint": 111346384,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 119963648
+        },
+        "prepared": {
+          "client_footprint": 931054648,
+          "client_plus_neural_nofootprint": 1619969080,
+          "compressed": 187580416,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 688914432,
+          "resident": 135249920
+        },
+        "unloaded": {
+          "client_footprint": 391841016,
+          "client_plus_neural_nofootprint": 1176487160,
+          "compressed": 75923456,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 784646144,
+          "resident": 329056256
+        },
+        "warmed": {
+          "client_footprint": 1002276064,
+          "client_plus_neural_nofootprint": 1786922208,
+          "compressed": 81739776,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 784646144,
+          "resident": 299876352
+        }
+      },
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "model": "/tmp/parakeet-v2-coreai-3776-sinusoidal",
+      "precision": "w8a16",
+      "preparation_seconds": 601.9782609583344,
+      "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+      "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+      "runs": [
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 1043711248,
+            "client_plus_neural_nofootprint": 1828357392,
+            "compressed": 76349440,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 346685440
+          },
+          "inference_seconds": 7.4931490833405405,
+          "peak_footprint_bytes": 1581647120,
+          "rtfx": 146.1762088032142,
+          "run": 1,
+          "sampled_peak_bytes": {
+            "client_footprint": 1581647120,
+            "client_plus_neural_nofootprint": 2366293264,
+            "compressed": 81739776,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 346685440
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.8183461249573156
+            ],
+            "encoder": [
+              1.2544447917025536,
+              1.2556197500089183,
+              1.2666378333233297,
+              1.2655182916205376
+            ],
+            "encoder_pipeline": [
+              5.674496708321385
+            ],
+            "frontend": [
+              0.04154733323957771,
+              0.05148562497925013,
+              0.03462608333211392,
+              0.023158291704021394
+            ],
+            "subsampling": [
+              0.09241024998482317,
+              0.10242075007408857,
+              0.09351920825429261,
+              0.09566995839122683
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 1043776784,
+            "client_plus_neural_nofootprint": 1828422928,
+            "compressed": 76251136,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 346849280
+          },
+          "inference_seconds": 7.433311166591011,
+          "peak_footprint_bytes": 1581892880,
+          "rtfx": 147.3529226010223,
+          "run": 2,
+          "sampled_peak_bytes": {
+            "client_footprint": 1581892880,
+            "client_plus_neural_nofootprint": 2366539024,
+            "compressed": 76349440,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 354435072
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7788908332586288
+            ],
+            "encoder": [
+              1.2493337499909103,
+              1.2688469582935795,
+              1.2693287499714643,
+              1.265321374987252
+            ],
+            "encoder_pipeline": [
+              5.654393416712992
+            ],
+            "frontend": [
+              0.03473770839627832,
+              0.029072916717268527,
+              0.04511029168497771,
+              0.023671458358876407
+            ],
+            "subsampling": [
+              0.10339566657785326,
+              0.0908682500012219,
+              0.09041112498380244,
+              0.10414124990347773
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 1045234960,
+            "client_plus_neural_nofootprint": 1829881104,
+            "compressed": 76251136,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 348307456
+          },
+          "inference_seconds": 7.5925057498971,
+          "peak_footprint_bytes": 1581991184,
+          "rtfx": 144.26332505771822,
+          "run": 3,
+          "sampled_peak_bytes": {
+            "client_footprint": 1581991184,
+            "client_plus_neural_nofootprint": 2366637328,
+            "compressed": 76251136,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 784646144,
+            "resident": 350683136
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.770904541714117
+            ],
+            "encoder": [
+              1.271681291749701,
+              1.2725757083389908,
+              1.3317279999610037,
+              1.296497583272867
+            ],
+            "encoder_pipeline": [
+              5.821583750075661
+            ],
+            "frontend": [
+              0.03664245828986168,
+              0.033686499926261604,
+              0.046373166725970805,
+              0.03461729176342487
+            ],
+            "subsampling": [
+              0.10289591667242348,
+              0.10668270837049931,
+              0.09885287494398654,
+              0.0931669999845326
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "tokens_match_first_dense_long_control": true,
+      "median_seconds": 7.4931490833405405,
+      "peak_measured_bytes": 2366637328,
+      "token_sha256": "82d9383a78f8f86c4f29578ec2837085214e5c159b3633b14e8a1ecd12c9917e",
+      "raw_report": "parakeet-five-minute-c1-cpu.json"
+    },
+    "five-minute-tiled-c1-cpu": {
+      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "backend": "Core AI, ANE preferred",
+      "chunk_overlap_seconds": 0,
+      "chunk_policy": "fixed",
+      "chunk_seconds": 300,
+      "chunks": [
+        {
+          "sample_count": 4800000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 4800000
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 9600000
+        },
+        {
+          "sample_count": 3125122,
+          "start_sample": 14400000
+        }
+      ],
+      "decoder_batch_size": 4,
+      "decoder_options": 0,
+      "decoder_placement": "cpu",
+      "diagnostics": false,
+      "encoder_batch_layout": "height",
+      "encoder_batch_size": 1,
+      "encoder_concurrency": 1,
+      "frame_buckets": [
+        3776
+      ],
+      "fused_subsampling": false,
+      "memory_phases_bytes": {
+        "audio_loaded": {
+          "client_footprint": 111280824,
+          "client_plus_neural_nofootprint": 111280824,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 119914496
+        },
+        "prepared": {
+          "client_footprint": 202589072,
+          "client_plus_neural_nofootprint": 897663888,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 695074816,
+          "resident": 217546752
+        },
+        "unloaded": {
+          "client_footprint": 251560848,
+          "client_plus_neural_nofootprint": 1060979600,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 809418752,
+          "resident": 266682368
+        },
+        "warmed": {
+          "client_footprint": 247481280,
+          "client_plus_neural_nofootprint": 1056900032,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 809418752,
+          "resident": 247119872
+        }
+      },
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "model": "/tmp/parakeet-v2-coreai-3776-tiled",
+      "precision": "w8a16",
+      "preparation_seconds": 36.46754766663071,
+      "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+      "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+      "runs": [
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 285803480,
+            "client_plus_neural_nofootprint": 1095222232,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 285442048
+          },
+          "inference_seconds": 7.071427374961786,
+          "peak_footprint_bytes": 290538456,
+          "rtfx": 154.89378125811822,
+          "run": 1,
+          "sampled_peak_bytes": {
+            "client_footprint": 290538456,
+            "client_plus_neural_nofootprint": 1099957208,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 290160640
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7791874167742208
+            ],
+            "encoder": [
+              1.2394778332673013,
+              1.2429049999918789,
+              1.2410124583402649,
+              1.2417757916264236
+            ],
+            "encoder_pipeline": [
+              5.292163708247244
+            ],
+            "frontend": [
+              0.04068054165691137,
+              0.03961800003889948,
+              0.028660999960266054,
+              0.03131437499541789
+            ],
+            "subsampling": [
+              0.018246999941766262,
+              0.02749787492211908,
+              0.027477166731841862,
+              0.028215416590683162
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 286098392,
+            "client_plus_neural_nofootprint": 1095517144,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 285736960
+          },
+          "inference_seconds": 7.071156666614115,
+          "peak_footprint_bytes": 292733912,
+          "rtfx": 154.89971112809081,
+          "run": 2,
+          "sampled_peak_bytes": {
+            "client_footprint": 292733912,
+            "client_plus_neural_nofootprint": 1102152664,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 292372480
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.783322500064969
+            ],
+            "encoder": [
+              1.24270175001584,
+              1.2503222083905712,
+              1.243536458350718,
+              1.24132220831234
+            ],
+            "encoder_pipeline": [
+              5.287803708342835
+            ],
+            "frontend": [
+              0.024824583320878446,
+              0.04350429167971015,
+              0.04065195831935853,
+              0.020830291672609746
+            ],
+            "subsampling": [
+              0.018903416697867215,
+              0.026290833367966115,
+              0.024762583314441144,
+              0.02577120834030211
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 286180288,
+            "client_plus_neural_nofootprint": 1095599040,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 285835264
+          },
+          "inference_seconds": 7.027878958266228,
+          "peak_footprint_bytes": 291881944,
+          "rtfx": 155.85358420433218,
+          "run": 3,
+          "sampled_peak_bytes": {
+            "client_footprint": 291881944,
+            "client_plus_neural_nofootprint": 1101300696,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 291520512
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7315969582414255
+            ],
+            "encoder": [
+              1.246171083417721,
+              1.2456858333898708,
+              1.248003458371386,
+              1.2461018750909716
+            ],
+            "encoder_pipeline": [
+              5.296263041673228
+            ],
+            "frontend": [
+              0.039644666598178446,
+              0.027568874997086823,
+              0.03914391656871885,
+              0.029821750009432435
+            ],
+            "subsampling": [
+              0.01744237495586276,
+              0.026002041646279395,
+              0.025532625033520162,
+              0.027223291574046016
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "tokens_match_first_dense_long_control": true,
+      "median_seconds": 7.071156666614115,
+      "peak_measured_bytes": 1102152664,
+      "token_sha256": "82d9383a78f8f86c4f29578ec2837085214e5c159b3633b14e8a1ecd12c9917e",
+      "raw_report": "parakeet-five-minute-tiled-c1-cpu.json"
+    },
+    "long-c4-cpu": {
+      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "backend": "Core AI, ANE preferred",
+      "chunk_overlap_seconds": 0,
+      "chunk_policy": "fixed",
+      "chunk_seconds": 300,
+      "chunks": [
+        {
+          "sample_count": 4800000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 4800000
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 9600000
+        },
+        {
+          "sample_count": 3125122,
+          "start_sample": 14400000
+        }
+      ],
+      "decoder_batch_size": 4,
+      "decoder_options": 0,
+      "decoder_placement": "cpu",
+      "diagnostics": false,
+      "encoder_batch_layout": "height",
+      "encoder_batch_size": 1,
+      "encoder_concurrency": 4,
+      "frame_buckets": [
+        3776
+      ],
+      "fused_subsampling": false,
+      "memory_phases_bytes": {
+        "audio_loaded": {
+          "client_footprint": 111280824,
+          "client_plus_neural_nofootprint": 111280824,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 119898112
+        },
+        "prepared": {
+          "client_footprint": 182944536,
+          "client_plus_neural_nofootprint": 878019352,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 695074816,
+          "resident": 194002944
+        },
+        "unloaded": {
+          "client_footprint": 214287176,
+          "client_plus_neural_nofootprint": 1021903688,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 807616512,
+          "resident": 225804288
+        },
+        "warmed": {
+          "client_footprint": 228442952,
+          "client_plus_neural_nofootprint": 1037861704,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 809418752,
+          "resident": 224362496
+        }
+      },
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "model": "/tmp/parakeet-v2-coreai-3776-tiled",
+      "precision": "w8a16",
+      "preparation_seconds": 0.04674816667102277,
+      "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+      "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+      "runs": [
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 273859472,
+            "client_plus_neural_nofootprint": 1083278224,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 254328832
+          },
+          "inference_seconds": 6.934431749978103,
+          "peak_footprint_bytes": 273859472,
+          "rtfx": 157.95384027010704,
+          "run": 1,
+          "sampled_peak_bytes": {
+            "client_footprint": 273859472,
+            "client_plus_neural_nofootprint": 1083278224,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 254328832
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7889999999897555
+            ],
+            "encoder": [
+              1.2422870417358354,
+              2.490970916580409,
+              3.74780541670043,
+              2.479076624964364
+            ],
+            "encoder_pipeline": [
+              5.1453725000610575
+            ],
+            "frontend": [
+              0.04040433338377625,
+              0.02517754165455699,
+              0.025433166651055217,
+              0.015722875017672777
+            ],
+            "subsampling": [
+              0.09217937500216067,
+              0.057739208335988224,
+              0.023354999953880906,
+              2.509240583400242
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 273957776,
+            "client_plus_neural_nofootprint": 1083376528,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 254476288
+          },
+          "inference_seconds": 6.926054541603662,
+          "peak_footprint_bytes": 302351248,
+          "rtfx": 158.14488875601447,
+          "run": 2,
+          "sampled_peak_bytes": {
+            "client_footprint": 302351248,
+            "client_plus_neural_nofootprint": 1111770000,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 270090240
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7834721250692382
+            ],
+            "encoder": [
+              1.2410027500009164,
+              2.483650124981068,
+              3.7450297083705664,
+              2.4836350416298956
+            ],
+            "encoder_pipeline": [
+              5.142557708313689
+            ],
+            "frontend": [
+              0.039711374905891716,
+              0.02502258331514895,
+              0.02826545829884708,
+              0.015588875045068562
+            ],
+            "subsampling": [
+              0.09471154166385531,
+              0.060503916698507965,
+              0.02302912506274879,
+              2.50264741666615
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [],
+          "end_memory_bytes": {
+            "client_footprint": 274039696,
+            "client_plus_neural_nofootprint": 1083458448,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 254558208
+          },
+          "inference_seconds": 6.91385125007946,
+          "peak_footprint_bytes": 302416784,
+          "rtfx": 158.42402235474933,
+          "run": 3,
+          "sampled_peak_bytes": {
+            "client_footprint": 302416784,
+            "client_plus_neural_nofootprint": 1111835536,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 809418752,
+            "resident": 270221312
+          },
+          "stage_seconds": {
+            "decoder": [
+              1.7664680833695456
+            ],
+            "encoder": [
+              1.2435159999877214,
+              2.5062798750586808,
+              3.7493128333007917,
+              3.7299753333209082
+            ],
+            "encoder_pipeline": [
+              5.147365499986336
+            ],
+            "frontend": [
+              0.041343833319842815,
+              0.026249083341099322,
+              0.026982333278283477,
+              0.015595958335325122
+            ],
+            "subsampling": [
+              0.09455095825251192,
+              0.05921666673384607,
+              0.023140750010497868,
+              1.262146916706115
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "tokens_match_first_dense_long_control": true,
+      "median_seconds": 6.926054541603662,
+      "peak_measured_bytes": 1111835536,
+      "token_sha256": "82d9383a78f8f86c4f29578ec2837085214e5c159b3633b14e8a1ecd12c9917e",
+      "raw_report": "parakeet-long-c4-cpu.json"
+    },
+    "long-c4-ane": {
+      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "backend": "Core AI, ANE preferred",
+      "chunk_overlap_seconds": 0,
+      "chunk_policy": "fixed",
+      "chunk_seconds": 300,
+      "chunks": [
+        {
+          "sample_count": 4800000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 4800000
+        },
+        {
+          "sample_count": 4800000,
+          "start_sample": 9600000
+        },
+        {
+          "sample_count": 3125122,
+          "start_sample": 14400000
+        }
+      ],
+      "decoder_batch_size": 4,
+      "decoder_options": 3,
+      "decoder_placement": "ane",
+      "diagnostics": false,
+      "encoder_batch_layout": "height",
+      "encoder_batch_size": 1,
+      "encoder_concurrency": 4,
+      "frame_buckets": [
+        3776
+      ],
+      "fused_subsampling": false,
+      "memory_phases_bytes": {
+        "audio_loaded": {
+          "client_footprint": 111264440,
+          "client_plus_neural_nofootprint": 111264440,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 119881728
+        },
+        "prepared": {
+          "client_footprint": 186991456,
+          "client_plus_neural_nofootprint": 906183520,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 719192064,
+          "resident": 227328000
+        },
+        "unloaded": {
+          "client_footprint": 551470088,
+          "client_plus_neural_nofootprint": 1385006088,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 833536000,
+          "resident": 268124160
+        },
+        "warmed": {
+          "client_footprint": 293749768,
+          "client_plus_neural_nofootprint": 1103234056,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 809484288,
+          "resident": 279134208
+        }
+      },
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "model": "/tmp/parakeet-v2-coreai-3776-tiled",
+      "precision": "w8a16",
+      "preparation_seconds": 0.11330541665665805,
+      "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+      "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+      "runs": [
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            3
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 610632784,
+            "client_plus_neural_nofootprint": 1444168784,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 324075520
+          },
+          "inference_seconds": 7.277865708339959,
+          "peak_footprint_bytes": 764150864,
+          "rtfx": 150.50018355585135,
+          "run": 1,
+          "sampled_peak_bytes": {
+            "client_footprint": 764150864,
+            "client_plus_neural_nofootprint": 1597686864,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 324698112
+          },
+          "stage_seconds": {
+            "decoder": [
+              2.12517887505237
+            ],
+            "encoder": [
+              1.243120624916628,
+              2.513702708296478,
+              3.761430458398536,
+              3.743035333347507
+            ],
+            "encoder_pipeline": [
+              5.152632833342068
+            ],
+            "frontend": [
+              0.030710500082932413,
+              0.02716133336070925,
+              0.026908208266831934,
+              0.016047291574068367
+            ],
+            "subsampling": [
+              0.09609008324332535,
+              0.05983441660646349,
+              0.02373474999330938,
+              1.2620565834222361
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            3
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 686556240,
+            "client_plus_neural_nofootprint": 1520092240,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 324304896
+          },
+          "inference_seconds": 7.208582333289087,
+          "peak_footprint_bytes": 791987280,
+          "rtfx": 151.94667610881461,
+          "run": 2,
+          "sampled_peak_bytes": {
+            "client_footprint": 791987280,
+            "client_plus_neural_nofootprint": 1625523280,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 342327296
+          },
+          "stage_seconds": {
+            "decoder": [
+              2.0541197083657607
+            ],
+            "encoder": [
+              1.248917624936439,
+              2.5164379166672006,
+              3.7692439584061503,
+              3.74901616666466
+            ],
+            "encoder_pipeline": [
+              5.154438125086017
+            ],
+            "frontend": [
+              0.024524166714400053,
+              0.024844333296641707,
+              0.025432416703552008,
+              0.015411750064231455
+            ],
+            "subsampling": [
+              0.09170129161793739,
+              0.057572250021621585,
+              0.023106375010684133,
+              1.2667858749628067
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            3
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 611583056,
+            "client_plus_neural_nofootprint": 1445119056,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 324386816
+          },
+          "inference_seconds": 7.441215791623108,
+          "peak_footprint_bytes": 787416144,
+          "rtfx": 147.19639312611363,
+          "run": 3,
+          "sampled_peak_bytes": {
+            "client_footprint": 787416144,
+            "client_plus_neural_nofootprint": 1620952144,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 833536000,
+            "resident": 340033536
+          },
+          "stage_seconds": {
+            "decoder": [
+              2.180159875075333
+            ],
+            "encoder": [
+              1.2722932916367427,
+              2.538233833387494,
+              3.8461322500370443,
+              2.5424944582628086
+            ],
+            "encoder_pipeline": [
+              5.261030666646548
+            ],
+            "frontend": [
+              0.03923150000628084,
+              0.02668670832645148,
+              0.026997750042937696,
+              0.015572124975733459
+            ],
+            "subsampling": [
+              0.09505587501917034,
+              0.059249999932944775,
+              0.023225666605867445,
+              2.5583632916677743
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "tokens_match_first_dense_long_control": false,
+      "median_seconds": 7.277865708339959,
+      "peak_measured_bytes": 1625523280,
+      "token_sha256": "0cd82f43136cce5d207df80ffe163c415ff19d008c4e38d68df2bac3a353d27a",
+      "raw_report": "parakeet-long-c4-ane.json"
+    },
+    "short-memory": {
+      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "backend": "Core AI, ANE preferred",
+      "chunk_overlap_seconds": 0,
+      "chunk_policy": "fixed",
+      "chunk_seconds": 15,
+      "chunks": [
+        {
+          "sample_count": 240000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 240000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 480000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 720000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 960000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 1200000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 1440000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 1680000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 1920000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 2160000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 2400000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 2640000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 2880000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 3120000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 3360000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 3600000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 3840000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 4080000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 4320000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 4560000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 4800000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 5040000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 5280000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 5520000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 5760000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 6000000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 6240000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 6480000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 6720000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 6960000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 7200000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 7440000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 7680000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 7920000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 8160000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 8400000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 8640000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 8880000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 9120000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 9360000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 9600000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 9840000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 10080000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 10320000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 10560000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 10800000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 11040000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 11280000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 11520000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 11760000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 12000000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 12240000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 12480000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 12720000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 12960000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 13200000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 13440000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 13680000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 13920000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 14160000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 14400000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 14640000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 14880000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 15120000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 15360000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 15600000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 15840000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 16080000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 16320000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 16560000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 16800000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 17040000
+        },
+        {
+          "sample_count": 240000,
+          "start_sample": 17280000
+        },
+        {
+          "sample_count": 5122,
+          "start_sample": 17520000
+        }
+      ],
+      "decoder_batch_size": 128,
+      "decoder_options": 3,
+      "decoder_placement": "ane",
+      "diagnostics": false,
+      "encoder_batch_layout": "height",
+      "encoder_batch_size": 1,
+      "encoder_concurrency": 4,
+      "frame_buckets": [
+        192
+      ],
+      "fused_subsampling": false,
+      "memory_phases_bytes": {
+        "audio_loaded": {
+          "client_footprint": 75367048,
+          "client_plus_neural_nofootprint": 75367048,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 84017152
+        },
+        "prepared": {
+          "client_footprint": 156599064,
+          "client_plus_neural_nofootprint": 813564696,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 656965632,
+          "resident": 196984832
+        },
+        "unloaded": {
+          "client_footprint": 257655792,
+          "client_plus_neural_nofootprint": 773915632,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 516259840,
+          "resident": 263274496
+        },
+        "warmed": {
+          "client_footprint": 229573592,
+          "client_plus_neural_nofootprint": 891651032,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 662077440,
+          "resident": 226115584
+        }
+      },
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "model": "/tmp/parakeet-v2-coreai-192-fourier",
+      "precision": "w8a16",
+      "preparation_seconds": 0.28122933325357735,
+      "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+      "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+      "runs": [
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 252068872,
+            "client_plus_neural_nofootprint": 914146312,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 283246592
+          },
+          "inference_seconds": 1.8795140833826736,
+          "peak_footprint_bytes": 275088392,
+          "rtfx": 582.7677135723756,
+          "run": 1,
+          "sampled_peak_bytes": {
+            "client_footprint": 275088392,
+            "client_plus_neural_nofootprint": 937165832,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 283246592
+          },
+          "stage_seconds": {
+            "decoder": [
+              0.08198183332569897
+            ],
+            "encoder": [
+              0.024050708394497633,
+              0.048523083329200745,
+              0.07299137499649078,
+              0.0721977500943467,
+              0.04764645837713033,
+              0.04629091662354767,
+              0.0476285417098552,
+              0.04752612498123199,
+              0.04699275002349168,
+              0.07077441667206585,
+              0.04685770836658776,
+              0.04649662505835295,
+              0.046511833323165774,
+              0.04641204164363444,
+              0.04595704167149961,
+              0.046487916726619005,
+              0.045852874987758696,
+              0.0465362083632499,
+              0.04790029174182564,
+              0.04713816661387682,
+              0.06397975003346801,
+              0.025241499999538064,
+              0.04415758338291198,
+              0.06836941675283015,
+              0.04504162503872067,
+              0.047427958343178034,
+              0.046855958411470056,
+              0.04668112494982779,
+              0.04674912500195205,
+              0.04602570831775665,
+              0.046344541711732745,
+              0.046624875045381486,
+              0.046091666677966714,
+              0.04566920839715749,
+              0.04325595835689455,
+              0.046147124958224595,
+              0.0465670000994578,
+              0.04700091667473316,
+              0.04667166667059064,
+              0.04675866663455963,
+              0.04616979171987623,
+              0.04687041661236435,
+              0.045565875014290214,
+              0.04588520829565823,
+              0.04598220833577216,
+              0.0464574167272076,
+              0.046567166689783335,
+              0.045518708298914135,
+              0.04711095825769007,
+              0.048093708348460495,
+              0.048035374958999455,
+              0.04657887504436076,
+              0.046180374920368195,
+              0.04604479169938713,
+              0.045699833310209215,
+              0.045705500058829784,
+              0.04603224992752075,
+              0.04548329161480069,
+              0.04616629157681018,
+              0.04619937494862825,
+              0.0462625416694209,
+              0.04582279163878411,
+              0.03838174999691546,
+              0.04610725003294647,
+              0.046348958276212215,
+              0.04611004167236388,
+              0.0462899167323485,
+              0.04574291664175689,
+              0.04584070830605924,
+              0.045269791735336185,
+              0.046269916696473956,
+              0.04603970830794424,
+              0.04557449999265373,
+              0.04580741666723043
+            ],
+            "encoder_pipeline": [
+              1.7974652083357796
+            ],
+            "frontend": [
+              0.0020938749657943845,
+              0.001218958292156458,
+              0.0011817916529253125,
+              0.0012048749485984445,
+              0.001284166588447988,
+              0.0012972916010767221,
+              0.0013071666471660137,
+              0.0014932500198483467,
+              0.001284208381548524,
+              0.0018001249991357327,
+              0.001167041715234518,
+              0.0013808750081807375,
+              0.0029828333063051105,
+              0.0038992499466985464,
+              0.0030525000765919685,
+              0.0031871666433289647,
+              0.0035164583241567016,
+              0.0032072500325739384,
+              0.0032132500782608986,
+              0.0031798750860616565,
+              0.0043423332972452044,
+              0.004418041673488915,
+              0.004991833353415132,
+              0.004454541718587279,
+              0.003459583269432187,
+              0.006627124967053533,
+              0.0030242083594202995,
+              0.0013926667161285877,
+              0.0013325000181794167,
+              0.0012713749893009663,
+              0.0013417083537206054,
+              0.001244375016540289,
+              0.0012960000894963741,
+              0.0013477916363626719,
+              0.0013366249622777104,
+              0.0013770000077784061,
+              0.002843666705302894,
+              0.0036307916743680835,
+              0.003628958249464631,
+              0.003498708363622427,
+              0.0034800833091139793,
+              0.0031716249650344253,
+              0.0033594167325645685,
+              0.005067166639491916,
+              0.0035858333576470613,
+              0.005577958305366337,
+              0.003916374989785254,
+              0.003173750010319054,
+              0.005176666658371687,
+              0.005157916690222919,
+              0.004177958355285227,
+              0.0013975000474601984,
+              0.0013086249819025397,
+              0.0014477083459496498,
+              0.0012437499826774001,
+              0.0012594166910275817,
+              0.0012562082847580314,
+              0.0012502499157562852,
+              0.001269749947823584,
+              0.0013322082813829184,
+              0.0028981249779462814,
+              0.0034223333932459354,
+              0.003548083361238241,
+              0.00406120833940804,
+              0.005017416668124497,
+              0.0043901249300688505,
+              0.0036737084155902267,
+              0.003643458359874785,
+              0.003589999978430569,
+              0.003389958292245865,
+              0.004733291687443852,
+              0.004844416631385684,
+              0.003556125098839402,
+              0.00031791673973202705
+            ],
+            "subsampling": [
+              0.005438583320938051,
+              0.0036779999500140548,
+              0.001976916682906449,
+              0.026437500026077032,
+              0.04887779161799699,
+              0.04978662496432662,
+              0.04968970827758312,
+              0.04931970837060362,
+              0.049944041762501,
+              0.02468362497165799,
+              0.04768387496005744,
+              0.046132750110700727,
+              0.04359329165890813,
+              0.04187858325894922,
+              0.04327687493059784,
+              0.042490749969147146,
+              0.042154958355240524,
+              0.043512500007636845,
+              0.04205741675104946,
+              0.043191333301365376,
+              0.025399375008419156,
+              0.06513970834203064,
+              0.04573066660668701,
+              0.022970291669480503,
+              0.04926866665482521,
+              0.040678541641682386,
+              0.04735233332030475,
+              0.04986895830370486,
+              0.04895479162223637,
+              0.048698833445087075,
+              0.04913987498730421,
+              0.04842825001105666,
+              0.04876920836977661,
+              0.04906354169361293,
+              0.05054274993017316,
+              0.046853750012815,
+              0.04428779170848429,
+              0.041882583289407194,
+              0.04285033338237554,
+              0.04307479166891426,
+              0.043218000093474984,
+              0.04342741658911109,
+              0.04266400006599724,
+              0.04130862501915544,
+              0.0416242916835472,
+              0.03858774993568659,
+              0.04092658334411681,
+              0.044194749905727804,
+              0.04041324998252094,
+              0.04154224996455014,
+              0.0437641249736771,
+              0.0504072499461472,
+              0.050006208242848516,
+              0.0485722916200757,
+              0.04845449991989881,
+              0.0482530000153929,
+              0.047959583229385316,
+              0.0480742083163932,
+              0.046724500018171966,
+              0.04639316664543003,
+              0.043755708378739655,
+              0.042548208381049335,
+              0.05016624997369945,
+              0.041228750022128224,
+              0.03943245834670961,
+              0.04173570836428553,
+              0.042271750047802925,
+              0.04222520824987441,
+              0.04251962504349649,
+              0.042710791691206396,
+              0.04050412506330758,
+              0.03991212497930974,
+              0.04296004166826606,
+              0.045876250020228326
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 255771656,
+            "client_plus_neural_nofootprint": 917849096,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 288735232
+          },
+          "inference_seconds": 1.9281230416381732,
+          "peak_footprint_bytes": 268403720,
+          "rtfx": 568.0758444074157,
+          "run": 2,
+          "sampled_peak_bytes": {
+            "client_footprint": 268403720,
+            "client_plus_neural_nofootprint": 930481160,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 291209216
+          },
+          "stage_seconds": {
+            "decoder": [
+              0.09056283335667104
+            ],
+            "encoder": [
+              0.03212774998974055,
+              0.05612466670572758,
+              0.07938129163812846,
+              0.06848258327227086,
+              0.02308683330193162,
+              0.047022416605614126,
+              0.046084583387710154,
+              0.04421229159925133,
+              0.044846958364360034,
+              0.04722883342765272,
+              0.047008875058963895,
+              0.04679791664239019,
+              0.046814791625365615,
+              0.04771516670007259,
+              0.0438689166912809,
+              0.048093416611664,
+              0.0476302916649729,
+              0.04693400010000914,
+              0.047105416655540466,
+              0.04799529165029526,
+              0.04776816663797945,
+              0.048230208340100944,
+              0.04674333333969116,
+              0.07111295836512,
+              0.04644516669213772,
+              0.046931124990805984,
+              0.046905833296477795,
+              0.04642033332493156,
+              0.04737795831169933,
+              0.04658645833842456,
+              0.07055791665334255,
+              0.043388874968513846,
+              0.04714191670063883,
+              0.04653691663406789,
+              0.047295000054873526,
+              0.041810333263128996,
+              0.046738000004552305,
+              0.046896249987185,
+              0.04829612490721047,
+              0.04769333335570991,
+              0.04402612498961389,
+              0.049522833433002234,
+              0.047683958313427866,
+              0.04759358335286379,
+              0.047350125038065016,
+              0.04718941659666598,
+              0.04736741667147726,
+              0.04794124991167337,
+              0.047399541712366045,
+              0.048275375040248036,
+              0.04790429165586829,
+              0.07223087491001934,
+              0.04743904166389257,
+              0.04707212501671165,
+              0.04754308331757784,
+              0.04693379171658307,
+              0.04724070837255567,
+              0.047378625022247434,
+              0.04861679160967469,
+              0.04808937502093613,
+              0.0433797916630283,
+              0.04925570834893733,
+              0.06800154165830463,
+              0.04897079162765294,
+              0.04932087508495897,
+              0.04800579173024744,
+              0.04801987495739013,
+              0.049221208319067955,
+              0.04829120833892375,
+              0.07243770826607943,
+              0.07090520823840052,
+              0.048690166557207704,
+              0.04917158337775618,
+              0.04819316673092544
+            ],
+            "encoder_pipeline": [
+              1.8375204999465495
+            ],
+            "frontend": [
+              0.0014075000071898103,
+              0.0013062499929219484,
+              0.001274749985896051,
+              0.0011958334362134337,
+              0.0012612499995157123,
+              0.0012692917371168733,
+              0.0012891666265204549,
+              0.001225666725076735,
+              0.001334208296611905,
+              0.0029814583249390125,
+              0.0028163333190605044,
+              0.0036466249730437994,
+              0.004130541696213186,
+              0.004893458331935108,
+              0.0035216250689700246,
+              0.003648583311587572,
+              0.0035974582424387336,
+              0.0050018749898299575,
+              0.0034316249657422304,
+              0.004850083380006254,
+              0.004580416600219905,
+              0.004778875038027763,
+              0.0012563333148136735,
+              0.0012743332190439105,
+              0.0012642916990444064,
+              0.0012984999921172857,
+              0.0012828332837671041,
+              0.001290708314627409,
+              0.0012779165990650654,
+              0.0012562499614432454,
+              0.0012768333544954658,
+              0.001371166668832302,
+              0.001310250023379922,
+              0.00363987497985363,
+              0.003943041665479541,
+              0.0026722500333562493,
+              0.0033276249887421727,
+              0.004448208375833929,
+              0.004630416631698608,
+              0.004051958327181637,
+              0.004581624991260469,
+              0.0038941249949857593,
+              0.003722249995917082,
+              0.002860708278603852,
+              0.0013337084092199802,
+              0.00122187496162951,
+              0.001434791600331664,
+              0.001302333315834403,
+              0.0012938749277964234,
+              0.0013376249698922038,
+              0.0012181666679680347,
+              0.0013769167708232999,
+              0.001374750048853457,
+              0.002794999978505075,
+              0.0034022083273157477,
+              0.004496624926105142,
+              0.0048455833457410336,
+              0.006133625051006675,
+              0.005250291666015983,
+              0.0036400416865944862,
+              0.003422833397053182,
+              0.003484125016257167,
+              0.004662458319216967,
+              0.004749708343297243,
+              0.004647625028155744,
+              0.0036570416996255517,
+              0.003567458246834576,
+              0.0012923750327900052,
+              0.0012484166072681546,
+              0.001320500043220818,
+              0.0013322916347533464,
+              0.0013447082601487637,
+              0.0013784583425149322,
+              8.841673843562603e-05
+            ],
+            "subsampling": [
+              0.005716749932616949,
+              0.0037909166421741247,
+              0.0020043333061039448,
+              0.034455166663974524,
+              0.07039645838085562,
+              0.046340374974533916,
+              0.04864858335349709,
+              0.05185595841612667,
+              0.050562750082463026,
+              0.04526750009972602,
+              0.04605749994516373,
+              0.04339462495408952,
+              0.042619833373464644,
+              0.04130408342462033,
+              0.047226250055246055,
+              0.043878083350136876,
+              0.044836583314463496,
+              0.04261204169597477,
+              0.04398824996314943,
+              0.04147741664201021,
+              0.04352533328346908,
+              0.04399425000883639,
+              0.050208208383992314,
+              0.02533774997573346,
+              0.049036666634492576,
+              0.04821270832326263,
+              0.04840870830230415,
+              0.04924420826137066,
+              0.04937833338044584,
+              0.048919750028289855,
+              0.024757958366535604,
+              0.05178541666828096,
+              0.04649062501266599,
+              0.04414020839612931,
+              0.042691041715443134,
+              0.050232875044457614,
+              0.04366591665893793,
+              0.0435298333177343,
+              0.041899208328686655,
+              0.042725916719064116,
+              0.048270999919623137,
+              0.04253154166508466,
+              0.04674374999012798,
+              0.047051791567355394,
+              0.05034479172900319,
+              0.050080624991096556,
+              0.04978266672696918,
+              0.0495447083376348,
+              0.04992745828349143,
+              0.05047270841896534,
+              0.05005162500310689,
+              0.02522045827936381,
+              0.04878404166083783,
+              0.04587058327160776,
+              0.04399875004310161,
+              0.04286570835392922,
+              0.041706166695803404,
+              0.03991566668264568,
+              0.04121400008443743,
+              0.042281416594050825,
+              0.050566916703246534,
+              0.04421525006182492,
+              0.02532187500037253,
+              0.043996374937705696,
+              0.04372216667979956,
+              0.04647574992850423,
+              0.046977458288893104,
+              0.050186875043436885,
+              0.05056912498548627,
+              0.025909583317115903,
+              0.02601004159078002,
+              0.04745549999643117,
+              0.04683908331207931,
+              0.04952045832760632
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 1095.320125,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "end_memory_bytes": {
+            "client_footprint": 259752992,
+            "client_plus_neural_nofootprint": 921830432,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 294240256
+          },
+          "inference_seconds": 1.9917231249855831,
+          "peak_footprint_bytes": 272122912,
+          "rtfx": 549.9359380124325,
+          "run": 3,
+          "sampled_peak_bytes": {
+            "client_footprint": 272122912,
+            "client_plus_neural_nofootprint": 934200352,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 662077440,
+            "resident": 296435712
+          },
+          "stage_seconds": {
+            "decoder": [
+              0.16924579173792154
+            ],
+            "encoder": [
+              0.025587333366274834,
+              0.05030825000721961,
+              0.07448950002435595,
+              0.07162195828277618,
+              0.02678141661453992,
+              0.04300862504169345,
+              0.06707695836666971,
+              0.07157599995844066,
+              0.025543041643686593,
+              0.04183533333707601,
+              0.06656116666272283,
+              0.04948879161383957,
+              0.049652958288788795,
+              0.07437491661403328,
+              0.07392324996180832,
+              0.04937116662040353,
+              0.04867533326614648,
+              0.049248000024817884,
+              0.04960616666357964,
+              0.047773166676051915,
+              0.04368729155976325,
+              0.04419716668780893,
+              0.04711137502454221,
+              0.04659904167056084,
+              0.046741875004954636,
+              0.04703775001689792,
+              0.0467310834210366,
+              0.04637191677466035,
+              0.042684625019319355,
+              0.04657045833300799,
+              0.04605979169718921,
+              0.04628512496128678,
+              0.046195916715078056,
+              0.046562458272092044,
+              0.04641920840367675,
+              0.0479070832952857,
+              0.04721870832145214,
+              0.046548833372071385,
+              0.04666866664774716,
+              0.04692045832052827,
+              0.04621395829599351,
+              0.04645854176487774,
+              0.046260166564024985,
+              0.046589791658334434,
+              0.046113124932162464,
+              0.0460875416174531,
+              0.04618158342782408,
+              0.04646895837504417,
+              0.04428383335471153,
+              0.04689925001002848,
+              0.04593699995893985,
+              0.046752708265557885,
+              0.04669895826373249,
+              0.04652500001247972,
+              0.04568091663531959,
+              0.047446083393879235,
+              0.04853470833040774,
+              0.04808424995280802,
+              0.04738887492567301,
+              0.04697633325122297,
+              0.04639029165264219,
+              0.04629641666542739,
+              0.04648737492971122,
+              0.0468520832946524,
+              0.046558708301745355,
+              0.04711425001733005,
+              0.04610029165633023,
+              0.044387333327904344,
+              0.04647354164626449,
+              0.046121375053189695,
+              0.046282541705295444,
+              0.04666875000111759,
+              0.04530545824673027,
+              0.04541000002063811
+            ],
+            "encoder_pipeline": [
+              1.8224351666867733
+            ],
+            "frontend": [
+              0.0014994583325460553,
+              0.001571541652083397,
+              0.0015573333948850632,
+              0.0015274167526513338,
+              0.0013494165614247322,
+              0.0035563333658501506,
+              0.00376716663595289,
+              0.005691875005140901,
+              0.003972916747443378,
+              0.0035690832883119583,
+              0.004904500092379749,
+              0.006373416632413864,
+              0.003168458351865411,
+              0.0012880832655355334,
+              0.0012000832939520478,
+              0.001310291700065136,
+              0.0013360416051000357,
+              0.001253166701644659,
+              0.0013657916570082307,
+              0.001385583309456706,
+              0.0012957500293850899,
+              0.0012759167002514005,
+              0.003484791610389948,
+              0.003258208278566599,
+              0.004787750076502562,
+              0.004692583344876766,
+              0.0046963749919086695,
+              0.005445958347991109,
+              0.005273083341307938,
+              0.004661125014536083,
+              0.003128166659735143,
+              0.003554375027306378,
+              0.006996458396315575,
+              0.004687333363108337,
+              0.004679583362303674,
+              0.003954541636630893,
+              0.005697291693650186,
+              0.001237166696228087,
+              0.0012651666766032577,
+              0.001235833391547203,
+              0.0013073333539068699,
+              0.0012071250239387155,
+              0.0012884583557024598,
+              0.0012314582709223032,
+              0.0012412916403263807,
+              0.0027670833515003324,
+              0.0034672500332817435,
+              0.00358754163607955,
+              0.004726291634142399,
+              0.004246249911375344,
+              0.002114458358846605,
+              0.0033469999907538295,
+              0.0036113333189859986,
+              0.0034686250146478415,
+              0.003099750028923154,
+              0.003484416753053665,
+              0.00435375003144145,
+              0.0034086250234395266,
+              0.0012476666597649455,
+              0.0012372499331831932,
+              0.0012554582208395004,
+              0.0012783333659172058,
+              0.0013029166730120778,
+              0.001256083371117711,
+              0.0012764582643285394,
+              0.0012709166621789336,
+              0.0012754583731293678,
+              0.00267687498126179,
+              0.003632666659541428,
+              0.003955249907448888,
+              0.0040469582891091704,
+              0.004510708386078477,
+              0.004237625049427152,
+              0.00029954162891954184
+            ],
+            "subsampling": [
+              0.0071411250391975045,
+              0.004787916666828096,
+              0.0025429583620280027,
+              0.028096583322621882,
+              0.07261070830281824,
+              0.05283720826264471,
+              0.02829816669691354,
+              0.01972587499767542,
+              0.06776604172773659,
+              0.051996416761539876,
+              0.0265391250140965,
+              0.04419375001452863,
+              0.04623916663695127,
+              0.02517345838714391,
+              0.027016416774131358,
+              0.050116541679017246,
+              0.051327249966561794,
+              0.0519917500205338,
+              0.050872708321549,
+              0.0518187916604802,
+              0.055080166668631136,
+              0.05285962496418506,
+              0.04502833331935108,
+              0.045440208283253014,
+              0.04211375000886619,
+              0.04144854168407619,
+              0.04172629164531827,
+              0.04131491668522358,
+              0.044674083357676864,
+              0.04115279170218855,
+              0.04421904170885682,
+              0.04294508334714919,
+              0.03843354166019708,
+              0.0411899583414197,
+              0.041910916566848755,
+              0.043122916598804295,
+              0.04123258334584534,
+              0.04994149995036423,
+              0.049285458284430206,
+              0.04842191666830331,
+              0.04867820837534964,
+              0.04877762496471405,
+              0.04809933342039585,
+              0.04734179168008268,
+              0.047199208405800164,
+              0.043795499950647354,
+              0.04255295835901052,
+              0.04216770827770233,
+              0.04360624996479601,
+              0.041636708308942616,
+              0.04552741663064808,
+              0.04286858334671706,
+              0.04212279163766652,
+              0.03978750004898757,
+              0.043928708299063146,
+              0.042960208375006914,
+              0.03896854165941477,
+              0.04536870832089335,
+              0.05084229167550802,
+              0.0500784165924415,
+              0.04939895833376795,
+              0.04890083335340023,
+              0.048340166569687426,
+              0.0482321250019595,
+              0.04842887492850423,
+              0.04752745840232819,
+              0.04810887493658811,
+              0.046570500009693205,
+              0.041390375001356006,
+              0.03994175000116229,
+              0.04231612489093095,
+              0.04124187503475696,
+              0.0426666249986738,
+              0.04648424999322742
+            ]
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "tokens_match_first_dense_long_control": false,
+      "median_seconds": 1.9281230416381732,
+      "peak_measured_bytes": 937165832,
+      "token_sha256": "446462ac0c6a2cd92d06536630563ee5085ba00892f30d78f03273b0a4c5ae5e",
+      "raw_report": "parakeet-short-memory.json"
+    }
+  },
+  "quality": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "parakeet-five-minute-source.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 53,
+              "reference_words": 2219,
+              "wer": 0.023884632717440287
+            },
+            "whisper": {
+              "errors": 44,
+              "reference_words": 2220,
+              "wer": 0.01981981981981982
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-long-c4-cpu.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 53,
+              "reference_words": 2219,
+              "wer": 0.023884632717440287
+            },
+            "whisper": {
+              "errors": 44,
+              "reference_words": 2220,
+              "wer": 0.01981981981981982
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "short_quality": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "parakeet-five-minute-c1-cpu.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 53,
+              "reference_words": 2219,
+              "wer": 0.023884632717440287
+            },
+            "whisper": {
+              "errors": 44,
+              "reference_words": 2220,
+              "wer": 0.01981981981981982
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-final-verification-2026-09-26.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 94,
+              "reference_words": 2219,
+              "wer": 0.0423614240648941
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "placement": {
+    "calls": 9,
+    "ane_predictions": 8,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 4,
+        "calls_with_ane": 4,
+        "ane_predictions": 9,
+        "gpu_intervals": 0,
+        "interval_ms": 2696.594583,
+        "ane_ms": 2592.014498,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 4,
+        "calls_with_ane": 4,
+        "ane_predictions": 8,
+        "gpu_intervals": 0,
+        "interval_ms": 9946.699167,
+        "ane_ms": 8676.896458,
+        "gpu_ms": 0.0
+      },
+      "Parakeet decoder": {
+        "calls": 1,
+        "calls_with_ane": 0,
+        "ane_predictions": 0,
+        "gpu_intervals": 0,
+        "interval_ms": 1622.870667,
+        "ane_ms": 0.0,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 5,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 6.695815625,
+    "ane_prediction_seconds": 5.014838791,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "source_checks": {
+    "full_encoder_fp32_relative_rms": 1.366537799e-05,
+    "tiled_subsampling_fp32_relative_rms": 5.283631665520261e-08,
+    "tiled_subsampling_native_relative_rms": 0.012732807153358519,
+    "native_vs_fp32_different_chunks": [
+      3
+    ]
+  },
+  "scope": "Separate short and long artifacts. All audio retained, no overlap. Full attention across each chunk. Warm timing includes all inference stages; excludes IO, chunk planning, preparation and warmup. Memory sums simultaneous client footprint and neural no-footprint ledgers; excludes unattributed system memory.",
+  "archive": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26"
+}
