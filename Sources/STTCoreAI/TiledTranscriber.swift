@@ -18,6 +18,10 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private let useComputeStream: Bool
     private let maximumEnqueuedEditorLayers: Int
     private let maximumEnqueuedEncoderLayers: Int
+    /// iOS defaults to the selected shape for whole-chunk fused ANE bundles.
+    /// Other configurations retain all shapes to avoid reload overhead.
+    public nonisolated let retainAllShapes: Bool
+    private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
     private let decoder: GraniteTokenDecoder
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
@@ -29,6 +33,11 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     var editorShapeCounts: [Int: Int] = [:]
     var encoderShapeCounts: [Int: Int] = [:]
     private var benchmarkUsesMaximumEncoderShape = false
+    private var benchmarkEvent: (@Sendable (String) -> Void)?
+    func setBenchmarkObserver(_ observer: (@Sendable (String) -> Void)?) throws {
+        guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+        benchmarkEvent = observer
+    }
     func setBenchmarkMaximumEncoderShape(_ enabled: Bool) throws {
         guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
         benchmarkUsesMaximumEncoderShape = enabled
@@ -42,19 +51,32 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     public init(bundle: GraniteModelBundle, computePolicy: GraniteComputePolicy = .ane, useComputeStream: Bool = true,
-                maximumEnqueuedEditorLayers: Int = 40, maximumEnqueuedEncoderLayers: Int = 16) throws {
+                maximumEnqueuedEditorLayers: Int = 40, maximumEnqueuedEncoderLayers: Int = 16,
+                retainAllShapes: Bool? = nil,
+                preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws {
         guard let tiles = bundle.tiles else { throw GraniteError.invalidBundle("expected tiled-v1") }
+        let supportsSelectedShapes = tiles.halo == 0 && tiles.fusedEditorOnly && computePolicy == .ane
+        #if os(iOS)
+        let retainAllShapes = retainAllShapes ?? !supportsSelectedShapes
+        #else
+        let retainAllShapes = retainAllShapes ?? true
+        #endif
         guard tiles.halo != 0 || computePolicy == .ane else {
             throw GraniteError.invalidBundle("whole-chunk encoder bundles currently support ANE scheduling only")
         }
         guard (1...40).contains(maximumEnqueuedEditorLayers) else { throw GraniteError.invalidBundle("editor queue must contain 1...40 layers") }
         guard (1...16).contains(maximumEnqueuedEncoderLayers) else { throw GraniteError.invalidBundle("encoder queue must contain 1...16 layers") }
         guard !tiles.fusedEditorOnly || useComputeStream else { throw GraniteError.invalidBundle("fused-only editor requires compute stream execution") }
+        guard retainAllShapes || supportsSelectedShapes else {
+            throw GraniteError.invalidBundle("selected-shape residency requires a whole-chunk ANE bundle with fused editor")
+        }
         self.bundle = bundle
         self.computePolicy = computePolicy
         self.useComputeStream = useComputeStream
         self.maximumEnqueuedEditorLayers = maximumEnqueuedEditorLayers
         self.maximumEnqueuedEncoderLayers = maximumEnqueuedEncoderLayers
+        self.retainAllShapes = retainAllShapes
+        self.preparationProgress = preparationProgress
         encoderWidth = tiles.encoder; halo = tiles.halo; projectorWidth = tiles.projector
         queryWidth = tiles.query; keyWidth = tiles.key; splitEditorAssets = tiles.splitEditorAssets
         fusedEditor = tiles.fusedEditor
@@ -71,10 +93,12 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     }
 
     public func unload() {
+        benchmarkEvent?("unload.begin")
         functions.removeAll()
         prepared = false
         fallbackPrepared = false
         fusedPrepared = false
+        benchmarkEvent?("unload.end")
     }
 
     private func load(includeFallback: Bool = false) async throws {
@@ -95,15 +119,21 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                     return wantFused ? !fallback : !fused
                 }
             }
-            let stages = bundle.modelNames.map { ($0, false) }
+            let candidates = bundle.modelNames.map { ($0, false) }
                 + (computePolicy != .ane ? (0..<16).map { ("encoder_\($0)", true) } : [])
                 + (computePolicy == .hybridAttention && !fusedEditorOnly ? [("attention", true)] : [])
+            let stages = candidates.filter { name, _ in
+                guard separateFused else { return true }
+                let fallback = name == "attention" || name.hasSuffix("_project") || name.hasSuffix("_finish")
+                let fused = name.hasPrefix("editor_") && name != "editor_head" && !fallback
+                return !((wantFused && fallback) || (!wantFused && fused))
+            }
+            var completed = 0
             for (name, gpu) in stages {
                 // The experimental separate assets duplicate weights. Avoid
                 // retaining both sets of ANE programs for the common path.
                 let isFallback = name == "attention" || name.hasSuffix("_project") || name.hasSuffix("_finish")
                 let isFused = name.hasPrefix("editor_") && name != "editor_head" && !isFallback
-                if separateFused && ((wantFused && isFallback) || (!wantFused && isFused)) { continue }
                 let options = SpecializationOptions(preferredComputeUnitKind: gpu ? .gpu : .neuralEngine)
                 let prefix = gpu ? "gpu/" : ""
                 stage = name
@@ -111,20 +141,33 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
                 let entries: [String]
                 if bundle.specializedEncoderTiles && name.hasPrefix("encoder_") {
-                    entries = bundle.tiles!.encoderBuckets.map { bundle.entrypoint(for: name, capacity: $0) }
+                    let buckets = bundle.tiles!.encoderBuckets
+                    entries = (retainAllShapes ? buckets : Array(buckets.prefix(1))).map { bundle.entrypoint(for: name, capacity: $0) }
                 } else if bundle.specializedEditor && isFused {
-                    entries = bundle.editorPositionBuckets.map { bundle.entrypoint(for: name, capacity: $0) }
+                    let buckets = bundle.editorPositionBuckets
+                    entries = (retainAllShapes ? buckets : Array(buckets.prefix(1))).map { bundle.entrypoint(for: name, capacity: $0) }
                 } else {
                     entries = !fusedEditorOnly && !splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
                         ? (fusedEditor ? ["main", "project", "finish"] : ["project", "finish"]) : ["main"]
                 }
-                if entries.allSatisfy({ functions[prefix + name + "/" + $0] != nil }) { continue }
+                await preparationProgress?(.init(asset: prefix + name, completedAssets: completed, totalAssets: stages.count,
+                                                 functionCount: entries.count, phase: .starting, seconds: 0))
+                let begin = ProcessInfo.processInfo.systemUptime
+                if entries.allSatisfy({ functions[prefix + name + "/" + $0] != nil }) {
+                    completed += 1
+                    await preparationProgress?(.init(asset: prefix + name, completedAssets: completed, totalAssets: stages.count,
+                                                     functionCount: entries.count, phase: .ready, seconds: 0))
+                    continue
+                }
                 func loadFunctions() async throws -> [String: InferenceFunction] {
+                    benchmarkEvent?("prepare.\(name).model.begin")
                     let model = try await AIModel(contentsOf: url, options: options)
+                    benchmarkEvent?("prepare.\(name).model.end")
                     var loaded: [String: InferenceFunction] = [:]
                     for entry in entries {
                         guard let function = try model.loadFunction(named: entry) else { throw GraniteError.missingOutput(name + "/" + entry) }
                         loaded[prefix + name + "/" + entry] = function
+                        benchmarkEvent?("prepare.\(name).\(entry).loaded")
                     }
                     return loaded
                 }
@@ -133,12 +176,20 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                 catch let error as GraniteError { throw error }
                 catch {
                     try Task.checkCancellation()
+                    await preparationProgress?(.init(asset: prefix + name, completedAssets: completed, totalAssets: stages.count,
+                                                     functionCount: entries.count, phase: .retrying,
+                                                     seconds: ProcessInfo.processInfo.systemUptime - begin,
+                                                     detail: error.localizedDescription))
                     // Function loading can detect a purged ANE specialization
                     // even when the containing AIModel loaded successfully.
                     try AIModelCache.default.deleteEntry(for: url, options: options)
                     loaded = try await loadFunctions()
                 }
                 functions.merge(loaded) { _, next in next }
+                completed += 1
+                let seconds = ProcessInfo.processInfo.systemUptime - begin
+                await preparationProgress?(.init(asset: prefix + name, completedAssets: completed, totalAssets: stages.count,
+                                                 functionCount: entries.count, phase: .ready, seconds: seconds))
             }
             prepared = true
             fallbackPrepared = includeFallback || !fusedEditor || !splitEditorAssets || !useComputeStream
@@ -147,6 +198,46 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
             unload()
             if error is CancellationError { throw error }
             throw GraniteError.stageFailed("preparation of \(stage)", error.localizedDescription)
+        }
+    }
+
+    /// Called at a completed network boundary, before enqueuing its next pass.
+    /// Shape changes release old handles; all model positions and weights remain
+    /// unchanged. AIModel reuses the same public specialization cache.
+    private func selectShape(names: [String], capacity: Int) async throws {
+        guard !retainAllShapes else { return }
+        let pending = names.filter { functions[$0 + "/" + bundle.entrypoint(for: $0, capacity: capacity)] == nil }
+        guard !pending.isEmpty else { return }
+        benchmarkEvent?("shape.\(names[0]).\(capacity).begin")
+        defer { benchmarkEvent?("shape.\(names[0]).\(capacity).end") }
+        let interval = signposter.beginInterval("Granite shape loading", id: signposter.makeSignpostID(),
+            "\(pending[0], privacy: .public) capacity=\(capacity) assets=\(pending.count)")
+        defer { signposter.endInterval("Granite shape loading", interval) }
+        for name in pending {
+            try Task.checkCancellation()
+            let entry = bundle.entrypoint(for: name, capacity: capacity)
+            let key = name + "/" + entry
+            if functions[key] != nil { continue }
+            functions = functions.filter { !$0.key.hasPrefix(name + "/") }
+            let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
+            let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+            func loadSelected() async throws -> InferenceFunction {
+                let model = try await AIModel(contentsOf: url, options: options)
+                guard let function = try model.loadFunction(named: entry) else { throw GraniteError.missingOutput(key) }
+                return function
+            }
+            let begin = ProcessInfo.processInfo.systemUptime
+            do { functions[key] = try await loadSelected() }
+            catch let error as GraniteError { throw error }
+            catch {
+                try Task.checkCancellation()
+                await preparationProgress?(.init(asset: name, completedAssets: 0, totalAssets: pending.count,
+                    functionCount: 1, phase: .retrying, seconds: ProcessInfo.processInfo.systemUptime - begin,
+                    detail: error.localizedDescription))
+                try AIModelCache.default.deleteEntry(for: url, options: options)
+                do { functions[key] = try await loadSelected() }
+                catch { throw GraniteError.stageFailed("loading " + key, error.localizedDescription) }
+            }
         }
     }
 
@@ -177,8 +268,12 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
         guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw GraniteError.inputTooLong }
         guard pcm.count >= 320 else { return GraniteTranscript(text: "", audioSeconds: Double(pcm.count) / 16_000) }
         if !prepared { try await load() }
+        benchmarkEvent?("chunk.\(pcm.count).begin")
+        defer { benchmarkEvent?("chunk.end") }
         var (multi, pooled, _) = try await encode(pcm)
+        benchmarkEvent?("encoder.end")
         let ctc = try await head("ctc_head", pooled)
+        benchmarkEvent?("ctc.end")
         pooled = GraniteTileTensor(0, 0)
         let audioCount = multi.count / 5
         let slots = GraniteCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
@@ -186,6 +281,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
             throw GraniteError.editorCapacityExceeded(required: audioCount + slots.count, capacity: bundle.editorPositions)
         }
         var audio = try await project(multi)
+        benchmarkEvent?("projector.end")
         multi = GraniteTileTensor(0, 0)
         var input = GraniteTileTensor(2048, audioCount + slots.count)
         input.copy(audio, to: 0, count: audioCount)
@@ -197,7 +293,9 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
             } }
         }
         let (output, _, _) = try await edit(input)
+        benchmarkEvent?("editor.end")
         let tokens = try await head("editor_head", output.tile(audioCount, slots.count))
+        benchmarkEvent?("head.end")
         return GraniteTranscript(text: try decoder.decode(tokens), draft: try decoder.decode(ctc), tokenIDs: tokens,
                                  audioSeconds: Double(pcm.count) / 16_000)
     }
@@ -216,6 +314,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     func encode(_ pcm: [Float]) async throws -> (GraniteTileTensor, GraniteTileTensor, [String: Double]) {
         var phase = ProcessInfo.processInfo.systemUptime
         let mel = try GraniteFeatures().extract(pcm)
+        benchmarkEvent?("features.end")
         let frames = mel.count / 160
         guard frames > 0 else { throw GraniteError.invalidBundle("empty audio") }
         var hidden = GraniteTileTensor(160, frames)
@@ -262,6 +361,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
     private func encodeWholeOnStream(_ initial: GraniteTileTensor) async throws -> (GraniteTileTensor, GraniteTileTensor) {
         let encoderWidth = try benchmarkUsesMaximumEncoderShape ? self.encoderWidth
             : GraniteModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
+        try await selectShape(names: (0..<16).map { "encoder_\($0)" }, capacity: encoderWidth)
         encoderShapeCounts[encoderWidth, default: 0] += 1
         let interval = signposter.beginInterval("Granite encoder stream", id: signposter.makeSignpostID())
         defer { signposter.endInterval("Granite encoder stream", interval) }
@@ -449,6 +549,7 @@ public actor GraniteTiledTranscriber: GraniteTranscribing {
                               sine: GraniteTileTensor) async throws -> (GraniteTileTensor, [Double], [[String: Double]]) {
         let width = bundle.specializedEditor
             ? try GraniteModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets) : queryWidth
+        try await selectShape(names: (0..<40).map { "editor_\($0)" }, capacity: width)
         editorShapeCounts[width, default: 0] += 1
         let start = ProcessInfo.processInfo.systemUptime
         let interval = signposter.beginInterval("Granite editor stream", id: signposter.makeSignpostID(),

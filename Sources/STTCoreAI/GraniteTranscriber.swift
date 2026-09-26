@@ -24,11 +24,38 @@ public protocol GraniteTranscribing: Sendable {
     func transcribe(pcm: [Float]) async throws -> GraniteTranscript
 }
 
+/// Asset-level progress, including every requested function within that asset.
+/// Durations include cache recovery when needed; they do not identify cache hits.
+public struct GranitePreparationProgress: Sendable, Codable {
+    public enum Phase: String, Sendable, Codable { case starting, retrying, ready }
+    public let asset: String
+    public let completedAssets: Int
+    public let totalAssets: Int
+    public let functionCount: Int
+    public let phase: Phase
+    public let seconds: Double
+    public let detail: String?
+
+    init(asset: String, completedAssets: Int, totalAssets: Int, functionCount: Int,
+         phase: Phase, seconds: Double, detail: String? = nil) {
+        self.asset = asset
+        self.completedAssets = completedAssets
+        self.totalAssets = totalAssets
+        self.functionCount = functionCount
+        self.phase = phase
+        self.seconds = seconds
+        self.detail = detail
+    }
+}
+
 extension GraniteModelBundle {
-    public func makeTranscriber(computePolicy: GraniteComputePolicy = .ane) throws -> any GraniteTranscribing {
-        if tiles != nil { return try GraniteTiledTranscriber(bundle: self, computePolicy: computePolicy) }
+    public func makeTranscriber(computePolicy: GraniteComputePolicy = .ane,
+                               retainAllShapes: Bool? = nil,
+                               preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
+        if tiles != nil { return try GraniteTiledTranscriber(bundle: self, computePolicy: computePolicy,
+            retainAllShapes: retainAllShapes, preparationProgress: preparationProgress) }
         guard computePolicy == .ane else { throw GraniteError.invalidBundle("hybrid scheduling requires tiled assets") }
-        return try GraniteTranscriber(bundle: self)
+        return try GraniteTranscriber(bundle: self, preparationProgress: preparationProgress)
     }
 }
 
@@ -43,6 +70,7 @@ public actor GraniteTranscriber: GraniteTranscribing {
     public private(set) var specializationCacheRebuilds = 0
     private var busy = false
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
+    private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
     private let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Inference")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
@@ -50,10 +78,12 @@ public actor GraniteTranscriber: GraniteTranscribing {
     /// Diagnostic output materializes tensors on the host and must remain nil
     /// for latency and memory benchmarks.
     public init(bundle: GraniteModelBundle,
-                diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil) throws {
+                diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil,
+                preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws {
         guard bundle.tiles == nil else { throw GraniteError.invalidBundle("use GraniteTiledTranscriber for tiled assets") }
         self.bundle = bundle
         self.diagnosticOutput = diagnosticOutput
+        self.preparationProgress = preparationProgress
         decoder = try GraniteTokenDecoder(data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
         embeddings = try Data(contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"), options: .mappedIfSafe)
     }
@@ -63,9 +93,15 @@ public actor GraniteTranscriber: GraniteTranscribing {
     }
 
     public func prepare() async throws {
-        for name in bundle.modelNames {
+        for (index, name) in bundle.modelNames.enumerated() {
             try Task.checkCancellation()
+            await preparationProgress?(.init(asset: name, completedAssets: index, totalAssets: bundle.modelNames.count,
+                                             functionCount: 1, phase: .starting, seconds: 0))
+            let begin = ProcessInfo.processInfo.systemUptime
             _ = try await function(name, capacity: bundle.initialCapacity(for: name))
+            let seconds = ProcessInfo.processInfo.systemUptime - begin
+            await preparationProgress?(.init(asset: name, completedAssets: index + 1, totalAssets: bundle.modelNames.count,
+                                             functionCount: 1, phase: .ready, seconds: seconds))
         }
     }
 
@@ -84,10 +120,15 @@ public actor GraniteTranscriber: GraniteTranscribing {
             return function
         }
         let function: InferenceFunction
+        let loadStart = ProcessInfo.processInfo.systemUptime
         do { function = try await load() }
         catch let error as GraniteError { throw error }
         catch {
             try Task.checkCancellation()
+            await preparationProgress?(.init(asset: name, completedAssets: bundle.modelNames.firstIndex(of: name) ?? 0,
+                                             totalAssets: bundle.modelNames.count, functionCount: 1, phase: .retrying,
+                                             seconds: ProcessInfo.processInfo.systemUptime - loadStart,
+                                             detail: error.localizedDescription))
             // Core AI can retain a specialization whose underlying ANE cache
             // was purged under disk pressure. Rebuild this stage once through
             // the public cache API, without altering inputs or compute policy.

@@ -77,7 +77,7 @@ python Benchmarks/Granite/export_whole_encoder.py \
   --audio /path/to/jfk_rice_16k.wav --output /path/to/whole-encoder \
   --frames 3200 --attention-window-batch 4 --layers 16
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/ChunkedNative.swift \
+  Sources/STTCoreAI/*.swift Benchmarks/Granite/{MemoryLog,AssetMemoryProbe,ChunkedNative}.swift \
   -o /tmp/granite-tiled-native
 python Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
   --model /path/to/whole-encoder --audio /path/to/jfk_rice_16k.wav \
@@ -395,9 +395,35 @@ does not establish those properties for every stage or length.
 
 ## Production runtime benchmark
 
+For memory diagnosis, add `--memory-log /path/to/memory.jsonl`. This samples
+public task/rusage counters every 20 ms and records model initialization,
+function loading, network boundaries, shape replacement and unloading.
+Use `--active-shapes` to compare selected-shape residency with macOS's default
+all-shapes policy. `--boundaries-from /path/to/reference.json` fixes every audio
+boundary to an existing full-file report for a controlled inference comparison;
+that mode omits VAD/chunk-search work and is not the normal end-to-end benchmark.
+Logs are diagnostics, with separate client and neural ledgers; they are not
+total-system RAM measurements. Timing with memory logging is instrumented.
+
+`--probe-asset /path/to/editor_0.aimodel --memory-log /path/to/probe.jsonl`
+isolates one editor layer's load, repeated predictions, small/large/small shape
+changes, and release. It also supports the shared `encoder_0.aimodel` asset.
+`--probe-settle` adds 20-ms waits after each prediction to distinguish transient
+host allocations from retained resources. It checks finite outputs and hashes
+across repetitions; this synthetic-input test does not establish ASR accuracy.
+Summarize logs with `analyze_memory.py LOG... --output SUMMARY.json`.
+
+If the benchmark's underlying ANE cache no longer loads, `CacheWarmup.swift`
+repairs failed assets through the public cache API with four preparations at a
+time. Build/run it under the **same executable name** as the benchmark, then
+restore the benchmark binary and take measurements in a fresh process. It does
+not clear valid entries or change production preparation. Preserve both logs;
+neither a partial repair nor a mixture of cache hits and misses is a cold-load
+benchmark. Keep compilation, inference and other model jobs sequential.
+
 ```sh
 xcrun swiftc -swift-version 6 -O -g -parse-as-library Sources/STTCoreAI/*.swift \
-  Benchmarks/Granite/ChunkedNative.swift -o /tmp/granite-tiled-native
+  Benchmarks/Granite/{MemoryLog,AssetMemoryProbe,ChunkedNative}.swift -o /tmp/granite-tiled-native
 python3 Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
   --model /path/to/w8a16-tiled-ane --audio /path/to/mono-16k.wav \
   --warmup /path/to/short.wav --runs 3 --output /path/to/results.json

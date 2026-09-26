@@ -65,6 +65,16 @@ assets. In paired tests with CPU Silero, this reduces full-file latency from
 identical transcript tokens and chunk boundaries. Both policies ran at the same
 fair thermal state. See the [comparison and startup costs](Benchmarks/Granite/RESULTS.md#full-model-shared-encoder-shapes).
 
+The iPhone 15 Pro Max completes the same full recording in **40.88 seconds**
+while thermally nominal, with identical tokens and boundaries. Consecutive
+runs slow as thermal state reaches serious. Its supported runtime defaults to
+retaining the selected shape's functions, while macOS retains all shapes for
+speed. The phone's sampled app-footprint peak is **5.77 GB**. Mac measurements
+identify substantial retained per-layer workspace and per-shape resources;
+neural and client memory accounting differ between platforms. See
+[phone results](Benchmarks/Granite/RESULTS.md#iphone-15-pro-max) and
+[the memory investigation](Benchmarks/Granite/RESULTS.md#mac-memory-attribution-follow-up).
+
 Treat the model directory as one bundle: callers supply one path, while the
 59 Core AI assets, tokenizer, embeddings and optional Silero are internal details.
 Separate assets give the current runtime an individual cache-recovery boundary:

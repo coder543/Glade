@@ -89,6 +89,32 @@ Full-model results are in [RESULTS](RESULTS.md#shared-shapes-and-whole-chunk-enc
 
 ## Other public controls worth measuring
 
+### Resource ownership and memory accounting
+
+Apple documents that an `InferenceFunction` owns weights and intermediate
+buffers, and can allocate additional buffers for concurrent calls. An `AIModel`
+being small or a source asset sharing weights does not establish that prepared
+functions have a small working set. Dropping a Swift tensor does not necessarily
+release intermediate storage retained by an inference function. The public
+`outputViews` API lets callers supply output storage; it does not expose a
+shared allocator for every internal ANE temporary.
+
+Use current public `task_info(TASK_VM_INFO)` ledgers in addition to lifetime
+peaks. Apple's published XNU `proc_pid_rusage` implementation fills V6's
+`ri_neural_footprint` from **neural_nofootprint_total**, not from the neural
+ledger included in ordinary application footprint. In the measured Mac runs,
+neural allocations appear in this no-footprint ledger; on the tested iPhone,
+they appear in `ledger_tag_neural_footprint` and are included in app footprint.
+Report both categories explicitly. Do not add unrelated lifetime peaks or
+compare an iPhone app-footprint number directly with a Mac client-only number.
+Neither is a total-system allocation inventory.
+
+Sources: [InferenceFunction ownership](https://developer.apple.com/documentation/coreai/inferencefunction),
+[Apple XNU resource accounting](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_resource.c),
+[Apple neural-ledger tests](https://github.com/apple-oss-distributions/xnu/blob/main/tests/vm/neural_footprint.c).
+
+### Execution and deployment controls
+
 - `InferenceFunction.encode` and `ComputeStream` chain graphs using asynchronous
   values. The production editor already uses them to avoid per-layer readback.
 - Descriptor-provided preferred strides, preallocated output views, and buffer
@@ -96,8 +122,10 @@ Full-model results are in [RESULTS](RESULTS.md#shared-shapes-and-whole-chunk-enc
   input view does not change the computation of a fixed-shape graph.
 - `coreai-build compile` produces architecture-specific `.aimodelc` assets.
   This moves substantial compilation to the developer's machine; device-side
-  executable generation still remains. It is a candidate for reducing first-use
-  latency, not yet a measured improvement for this Granite distribution.
+  executable generation still remains. The subsequent M3 size sweep found
+  offline ANE failures in 57 of the 59 production assets, despite a successful
+  FP16 control. It is not yet a working distribution path for this Granite
+  bundle; see [the AoT measurements](RESULTS.md#ahead-of-time-compilation-on-m3).
 - The public cache API supports explicit specialization, cache inspection,
   invalidation, persistence and bookmarks. A persistent cached model can replace
   the source download locally, but an OS update still invalidates specialization.
@@ -115,7 +143,38 @@ programs has not been established. A later cached relaunch can still be fast.
 The public `.persistent` cache policy is a separate candidate to test, not an
 implemented fix or proof of the cause. Apple documents default cache purging
 under storage pressure or source changes; persistence still cannot survive OS
-invalidation. Ahead-of-time compilation remains untested here.
+invalidation. The later AoT investigation above also does not establish a fix
+for runtime cache retention.
+
+### Preparation scope in the public API
+
+The iOS 27.0 public SDK and current `SpecializationOptions` documentation expose
+compute-unit selection and `expectFrequentReshapes`, but no function-name filter
+or compilation optimization-level control. `AIModel(contentsOf:options:)` and
+`AIModel.specialize` accept a model URL, not an individual function name.
+`loadFunction(named:)` operates on the resulting model. Consequently, deferring
+some `loadFunction` calls does not establish that their static shapes will avoid
+initial specialization. In the previous Mac probe, almost all preparation time
+was inside `AIModel` initialization, not function loading.
+
+The production export already calls `program.optimize()`, and the tiled loader
+constructs one `AIModel` per asset before loading its named functions. It prepares
+64 encoder shapes, 200 editor shapes, and three other functions. Source-weight
+sharing does not remove the work of specializing those functions. The public
+dynamic-shape path measured above can defer shape-specific work, but its full
+model performance, correctness and iPhone placement have not been established.
+
+The existing cache-recovery path retries a failed model load once after deleting
+that asset's public cache entry. Asset-level elapsed time includes that retry;
+it cannot on its own distinguish ordinary specialization from recovery. The
+progress callback now also emits retry events with the original error; the
+initial iPhone run predates that additional diagnostic. A controlled preparation
+comparison should report initialization, function loading
+and recovery separately, and compare identical layer weights with one versus
+several shapes before drawing a full-model conclusion.
+
+Sources: [specialization options](https://developer.apple.com/documentation/coreai/specializationoptions),
+[specialization and caching](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching).
 
 Reproduce with `export_shape_probe.py`, `export_dynamic_editor.py`,
 `ShapeProbe.swift`, `run_clean.py`, `record_placement.py`, and

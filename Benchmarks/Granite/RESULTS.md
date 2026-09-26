@@ -4,6 +4,156 @@ Measurements in progress, 2026-09-25. Hardware: MacBook Air M3, 16 GB;
 macOS 27.0 (26A428), Xcode 27.0 (27A266a). These results do not establish
 performance on other chips or an optimal implementation.
 
+## iPhone 15 Pro Max
+
+The A17 Pro phone (iOS 27.0, 24A437; public Core AI architecture `h16p`)
+completes the entire 1,095.320125-second recording with the same W8A16 bundle,
+CPU Silero, 60-second chunk policy, and a 20-second warmup. No valid positions,
+tokens, or samples are removed. Only function-handle residency changes: each
+network retains its selected static shape, releasing previous handles on a
+shape change. All 59 source assets and their shared weights remain unchanged.
+
+| Full-file pass | End-to-end time | Thermal state | Sampled app footprint peak |
+| --- | ---: | --- | ---: |
+| 1 | **40.877 s** | nominal → nominal | 5.756 GB |
+| 2 | 50.297 s | nominal → serious | 5.768 GB |
+| 3 | 55.881 s | serious → serious | 5.751 GB |
+
+All three passes match the Mac's complete transcript, every token ID, all 21
+chunk boundaries and all 17,525,122 consumed samples exactly. WER is unchanged:
+52 / 2,219 words (2.343%). All passes stay in the foreground, with Low Power
+Mode disabled. The thermal progression prevents treating these as three
+equivalent nominal-temperature speed measurements. Placement has **not** been
+traced on the phone; selecting ANE and inspecting one cached editor's compiler
+flags do not establish full-recording execution placement or utilization.
+
+Cached preparation takes 2.900 seconds. Immediately afterward, app footprint
+is 3.551 GB, including a 3.472 GB neural-footprint ledger. That neural ledger is
+already part of the app footprint on this phone; adding them double-counts it.
+The 50-ms sampler reports at least 674 MB remaining app allowance during these
+passes. The peaks are sampled, not an exact maximum or a total-system memory
+measurement. Why execution requires this much memory is under investigation;
+it is not explained merely by the parameter count or long recording duration.
+
+The standalone harness initially lacked the public increased-memory-limit
+entitlement already present in Lexeme. Adding it raises the phone's reported
+application allowance from about 3.54 GB to 6.44 GB (6 GiB). There is no custom
+memory cutoff. With all shape handles retained, the short clip completes in
+0.706, 0.531 and 0.729 seconds, but a full-recording attempt is terminated with
+signal 9. Its last periodic snapshot is 5.49 GB; that is neither the actual
+peak nor evidence that iOS kills this app at 5.49 GB. No matching termination
+report was recovered, so the exact cause of that termination is unconfirmed.
+
+Selecting one shape's handles leaves initial preparation memory essentially
+unchanged, but permits all three full-file passes above to finish. The public
+runtime uses this policy by default for supported whole-chunk fused ANE
+bundles on iOS; macOS retains all shapes by default. Explicit overrides support
+controlled comparisons. No Lexeme LLM memory preference was changed.
+
+The initial preparation's 2,357-second wall time includes existing encoder
+cache hits and a phone-call suspension. It is **not a cold, uninterrupted
+compilation measurement**. Normal uncached assets in that run take roughly
+21 seconds per four-shape encoder and 34 seconds per five-shape editor. The
+harness now displays and saves progress per asset, records foreground changes,
+and keeps the screen awake while testing. Models and caches stay installed for
+later work; the memory investigation continues on the Mac at the user's request.
+
+Raw reports and exact comparisons: `iphone-15-pro-max/full-active-shapes/`,
+`short-increased-memory/`, `preparation-memory/`, and `scores.json` on the
+scratch share. [Harness instructions](iOS/README.md).
+
+## Mac memory attribution follow-up
+
+Public task/rusage counters now distinguish current allocations from lifetime
+peaks and sample every 20 ms, with checkpoints after model initialization,
+function loading, network stages, shape replacements and unloading. The M3
+reports these neural allocations in its `neural_nofootprint_total` ledger;
+the phone instead includes its neural ledger in application footprint. Client
+and neural columns below are separate attribution counters, not a sum of
+total-system physical memory or a directly comparable iPhone app footprint.
+See [the accounting details](COREAI_APIS.md#resource-ownership-and-memory-accounting).
+
+The full model has **3,210,395,648 bytes of neural allocations after preparation**.
+Its first 20-second warmup retains another **1,477,509,120 bytes**:
+
+| First-warmup stage | Additional retained neural allocation |
+| --- | ---: |
+| 16 encoder layers | 747,110,400 bytes |
+| Projector | 59,310,080 bytes |
+| 40 editor layers | 671,088,640 bytes (16 MiB per layer) |
+| CTC and final vocabulary heads | No additional charge at these checkpoints |
+| **After warmup** | **4,687,904,768 bytes total neural attribution** |
+
+That neural allocation stays flat throughout the subsequent complete recording
+with all shapes retained. Thus this substantial working-memory cost is already
+present for a 20-second clip; it is not caused by holding 18 minutes of audio.
+Heads may have preallocated or temporary storage not exposed by the retained
+delta; zero growth here does not mean zero head working memory.
+
+Isolated real-weight probes confirm the lifetime behavior. Editor layer 0
+increases from 43,728,896 to 60,506,112 neural bytes on first prediction. Encoder
+layer 0 increases from 67,043,328 to 112,918,528 bytes. Both retain that level
+after repeated predictions, 20-ms idle waits and small/large/small shape changes.
+Loading all function handles or only the selected handle has the same initial
+allocation. Releasing all handles and waiting one second returns neural
+attribution to zero. All six output hashes per component match between residency
+policies; repeated outputs match exactly within each shape. These synthetic-input
+probes measure allocation lifetime, not ASR accuracy or execution placement.
+
+Fresh-process full-recording measurements use the existing 21 boundaries, the
+same warmup and source bundle, with logging enabled. Boundary replay omits VAD
+and pause search, so these are instrumented inference comparisons rather than
+new clean end-to-end medians. Both runs remain thermally nominal.
+
+| Function residency | Full recording | Client lifetime peak | Neural lifetime peak |
+| --- | ---: | ---: | ---: |
+| All shapes | 22.195 s | 2.522 GB | 4.688 GB |
+| Selected shapes | 33.680 s | 1.200 GB | 4.688 GB |
+
+The selected policy reduces client peak by **1.323 GB**, while its neural peak
+is essentially unchanged (an 180-KB transient difference). It spends **11.199
+seconds in 28 shape-replacement scopes**, accounting for most of the 11.485-s
+latency increase. All tokens, complete text, every boundary and all 17,525,122
+samples match the earlier Mac reference exactly. This validates a real memory
+versus reload-latency tradeoff; macOS's default remains the faster all-shape
+policy. It does not establish the same reload penalty on the phone.
+
+All-shape client allocations grow as the recording exercises its shape
+functions, then plateau across many repeated chunks. At full-runtime unloading,
+client footprint falls from 2.510 GB to 606 MB immediately and 584 MB after one
+second; neural attribution reaches zero. Selected-shape unloading similarly
+returns neural attribution to zero. These controls locate substantial memory
+in retained runtime resources, not extra model parameters. The exact internal
+buffer inventory remains opaque to these public counters.
+
+The network share adds a separate measurement artifact. `Data.mappedIfSafe`
+copies the 411,041,792-byte embedding table into client memory in this setup.
+Using a SHA256-verified local copy of **only that table**, with every Core AI
+asset still resolving to the same original source, lowers runtime-creation
+footprint from 471.84 MB to 60.57 MB and all-shape peak from 2.522 GB to 2.112 GB.
+Neural allocation is unchanged, the recording takes 22.095 seconds, and all
+outputs still match exactly. The temporary table copy is removed after analysis.
+This is not a shipping runtime change or a phone memory optimization; phone
+model storage is already local.
+
+The phone's per-editor preparation delta of 51,118,080 bytes happens to equal
+the dense INT8 matrix size plus one FP16 hidden-sized buffer for each of its
+five shapes (about 619 MB across 40 layers). That numerical match is a useful
+clue, **not an identified allocation inventory**; the M3's isolated delta differs.
+The Mac establishes substantial per-layer working storage and per-shape retained
+resources, but does not assign every byte of the phone's 5.77-GB peak. A later
+phone stage trace would be needed for that exact breakdown. Changing function
+or stage lifetimes is a more direct next memory experiment than altering audio
+context or quantization.
+
+Before these measurements, stale ANE cache entries required rebuilding. The
+cache-maintenance helper uses four concurrent preparations, followed by fresh
+benchmark processes; compilation is excluded from all inference measurements.
+The interrupted repair logs and a resumed 956.33-second repair are retained,
+not presented as a controlled cold-compilation benchmark. No system compiler
+service was terminated. Raw JSONL, per-case results, source inspection,
+summaries and exact comparisons are in `macos-memory/` on the scratch share.
+
 ## Shared shapes and whole-chunk encoder
 
 The full 1,095.320125-second JFK recording now takes **21.53 seconds median**,

@@ -97,8 +97,25 @@ import os
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        let memoryLog = try option("--memory-log").map { try GraniteMemoryLog(path: $0) }
+        memoryLog?.record("process.begin")
+        let sampler: Task<Void, Never>? = memoryLog.map { log in
+            Task.detached {
+                while !Task.isCancelled {
+                    log.record()
+                    do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
+                }
+            }
+        }
+        defer { sampler?.cancel() }
+        if let asset = option("--probe-asset") {
+            guard let memoryLog else { throw GraniteError.invalidBundle("--probe-asset requires --memory-log") }
+            try await GraniteAssetMemoryProbe.run(url: URL(fileURLWithPath: asset), log: memoryLog,
+                                                  allShapes: !args.contains("--active-shapes"), settle: args.contains("--probe-settle"))
+            return
+        }
         guard let model = option("--model"), let audio = option("--audio"), let output = option("--output") else {
-            print("--model BUNDLE --audio WAV --output JSON [--warmup WAV] [--maximum 60] [--runs 3] [--trace-delay 12]")
+            print("--model BUNDLE --audio WAV --output JSON [--warmup WAV] [--maximum 60] [--runs 3] [--memory-log JSONL] [--active-shapes] [--trace-delay 12]")
             return
         }
         print("Validate bundle")
@@ -116,7 +133,17 @@ import os
             ? try bundle.makeTranscriber(computePolicy: policy)
             : try GraniteTiledTranscriber(bundle: bundle, computePolicy: policy, useComputeStream: option("--editor-dispatch") != "host",
                                            maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40,
-                                           maximumEnqueuedEncoderLayers: Int(option("--encoder-batch") ?? "16") ?? 16)
+                                           maximumEnqueuedEncoderLayers: Int(option("--encoder-batch") ?? "16") ?? 16,
+                                           retainAllShapes: !args.contains("--active-shapes"),
+                                           preparationProgress: { progress in
+                                               if progress.phase == .ready || progress.phase == .retrying {
+                                                   print("Preparation", progress.asset, progress.phase.rawValue, progress.seconds)
+                                               }
+                                           })
+        if let memoryLog, let tiled = runtime as? GraniteTiledTranscriber {
+            try await tiled.setBenchmarkObserver { memoryLog.record($0) }
+        }
+        memoryLog?.record("runtime.created")
         let vad = try option("--vad").map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
         if let layers = option("--rebuild-editor-layers") {
             for item in layers.split(separator: ",") {
@@ -133,6 +160,7 @@ import os
         try await runtime.prepare()
         try await vad?.prepare()
         let load = ProcessInfo.processInfo.systemUptime - begin
+        memoryLog?.record("runtime.prepared")
         if args.contains("--inspect-editor") {
             guard let tiled = runtime as? GraniteTiledTranscriber else { throw GraniteError.invalidBundle("inspection requires tiled bundle") }
             let source = try file(audio)
@@ -185,7 +213,9 @@ import os
             return
         }
         if let warmup = option("--warmup") {
+            memoryLog?.record("warmup.begin")
             let result = try await transcribe(warmup, runtime: runtime, maximum: 60, vad: vad)
+            memoryLog?.record("warmup.end")
             print("Warmup", result["text"]!)
         }
         if let delay = option("--trace-delay").flatMap(Double.init) {
@@ -219,7 +249,9 @@ import os
             }
             if let tiled = runtime as? GraniteTiledTranscriber { await tiled.resetShapeCounts() }
             let runThermal = ProcessInfo.processInfo.thermalState.rawValue
+            memoryLog?.record("run.\(i).begin")
             runs.append(try await transcribe(audio, runtime: runtime, maximum: Double(option("--maximum") ?? "60") ?? 60, vad: vad, boundaries: boundaries))
+            memoryLog?.record("run.\(i).end")
             runs[runs.count - 1]["thermal_start"] = runThermal
             runs[runs.count - 1]["thermal_end"] = ProcessInfo.processInfo.thermalState.rawValue
             if compareEncoder { runs[runs.count - 1]["encoder_shape_mode"] = encoderModes[i] ? "fixed" : "selected" }
@@ -235,6 +267,8 @@ import os
                 "editor_position_buckets": bundle.editorPositionBuckets,
                 "encoder_tile_buckets": bundle.tiles?.encoderBuckets ?? [],
                 "encoder_shape_comparison": compareEncoder,
+                "shape_residency": args.contains("--active-shapes") ? "selected" : "all",
+                "memory_log": option("--memory-log") ?? "none",
                 "maximum_enqueued_editor_layers": Int(option("--editor-batch") ?? "40") ?? 40,
                 "maximum_enqueued_encoder_layers": Int(option("--encoder-batch") ?? "16") ?? 16,
                 "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
@@ -245,5 +279,10 @@ import os
         if option("--trace-delay") != nil { try await Task.sleep(for: .seconds(2)) }
         await runtime.unload()
         await vad?.unload()
+        memoryLog?.record("runtime.unloaded")
+        if memoryLog != nil {
+            try await Task.sleep(for: .seconds(1))
+            memoryLog?.record("runtime.unloaded.settled")
+        }
     }
 }

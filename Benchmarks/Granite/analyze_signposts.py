@@ -41,7 +41,7 @@ def main():
     p.add_argument("--cpu", type=Path, help="Symbolicated time-profile table")
     p.add_argument("--process-name", default="granite-tiled-native")
     args = p.parse_args()
-    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite recording", "Silero VAD", "Calibration graph")]
+    events = [r for r in rows(args.signposts) if r["subsystem"] in ("Lexeme.GraniteCoreAI", "STTCoreAI") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite shape loading", "Granite recording", "Silero VAD", "Calibration graph")]
     # Adding os_signpost to Core AI can expose the same event through multiple
     # table projections. Count a process/identifier/timestamp event only once.
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
@@ -59,6 +59,7 @@ def main():
     scope = max(recordings, key=lambda r: r["end"] - r["start"]) if recordings else None
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
+    shape_loads = [r for r in intervals if r["name"] == "Granite shape loading" and selected(r)]
     intervals = [r for r in intervals if r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Silero VAD", "Calibration graph") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"
     def hardware_selected(r):
@@ -93,6 +94,8 @@ def main():
             total += max(0, b - max(a, end)); end = max(end, b)
         return total
     report["recording"] = scope
+    report["shape_loading_seconds"] = union_ns((r["start"], r["end"]) for r in shape_loads) / 1e9
+    report["shape_loads"] = shape_loads
     report["graph_seconds"] = union_ns((r["start"], r["end"]) for r in intervals) / 1e9
     report["ane_prediction_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in ane) / 1e9
     report["target_gpu_seconds"] = union_ns((r["start"], r["start"] + r["duration"]) for r in gpu) / 1e9

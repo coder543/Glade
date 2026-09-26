@@ -1,0 +1,92 @@
+# Physical iPhone benchmark
+
+This opt-in SwiftUI app runs the public STTCoreAI recording API on an installed
+model. It is separate from Lexeme and routine unit tests. Its only UIKit use is
+`ScreenSleepService`, which disables automatic screen lock for preparation and
+testing and restores the idle timer afterward. Keep the app in the foreground;
+this does not override manual locking or grant background inference time.
+
+Build sequentially using the project's signing team (or supply your own team):
+
+The harness uses the public `com.apple.developer.kernel.increased-memory-limit`
+entitlement, as Lexeme already does. On the tested iPhone 15 Pro Max this raises
+the reported application allowance to 6 GiB; availability varies by device.
+It does not reserve memory or prevent an OS termination.
+
+```sh
+GRANITE_DEVICE='your-connected-device-UDID'
+xcodebuild -project Benchmarks/Granite/iOS/GraniteBenchmark.xcodeproj \
+  -scheme GraniteBenchmark -configuration Release -destination "id=$GRANITE_DEVICE" \
+  -derivedDataPath /tmp/granite-iphone-build -allowProvisioningUpdates \
+  -collect-test-diagnostics never build
+xcrun devicectl device install app --device "$GRANITE_DEVICE" \
+  /tmp/granite-iphone-build/Build/Products/Release-iphoneos/GraniteBenchmark.app
+```
+
+Copy the verified source bundle and mono 16-kHz benchmark audio into the app's
+Documents directory. Model weights and audio are not bundled into the executable
+or committed to Git. These commands preserve other contents of the container:
+
+```sh
+xcrun devicectl device copy to --device "$GRANITE_DEVICE" \
+  --source /path/to/verified-release --destination Documents/granite-w8a16 \
+  --domain-type appDataContainer --domain-identifier zeropascals.GraniteBenchmark
+xcrun devicectl device copy to --device "$GRANITE_DEVICE" \
+  --source /path/to/jfk_rice_16k.wav --source /path/to/jfk_rice_16k_20s.wav \
+  --destination Documents --domain-type appDataContainer \
+  --domain-identifier zeropascals.GraniteBenchmark
+python3 Benchmarks/Granite/iOS/run_device.py --device "$GRANITE_DEVICE" \
+  --audio jfk_rice_16k_20s.wav --verify-bundle --runs 3 \
+  --reference /path/to/mac-short-result.json --output /path/to/new-short-results
+```
+
+Use `--audio jfk_rice_16k.wav --vad granite-w8a16/silero` for the complete
+recording with CPU Silero. `--reference` compares every successful segment's
+token IDs, boundaries, text, and consumed sample count with a Mac report.
+Differences are recorded for investigation, not silently treated as an accuracy
+pass. The default warmup is the separate 20-second clip. Each run retains the
+prepared Granite functions but uses the normal recording chunker and capacity
+retry policy. The wrapper defers runtime unloading until all repetitions finish.
+
+On iOS, the whole-chunk fused ANE runtime defaults to retaining the selected
+shape's functions. It releases previous shape handles when changing capacity,
+without changing attention, audio, weights, or predictions. `--all-shapes`
+retains all functions for comparison; `--active-shapes` explicitly selects the
+iOS default. Initial preparation still allocates model-wide backend resources;
+selecting fewer handles does not by itself reduce that initial allocation.
+
+Preparation emits starting/completion events for every `.aimodel`, including
+the number of shape functions and its load duration. Completed assets can reuse
+their normal Core AI caches after an interrupted run. The progress UI also shows
+elapsed time, process footprint, app memory headroom, and thermal state.
+Per-asset timing does not distinguish a cache hit from a fast compilation.
+If loading fails and the runtime rebuilds an asset's public Core AI cache,
+a separate retry event records the elapsed time and original error. Completion
+time includes both attempts; the report retains the retry alongside completions.
+
+Bundle verification streams each manifest-listed file through SHA256 using
+bounded autorelease scopes. Without those scopes, bridged `FileHandle` read
+buffers can remain alive through subsequent preparation and distort memory
+measurements. Inference uses bounded file reads and verifies that every audio
+sample reaches the ordered segments. Memory counters are diagnostic only;
+the harness lets iOS enforce its memory limits and does not apply Lexeme's LLM
+memory target or an additional benchmark memory cutoff.
+
+Reports separate preparation, warmup, and each timed pass. `task_info` process
+footprint is sampled every 50 ms; `os_proc_available_memory` measures the app's
+remaining allocation allowance, **not system free RAM**. Neither reports all
+external ANE driver/service allocations. Compare thermal states and treat the
+first preparation separately from cached launches. Progress UI rendering is
+suppressed during warmup and timed inference to avoid contaminating GPU traces.
+SwiftUI scene-phase events identify foreground interruptions during preparation
+and each pass. A phone call can suspend the app even with the idle timer disabled.
+Exclude passes whose `lifecycle.uninterrupted_foreground` is false from clean
+timing comparisons; the harness preserves their outputs and elapsed times.
+
+For a separate placement run, add `--trace /tmp/granite-phone.trace --runs 1`.
+The driver waits for the prepared app's attach point and records Core AI, ANE,
+Metal and signposts through public Xcode tools. Traced timings are diagnostic;
+report clean timing runs separately. Export and analyze the relevant tables with
+the parent directory's `analyze_signposts.py`, using process name
+`GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
+remove local diagnostic intermediates after analysis.
