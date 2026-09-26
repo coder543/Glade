@@ -1,0 +1,147 @@
+import Foundation
+import Testing
+@testable import STTCoreAI
+
+@Test func parakeetFrontendRejectsNonfiniteAudioAndNormalizesSilence() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // Synthetic filter coefficients: no downloaded checkpoint in unit tests.
+    for (name, count) in [("mel-filter.f32", 128*257), ("window.f32", 400)] {
+        let values = [Float](repeating: 1, count: count)
+        try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent(name)) }
+    }
+    let frontend = try ParakeetFeatures(directory: directory)
+    #expect(try frontend.extract([]).isEmpty)
+    #expect(try frontend.extract([Float](repeating: 0, count: 300)).isEmpty)
+    #expect(throws: GraniteError.self) { try frontend.extract([.nan]) }
+    #expect(throws: GraniteError.self) { try frontend.extract([.infinity]) }
+    let silence = try frontend.extract([Float](repeating: 0, count: 3200))
+    #expect(silence.count == 21*128)
+    #expect(silence.allSatisfy { $0 == 0 })
+}
+
+@Test func parakeetFrontendMatchesIndependentDFTAcrossBatchBoundary() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let bins = [0, 5, 37, 256]
+    let window = (0..<400).map { Float(0.5-0.5*cos(2 * .pi * Double($0)/399)) }
+    var filters = [Float](repeating: 0, count: 128*257)
+    for channel in 0..<128 {
+        for (index, bin) in bins.enumerated() {
+            filters[channel*257+bin] = Float(1 + (channel*7 + index*13)%23)/23
+        }
+    }
+    for (name, values) in [("mel-filter.f32", filters), ("window.f32", window)] {
+        try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent(name)) }
+    }
+    let pcm: [Float] = (0..<(67*160+17)).map { i in
+        let fundamental: Double = sin(Double(i)*0.039)
+        let harmonic: Double = 0.3*cos(Double(i)*0.131)
+        let amplitude: Double = 0.3+Double(i%1531)/1531.0
+        return Float((fundamental+harmonic)*amplitude)
+    }
+    let frontend = try ParakeetFeatures(directory: directory)
+    let actual = try frontend.extract(pcm)
+    let frames = pcm.count/160
+    var expected = [Float](repeating: 0, count: (frames+1)*128)
+    // Direct DFT of four selected bins is independent of Accelerate's packed
+    // real FFT, including the special DC/Nyquist representation. The waveform
+    // covers both edges, a complete 64-frame batch, and a partial final batch.
+    let cosines = bins.map { bin in (0..<400).map { cos(2 * .pi * Double(bin*$0)/512) } }
+    let sines = bins.map { bin in (0..<400).map { sin(2 * .pi * Double(bin*$0)/512) } }
+    for t in 0..<frames {
+        var powers = [Float](repeating: 0, count: bins.count)
+        for index in bins.indices {
+            var real = 0.0, imaginary = 0.0
+            for i in 0..<400 {
+                let sample = t*160-200+i
+                guard sample >= 0, sample < pcm.count else { continue }
+                let emphasized = sample == 0 ? pcm[sample] : pcm[sample]-0.97*pcm[sample-1]
+                let value = Double(emphasized*window[i])
+                real += value*cosines[index][i]
+                imaginary -= value*sines[index][i]
+            }
+            powers[index] = Float(real*real+imaginary*imaginary)
+        }
+        for channel in 0..<128 {
+            var value: Float = 0
+            for index in bins.indices { value += powers[index]*filters[channel*257+bins[index]] }
+            expected[t*128+channel] = log(value+Float(0x1p-24))
+        }
+    }
+    for channel in 0..<128 {
+        var sum: Double = 0
+        for t in 0..<frames { sum += Double(expected[t*128+channel]) }
+        let mean: Double = sum/Double(frames)
+        var squaredDeviations: Double = 0
+        for t in 0..<frames {
+            let delta: Double = Double(expected[t*128+channel])-mean
+            squaredDeviations += delta*delta
+        }
+        let variance: Double = squaredDeviations/Double(frames-1)
+        let denominator = Float(sqrt(variance))+1e-5
+        for t in 0..<frames { expected[t*128+channel] = (expected[t*128+channel]-Float(mean))/denominator }
+    }
+    #expect(actual.count == expected.count)
+    let maximumError = zip(actual, expected).map { abs($0-$1) }.max()!
+    #expect(maximumError < 0.0005)
+    #expect(actual.suffix(128).allSatisfy { $0 == 0 })
+
+}
+
+@Test func parakeetBundleChecksItsOwnConfigurationAndCapacity() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    var metadata: [String: Any] = ["format": "parakeet-tdt-coreai-v1",
+        "repository": "nvidia/parakeet-tdt-0.6b-v2", "precision": "w8a16",
+        "frame_buckets": [128, 256, 768], "blank_id": 1024, "vocabulary_size": 1025,
+        "durations": [0, 1, 2, 3, 4], "maximum_symbols_per_frame": 10]
+    func write() throws {
+        try JSONSerialization.data(withJSONObject: metadata).write(to: directory.appendingPathComponent("metadata.json"))
+    }
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    for name in ["encoder.aimodel", "subsampling.aimodel", "decoder.f32", "decoder.json",
+                 "vocabulary.json", "mel-filter.f32", "window.f32"] {
+        try Data().write(to: directory.appendingPathComponent(name))
+    }
+    let bundle = try ParakeetModelBundle(directory: directory)
+    #expect(bundle.maximumAudioSeconds == 61.43)
+    #expect(bundle.encoderBatchSize == 1)
+    metadata["encoder_batch_size"] = 4
+    try write()
+    #expect(try ParakeetModelBundle(directory: directory).encoderBatchSize == 4)
+    metadata["encoder_batch_layout"] = "batch"
+    try write()
+    #expect(try ParakeetModelBundle(directory: directory).encoderBatchLayout == "batch")
+    metadata["encoder_batch_layout"] = "unknown"
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata.removeValue(forKey: "encoder_batch_layout")
+    metadata["encoder_batch_size"] = 3
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["encoder_batch_size"] = 1
+    metadata["frame_buckets"] = [256, 128]
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["frame_buckets"] = [256]
+    metadata["durations"] = [0, 1, 2, 4]
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["durations"] = [0, 1, 2, 3, 4]
+    metadata["fused_subsampling"] = true
+    try FileManager.default.removeItem(at: directory.appendingPathComponent("subsampling.aimodel"))
+    try write()
+    #expect(try ParakeetModelBundle(directory: directory).fusedSubsampling)
+    metadata["encoder_batch_size"] = 4
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["encoder_batch_size"] = 1
+    metadata["fused_subsampling"] = false
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+}

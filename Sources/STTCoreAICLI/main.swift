@@ -8,7 +8,7 @@ import STTCoreAI
                     [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes using Granite Speech 4.1 NAR or 5.0 TurboCTC and Core AI.
+    Transcribes using Granite 4.1 NAR, Granite 5.0 TurboCTC or Parakeet V2 and Core AI.
     Default: prefer ANE, bounded 60-second chunks, transcript on stdout.
     --vad selects boundaries using Silero; all audio is retained.
     --compute hybrid is experimental. JSON output is one segment per line.
@@ -55,6 +55,9 @@ import STTCoreAI
         if metadata?["format"] as? String == "granite-turboctc-coreai-v1" {
             guard compute == .ane else { throw GraniteError.invalidBundle("TurboCTC currently supports ANE scheduling only") }
             runtime = try TurboCTCModelBundle(directory: directory).makeTranscriber()
+        } else if metadata?["format"] as? String == "parakeet-tdt-coreai-v1" {
+            guard compute == .ane else { throw GraniteError.invalidBundle("Parakeet uses ANE encoder and CPU decoder scheduling") }
+            runtime = try ParakeetModelBundle(directory: directory).makeTranscriber()
         } else {
             runtime = try GraniteModelBundle(directory: directory).makeTranscriber(computePolicy: compute)
         }

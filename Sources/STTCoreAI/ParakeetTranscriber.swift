@@ -1,0 +1,317 @@
+#if canImport(CoreAI)
+import CoreAI
+import Foundation
+import os
+
+/// FastConformer on Core AI, with Accelerate CPU or Core AI TDT decoding.
+public actor ParakeetTranscriber: STTBatchTranscribing {
+    public let bundle: ParakeetModelBundle
+    private let features: ParakeetFeatures
+    private let decoder: ParakeetCPUDecoder
+    private let decoderPlacement: ParakeetDecoderPlacement
+    private let decoderOptions: ParakeetDecoderOptions
+    private let encoderConcurrency: Int
+    private var graphDecoder: ParakeetGraphDecoder?
+    private var functions: [String: InferenceFunction] = [:]
+    private var busy = false
+    private var lengthsAreFloat32 = false
+    private var subsamplingUsesMasks = false
+    private struct Encoded { let values: [Float]; let frames: Int; let capacity: Int; let samples: Int }
+    private struct EncoderInput { let hidden: NDArray; let frames: Int; let capacity: Int; let samples: Int }
+    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let timing: (@Sendable (String, Double) -> Void)?
+    private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
+    private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Parakeet")
+    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
+    var recordingBatchSize: Int { decoderPlacement == .cpu ? 16 : 1 }
+
+    public init(bundle: ParakeetModelBundle,
+                decoderPlacement: ParakeetDecoderPlacement = .cpu,
+                decoderOptions: ParakeetDecoderOptions = [],
+                encoderConcurrency: Int = 1,
+                preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+                stageTiming: (@Sendable (String, Double) -> Void)? = nil,
+                diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil) throws {
+        self.bundle = bundle
+        guard (1...4).contains(encoderConcurrency) else {
+            throw GraniteError.invalidBundle("encoder concurrency must be 1...4")
+        }
+        self.encoderConcurrency = encoderConcurrency
+        features = try ParakeetFeatures(directory: bundle.directory)
+        decoder = try ParakeetCPUDecoder(directory: bundle.directory)
+        self.decoderPlacement = decoderPlacement
+        self.decoderOptions = decoderOptions
+        progress = preparationProgress
+        timing = stageTiming
+        diagnostic = diagnosticOutput
+    }
+
+    public func unload() { functions.removeAll(); graphDecoder = nil }
+
+    public func prepare() async throws {
+        if decoderPlacement != .cpu && graphDecoder == nil {
+            graphDecoder = try await ParakeetGraphDecoder(directory: bundle.directory, placement: decoderPlacement,
+                weights: decoder, options: decoderOptions, stageTiming: timing)
+        }
+        let stages = bundle.fusedSubsampling ? ["encoder"] : ["subsampling", "encoder"]
+        for (index, name) in stages.enumerated() {
+            if bundle.frameBuckets.allSatisfy({ functions["\(name)/\($0)"] != nil }) { continue }
+            try Task.checkCancellation()
+            let start = ProcessInfo.processInfo.systemUptime
+            await progress?(.init(asset: name, completedAssets: index, totalAssets: stages.count,
+                functionCount: bundle.frameBuckets.count, phase: .starting, seconds: 0))
+            let model = try await AIModel(contentsOf: bundle.directory.appendingPathComponent(name+".aimodel"),
+                options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+            for frames in bundle.frameBuckets {
+                guard let function = try model.loadFunction(named: "frames_\(frames)") else {
+                    throw GraniteError.missingOutput(name)
+                }
+                if name == "subsampling" || bundle.fusedSubsampling,
+                   case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "lengths") {
+                    lengthsAreFloat32 = descriptor.scalarType == .float32
+                }
+                if name == "subsampling" || bundle.fusedSubsampling,
+                   case .ndArray = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(of: "mask1") {
+                    subsamplingUsesMasks = true
+                }
+                functions["\(name)/\(frames)"] = function
+            }
+            await progress?(.init(asset: name, completedAssets: index+1, totalAssets: stages.count,
+                functionCount: bundle.frameBuckets.count, phase: .ready,
+                seconds: ProcessInfo.processInfo.systemUptime-start))
+        }
+    }
+
+    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+        guard !busy else { throw GraniteError.invalidBundle("a Parakeet transcription is already running") }
+        busy = true
+        defer { busy = false }
+        let input = try await encode(pcm: pcm)
+        let interval = signposter.beginInterval("Parakeet decoder", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Parakeet decoder", interval) }
+        let start = ProcessInfo.processInfo.systemUptime
+        let result: (text: String, tokens: [Int], times: [Int])
+        if let graphDecoder {
+            result = try await graphDecoder.decode(encoded: input.values, frames: input.frames, capacity: input.capacity, weights: decoder)
+        } else {
+            result = try decoder.decode(encoded: input.values, frames: input.frames, capacity: input.capacity)
+        }
+        timing?("decoder", ProcessInfo.processInfo.systemUptime-start)
+        return GraniteTranscript(text: result.text, tokenIDs: result.tokens, audioSeconds: Double(pcm.count)/16000)
+    }
+
+    /// Independent chunk computations with decoder weights reused across a bounded
+    /// batch. Chunk context, ordering and state resets are unchanged.
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+        let maximumBatch = decoderPlacement == .cpu ? 32 : 128
+        guard !busy, (1...maximumBatch).contains(pcm.count) else {
+            throw GraniteError.invalidBundle("batch requires 1...\(maximumBatch) chunks and an idle runtime")
+        }
+        busy = true
+        defer { busy = false }
+        try await prepare()
+        let encodeStart = ProcessInfo.processInfo.systemUptime
+        let inputs: [Encoded]
+        if bundle.encoderBatchSize > 1 {
+            let batches = stride(from: 0, to: pcm.count, by: bundle.encoderBatchSize).map {
+                Array(pcm[$0..<min(pcm.count, $0+bundle.encoderBatchSize)])
+            }
+            inputs = try await withThrowingTaskGroup(of: (Int, [Encoded]).self) { group in
+                let initial = min(encoderConcurrency, batches.count)
+                for index in 0..<initial {
+                    group.addTask { (index, try await self.encodeGroup(pcm: batches[index])) }
+                }
+                var next = initial, encoded: [(Int, [Encoded])] = []
+                while let result = try await group.next() {
+                    encoded.append(result)
+                    if next < batches.count {
+                        let index = next
+                        group.addTask { (index, try await self.encodeGroup(pcm: batches[index])) }
+                        next += 1
+                    }
+                }
+                return encoded.sorted { $0.0 < $1.0 }.flatMap(\.1)
+            }
+        } else if encoderConcurrency == 1 {
+            var encoded: [Encoded] = []
+            for samples in pcm { encoded.append(try await encode(pcm: samples)) }
+            inputs = encoded
+        } else {
+            inputs = try await withThrowingTaskGroup(of: (Int, Encoded).self) { group in
+                let initial = min(encoderConcurrency, pcm.count)
+                for index in 0..<initial {
+                    group.addTask { (index, try await self.encode(pcm: pcm[index])) }
+                }
+                var next = initial, encoded: [(Int, Encoded)] = []
+                while let result = try await group.next() {
+                    encoded.append(result)
+                    if next < pcm.count {
+                        let index = next
+                        group.addTask { (index, try await self.encode(pcm: pcm[index])) }
+                        next += 1
+                    }
+                }
+                return encoded.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+        }
+        timing?("encoder_pipeline", ProcessInfo.processInfo.systemUptime-encodeStart)
+        let interval = signposter.beginInterval("Parakeet decoder", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Parakeet decoder", interval) }
+        let start = ProcessInfo.processInfo.systemUptime
+        let results: [(text: String, tokens: [Int], times: [Int])]
+        if let graphDecoder {
+            results = try await graphDecoder.decodeBatch(inputs.map { ($0.values, $0.frames, $0.capacity) }, weights: decoder)
+        } else { results = try decoder.decodeBatch(inputs.map { ($0.values, $0.frames, $0.capacity) }) }
+        timing?("decoder", ProcessInfo.processInfo.systemUptime-start)
+        return results.enumerated().map { i, result in
+            GraniteTranscript(text: result.text, tokenIDs: result.tokens, audioSeconds: Double(inputs[i].samples)/16000)
+        }
+    }
+
+    private func encode(pcm: [Float]) async throws -> Encoded {
+        if bundle.encoderBatchSize > 1 { return try await encodeGroup(pcm: [pcm])[0] }
+        let input = try await encoderInput(pcm: pcm)
+        if input.frames == 0 { return Encoded(values: [], frames: 0, capacity: 0, samples: pcm.count) }
+        let hidden: NDArray
+        if bundle.fusedSubsampling { hidden = input.hidden }
+        else {
+            var mask = [Float16](repeating: 0, count: input.capacity)
+            for t in 0..<input.frames { mask[t] = 1 }
+            hidden = try await run("encoder", input.capacity,
+                ["hidden": input.hidden, "valid": Self.array(mask, shape: [1, 1, 1, input.capacity])])
+        }
+        let encoded = Self.read(hidden)
+        try diagnostic?("encoder", encoded)
+        return Encoded(values: encoded, frames: input.frames, capacity: input.capacity, samples: pcm.count)
+    }
+
+    /// Independent rows share pointwise weights; attention and temporal convolution
+    /// retain a separate sequence axis for every chunk. The final batch is padded.
+    private func encodeGroup(pcm: [[Float]]) async throws -> [Encoded] {
+        var inputs: [EncoderInput] = []
+        for samples in pcm { inputs.append(try await encoderInput(pcm: samples)) }
+        let capacity = inputs.map(\.capacity).max() ?? 0
+        guard capacity > 0 else { return pcm.map { Encoded(values: [], frames: 0, capacity: 0, samples: $0.count) } }
+        let batch = bundle.encoderBatchSize
+        let batchAxis = bundle.encoderBatchLayout == "batch" ? 0 : 2
+        var shape = [1, 1024, 1, capacity]
+        shape[batchAxis] = batch
+        var packed = NDArray(shape: shape, scalarType: .float16)
+        var packedView = packed.mutableView(as: Float16.self)
+        packedView.withUnsafeMutablePointer { destination, _, strides in
+            for c in 0..<1024 { for lane in 0..<batch { for t in 0..<capacity {
+                destination[c*strides[1]+lane*strides[batchAxis]+t*strides[3]] = 0
+            } } }
+            for (lane, input) in inputs.enumerated() where input.frames > 0 {
+                input.hidden.view(as: Float16.self).withUnsafePointer { source, _, sourceStrides in
+                    for c in 0..<1024 { for t in 0..<input.capacity {
+                        destination[c*strides[1]+lane*strides[batchAxis]+t*strides[3]] = source[c*sourceStrides[1]+t*sourceStrides[3]]
+                    } }
+                }
+            }
+        }
+        var mask = [Float16](repeating: 0, count: batch*capacity)
+        for (lane, input) in inputs.enumerated() { for t in 0..<input.frames { mask[lane*capacity+t] = 1 } }
+        var maskShape = shape
+        maskShape[1] = 1
+        let hidden = try await run("encoder", capacity,
+            ["hidden": packed, "valid": Self.array(mask, shape: maskShape)])
+        return try hidden.view(as: Float16.self).withUnsafePointer { source, _, strides in
+            try inputs.enumerated().map { lane, input in
+                var values = [Float](repeating: 0, count: 640*capacity)
+                for c in 0..<640 { for t in 0..<capacity {
+                    values[c*capacity+t] = Float(source[c*strides[1]+lane*strides[batchAxis]+t*strides[3]])
+                } }
+                try diagnostic?("encoder", values)
+                return Encoded(values: values, frames: input.frames, capacity: capacity, samples: input.samples)
+            }
+        }
+    }
+
+    private func encoderInput(pcm: [Float]) async throws -> EncoderInput {
+        guard pcm.count <= Int(maximumAudioSeconds*16000) else { throw GraniteError.inputTooLong }
+        let begin = ProcessInfo.processInfo.systemUptime
+        let mel = try features.extract(pcm)
+        timing?("frontend", ProcessInfo.processInfo.systemUptime-begin)
+        try diagnostic?("features", mel)
+        guard !mel.isEmpty else {
+            return EncoderInput(hidden: NDArray(shape: [1, 1024, 1, 1], scalarType: .float16), frames: 0, capacity: 0, samples: pcm.count)
+        }
+        let physicalFrames = mel.count/128, validFrames = (pcm.count/160+7)/8
+        guard let capacity = bundle.frameBuckets.first(where: { $0*8 >= physicalFrames }) else {
+            throw GraniteError.inputTooLong
+        }
+        try await prepare()
+        var melArray = NDArray(shape: [1, 1, 128, capacity*8], scalarType: .float16)
+        var melView = melArray.mutableView(as: Float16.self)
+        melView.withUnsafeMutablePointer { destination, _, strides in
+            mel.withUnsafeBufferPointer { source in
+                for t in 0..<physicalFrames { for c in 0..<128 {
+                    destination[c*strides[2]+t*strides[3]] = Float16(source[t*128+c])
+                } }
+                for c in 0..<128 { for t in physicalFrames..<(capacity*8) {
+                    destination[c*strides[2]+t*strides[3]] = 0
+                } }
+            }
+        }
+        var mask = [Float16](repeating: 0, count: capacity)
+        for t in 0..<validFrames { mask[t] = 1 }
+        let lengths: NDArray
+        if lengthsAreFloat32 {
+            var array = NDArray(shape: [1, 1], scalarType: .float32)
+            var view = array.mutableView(as: Float.self)
+            [Float(physicalFrames)].withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
+            lengths = array
+        } else { lengths = Self.array([Float16(physicalFrames)], shape: [1, 1]) }
+        var subsamplingInputs = ["mel": melArray]
+        if subsamplingUsesMasks {
+            for (i, divisor) in [2, 4, 8].enumerated() {
+                var mask = [Float16](repeating: 0, count: capacity*8/divisor)
+                for t in 0..<((physicalFrames+divisor-1)/divisor) { mask[t] = 1 }
+                subsamplingInputs["mask\(i+1)"] = Self.array(mask, shape: [1, 1, mask.count, 1])
+            }
+        } else { subsamplingInputs["lengths"] = lengths }
+        let hidden: NDArray
+        if bundle.fusedSubsampling {
+            subsamplingInputs["valid"] = Self.array(mask, shape: [1, 1, 1, capacity])
+            hidden = try await run("encoder", capacity, subsamplingInputs)
+        } else {
+            hidden = try await run("subsampling", capacity, subsamplingInputs)
+        }
+        return EncoderInput(hidden: hidden, frames: validFrames, capacity: capacity, samples: pcm.count)
+    }
+
+    private func run(_ name: String, _ capacity: Int, _ inputs: [String: NDArray]) async throws -> NDArray {
+        try Task.checkCancellation()
+        guard let function = functions["\(name)/\(capacity)"] else { throw GraniteError.missingOutput(name) }
+        let start = ProcessInfo.processInfo.systemUptime
+        let interval = signposter.beginInterval("Parakeet encoder", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
+        defer { signposter.endInterval("Parakeet encoder", interval) }
+        var result = try await function.run(inputs: inputs)
+        timing?(name, ProcessInfo.processInfo.systemUptime-start)
+        guard let output = result.remove("hidden")?.ndArray, output.scalarType == .float16 else {
+            throw GraniteError.missingOutput(name)
+        }
+        return output
+    }
+
+    private static func array(_ values: [Float16], shape: [Int]) -> NDArray {
+        var array = NDArray(shape: shape, scalarType: .float16)
+        var view = array.mutableView(as: Float16.self)
+        values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
+        return array
+    }
+
+    private static func read(_ array: NDArray) -> [Float] {
+        array.view(as: Float16.self).withUnsafePointer { p, shape, strides in
+            var output: [Float] = []
+            output.reserveCapacity(shape[0]*shape[1]*shape[2]*shape[3])
+            for b in 0..<shape[0] { for c in 0..<shape[1] { for h in 0..<shape[2] { for t in 0..<shape[3] {
+                output.append(Float(p[b*strides[0]+c*strides[1]+h*strides[2]+t*strides[3]]))
+            } } } }
+            return output
+        }
+    }
+}
+#endif

@@ -66,6 +66,14 @@ public actor STTRecordingTranscriber {
                 await vad?.unload()
                 return
             }
+            if scheduling == .automatic, let batched = runtime as? any STTBatchTranscribing {
+                try await STTBatchRecording.transcribe(fileURL: fileURL, runtime: batched, vad: vad,
+                    maximum: min(maximum, await runtime.maximumChunkSeconds),
+                    onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+                await runtime.unload()
+                await vad?.unload()
+                return
+            }
             let reader = try STTAudioFileReader(url: fileURL)
             var chunker = try GraniteChunker(maximumSeconds: min(maximum, await runtime.maximumChunkSeconds))
             var completed = 0

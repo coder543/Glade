@@ -1,0 +1,517 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "date": "2026-09-26",
+  "audio_seconds": 1095.320125,
+  "scope": "74 identical fixed contiguous 15-second chunks; fresh decoder state; no overlap; warm runtime, frontend and all model stages included; file reading/chunk planning/compilation excluded. FluidAudio uses identical external chunks, concurrency 4, through its public API.",
+  "changes": [
+    "Exact sinusoidal angle-subtraction factorization of relative attention, avoiding indexed gather. All frequencies/context retained; FP16 order changes.",
+    "Cache embedding gates in FP16 once; mutate reusable NDArray inputs using physical strides after awaiting the previous prediction."
+  ],
+  "measurements": [
+    {
+      "label": "original, fresh control",
+      "source": "parakeet-coreai-fixed15-control-c4-repeat.json",
+      "encoder_concurrency": 4,
+      "decoder_batch": 32,
+      "seconds": [
+        3.2288088749628514,
+        3.1569364584283903,
+        3.12422074994538
+      ],
+      "median_seconds": 3.1569364584283903,
+      "median_stage_seconds": {
+        "decoder": 0.3865516666555777,
+        "frontend": 0.30235124996397644,
+        "encoder_pipeline": 2.770315958186984
+      },
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "stable_tokens": true
+    },
+    {
+      "label": "sinusoidal relative attention",
+      "source": "parakeet-coreai-fixed15-factored-c4.json",
+      "encoder_concurrency": 4,
+      "decoder_batch": 32,
+      "seconds": [
+        2.528228541719727,
+        2.4925602916628122,
+        2.44435658340808
+      ],
+      "median_seconds": 2.4925602916628122,
+      "median_stage_seconds": {
+        "decoder": 0.447569000069052,
+        "frontend": 0.23779666679911315,
+        "encoder_pipeline": 2.0449173748493195
+      },
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "stable_tokens": true
+    },
+    {
+      "label": "sinusoidal attention and decoder input reuse",
+      "source": "parakeet-coreai-fixed15-factored-buffers-c4.json",
+      "encoder_concurrency": 4,
+      "decoder_batch": 32,
+      "seconds": [
+        2.409684708341956,
+        2.357542374986224,
+        2.3858702500583604
+      ],
+      "median_seconds": 2.3858702500583604,
+      "median_stage_seconds": {
+        "decoder": 0.31225087493658066,
+        "frontend": 0.25683891656808555,
+        "encoder_pipeline": 2.0593634584220126
+      },
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "stable_tokens": true
+    }
+  ],
+  "fluid_audio_matched_seconds": 2.067676875,
+  "microprobes": [
+    {
+      "variant": "relative shift",
+      "parts": {
+        "attention": {
+          "median_seconds": 0.0030539999715983868,
+          "worst_relative_rms_error": 0.008186816488214566,
+          "successful_validated_calls": 1549,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        },
+        "block": {
+          "median_seconds": 0.0026316667208448052,
+          "worst_relative_rms_error": 0.007517043248113011,
+          "successful_validated_calls": 1781,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "variant": "fused QKV",
+      "parts": {
+        "attention": {
+          "median_seconds": 0.0012173333670943975,
+          "worst_relative_rms_error": 0.008186816488214566,
+          "successful_validated_calls": 3415,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        },
+        "block": {
+          "median_seconds": 0.0018643750809133053,
+          "worst_relative_rms_error": 0.007517043248113011,
+          "successful_validated_calls": 2453,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "variant": "native LayerNorm",
+      "parts": {
+        "attention": {
+          "median_seconds": 0.0011964166769757867,
+          "worst_relative_rms_error": 0.008186815426171206,
+          "successful_validated_calls": 3558,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        },
+        "block": {
+          "median_seconds": 0.001790916663594544,
+          "worst_relative_rms_error": 0.007517044047038958,
+          "successful_validated_calls": 2557,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "variant": "sinusoidal relative",
+      "parts": {
+        "attention": {
+          "median_seconds": 0.00057479168754071,
+          "worst_relative_rms_error": 0.008172305500458296,
+          "successful_validated_calls": 6688,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        },
+        "block": {
+          "median_seconds": 0.0013047499815002084,
+          "worst_relative_rms_error": 0.007515048962116406,
+          "successful_validated_calls": 3264,
+          "compiler_flags": [
+            {
+              "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+                "fully_placed_on_ane": true,
+                "no_gpu_activity": true
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "partial_graph_probes": [
+    {
+      "stage": "qkv",
+      "median_seconds": 0.0002582082524895668,
+      "relative_rms": 0.00560392191946293,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": "relative_raw",
+      "median_seconds": 0.00019058340694755316,
+      "relative_rms": 0.005900047008800687,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": "relative_gather",
+      "median_seconds": 0.0018282500095665455,
+      "relative_rms": 0.005773766339714233,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": false,
+            "no_gpu_activity": false
+          }
+        }
+      ]
+    },
+    {
+      "stage": "content",
+      "median_seconds": 0.00022304174490273,
+      "relative_rms": 0.004447853968003178,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": "probability",
+      "median_seconds": 0.0010299165733158588,
+      "relative_rms": 0.005736758553178983,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": "mix",
+      "median_seconds": 0.0010458333417773247,
+      "relative_rms": 0.010397843660623171,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": "output",
+      "median_seconds": 0.000138208270072937,
+      "relative_rms": 0.009205482105257096,
+      "compiler_flags": [
+        {
+          "main_9wemocz7YmEwKSHhsD5JpQ_0": {
+            "fully_placed_on_ane": true,
+            "no_gpu_activity": true
+          }
+        }
+      ]
+    }
+  ],
+  "partial_graph_caveat": "Timings are not additive. Isolated relative_gather graph falls back; its 1.83 ms cannot be attributed to ANE gather alone. Full baseline attention and probability graph have fully-ANE flags. Full-recording traces are the execution evidence.",
+  "head_batch_negative": "2/4/8-head spatial matmul variants passed FP32 validation but ANECompilerService failed. Fallback timings excluded.",
+  "fp32_encoder_equivalence": [
+    {
+      "name": "encoder",
+      "capacity": 192,
+      "authoring_relative_rms": 1.920966951729497e-06
+    }
+  ],
+  "decoder_buffer_tokens_unchanged": true,
+  "jfk_accuracy": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "parakeet-reference-fixed15.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 93,
+              "reference_words": 2219,
+              "wer": 0.041910770617395225
+            },
+            "whisper": {
+              "errors": 78,
+              "reference_words": 2220,
+              "wer": 0.03513513513513514
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-coreai-fixed15-ane32-c4.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 93,
+              "reference_words": 2219,
+              "wer": 0.041910770617395225
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-coreai-fixed15-factored-c4.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 94,
+              "reference_words": 2219,
+              "wer": 0.0423614240648941
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "additional_speech_accuracy": {
+    "source_manifest_repository": "hf-internal-testing/librispeech_asr_dummy",
+    "revision": "5be91486e11a2d616f4ec5db8d3fd248585ac07a",
+    "clip_count": 12,
+    "identical_token_clips": [
+      "1272-128104-0000",
+      "1272-128104-0002",
+      "1272-128104-0003",
+      "1272-128104-0005",
+      "1272-128104-0006",
+      "1272-128104-0007",
+      "1272-128104-0008",
+      "1272-128104-0009",
+      "1272-128104-0010",
+      "1272-128104-0011",
+      "1272-128104-0012",
+      "1272-128104-0013"
+    ],
+    "scores": {
+      "benchmark": {
+        "original": {
+          "errors": 4,
+          "reference_words": 252,
+          "wer": 0.015873015873015872
+        },
+        "factored": {
+          "errors": 4,
+          "reference_words": 252,
+          "wer": 0.015873015873015872
+        }
+      },
+      "whisper": {
+        "original": {
+          "errors": 4,
+          "reference_words": 253,
+          "wer": 0.015810276679841896
+        },
+        "factored": {
+          "errors": 4,
+          "reference_words": 253,
+          "wer": 0.015810276679841896
+        }
+      }
+    },
+    "scope": "Accuracy check, fixed cuts at 15s, same batched ANE decoder; not a performance benchmark.",
+    "limitation": "Small, single-speaker smoke sample; not broad accuracy certification."
+  },
+  "placement": {
+    "calls": 151,
+    "ane_predictions": 419,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 74,
+        "calls_with_ane": 74,
+        "ane_predictions": 74,
+        "gpu_intervals": 0,
+        "interval_ms": 126.21799900000002,
+        "ane_ms": 70.35633499999997,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 74,
+        "calls_with_ane": 74,
+        "ane_predictions": 74,
+        "gpu_intervals": 0,
+        "interval_ms": 2022.9615019999997,
+        "ane_ms": 1975.3157860000001,
+        "gpu_ms": 0.0
+      },
+      "Parakeet decoder": {
+        "calls": 3,
+        "calls_with_ane": 3,
+        "ane_predictions": 271,
+        "gpu_intervals": 0,
+        "interval_ms": 247.04724900000002,
+        "ane_ms": 57.861074,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 2.39622675,
+    "ane_prediction_seconds": 2.103533195,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "efficiency": {
+    "valid_encoder_positions": 13728,
+    "padded_capacity_positions": 14208,
+    "useful_encoder_operations": 16296437612544,
+    "median_encoder_seconds": 1.9916253333212808,
+    "useful_tflops_per_second": 8.18248158420825,
+    "provisional_peak_tflops": 18.6,
+    "peak_reference_efficiency": 0.43991836474237905,
+    "excludes": [
+      "padding",
+      "export-time positional projections",
+      "discarded relative-logit columns",
+      "extra arithmetic introduced by equivalent graph reauthoring",
+      "CPU decoder",
+      "subsampling graph",
+      "normalization and other non-MAC operations"
+    ],
+    "limitation": "Stage wall time includes dispatch and transfers. Requires verified execution placement. Not measured ALU occupancy."
+  },
+  "encoder_asset_bytes": {
+    "original": 626970559,
+    "sinusoidal": 659475065
+  },
+  "new_encoder_first_prepare_seconds": 32.2008081250824,
+  "validation": "34 model-free Swift tests passed; 3 stable full-recording runs; serial and concurrent token equality; 12 extra clips; full-recording Instruments trace.",
+  "limitation": "Useful-work efficiency excludes padding and algorithmic extra arithmetic; it is not hardware ALU occupancy. Small accuracy sample is not broad quality certification."
+}

@@ -1,0 +1,2872 @@
+{
+  "date": "2026-09-26",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "status": "Optimization stopped at user request; committing validated scalar Fourier implementation. Original <1.7-second objective not achieved.",
+  "audio_seconds": 1095.320125,
+  "chunks": 74,
+  "full_15_second_chunks": 73,
+  "last_chunk_seconds": 0.320125,
+  "frame_capacity": 192,
+  "scope": "Warm full-file transcription over fixed contiguous non-overlapping 15-second chunks, same fresh decoder state per chunk. CPU frontend and all model stages included; file decoding, chunk planning, compilation, model preparation and warmup excluded. Three measured runs; medians.",
+  "stage_scope": "Each run first sums its stage timing arrays; report medians across those sums. Encoder/subsampling call durations overlap at concurrency 4, so their sums are not wall-time contributions. encoder_pipeline is the elapsed encoder-phase interval including frontend/packing/readback. Independently computed stage medians need not add to total median.",
+  "footprint_scope": "Task phys_footprint sampled every 20 ms. May miss short peaks; excludes memory accounted to ANE/CoreAI system processes/driver and is not total model residency.",
+  "decoder_options": {
+    "1": "reuse recurrent output allocations",
+    "2": "cache encoder features as time-major FP16",
+    "4": "fine stage profiling"
+  },
+  "previous_best": {
+    "source": "parakeet-coreai-fixed15-factored-buffers-c4.json",
+    "median_seconds": 2.3858702500583604
+  },
+  "measurements": [
+    {
+      "label": "Vectorized CPU frontend",
+      "source": "parakeet-goal-frontend.json",
+      "source_sha256": "3a10f0642bf6190d72555302f743c41b72bd421d6c077f9b73de57ea8445a152",
+      "decoder_batch_size": 32,
+      "decoder_options": 4,
+      "fused_subsampling": false,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 0.3753589167026803,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.406205749954097,
+          "peak_footprint_bytes": 272008128,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.3478710000636056,
+            "decoder_inference": 0.29333245812449604,
+            "decoder_prepare_inputs": 0.04152070847339928,
+            "decoder_read_decisions": 0.003527750843204558,
+            "decoder_setup": 0.007830499904230237,
+            "encoder": 4.009193708305247,
+            "encoder_pipeline": 2.0582140416372567,
+            "frontend": 0.20913204189855605,
+            "subsampling": 3.311723499908112
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.5919016666011885,
+          "peak_footprint_bytes": 286442432,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.5416376249631867,
+            "decoder_inference": 0.4392282502958551,
+            "decoder_prepare_inputs": 0.08724866539705545,
+            "decoder_read_decisions": 0.006105625070631504,
+            "decoder_setup": 0.006937583326362073,
+            "encoder": 3.958583249594085,
+            "encoder_pipeline": 2.0501559999538586,
+            "frontend": 0.1873852910939604,
+            "subsampling": 3.371075958246365
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.333169541670941,
+          "peak_footprint_bytes": 287163328,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.3048119165468961,
+            "decoder_inference": 0.2584690423682332,
+            "decoder_prepare_inputs": 0.03786116628907621,
+            "decoder_read_decisions": 0.003087499411776662,
+            "decoder_setup": 0.004202166805043817,
+            "encoder": 3.969865208142437,
+            "encoder_pipeline": 2.028284208266996,
+            "frontend": 0.20167600037530065,
+            "subsampling": 3.2603190421359614
+          }
+        }
+      ],
+      "median_seconds": 2.406205749954097,
+      "median_summed_stage_seconds": {
+        "decoder": 0.3478710000636056,
+        "decoder_inference": 0.29333245812449604,
+        "decoder_prepare_inputs": 0.04152070847339928,
+        "decoder_read_decisions": 0.003527750843204558,
+        "decoder_setup": 0.006937583326362073,
+        "encoder": 3.969865208142437,
+        "encoder_pipeline": 2.0501559999538586,
+        "frontend": 0.20167600037530065,
+        "subsampling": 3.311723499908112
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "label": "Fused subsampling and encoder",
+      "source": "parakeet-goal-fused.json",
+      "source_sha256": "bb6af820dc487f3cc03dd8337e82e87dd39b58cb61cb786ea52a22392d95e41d",
+      "decoder_batch_size": 32,
+      "decoder_options": 4,
+      "fused_subsampling": true,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 36.932038291706704,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.4195601666579023,
+          "peak_footprint_bytes": 410649776,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.3389856666326523,
+            "decoder_inference": 0.29369891609530896,
+            "decoder_prepare_inputs": 0.03740358352661133,
+            "decoder_read_decisions": 0.002938750432804227,
+            "decoder_setup": 0.003188166650943458,
+            "encoder": 7.430187166202813,
+            "encoder_pipeline": 2.0804500416852534,
+            "frontend": 0.19304950011428446
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.424903416656889,
+          "peak_footprint_bytes": 414008496,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.34835216647479683,
+            "decoder_inference": 0.2721313757356256,
+            "decoder_prepare_inputs": 0.06588362366892397,
+            "decoder_read_decisions": 0.004315124941058457,
+            "decoder_setup": 0.003881666576489806,
+            "encoder": 7.466488707927056,
+            "encoder_pipeline": 2.076405124971643,
+            "frontend": 0.17081279156263918
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.4353831249754876,
+          "peak_footprint_bytes": 415515824,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.37123474990949035,
+            "decoder_inference": 0.29958250059280545,
+            "decoder_prepare_inputs": 0.060650458675809205,
+            "decoder_read_decisions": 0.0035572900669649243,
+            "decoder_setup": 0.005756833357736468,
+            "encoder": 7.460215666331351,
+            "encoder_pipeline": 2.064022666658275,
+            "frontend": 0.1538068336667493
+          }
+        }
+      ],
+      "median_seconds": 2.424903416656889,
+      "median_summed_stage_seconds": {
+        "decoder": 0.34835216647479683,
+        "decoder_inference": 0.29369891609530896,
+        "decoder_prepare_inputs": 0.060650458675809205,
+        "decoder_read_decisions": 0.0035572900669649243,
+        "decoder_setup": 0.003881666576489806,
+        "encoder": 7.460215666331351,
+        "encoder_pipeline": 2.076405124971643,
+        "frontend": 0.17081279156263918
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "label": "Fused encoder; reusable decoder outputs",
+      "source": "parakeet-goal-fused-outputs.json",
+      "source_sha256": "720feeb53036ec1d1f76b75fecc39598e202a98e1b8ce54ed74bd448ca5d810f",
+      "decoder_batch_size": 32,
+      "decoder_options": 5,
+      "fused_subsampling": true,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 0.11535820830613375,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.3605603750329465,
+          "peak_footprint_bytes": 265782232,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.29028924996964633,
+            "decoder_inference": 0.2555926258210093,
+            "decoder_prepare_inputs": 0.029404707485809922,
+            "decoder_read_decisions": 0.0005226252833381295,
+            "decoder_setup": 0.0033505000174045563,
+            "encoder": 7.482384791248478,
+            "encoder_pipeline": 2.0701592916157097,
+            "frontend": 0.14999404165428132
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.3828832916915417,
+          "peak_footprint_bytes": 287278040,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.30898483330383897,
+            "decoder_inference": 0.2500584591180086,
+            "decoder_prepare_inputs": 0.05236308230087161,
+            "decoder_read_decisions": 0.0008695413125678897,
+            "decoder_setup": 0.003859833348542452,
+            "encoder": 7.496419250033796,
+            "encoder_pipeline": 2.073788541718386,
+            "frontend": 0.15298079187050462
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.3583196667023003,
+          "peak_footprint_bytes": 287851480,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.2843489582883194,
+            "decoder_inference": 0.23074099991936237,
+            "decoder_prepare_inputs": 0.04654908343218267,
+            "decoder_read_decisions": 0.0007280822610482574,
+            "decoder_setup": 0.0047760833986103535,
+            "encoder": 7.479255374870263,
+            "encoder_pipeline": 2.0738805416040123,
+            "frontend": 0.15667662513442338
+          }
+        }
+      ],
+      "median_seconds": 2.3605603750329465,
+      "median_summed_stage_seconds": {
+        "decoder": 0.29028924996964633,
+        "decoder_inference": 0.2500584591180086,
+        "decoder_prepare_inputs": 0.04654908343218267,
+        "decoder_read_decisions": 0.0007280822610482574,
+        "decoder_setup": 0.003859833348542452,
+        "encoder": 7.482384791248478,
+        "encoder_pipeline": 2.073788541718386,
+        "frontend": 0.15298079187050462
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "label": "Fused encoder; reusable outputs and cached FP16 decoder features",
+      "source": "parakeet-goal-fused-both.json",
+      "source_sha256": "eaa3e57f967171a94e4c4055c73bd188b3f45d6248c6220134d1aa4e0b2d1b72",
+      "decoder_batch_size": 32,
+      "decoder_options": 7,
+      "fused_subsampling": true,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 0.05721608328167349,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.3312235416378826,
+          "peak_footprint_bytes": 281576432,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.26795441657304764,
+            "decoder_inference": 0.22228920890484005,
+            "decoder_prepare_inputs": 0.021159250056371093,
+            "decoder_read_decisions": 0.0005058344686403871,
+            "decoder_setup": 0.02248733351007104,
+            "encoder": 7.4256338744889945,
+            "encoder_pipeline": 2.063166416483,
+            "frontend": 0.17202291660942137
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.338232583249919,
+          "peak_footprint_bytes": 292537328,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.2581663331948221,
+            "decoder_inference": 0.2106791256228462,
+            "decoder_prepare_inputs": 0.02314983308315277,
+            "decoder_read_decisions": 0.0005847089923918247,
+            "decoder_setup": 0.022025875048711896,
+            "encoder": 7.526230291812681,
+            "encoder_pipeline": 2.0799813747871667,
+            "frontend": 0.14675504167098552
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.4106254583457485,
+          "peak_footprint_bytes": 299025392,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.338573208427988,
+            "decoder_inference": 0.27053512644488364,
+            "decoder_prepare_inputs": 0.026278624078258872,
+            "decoder_read_decisions": 0.0007168755400925875,
+            "decoder_setup": 0.03939541650470346,
+            "encoder": 7.3888132920255885,
+            "encoder_pipeline": 2.071934000006877,
+            "frontend": 0.2114142085192725
+          }
+        }
+      ],
+      "median_seconds": 2.338232583249919,
+      "median_summed_stage_seconds": {
+        "decoder": 0.26795441657304764,
+        "decoder_inference": 0.22228920890484005,
+        "decoder_prepare_inputs": 0.02314983308315277,
+        "decoder_read_decisions": 0.0005847089923918247,
+        "decoder_setup": 0.02248733351007104,
+        "encoder": 7.4256338744889945,
+        "encoder_pipeline": 2.071934000006877,
+        "frontend": 0.17202291660942137
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "label": "Separate encoder; batch64 decoder with both reuse options",
+      "source": "parakeet-goal-wide64.json",
+      "source_sha256": "f9b9baff4160b3170f70614499e3aeafda75c12094aca9c810fc6b5cf5bc7846",
+      "decoder_batch_size": 64,
+      "decoder_options": 7,
+      "fused_subsampling": false,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 1.0881035000784323,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.2414306250866503,
+          "peak_footprint_bytes": 254215224,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.2203174167079851,
+            "decoder_inference": 0.16726483451202512,
+            "decoder_prepare_inputs": 0.022973833489231765,
+            "decoder_read_decisions": 0.0004386660875752568,
+            "decoder_setup": 0.02814729162491858,
+            "encoder": 3.8995280421804637,
+            "encoder_pipeline": 2.0210073749767616,
+            "frontend": 0.2116034160135314,
+            "subsampling": 3.442357958527282
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.27064141666051,
+          "peak_footprint_bytes": 274564152,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.26484662503935397,
+            "decoder_inference": 0.2122837915085256,
+            "decoder_prepare_inputs": 0.024058999144472182,
+            "decoder_read_decisions": 0.0004747072234749794,
+            "decoder_setup": 0.026819500024430454,
+            "encoder": 3.901728708529845,
+            "encoder_pipeline": 2.005747166578658,
+            "frontend": 0.20276212459430099,
+            "subsampling": 3.433481041691266
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.3132746666669846,
+          "peak_footprint_bytes": 277709880,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.30876200005877763,
+            "decoder_inference": 0.24529716605320573,
+            "decoder_prepare_inputs": 0.028591999667696655,
+            "decoder_read_decisions": 0.0005781672662124038,
+            "decoder_setup": 0.03297579172067344,
+            "encoder": 3.8584939165739343,
+            "encoder_pipeline": 2.004458083305508,
+            "frontend": 0.19365954131353647,
+            "subsampling": 3.4837714162422344
+          }
+        }
+      ],
+      "median_seconds": 2.27064141666051,
+      "median_summed_stage_seconds": {
+        "decoder": 0.26484662503935397,
+        "decoder_inference": 0.2122837915085256,
+        "decoder_prepare_inputs": 0.024058999144472182,
+        "decoder_read_decisions": 0.0004747072234749794,
+        "decoder_setup": 0.02814729162491858,
+        "encoder": 3.8995280421804637,
+        "encoder_pipeline": 2.005747166578658,
+        "frontend": 0.20276212459430099,
+        "subsampling": 3.442357958527282
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "label": "Separate encoder; batch128 decoder with both reuse options",
+      "source": "parakeet-goal-wide128.json",
+      "source_sha256": "7e72f25faf3b17713c4b0ed1619c6e94e343d9819f64db55516211ce07152db0",
+      "decoder_batch_size": 128,
+      "decoder_options": 7,
+      "fused_subsampling": false,
+      "encoder_concurrency": 4,
+      "preparation_seconds": 0.06196500000078231,
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.1110927499830723,
+          "peak_footprint_bytes": 269976512,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.08260883332695812,
+            "decoder_inference": 0.04905145848169923,
+            "decoder_prepare_inputs": 0.018671083147637546,
+            "decoder_read_decisions": 0.00023899925872683525,
+            "decoder_setup": 0.013642041594721377,
+            "encoder": 3.962676416733302,
+            "encoder_pipeline": 2.0284155833069235,
+            "frontend": 0.22360583394765854,
+            "subsampling": 3.569441083353013
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.116635625017807,
+          "peak_footprint_bytes": 268387288,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.11320545838680118,
+            "decoder_inference": 0.056019874406047165,
+            "decoder_prepare_inputs": 0.023965708329342306,
+            "decoder_read_decisions": 0.0003553334390744567,
+            "decoder_setup": 0.03196679160464555,
+            "encoder": 3.8566735006170347,
+            "encoder_pipeline": 2.003389041638002,
+            "frontend": 0.22261158376932144,
+            "subsampling": 3.596425083698705
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.1707229167222977,
+          "peak_footprint_bytes": 275334104,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.16293999995104969,
+            "decoder_inference": 0.09067562560085207,
+            "decoder_prepare_inputs": 0.039586541592143476,
+            "decoder_read_decisions": 0.0006297907093539834,
+            "decoder_setup": 0.03097845835145563,
+            "encoder": 3.8999927495606244,
+            "encoder_pipeline": 2.0077444167109206,
+            "frontend": 0.2020404158392921,
+            "subsampling": 3.5945913332980126
+          }
+        }
+      ],
+      "median_seconds": 2.116635625017807,
+      "median_summed_stage_seconds": {
+        "decoder": 0.11320545838680118,
+        "decoder_inference": 0.056019874406047165,
+        "decoder_prepare_inputs": 0.023965708329342306,
+        "decoder_read_decisions": 0.0003553334390744567,
+        "decoder_setup": 0.03097845835145563,
+        "encoder": 3.8999927495606244,
+        "encoder_pipeline": 2.0077444167109206,
+        "frontend": 0.22261158376932144,
+        "subsampling": 3.5945913332980126
+      },
+      "stable_tokens": true,
+      "token_sha256": "7fc623d756c99065845529e37edd03946cf6b51a214e4ba723ca239e40765224",
+      "changed_chunks_vs_current_frontend": [],
+      "changed_chunks_vs_previous_best": [
+        65
+      ]
+    },
+    {
+      "decoder_batch_size": 128,
+      "decoder_options": 3,
+      "fused_subsampling": false,
+      "encoder_concurrency": 4,
+      "encoder_batch_size": 1,
+      "preparation_seconds": 31.698640208342113,
+      "label": "Finite Fourier relative attention, scalar encoder",
+      "source": "parakeet-goal-fourier.json",
+      "source_sha256": "d75e9ae1e2897621e38675504071662717211225d22a566e831db98517359b25",
+      "relative_attention": "fourier",
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 1.9200607916573063,
+          "peak_footprint_bytes": 329434264,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.13603549997787923,
+            "encoder": 3.59359924972523,
+            "encoder_pipeline": 1.7839367499109358,
+            "frontend": 0.14145116705913097,
+            "subsampling": 3.129611667012796
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 1.8586162499850616,
+          "peak_footprint_bytes": 304596144,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.08351429167669266,
+            "encoder": 3.4909138755174354,
+            "encoder_pipeline": 1.7750603333115578,
+            "frontend": 0.17228237492963672,
+            "subsampling": 3.146125791128725
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 1.8886961250100285,
+          "peak_footprint_bytes": 306218160,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.10800187499262393,
+            "encoder": 3.586241625016555,
+            "encoder_pipeline": 1.7806411249330267,
+            "frontend": 0.15846858418080956,
+            "subsampling": 3.1146199584472924
+          }
+        }
+      ],
+      "median_seconds": 1.8886961250100285,
+      "median_summed_stage_seconds": {
+        "decoder": 0.10800187499262393,
+        "encoder": 3.586241625016555,
+        "encoder_pipeline": 1.7806411249330267,
+        "frontend": 0.15846858418080956,
+        "subsampling": 3.129611667012796
+      },
+      "stable_tokens": true,
+      "token_sha256": "446462ac0c6a2cd92d06536630563ee5085ba00892f30d78f03273b0a4c5ae5e",
+      "token_hash_encoding": "UTF-8 compact JSON, separators comma/colon",
+      "changed_chunks_vs_current_frontend": [
+        65
+      ],
+      "changed_chunks_vs_previous_best": [],
+      "changed_chunks_vs_fourier_b1": []
+    },
+    {
+      "decoder_batch_size": 128,
+      "decoder_options": 3,
+      "fused_subsampling": false,
+      "encoder_concurrency": 4,
+      "encoder_batch_size": 4,
+      "preparation_seconds": 55.63572974991985,
+      "label": "Finite Fourier relative attention, four spatial encoder lanes",
+      "source": "parakeet-goal-fourier-b4.json",
+      "source_sha256": "52e223b42c81778e60890ccb272806f25137e8bb4467c688b081a80672303dfc",
+      "relative_attention": "fourier",
+      "runs": [
+        {
+          "run": 1,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.162203500047326,
+          "peak_footprint_bytes": 397378712,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.11020220827776939,
+            "encoder": 2.9755689583253115,
+            "encoder_pipeline": 2.0519384166691452,
+            "frontend": 0.17453049961477518,
+            "subsampling": 4.147141083725728
+          }
+        },
+        {
+          "run": 2,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.0887012500315905,
+          "peak_footprint_bytes": 382354608,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.07633679162245244,
+            "encoder": 3.6175982498098165,
+            "encoder_pipeline": 2.0123355416581035,
+            "frontend": 0.14426004176493734,
+            "subsampling": 3.4571432910161093
+          }
+        },
+        {
+          "run": 3,
+          "audio_seconds": 1095.320125,
+          "inference_seconds": 2.086330375052057,
+          "peak_footprint_bytes": 385533104,
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "different_from_separate_decoding_chunks": [
+            12,
+            15,
+            65
+          ],
+          "summed_stage_seconds": {
+            "decoder": 0.08022808330133557,
+            "encoder": 3.30118258332368,
+            "encoder_pipeline": 2.006071333424188,
+            "frontend": 0.15537208411842585,
+            "subsampling": 3.6797940405085683
+          }
+        }
+      ],
+      "median_seconds": 2.0887012500315905,
+      "median_summed_stage_seconds": {
+        "decoder": 0.08022808330133557,
+        "encoder": 3.30118258332368,
+        "encoder_pipeline": 2.0123355416581035,
+        "frontend": 0.15537208411842585,
+        "subsampling": 3.6797940405085683
+      },
+      "stable_tokens": true,
+      "token_sha256": "446462ac0c6a2cd92d06536630563ee5085ba00892f30d78f03273b0a4c5ae5e",
+      "token_hash_encoding": "UTF-8 compact JSON, separators comma/colon",
+      "changed_chunks_vs_current_frontend": [
+        65
+      ],
+      "changed_chunks_vs_previous_best": [],
+      "changed_chunks_vs_fourier_b1": []
+    }
+  ],
+  "microprobes": [
+    {
+      "median_seconds": 0.0005274165887385607,
+      "median_plus_readback_seconds": 0.0005376667249947786,
+      "load_seconds": 0.7695737916510552,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 8242,
+      "worst_relative_rms_error": 0.010108928143231522,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-affine-retry-attention.json",
+      "source_sha256": "1f23e5224b1544abb712762c1d37020c5e2077a5be13152174d99ce6326378be",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 1837105152,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 9.05882245660905e-07,
+        "authoring_max_absolute": 0.00025177001953125,
+        "authoring_absolute_rms": 2.7785867132479325e-05,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": true,
+          "fold_affine": true,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0012802083510905504,
+      "median_plus_readback_seconds": 0.001289249979890883,
+      "load_seconds": 1.3091510416707024,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 3678,
+      "worst_relative_rms_error": 0.009256186176619307,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-affine-retry-block.json",
+      "source_sha256": "c35dfb1b83be4161dd2f90f70997ae265670b34e6d54397e74117ed1c4587fc0",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 9491054592,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 5.459227168103098e-07,
+        "authoring_max_absolute": 9.1552734375e-05,
+        "authoring_absolute_rms": 4.826337317354046e-06,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": true,
+          "fold_affine": true,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0005760416388511658,
+      "median_plus_readback_seconds": 0.0005862916586920619,
+      "load_seconds": 0.7591929166810587,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 7587,
+      "worst_relative_rms_error": 0.0008360056243473383,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-fp16-attention.json",
+      "source_sha256": "55dacf383e5108f251049df1dfd0698e8318f6f5e5ffc35b9ca31c65968a5e0a",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 1837105152,
+        "precision": "fp16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 7.580618444080756e-07,
+        "authoring_max_absolute": 0.0001983642578125,
+        "authoring_absolute_rms": 2.325190871488303e-05,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.001309541636146605,
+      "median_plus_readback_seconds": 0.0013200417160987854,
+      "load_seconds": 1.4917990833055228,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 3603,
+      "worst_relative_rms_error": 0.0008291702276941138,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-fp16-block.json",
+      "source_sha256": "a57ea11e51ee13e98c8ad0fd5a28e3b6eee07a5f727bb6a0324ea9bf15539b16",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 9491054592,
+        "precision": "fp16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 2.3712281915777567e-07,
+        "authoring_max_absolute": 3.0517578125e-05,
+        "authoring_absolute_rms": 2.0962861526641063e-06,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0005114583764225245,
+      "median_plus_readback_seconds": 0.0005254583666101098,
+      "load_seconds": 0.7424280416453257,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 8744,
+      "worst_relative_rms_error": 0.008474323571919226,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-scaled-attention.json",
+      "source_sha256": "0a85d9cda61b054b05fa95bb1414856bac5abf09bcf936037059e90af165c24f",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 1837105152,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 8.66603727445181e-07,
+        "authoring_max_absolute": 0.0002899169921875,
+        "authoring_absolute_rms": 2.6581119527691044e-05,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": true,
+          "fold_relative_bias": true
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0012742083054035902,
+      "median_plus_readback_seconds": 0.0012837083777412772,
+      "load_seconds": 1.2939889166736975,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 3695,
+      "worst_relative_rms_error": 0.007521157460816374,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-scaled-block.json",
+      "source_sha256": "f1700bad9320661151e4eb81d925b2ea3e7b1b0740d3cacc4efeb635ee5f5010",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 9491054592,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 2.5232557732124405e-07,
+        "authoring_max_absolute": 3.0517578125e-05,
+        "authoring_absolute_rms": 2.230689460702706e-06,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": false,
+          "scale_query": true,
+          "fold_relative_bias": true
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0006743333069607615,
+      "median_plus_readback_seconds": 0.0006844999734312296,
+      "load_seconds": 0.7960487499367446,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 6197,
+      "worst_relative_rms_error": 0.008172316621935655,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-spatial-attention.json",
+      "source_sha256": "a83428fd2a1a2161d00a2763bf5d13b4e5a02edb8b165bd7c073c09b4b4adbcc",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 1837105152,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 7.580618444080756e-07,
+        "authoring_max_absolute": 0.0001983642578125,
+        "authoring_absolute_rms": 2.325190871488303e-05,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": true,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0013242916902527213,
+      "median_plus_readback_seconds": 0.0013330832589417696,
+      "load_seconds": 1.3394759583752602,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 3693,
+      "worst_relative_rms_error": 0.007515048918209155,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-algebra-spatial-block.json",
+      "source_sha256": "7c6ec9ac0e572fe8beab93933728d54382f3219725c614c593d0b8b2b806b089",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 9491054592,
+        "precision": "w8a16",
+        "flops_scope": "Original useful dense operations, excluding sinusoidal rewrite overhead.",
+        "authoring_relative_rms": 2.3712281915777567e-07,
+        "authoring_max_absolute": 3.0517578125e-05,
+        "authoring_absolute_rms": 2.0962861526641063e-06,
+        "authoring_tolerance": {
+          "relative_rms": 1e-05,
+          "elementwise_rtol": 0.0001,
+          "elementwise_atol": 0.0002
+        },
+        "options": {
+          "fold_constants": false,
+          "fold_affine": false,
+          "relative_group": 0,
+          "spatial_relative_output": true,
+          "scale_query": false,
+          "fold_relative_bias": false
+        }
+      }
+    },
+    {
+      "median_seconds": 0.0012656666804105043,
+      "median_plus_readback_seconds": 0.0012742499820888042,
+      "load_seconds": 1.345310916658491,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 3830,
+      "worst_relative_rms_error": 0.007515048962116406,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-factor-spatial-b1.json",
+      "source_sha256": "f544da89aea4415192fb67c8bae1a42030560bb19016c7eacbca8deef8da9332",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 9491054592,
+        "authored_dense_flops": 10422190080,
+        "flops_scope": "Useful original dense work (only retained relative scores); factored sinusoidal authoring performs extra arithmetic. Neither count measures compiler-executed work.",
+        "native_sdpa": false,
+        "sdpa_nodes": 0,
+        "query_tile": 0,
+        "key_tile": 0,
+        "spatial_batch": true,
+        "vectorized_attention": false,
+        "slice_relative": false,
+        "relative_shift": false,
+        "fused_qkv": false,
+        "native_norm": false,
+        "native_norm_nodes": 0,
+        "head_batch": 0,
+        "factor_relative": true
+      },
+      "batch": 1,
+      "median_seconds_per_independent_chunk": 0.0012656666804105043
+    },
+    {
+      "median_seconds": 0.002484416705556214,
+      "median_plus_readback_seconds": 0.002501791692338884,
+      "load_seconds": 1.8532102500321344,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 1928,
+      "worst_relative_rms_error": 0.007498208662013879,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-factor-spatial-b2.json",
+      "source_sha256": "8f1a5b85852f4cc68320b48269c13647ad9c97ce809fb794bebc5a1e299a89bf",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 18982109184,
+        "authored_dense_flops": 20844380160,
+        "flops_scope": "Useful original dense work (only retained relative scores); factored sinusoidal authoring performs extra arithmetic. Neither count measures compiler-executed work.",
+        "native_sdpa": false,
+        "sdpa_nodes": 0,
+        "query_tile": 0,
+        "key_tile": 0,
+        "spatial_batch": true,
+        "vectorized_attention": false,
+        "slice_relative": false,
+        "relative_shift": false,
+        "fused_qkv": false,
+        "native_norm": false,
+        "native_norm_nodes": 0,
+        "head_batch": 0,
+        "factor_relative": true
+      },
+      "batch": 2,
+      "median_seconds_per_independent_chunk": 0.001242208352778107
+    },
+    {
+      "median_seconds": 0.004809875041246414,
+      "median_plus_readback_seconds": 0.0048405417473986745,
+      "load_seconds": 2.106563000008464,
+      "preferred_compute_unit": "neuralEngine",
+      "successful_validated_calls": 1006,
+      "worst_relative_rms_error": 0.007472276205253023,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "rebuilt_cache_after_load_error": false,
+      "source": "parakeet-factor-spatial-b4.json",
+      "source_sha256": "202d16ec5a6142fb38d93693c0c6bca8c8ebcde2d1f6f91ad8bba8d737a35bf4",
+      "source_manifest": {
+        "active_positions": 192,
+        "flops": 37964218368,
+        "authored_dense_flops": 41688760320,
+        "flops_scope": "Useful original dense work (only retained relative scores); factored sinusoidal authoring performs extra arithmetic. Neither count measures compiler-executed work.",
+        "native_sdpa": false,
+        "sdpa_nodes": 0,
+        "query_tile": 0,
+        "key_tile": 0,
+        "spatial_batch": true,
+        "vectorized_attention": false,
+        "slice_relative": false,
+        "relative_shift": false,
+        "fused_qkv": false,
+        "native_norm": false,
+        "native_norm_nodes": 0,
+        "head_batch": 0,
+        "factor_relative": true
+      },
+      "batch": 4,
+      "median_seconds_per_independent_chunk": 0.0012024687603116035
+    }
+  ],
+  "microprobe_scope": "Isolated 192-frame attention/block graphs; three warmups and at least 30 measured predictions over at least 5 seconds. Every output checked for finite values and independent FP32 numerical tolerance, or bit-matched to previously validated output. preferred_compute_unit is a request, not an independent runtime placement trace. No full-model timing extrapolation from isolated savings.",
+  "accuracy": {
+    "stable_within_each_run_set": true,
+    "all_current_variants_same_tokens": false,
+    "changed_chunk_indices_vs_previous_best": [
+      65
+    ],
+    "indices": "zero-based",
+    "previously_known_fp16_batch_vs_scalar_differences": [
+      12,
+      15
+    ],
+    "quality_scoring": "New frontend rounding difference in chunk 65 has not yet been scored against reference text. Token equality across current variants does not establish broad accuracy equivalence.",
+    "fourier_b1_b4_tokens_identical": true,
+    "fourier_changed_chunk_indices_vs_current_frontend": [
+      65
+    ],
+    "fourier_quality_scoring": "Fourier changes one already rounding-sensitive JFK chunk relative to the current frontend/sinusoidal baseline. Full reference scoring and broader speech checks remain required before adoption; B1/B4 token equality only verifies batching for this recording."
+  },
+  "notes": [
+    "Larger decoder batches amortize sequential prediction calls over more independent utterances without changing chunks/context.",
+    "Fusing subsampling into the encoder did not improve the measured encoder phase; separate graphs remain the best measured full-runtime combination.",
+    "Vectorized frontend lowers CPU work but much is overlapped with encoder execution. Batched CPU FFT experiment remains disabled and unmeasured.",
+    "Finite Fourier B1 reduced encoder_pipeline to 1.780641 seconds and full transcription to 1.888696 seconds. Four-lane encoder batching regressed to 2.088701 seconds despite identical tokens. The 1.7-second objective remains unmet."
+  ],
+  "authored_vs_useful_encoder_work": {
+    "unit": "FLOPs, counting two per multiply-accumulate",
+    "dimensions": {
+      "capacity": 192,
+      "width": 1024,
+      "heads": 8,
+      "head_width": 128,
+      "feed_forward_width": 4096,
+      "layers": 24,
+      "output_width": 640
+    },
+    "valid_encoder_positions": 13728,
+    "sum_squared_valid_positions": 2580128,
+    "unpadded_useful_encoder_flops": 16296437612544,
+    "formulas": {
+      "common_block": "8*S*d*m + 14*S*d*d + 18*S*d + 4*S*S*d",
+      "retained_relative": "2*S*S*d",
+      "gather_relative": "2*S*(2*S-1)*d",
+      "factored_relative": "2*S*d*R + 2*heads*S*S*R",
+      "encoder_final_projection": "2*S*d*640",
+      "finite_basis_rotation_non_mac": "3*heads*R*S"
+    },
+    "coordinate_counts": {
+      "sinusoidal": 1024,
+      "finite_fourier": 384
+    },
+    "common_block_flops": 9415557120,
+    "variants": {
+      "useful_retained": {
+        "relative_per_block_flops": 75497472,
+        "block_flops": 9491054592,
+        "encoder_per_static_lane_flops": 228036968448,
+        "full_74_static_lanes_flops": 16874735665152,
+        "overhead_fraction_vs_unpadded_useful": 0.03548616368542179
+      },
+      "original_gather": {
+        "relative_per_block_flops": 150601728,
+        "block_flops": 9566158848,
+        "encoder_per_static_lane_flops": 229839470592,
+        "full_74_static_lanes_flops": 17008120823808,
+        "overhead_fraction_vs_unpadded_useful": 0.04367109108043277
+      },
+      "sinusoidal": {
+        "relative_per_block_flops": 1006632960,
+        "block_flops": 10422190080,
+        "encoder_per_static_lane_flops": 250384220160,
+        "full_74_static_lanes_flops": 18528432291840,
+        "overhead_fraction_vs_unpadded_useful": 0.13696212217435466
+      },
+      "finite_fourier": {
+        "relative_per_block_flops": 377487360,
+        "block_flops": 9793044480,
+        "encoder_per_static_lane_flops": 235284725760,
+        "full_74_static_lanes_flops": 17411069706240,
+        "overhead_fraction_vs_unpadded_useful": 0.06839728535750811
+      }
+    },
+    "rotation_non_mac_operations_per_block": {
+      "sinusoidal": 4718592,
+      "finite_fourier": 1769472
+    },
+    "four_lane_recording": {
+      "static_encoder_calls": 19,
+      "evaluated_lanes": 76,
+      "real_chunks": 74,
+      "unused_lanes": 2,
+      "authored_fourier_dense_flops": 17881639157760
+    },
+    "interpretation": "Source-level dense mathematical work, including static padding and unselected relative logits where authored. The useful numerator remains unchanged across equivalent implementations. These are not compiler-executed instruction counts, SRAM/bandwidth measurements or hardware occupancy.",
+    "excludes": [
+      "Subsampling and CPU frontend",
+      "Decoder",
+      "Export-time constant projections and Fourier transforms",
+      "Normalization, softmax, biases and other elementwise arithmetic, except separately listed rotations",
+      "Weight decompression, layout conversions, copies, compiler padding and dispatch"
+    ],
+    "timing_caveat": "Concurrent encoder call intervals overlap. Divide by verified ANE union time or a clearly scoped serial/pipeline time; do not use summed concurrent call durations as elapsed time."
+  },
+  "fourier_validation": {
+    "jfk_accuracy": {
+      "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+      "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+      "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+      "results": [
+        {
+          "result": "parakeet-goal-wide128.json",
+          "stable": true,
+          "scores": [
+            {
+              "benchmark": {
+                "errors": 93,
+                "reference_words": 2219,
+                "wer": 0.041910770617395225
+              },
+              "whisper": {
+                "errors": 79,
+                "reference_words": 2220,
+                "wer": 0.03558558558558558
+              }
+            }
+          ]
+        },
+        {
+          "result": "parakeet-goal-fourier.json",
+          "stable": true,
+          "scores": [
+            {
+              "benchmark": {
+                "errors": 94,
+                "reference_words": 2219,
+                "wer": 0.0423614240648941
+              },
+              "whisper": {
+                "errors": 79,
+                "reference_words": 2220,
+                "wer": 0.03558558558558558
+              }
+            }
+          ]
+        },
+        {
+          "result": "parakeet-goal-fourier-b4.json",
+          "stable": true,
+          "scores": [
+            {
+              "benchmark": {
+                "errors": 94,
+                "reference_words": 2219,
+                "wer": 0.0423614240648941
+              },
+              "whisper": {
+                "errors": 79,
+                "reference_words": 2220,
+                "wer": 0.03558558558558558
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "additional_clips": {
+      "comparisons": [
+        {
+          "id": "1272-128104-0000",
+          "identical_tokens": true,
+          "text": "mister Quilter is the Apostle of the Middle Classes, and we are glad to welcome his gospel.",
+          "reference": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL"
+        },
+        {
+          "id": "1272-128104-0002",
+          "identical_tokens": true,
+          "text": "He tells us that at this festive season of the year, with Christmas and roast beef looming before us, similes drawn from eating and its results occur most readily to the mind.",
+          "reference": "HE TELLS US THAT AT THIS FESTIVE SEASON OF THE YEAR WITH CHRISTMAS AND ROAST BEEF LOOMING BEFORE US SIMILES DRAWN FROM EATING AND ITS RESULTS OCCUR MOST READILY TO THE MIND"
+        },
+        {
+          "id": "1272-128104-0003",
+          "identical_tokens": true,
+          "text": "He has grave doubts whether Sir Frederick Leighton's work is really Greek after all, and can discover in it but little of rocky Ithaca.",
+          "reference": "HE HAS GRAVE DOUBTS WHETHER SIR FREDERICK LEIGHTON'S WORK IS REALLY GREEK AFTER ALL AND CAN DISCOVER IN IT BUT LITTLE OF ROCKY ITHACA"
+        },
+        {
+          "id": "1272-128104-0005",
+          "identical_tokens": true,
+          "text": "It is obviously unnecessary for us to point out how luminous these criticisms are, how delicate in expression.",
+          "reference": "IT IS OBVIOUSLY UNNECESSARY FOR US TO POINT OUT HOW LUMINOUS THESE CRITICISMS ARE HOW DELICATE IN EXPRESSION"
+        },
+        {
+          "id": "1272-128104-0006",
+          "identical_tokens": true,
+          "text": "On the general principles of art, mister Quilter writes with equal lucidity",
+          "reference": "ON THE GENERAL PRINCIPLES OF ART MISTER QUILTER WRITES WITH EQUAL LUCIDITY"
+        },
+        {
+          "id": "1272-128104-0007",
+          "identical_tokens": true,
+          "text": "Painting, he tells us, is of a different quality to mathematics, and finish in art is adding more fact.",
+          "reference": "PAINTING HE TELLS US IS OF A DIFFERENT QUALITY TO MATHEMATICS AND FINISH IN ART IS ADDING MORE FACT"
+        },
+        {
+          "id": "1272-128104-0008",
+          "identical_tokens": true,
+          "text": "As for etchings, they are of two kinds, British and foreign.",
+          "reference": "AS FOR ETCHINGS THEY ARE OF TWO KINDS BRITISH AND FOREIGN"
+        },
+        {
+          "id": "1272-128104-0009",
+          "identical_tokens": true,
+          "text": "He laments most bitterly the divorce that has been made between decorative art and what we usually call pictures, makes a customary appeal to the Last Judgment, and reminds us that in the great days of art Angelo was the furnishing upholsterer.",
+          "reference": "HE LAMENTS MOST BITTERLY THE DIVORCE THAT HAS BEEN MADE BETWEEN DECORATIVE ART AND WHAT WE USUALLY CALL PICTURES MAKES THE CUSTOMARY APPEAL TO THE LAST JUDGMENT AND REMINDS US THAT IN THE GREAT DAYS OF ART MICHAEL ANGELO WAS THE FURNISHING UPHOLSTERER"
+        },
+        {
+          "id": "1272-128104-0010",
+          "identical_tokens": true,
+          "text": "near the fire, and the ornaments Fred brought home from India on the mantel board.",
+          "reference": "NEAR THE FIRE AND THE ORNAMENTS FRED BROUGHT HOME FROM INDIA ON THE MANTEL BOARD"
+        },
+        {
+          "id": "1272-128104-0011",
+          "identical_tokens": true,
+          "text": "In fact, he is quite severe on mister Ruskin for not recognizing that a picture should denote the frailty of man, and remarks, with pleasing courtesy and felicitous grace, that many phases of feeling, Yeah.",
+          "reference": "IN FACT HE IS QUITE SEVERE ON MISTER RUSKIN FOR NOT RECOGNISING THAT A PICTURE SHOULD DENOTE THE FRAILTY OF MAN AND REMARKS WITH PLEASING COURTESY AND FELICITOUS GRACE THAT MANY PHASES OF FEELING"
+        },
+        {
+          "id": "1272-128104-0012",
+          "identical_tokens": true,
+          "text": "Only, unfortunately, his own work never does get good.",
+          "reference": "ONLY UNFORTUNATELY HIS OWN WORK NEVER DOES GET GOOD"
+        },
+        {
+          "id": "1272-128104-0013",
+          "identical_tokens": true,
+          "text": "mister Quilter has missed his chance, for he has failed even to make himself the tupper of painting.",
+          "reference": "MISTER QUILTER HAS MISSED HIS CHANCE FOR HE HAS FAILED EVEN TO MAKE HIMSELF THE TUPPER OF PAINTING"
+        }
+      ],
+      "note": "All12 clips token-identical to prior sinusoidal/original layout, using fixed15-second cuts. Small single-speaker smoke sample, not broad accuracy certification."
+    },
+    "placement": {
+      "calls": 149,
+      "ane_predictions": 240,
+      "target_gpu_intervals": 0,
+      "per_stage": {
+        "subsampling": {
+          "calls": 74,
+          "calls_with_ane": 74,
+          "ane_predictions": 74,
+          "gpu_intervals": 0,
+          "interval_ms": 164.22858200000002,
+          "ane_ms": 75.528458,
+          "gpu_ms": 0.0
+        },
+        "encoder": {
+          "calls": 74,
+          "calls_with_ane": 74,
+          "ane_predictions": 74,
+          "gpu_intervals": 0,
+          "interval_ms": 1878.5269580000008,
+          "ane_ms": 1803.2574109999994,
+          "gpu_ms": 0.0
+        },
+        "Parakeet decoder": {
+          "calls": 1,
+          "calls_with_ane": 1,
+          "ane_predictions": 92,
+          "gpu_intervals": 0,
+          "interval_ms": 117.360667,
+          "ane_ms": 27.476411,
+          "gpu_ms": 0.0
+        }
+      },
+      "ambiguous_ane_intervals": 0,
+      "ambiguous_gpu_intervals": 0,
+      "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+      "recording": null,
+      "shape_loading_seconds": 0.0,
+      "shape_loads": [],
+      "graph_seconds": 2.160116207,
+      "ane_prediction_seconds": 1.90626228,
+      "target_gpu_seconds": 0.0,
+      "ane_gpu_overlap_seconds": 0.0
+    },
+    "model_free_tests": "35 tests passed after encoder-batch runtime and bundle validation updates."
+  },
+  "later_encoder_probes": [
+    {
+      "source": "parakeet-fourier-merged-attention-s192.json",
+      "median_seconds": 0.0004469165578484535,
+      "worst_relative_rms_error": 0.008131409836982137,
+      "successful_validated_calls": 10514,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-fourier-merged-block-s192.json",
+      "median_seconds": 0.0012000000569969416,
+      "worst_relative_rms_error": 0.007514948397199034,
+      "successful_validated_calls": 3931,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-fourier-merged-qkv-attention-s192.json",
+      "median_seconds": 0.00045312498696148396,
+      "worst_relative_rms_error": 0.008131409836982137,
+      "successful_validated_calls": 10444,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-fourier-merged-qkv-block-s192.json",
+      "median_seconds": 0.0011944166617468,
+      "worst_relative_rms_error": 0.007514948397199034,
+      "successful_validated_calls": 4067,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-fourier-qkv-attention-s192.json",
+      "median_seconds": 0.00041666673496365547,
+      "worst_relative_rms_error": 0.008176619774670067,
+      "successful_validated_calls": 11396,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-fourier-qkv-block-s192.json",
+      "median_seconds": 0.001161833293735981,
+      "worst_relative_rms_error": 0.007518509926591073,
+      "successful_validated_calls": 4104,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-block-s192-h0-t0.json",
+      "median_seconds": 0.0011396249756217003,
+      "worst_relative_rms_error": 0.007518509982296792,
+      "successful_validated_calls": 4277,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-block-s192-h1024-t0.json",
+      "median_seconds": 0.0011535417288541794,
+      "worst_relative_rms_error": 0.006201932515369115,
+      "successful_validated_calls": 4231,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-block-s192-h2048-t0.json",
+      "median_seconds": 0.0011537916725501418,
+      "worst_relative_rms_error": 0.0067953859873706845,
+      "successful_validated_calls": 4192,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-block-s192-h256-t0.json",
+      "median_seconds": 0.0011599583085626364,
+      "worst_relative_rms_error": 0.005004054689115027,
+      "successful_validated_calls": 4160,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-block-s192-h512-t0.json",
+      "median_seconds": 0.0011552083306014538,
+      "worst_relative_rms_error": 0.005538367010804825,
+      "successful_validated_calls": 4188,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-ff1-s192-h0-t0.json",
+      "median_seconds": 0.00045175000559538603,
+      "worst_relative_rms_error": 0.0077790321304233145,
+      "successful_validated_calls": 10094,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-ff1-s192-h1024-t0.json",
+      "median_seconds": 0.00043645838741213083,
+      "worst_relative_rms_error": 0.006187771418459679,
+      "successful_validated_calls": 10860,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-ff1-s192-h2048-t0.json",
+      "median_seconds": 0.000435833353549242,
+      "worst_relative_rms_error": 0.007046312667479259,
+      "successful_validated_calls": 10897,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-ff1-s192-h256-t0.json",
+      "median_seconds": 0.0004771666135638952,
+      "worst_relative_rms_error": 0.004629348796419274,
+      "successful_validated_calls": 9497,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-ff-memory-validated-ff1-s192-h512-t0.json",
+      "median_seconds": 0.0004752916283905506,
+      "worst_relative_rms_error": 0.005388489662441175,
+      "successful_validated_calls": 9620,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-norm-fusion-affine-block-l0-s192.json",
+      "median_seconds": 0.0013177916407585144,
+      "worst_relative_rms_error": 0.007514502473994817,
+      "successful_validated_calls": 3645,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    },
+    {
+      "source": "parakeet-norm-fusion-baseline-block-l0-s192.json",
+      "median_seconds": 0.0011440833332017064,
+      "worst_relative_rms_error": 0.007518509926591073,
+      "successful_validated_calls": 4241,
+      "note": "Isolated graph timings; negative candidates not each verified by Instruments."
+    }
+  ],
+  "rejected_numerical_variants": [
+    {
+      "variant": "moments variance",
+      "compiled_relative_rms": 0.9852843029827392
+    },
+    {
+      "variant": "moments variance with16x input scaling",
+      "compiled_relative_rms": 0.9852843029827392
+    }
+  ],
+  "qkv_full_recording": {
+    "runs": [
+      {
+        "inference_seconds": 1.8593550416408107,
+        "stage_seconds": {
+          "decoder": [
+            0.07944541668985039
+          ],
+          "encoder": [
+            0.02372674993239343,
+            0.0473695833934471,
+            0.07079779170453548,
+            0.068783083348535,
+            0.02437312505207956,
+            0.04866395832505077,
+            0.07238500006496906,
+            0.06995000003371388,
+            0.023328250041231513,
+            0.04718729166779667,
+            0.04552275000605732,
+            0.04499479162041098,
+            0.04576133342925459,
+            0.04547154169995338,
+            0.04529741674195975,
+            0.0458275000564754,
+            0.045709250029176474,
+            0.04161187494173646,
+            0.0457898749737069,
+            0.045606333296746016,
+            0.045358708361163735,
+            0.04532783338800073,
+            0.04523808334488422,
+            0.044985958258621395,
+            0.045725999982096255,
+            0.045798083301633596,
+            0.04573549993801862,
+            0.04786737507674843,
+            0.047538333339616656,
+            0.04633816657587886,
+            0.04656595829874277,
+            0.046244375058449805,
+            0.06961354170925915,
+            0.04503816657233983,
+            0.045836583245545626,
+            0.04538825002964586,
+            0.04508212499786168,
+            0.04477837507147342,
+            0.04331537499092519,
+            0.04267641669139266,
+            0.06589945836458355,
+            0.045501874992623925,
+            0.04495733336079866,
+            0.04510962497442961,
+            0.045717749977484345,
+            0.04567370831500739,
+            0.04575066675897688,
+            0.04563233337830752,
+            0.04552929173223674,
+            0.045546375098638237,
+            0.04550579166971147,
+            0.04580475005786866,
+            0.0480467916931957,
+            0.04733358335215598,
+            0.0462855416117236,
+            0.0453349583549425,
+            0.045402791700325906,
+            0.04568104166537523,
+            0.04501070827245712,
+            0.04565408336929977,
+            0.045661666663363576,
+            0.045149374986067414,
+            0.04361154162324965,
+            0.04321075009647757,
+            0.06651558331213892,
+            0.0643277500057593,
+            0.02458529162686318,
+            0.04785004165023565,
+            0.07090041658375412,
+            0.06908050004858524,
+            0.024403625051490963,
+            0.045985833276063204,
+            0.046180041739717126,
+            0.047264749999158084
+          ],
+          "encoder_pipeline": [
+            1.779856541659683
+          ],
+          "frontend": [
+            0.002157916664145887,
+            0.001231500064022839,
+            0.0011681666364893317,
+            0.0011926665902137756,
+            0.0012535832356661558,
+            0.0012684166431427002,
+            0.0012795000802725554,
+            0.0013186249416321516,
+            0.0016907500103116035,
+            0.00155066663865,
+            0.0013381666503846645,
+            0.0012698333011940122,
+            0.001287749968469143,
+            0.0012779167154803872,
+            0.0012237500632181764,
+            0.0012340833200141788,
+            0.0012137916637584567,
+            0.003045500023290515,
+            0.0030654167057946324,
+            0.0034122082870453596,
+            0.00341541669331491,
+            0.0037357083056122065,
+            0.0035764999920502305,
+            0.0035496666096150875,
+            0.004156833281740546,
+            0.003701333422213793,
+            0.0035716249840334058,
+            0.0038054166361689568,
+            0.004380666650831699,
+            0.0032709167571738362,
+            0.0012185416417196393,
+            0.0012489166110754013,
+            0.0012438333360478282,
+            0.0012772083282470703,
+            0.001279749907553196,
+            0.0012115417048335075,
+            0.0012027500197291374,
+            0.0012302083196118474,
+            0.0012397082755342126,
+            0.0012382917338982224,
+            0.0031469999812543392,
+            0.0035178333055227995,
+            0.0035282083554193377,
+            0.0040672916220501065,
+            0.004236874985508621,
+            0.004763999953866005,
+            0.0031364166643470526,
+            0.0033962499583140016,
+            0.0038137499941512942,
+            0.003953541629016399,
+            0.00527866673655808,
+            0.003814333351328969,
+            0.004057791666127741,
+            0.0039811249589547515,
+            0.0034832917153835297,
+            0.0012076665880158544,
+            0.001236499985679984,
+            0.001302249962463975,
+            0.0012444999301806092,
+            0.00122058333363384,
+            0.001261708326637745,
+            0.0012029582867398858,
+            0.0012152083218097687,
+            0.0012160416226834059,
+            0.002903666580095887,
+            0.0032903749961405993,
+            0.003169249976053834,
+            0.0036723334342241287,
+            0.0032247916096821427,
+            0.0029953332850709558,
+            0.0056504999520257115,
+            0.0033356667263433337,
+            0.0030632083071395755,
+            0.00026008335407823324
+          ],
+          "subsampling": [
+            0.005391958402469754,
+            0.0036024582805112004,
+            0.0019281666027382016,
+            0.025633333367295563,
+            0.07106245832983404,
+            0.04710612504277378,
+            0.02481733332388103,
+            0.027672166586853564,
+            0.07211008330341429,
+            0.04873345838859677,
+            0.04925791663117707,
+            0.04968133335933089,
+            0.047370500047691166,
+            0.04716404166538268,
+            0.04761912499088794,
+            0.0461943750269711,
+            0.04600766662042588,
+            0.047224958427250385,
+            0.04249354172497988,
+            0.04261100001167506,
+            0.04220187501050532,
+            0.0420020833844319,
+            0.042227333411574364,
+            0.042045958340168,
+            0.04045324993785471,
+            0.04064374999143183,
+            0.042325166636146605,
+            0.041494500008411705,
+            0.04242674994748086,
+            0.04571337497327477,
+            0.04984075005631894,
+            0.0485986249987036,
+            0.02384383336175233,
+            0.04840795835480094,
+            0.04669320839457214,
+            0.04720429168082774,
+            0.04800025001168251,
+            0.047576499986462295,
+            0.049959958298131824,
+            0.05017329170368612,
+            0.02431191666983068,
+            0.04396908334456384,
+            0.0429087916854769,
+            0.04151170840486884,
+            0.04032891662791371,
+            0.040185000048950315,
+            0.04227687499951571,
+            0.04221712495200336,
+            0.04179924994241446,
+            0.04147525003645569,
+            0.039978791726753116,
+            0.041885375045239925,
+            0.0409656249685213,
+            0.04294225003104657,
+            0.045786083326675,
+            0.04970562504604459,
+            0.04850858333520591,
+            0.04720945830922574,
+            0.04761770833283663,
+            0.04748633340932429,
+            0.04686391667928547,
+            0.047490375000052154,
+            0.0500766666373238,
+            0.05022224993444979,
+            0.024237249977886677,
+            0.025652208365499973,
+            0.06933662493247539,
+            0.04622620833106339,
+            0.023607541574165225,
+            0.025882166693918407,
+            0.06267029163427651,
+            0.04431620833929628,
+            0.044738333323039114,
+            0.046928333351388574
+          ]
+        },
+        "peak_footprint_bytes": 330187976,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "inference_seconds": 1.9291163750458509,
+        "stage_seconds": {
+          "decoder": [
+            0.12544750003144145
+          ],
+          "encoder": [
+            0.03289012494497001,
+            0.05668762500863522,
+            0.07992729172110558,
+            0.06828808330465108,
+            0.024137166677974164,
+            0.04769429168663919,
+            0.06990024994593114,
+            0.0687817499274388,
+            0.02522300009150058,
+            0.043666374986059964,
+            0.0670392083702609,
+            0.04555391671601683,
+            0.045733083272352815,
+            0.045665833400562406,
+            0.045769999967888,
+            0.045301750069484115,
+            0.045287916669622064,
+            0.045820583240129054,
+            0.04511825006920844,
+            0.046877708402462304,
+            0.047545416629873216,
+            0.04676550009753555,
+            0.046064333408139646,
+            0.045975999906659126,
+            0.04533433332107961,
+            0.04557824996300042,
+            0.04533166659530252,
+            0.04563566658180207,
+            0.045609666616655886,
+            0.04244779166765511,
+            0.04513066669460386,
+            0.04356949997600168,
+            0.043339833384379745,
+            0.06682629161514342,
+            0.04229612497147173,
+            0.04686833336018026,
+            0.06611183332279325,
+            0.024479583371430635,
+            0.050115458318032324,
+            0.07250554172787815,
+            0.07064162497408688,
+            0.024611041648313403,
+            0.04887512500863522,
+            0.04710887500550598,
+            0.046991416602395475,
+            0.06999604171141982,
+            0.06830745842307806,
+            0.02435608336236328,
+            0.04773483332246542,
+            0.06993254157714546,
+            0.06820904172491282,
+            0.024799791630357504,
+            0.04795174999162555,
+            0.07105179165955633,
+            0.09298412501811981,
+            0.02501591667532921,
+            0.04315445828251541,
+            0.06633929174859077,
+            0.045026374980807304,
+            0.04573054169304669,
+            0.04611274995841086,
+            0.04708862502593547,
+            0.04765054164454341,
+            0.04768808337394148,
+            0.0463043749332428,
+            0.07001004158519208,
+            0.04500329168513417,
+            0.04557399998884648,
+            0.045622625038959086,
+            0.04513054166454822,
+            0.04527175007387996,
+            0.04844212508760393,
+            0.0468872917117551,
+            0.0693784166360274
+          ],
+          "encoder_pipeline": [
+            1.8036143749486655
+          ],
+          "frontend": [
+            0.0013868333771824837,
+            0.001311041647568345,
+            0.001316791633144021,
+            0.0012294583721086383,
+            0.0012235416797921062,
+            0.0012115417048335075,
+            0.0012474165996536613,
+            0.0014185416512191296,
+            0.0012069166405126452,
+            0.0012493333779275417,
+            0.002960166661068797,
+            0.0035316667053848505,
+            0.0034818333806470037,
+            0.003786124987527728,
+            0.003456083359196782,
+            0.0037105416413396597,
+            0.003652874962426722,
+            0.004222916672006249,
+            0.004145750077441335,
+            0.003554375027306378,
+            0.004263750044628978,
+            0.0044322500471025705,
+            0.001211833325214684,
+            0.0012142083141952753,
+            0.0012363333953544497,
+            0.0012616249732673168,
+            0.0012397082755342126,
+            0.0012086250353604555,
+            0.0012249583378434181,
+            0.0012249583378434181,
+            0.001216250006109476,
+            0.0025631249882280827,
+            0.0027178749442100525,
+            0.0031036250293254852,
+            0.0032074167393147945,
+            0.0027049999916926026,
+            0.002944916719570756,
+            0.002892124932259321,
+            0.0028656250797212124,
+            0.003131625009700656,
+            0.002941375016234815,
+            0.003496541758067906,
+            0.004103416693396866,
+            0.001269916770979762,
+            0.0013238333631306887,
+            0.0012466666521504521,
+            0.0012852500658482313,
+            0.0012341666733846068,
+            0.0012570000253617764,
+            0.0012078749714419246,
+            0.0012981666950508952,
+            0.0012620833003893495,
+            0.0025425415951758623,
+            0.003130250028334558,
+            0.003181041684001684,
+            0.002901583327911794,
+            0.0032268333015963435,
+            0.003875958384014666,
+            0.00399879168253392,
+            0.003960500005632639,
+            0.004165708320215344,
+            0.003627625061199069,
+            0.003468416747637093,
+            0.004364000051282346,
+            0.001216875039972365,
+            0.0012620833003893495,
+            0.0012167083332315087,
+            0.0012642083456739783,
+            0.0012628750409930944,
+            0.001203833264298737,
+            0.0011996666435152292,
+            0.001235666684806347,
+            0.0012117500882595778,
+            6.495823618024588e-05
+          ],
+          "subsampling": [
+            0.005749333300627768,
+            0.003866249928250909,
+            0.0019838750595226884,
+            0.03503054170869291,
+            0.07031849992927164,
+            0.04694212495815009,
+            0.024561000056564808,
+            0.02596004167571664,
+            0.06952208327129483,
+            0.05037575005553663,
+            0.024779541650786996,
+            0.04490716673899442,
+            0.04229754162952304,
+            0.041307708248496056,
+            0.041871458292007446,
+            0.041848083259537816,
+            0.042094083270058036,
+            0.040768291684798896,
+            0.041300083277747035,
+            0.04234699998050928,
+            0.04190462490078062,
+            0.04361895832698792,
+            0.049877500045113266,
+            0.04870237491559237,
+            0.04829441662877798,
+            0.04782366659492254,
+            0.047188958269543946,
+            0.04741829168051481,
+            0.04716937500052154,
+            0.04990374995395541,
+            0.04653670825064182,
+            0.04738191666547209,
+            0.04618104174733162,
+            0.023747125058434904,
+            0.049211666686460376,
+            0.04349225002806634,
+            0.02458508324343711,
+            0.07110029167961329,
+            0.04748583328910172,
+            0.0243037500185892,
+            0.02821612497791648,
+            0.06789566669613123,
+            0.04415462492033839,
+            0.051611541653983295,
+            0.05094479164108634,
+            0.02425604162272066,
+            0.025313333375379443,
+            0.07024233334232122,
+            0.04683654161635786,
+            0.02495320839807391,
+            0.026601833291351795,
+            0.07322025008033961,
+            0.048256500042043626,
+            0.023920791689306498,
+            0.0020352916326373816,
+            0.0665082917548716,
+            0.048142916639335454,
+            0.024229333270341158,
+            0.04475899995304644,
+            0.041265541687607765,
+            0.04038733337074518,
+            0.04209308326244354,
+            0.04370491672307253,
+            0.044023166643455625,
+            0.04989479167852551,
+            0.02489216672256589,
+            0.04854800004977733,
+            0.04701999993994832,
+            0.04711729160044342,
+            0.04783341661095619,
+            0.047452208236791193,
+            0.04593787505291402,
+            0.04655120836105198,
+            0.025006041629239917
+          ]
+        },
+        "peak_footprint_bytes": 307496136,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "inference_seconds": 1.8568179166177288,
+        "stage_seconds": {
+          "decoder": [
+            0.07962845836300403
+          ],
+          "encoder": [
+            0.02893633337225765,
+            0.05254695832263678,
+            0.07564995833672583,
+            0.06790558330249041,
+            0.024730708333663642,
+            0.0497169999871403,
+            0.04752487491350621,
+            0.04707979166414589,
+            0.04611583333462477,
+            0.06983695831149817,
+            0.04542420827783644,
+            0.045047499937936664,
+            0.04519804159644991,
+            0.0451699165860191,
+            0.041890291729941964,
+            0.04569399997126311,
+            0.04551424994133413,
+            0.04590420832391828,
+            0.04566741664893925,
+            0.04547595838084817,
+            0.045917833340354264,
+            0.040186708443798125,
+            0.045093916705809534,
+            0.045918916701339185,
+            0.044799791648983955,
+            0.04602866666391492,
+            0.04614429175853729,
+            0.04470941668841988,
+            0.04755995830055326,
+            0.046230333391577005,
+            0.04552491661161184,
+            0.045634625013917685,
+            0.04509387502912432,
+            0.045395166729576886,
+            0.045374583336524665,
+            0.04568441666197032,
+            0.045044291648082435,
+            0.045977916568517685,
+            0.0450914166867733,
+            0.045294041628949344,
+            0.045710333390161395,
+            0.0455343333305791,
+            0.04555079166311771,
+            0.04583479173015803,
+            0.04580287495627999,
+            0.04503341671079397,
+            0.04515954165253788,
+            0.04567070829216391,
+            0.047890166752040386,
+            0.0475617500487715,
+            0.046324166702106595,
+            0.045479124994017184,
+            0.04612637497484684,
+            0.045884500024840236,
+            0.04514062497764826,
+            0.045306708314456046,
+            0.04547695838846266,
+            0.04514179169200361,
+            0.04327812499832362,
+            0.045731458347290754,
+            0.046011458383873105,
+            0.04530191665980965,
+            0.04410891665611416,
+            0.041892874985933304,
+            0.043209333322010934,
+            0.04724195832386613,
+            0.06562437489628792,
+            0.04583616659510881,
+            0.045216916711069643,
+            0.045340499957092106,
+            0.045674541615881026,
+            0.04626962495967746,
+            0.04594595835078508,
+            0.04663112491834909
+          ],
+          "encoder_pipeline": [
+            1.7771514999913052
+          ],
+          "frontend": [
+            0.002027875045314431,
+            0.002031999989412725,
+            0.0019593333126977086,
+            0.0016311666695401073,
+            0.001219791593030095,
+            0.0012200833298265934,
+            0.00123795832041651,
+            0.0012706667184829712,
+            0.0012802917044609785,
+            0.0011833750177174807,
+            0.0012969166273251176,
+            0.0012550833635032177,
+            0.0012523332843557,
+            0.001216124976053834,
+            0.0012192499125376344,
+            0.0012131249532103539,
+            0.0031552083091810346,
+            0.003176583326421678,
+            0.003649874939583242,
+            0.003468291717581451,
+            0.004341583349741995,
+            0.0035284582991153,
+            0.0036756250774487853,
+            0.00417724996805191,
+            0.00436920823995024,
+            0.003883833414874971,
+            0.003998000058345497,
+            0.0034823333844542503,
+            0.00416845828294754,
+            0.002865166636183858,
+            0.0013127916026860476,
+            0.0012548749800771475,
+            0.0013039583573117852,
+            0.0012148750247433782,
+            0.0012535416753962636,
+            0.0012333333725109696,
+            0.0012287084246054292,
+            0.0012193750590085983,
+            0.001237125019542873,
+            0.003195291617885232,
+            0.0034230832243338227,
+            0.003186458256095648,
+            0.003505124943330884,
+            0.00338487490080297,
+            0.003650791710242629,
+            0.0039550416404381394,
+            0.0035259582800790668,
+            0.0035527084255591035,
+            0.0035372499842196703,
+            0.004688750021159649,
+            0.0031372499652206898,
+            0.001215458381921053,
+            0.0012277084169909358,
+            0.001247291686013341,
+            0.0012838332913815975,
+            0.0012816250091418624,
+            0.0012260415824130177,
+            0.0012286666315048933,
+            0.0011982916621491313,
+            0.0012303750263527036,
+            0.0026550416368991137,
+            0.003779541584663093,
+            0.003329249913804233,
+            0.0035894582979381084,
+            0.0018615416483953595,
+            0.003138708299957216,
+            0.003474749973975122,
+            0.0037294166395440698,
+            0.0035367084201425314,
+            0.0034410415682941675,
+            0.004258833359926939,
+            0.004483374999836087,
+            0.0038538334192708135,
+            0.0002394166076555848
+          ],
+          "subsampling": [
+            0.0083492083940655,
+            0.005359208327718079,
+            0.002654458279721439,
+            0.03109804168343544,
+            0.06979033327661455,
+            0.04672991659026593,
+            0.04990229173563421,
+            0.052330250036902726,
+            0.04961191664915532,
+            0.024459333391860127,
+            0.04836799995973706,
+            0.047458416665904224,
+            0.0472799165872857,
+            0.04718858329579234,
+            0.050122875021770597,
+            0.04588129173498601,
+            0.04289970837999135,
+            0.04221387498546392,
+            0.0416719582863152,
+            0.04235645825974643,
+            0.04099420830607414,
+            0.04708220832981169,
+            0.042528041754849255,
+            0.04119479167275131,
+            0.041133958264254034,
+            0.04159875004552305,
+            0.04069304175209254,
+            0.04615212499629706,
+            0.04288466658908874,
+            0.04730741668026894,
+            0.049915374955162406,
+            0.04811624996364117,
+            0.047739208326675,
+            0.04751433327328414,
+            0.04726216662675142,
+            0.04724229173734784,
+            0.04754920839332044,
+            0.04641133325640112,
+            0.046394625096581876,
+            0.0427738749422133,
+            0.04123299999628216,
+            0.04195524996612221,
+            0.041468541603535414,
+            0.04172116669360548,
+            0.04144712502602488,
+            0.04208229167852551,
+            0.04240637505427003,
+            0.04160787502769381,
+            0.04116608330514282,
+            0.04207054164726287,
+            0.04601191671099514,
+            0.04990545834880322,
+            0.048287166631780565,
+            0.047421541647054255,
+            0.04831508337520063,
+            0.04802491667214781,
+            0.04729920835234225,
+            0.047475375002250075,
+            0.04916283336933702,
+            0.045935666654258966,
+            0.0440240417374298,
+            0.04192325007170439,
+            0.04416100005619228,
+            0.0458919582888484,
+            0.04708283324725926,
+            0.04290170827880502,
+            0.024495166609995067,
+            0.04316629166714847,
+            0.043038208270445466,
+            0.04258979170117527,
+            0.04085008334368467,
+            0.04037912504281849,
+            0.04215049999766052,
+            0.046651583281345665
+          ]
+        },
+        "peak_footprint_bytes": 310740168,
+        "thermal_start": 0,
+        "thermal_end": 0
+      }
+    ],
+    "same_tokens_as_fourier": true,
+    "interpretation": "Encoder pipeline median1.779857s versus1.780641s control; total median difference attributable to decoder/runtime timing, not demonstrated encoder speedup."
+  },
+  "encoder_batching_and_scheduling_followup": {
+    "scope": "Same full-file74 fixed15s chunks and batch128 decoder;3 warm runs. ANE requested; no new placement trace for scheduling variants.",
+    "measurements": [
+      {
+        "source": "parakeet-goal-fourier-n4.json",
+        "source_sha256": "b2ced6a2e5312035d76d0041e86533dbecdc32b39a6f7251db1b0fcba4f90fab",
+        "encoder_batch_size": 4,
+        "encoder_batch_layout": "batch",
+        "encoder_concurrency": 4,
+        "median_seconds": 2.0138662917306647,
+        "median_encoder_pipeline": 1.8882693332852796,
+        "median_decoder": 0.12109154171776026,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 2.0138662917306647,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 384976000
+          },
+          {
+            "inference_seconds": 1.9626985833747312,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 369378456
+          },
+          {
+            "inference_seconds": 2.0173054583137855,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 368952472
+          }
+        ]
+      },
+      {
+        "source": "parakeet-goal-n4-c1.json",
+        "source_sha256": "d5be34c41d77cfc0b05cc28a45215aeb40bf71db43ab5494a4e46f4a639147fa",
+        "encoder_batch_size": 4,
+        "encoder_batch_layout": "batch",
+        "encoder_concurrency": 1,
+        "median_seconds": 2.183474124991335,
+        "median_encoder_pipeline": 2.106035124976188,
+        "median_decoder": 0.08321304165292531,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 2.1892964167054743,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 274629592
+          },
+          {
+            "inference_seconds": 2.169354166719131,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 277529584
+          },
+          {
+            "inference_seconds": 2.183474124991335,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 280495088
+          }
+        ]
+      },
+      {
+        "source": "parakeet-goal-n4-c2.json",
+        "source_sha256": "aef4f79aea94bed0be7047bb6388dca6ec4829d13ade44ab199bf1acf09c7992",
+        "encoder_batch_size": 4,
+        "encoder_batch_layout": "batch",
+        "encoder_concurrency": 2,
+        "median_seconds": 2.1051658749347553,
+        "median_encoder_pipeline": 2.013540666666813,
+        "median_decoder": 0.09159024991095066,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 2.122532541747205,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 282330120
+          },
+          {
+            "inference_seconds": 2.1015252916840836,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 283837472
+          },
+          {
+            "inference_seconds": 2.1051658749347553,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 283493408
+          }
+        ]
+      },
+      {
+        "source": "parakeet-goal-scalar-control.json",
+        "source_sha256": "fd53d5065f786fff27f67cb4a1e895e4947e5cc7ca85fd623a0ab947ab777bc3",
+        "encoder_batch_size": 1,
+        "encoder_batch_layout": "height",
+        "encoder_concurrency": 4,
+        "median_seconds": 1.874403458321467,
+        "median_encoder_pipeline": 1.7753837499767542,
+        "median_decoder": 0.0845755833433941,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 1.874403458321467,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 271942616
+          },
+          {
+            "inference_seconds": 1.8516982082510367,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 269501424
+          },
+          {
+            "inference_seconds": 1.8937023333273828,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 272696304
+          }
+        ]
+      },
+      {
+        "source": "parakeet-scalar-fourier-c1.json",
+        "source_sha256": "7fb35c9fa0351bb45c045bec0229e21f356e5caf7ebd0765a8eeac56575e832e",
+        "encoder_batch_size": 1,
+        "encoder_batch_layout": "height",
+        "encoder_concurrency": 1,
+        "median_seconds": 2.1007269165711477,
+        "median_encoder_pipeline": 2.024764125002548,
+        "median_decoder": 0.07732712489087135,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 2.172932041576132,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 260834288
+          },
+          {
+            "inference_seconds": 2.072152749984525,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 260326408
+          },
+          {
+            "inference_seconds": 2.1007269165711477,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 264111112
+          }
+        ]
+      },
+      {
+        "source": "parakeet-scalar-fourier-c2.json",
+        "source_sha256": "560a86493b65f7683192c0c94ff2603a8cb3c9f5973f2d992194b7d01cdf8de1",
+        "encoder_batch_size": 1,
+        "encoder_batch_layout": "height",
+        "encoder_concurrency": 2,
+        "median_seconds": 2.0719812916358933,
+        "median_encoder_pipeline": 1.9609920417424291,
+        "median_decoder": 0.11092374997679144,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 2.0719812916358933,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 264111064
+          },
+          {
+            "inference_seconds": 2.033318666741252,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 265585648
+          },
+          {
+            "inference_seconds": 2.102114166598767,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 276595696
+          }
+        ]
+      },
+      {
+        "source": "parakeet-scalar-fourier-c3.json",
+        "source_sha256": "acd28e0562808b0c98de8de998033982e09182c45d936389db9ed98c738998ae",
+        "encoder_batch_size": 1,
+        "encoder_batch_layout": "height",
+        "encoder_concurrency": 3,
+        "median_seconds": 1.9498601249651983,
+        "median_encoder_pipeline": 1.8394244166556746,
+        "median_decoder": 0.11039629171136767,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 1.9069605000549927,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 267387888
+          },
+          {
+            "inference_seconds": 1.9664043750381097,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 264176648
+          },
+          {
+            "inference_seconds": 1.9498601249651983,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 270189576
+          }
+        ]
+      },
+      {
+        "source": "parakeet-scalar-fourier-c4.json",
+        "source_sha256": "2b8308bd2cb68b23484f1f5befc9494b08c5d1244aa8d7beb64be0f4b833cf12",
+        "encoder_batch_size": 1,
+        "encoder_batch_layout": "height",
+        "encoder_concurrency": 4,
+        "median_seconds": 1.884075624984689,
+        "median_encoder_pipeline": 1.78690254164394,
+        "median_decoder": 0.09712604177184403,
+        "all_runs_token_identical_to_fourier": true,
+        "runs": [
+          {
+            "inference_seconds": 1.8801304165972397,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 271008752
+          },
+          {
+            "inference_seconds": 1.884075624984689,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 264766472
+          },
+          {
+            "inference_seconds": 1.9131172084016725,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "peak_footprint_bytes": 267158536
+          }
+        ]
+      }
+    ],
+    "conclusion": "N4 and H4 batching regress full-model execution despite modest isolated-chain gains. Scalar encoder concurrency4 remains best."
+  },
+  "additional_encoder_microprobes": {
+    "scope": "Three warmups and at least5 seconds; prediction excludes readback and validation. Errors are against independent FP32 oracle. Public CoreAI prefersANE, placement must be verified separately.",
+    "measurements": [
+      {
+        "source": "parakeet-chain4-chain0-4-s192-b1n.json",
+        "source_sha256": "3ac614e79838b71745343e021f3357454f5207e076a0d16fcf602afeada1dd4a",
+        "asset": "/tmp/parakeet-chain4/chain0-4-s192-b1n/model.aimodel",
+        "median_seconds": 0.004169583437032998,
+        "dense_tflops": 9.105038654656271,
+        "load_seconds": 5.115079833311029,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1176,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-chain4-chain0-4-s192-b1w.json",
+        "source_sha256": "3e737c18ad242e4b4ebdf703d367bc3be9d0ef85d513e23131f4906c3c52e15b",
+        "asset": "/tmp/parakeet-chain4/chain0-4-s192-b1w/model.aimodel",
+        "median_seconds": 0.00413616665173322,
+        "dense_tflops": 9.178599791691534,
+        "load_seconds": 5.094683291623369,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1179,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-chain4-chain0-4-s192-b4n.json",
+        "source_sha256": "92f1170ca6a3ce7824239ea3523196716e4ccf6d7ca4709a568f60873a9d0d54",
+        "asset": "/tmp/parakeet-chain4/chain0-4-s192-b4n/model.aimodel",
+        "median_seconds": 0.01552066660951823,
+        "dense_tflops": 9.784172116606898,
+        "load_seconds": 11.000943208346143,
+        "worst_relative_rms_error": 0.015166742560680173,
+        "successful_validated_calls": 320,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-chain4-chain0-4-s192-b4w.json",
+        "source_sha256": "15fad6e807ae8de61638641213fb1c6a15c884897a32440be99709967bf72bb8",
+        "asset": "/tmp/parakeet-chain4/chain0-4-s192-b4w/model.aimodel",
+        "median_seconds": 0.015339041594415903,
+        "dense_tflops": 9.9000235795229,
+        "load_seconds": 10.579016583389603,
+        "worst_relative_rms_error": 0.015203155220812139,
+        "successful_validated_calls": 324,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-conv-chain4-baseline-chain0-4-s192.json",
+        "source_sha256": "80d227d0a3a26b11439ff5cd71e49192547e80cf4841479c168a4b76fdef9305",
+        "asset": "/tmp/parakeet-conv-chain4/baseline-chain0-4-s192/model.aimodel",
+        "median_seconds": 0.004124291706830263,
+        "dense_tflops": 9.205027448744046,
+        "load_seconds": 5.012621624977328,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1185,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-conv-chain4-split-glu-chain0-4-s192.json",
+        "source_sha256": "b057807e2bc5cf8bc744f976ac710f23ebdf8fca2c13675e3372fc92e41d9b79",
+        "asset": "/tmp/parakeet-conv-chain4/split-glu-chain0-4-s192/model.aimodel",
+        "median_seconds": 0.004186458420008421,
+        "dense_tflops": 9.06833761600423,
+        "load_seconds": 5.133906708331779,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1170,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-conv-chain4-unroll-depth-chain0-4-s192.json",
+        "source_sha256": "034b14371b22216cd943433a733578a90170d3d480fcdb35f32584f830a90875",
+        "asset": "/tmp/parakeet-conv-chain4/unroll-depth-chain0-4-s192/model.aimodel",
+        "median_seconds": 0.007197791594080627,
+        "dense_tflops": 5.274425894634307,
+        "load_seconds": 5.44831883336883,
+        "worst_relative_rms_error": 0.015234756407188101,
+        "successful_validated_calls": 701,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-sdpa-head-chain4-chain0-4-s192-b1n.json",
+        "source_sha256": "280b9e9f836e15b05f710c86afd5a61d6d00caf798ccb7f317c9c6f1cc7572e3",
+        "asset": "/tmp/parakeet-sdpa-head-chain4/chain0-4-s192-b1n/model.aimodel",
+        "median_seconds": 0.004243791685439646,
+        "dense_tflops": 8.945825144588124,
+        "load_seconds": 5.139077166677453,
+        "worst_relative_rms_error": 0.01519646057498853,
+        "successful_validated_calls": 1153,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-bias-attention-s192.json",
+        "source_sha256": "8246a21b84212253f1f2f3bc0ef67efad6723f797f28249739d791dbcaad8a68",
+        "asset": "/tmp/parakeet-fourier-scaled-bias/attention-s192/model.aimodel",
+        "median_seconds": 0.0003905833000317216,
+        "dense_tflops": 4.7034912958408555,
+        "load_seconds": 1.2461074165767059,
+        "worst_relative_rms_error": 0.00818517595272789,
+        "successful_validated_calls": 11866,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-bias-block-s192.json",
+        "source_sha256": "26e1ac6a05affe6202d0979623642db2f6651fc53d6a3879a8b60df149a28bd3",
+        "asset": "/tmp/parakeet-fourier-scaled-bias/block-s192/model.aimodel",
+        "median_seconds": 0.001151791657321155,
+        "dense_tflops": 8.24025294129527,
+        "load_seconds": 1.252290041767992,
+        "worst_relative_rms_error": 0.007517293707438384,
+        "successful_validated_calls": 4085,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-both-attention-s192.json",
+        "source_sha256": "3711ec6ffaa0f13ffc2123e42b20f7fcf4564df8c98f4543f233dcc57a908488",
+        "asset": "/tmp/parakeet-fourier-scaled-both/attention-s192/model.aimodel",
+        "median_seconds": 0.00039158330764621496,
+        "dense_tflops": 4.691479734013011,
+        "load_seconds": 1.202509208349511,
+        "worst_relative_rms_error": 0.008508250352151954,
+        "successful_validated_calls": 11806,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-both-block-s192.json",
+        "source_sha256": "d2ec33c460495f6fd82345f6071843ee1a263609873926e2d5fbc7a398dc89e9",
+        "asset": "/tmp/parakeet-fourier-scaled-both/block-s192/model.aimodel",
+        "median_seconds": 0.001145833288319409,
+        "dense_tflops": 8.283102514782502,
+        "load_seconds": 1.271699708304368,
+        "worst_relative_rms_error": 0.007518184809009919,
+        "successful_validated_calls": 4220,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-control-attention-s192.json",
+        "source_sha256": "4a093fa8f1b4801176c173f68420b84bad81d0c05fc49d03df1bc077fcf8f45c",
+        "asset": "/tmp/parakeet-fourier-scaled-control/attention-s192/model.aimodel",
+        "median_seconds": 0.00039570836815983057,
+        "dense_tflops": 4.642573419771539,
+        "load_seconds": 1.2999515833798796,
+        "worst_relative_rms_error": 0.008176619774670067,
+        "successful_validated_calls": 11769,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-control-block-s192.json",
+        "source_sha256": "b511043c63923c051fcf4e5f66ea9f85ec38deef55187da2d50d94facfd08396",
+        "asset": "/tmp/parakeet-fourier-scaled-control/block-s192/model.aimodel",
+        "median_seconds": 0.0011448750738054514,
+        "dense_tflops": 8.290035139338542,
+        "load_seconds": 1.3166256666881964,
+        "worst_relative_rms_error": 0.007518509926591073,
+        "successful_validated_calls": 4104,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-query-attention-s192.json",
+        "source_sha256": "78acfbf9bf814fc40b704cd35f1ffe274da947a5eee42d00a028ba6c17bb7dbb",
+        "asset": "/tmp/parakeet-fourier-scaled-query/attention-s192/model.aimodel",
+        "median_seconds": 0.0003950416576117277,
+        "dense_tflops": 4.650408676154414,
+        "load_seconds": 1.2191874167183414,
+        "worst_relative_rms_error": 0.00852440899746709,
+        "successful_validated_calls": 11737,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-fourier-scaled-query-block-s192.json",
+        "source_sha256": "a459d0b082695b2153da95a274b3338d1a1198adcf3eb24fa8b3cad79252503e",
+        "asset": "/tmp/parakeet-fourier-scaled-query/block-s192/model.aimodel",
+        "median_seconds": 0.0011427917052060366,
+        "dense_tflops": 8.305148303722449,
+        "load_seconds": 1.3159269582247362,
+        "worst_relative_rms_error": 0.007520175631617282,
+        "successful_validated_calls": 4226,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-channel-norm-retry-channels-first-block-l0-s192.json",
+        "source_sha256": "fe450de1202c67ed91a088114cb7fd69f575a820609edad35354540af65e7596",
+        "asset": "/tmp/parakeet-channel-norm-retry/channels-first-block-l0-s192/model.aimodel",
+        "median_seconds": 0.0011430000886321068,
+        "dense_tflops": 8.303634169756263,
+        "load_seconds": 1.2622783749829978,
+        "worst_relative_rms_error": 0.007518509926591073,
+        "successful_validated_calls": 4189,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-channel-norm-retry-channels-first-norm-l0-s192.json",
+        "source_sha256": "4a4e5257c66e015b73ee923cae938eb7fa5d24f642d91f180dc27f622c8299fd",
+        "asset": "/tmp/parakeet-channel-norm-retry/channels-first-norm-l0-s192/model.aimodel",
+        "median_seconds": 0.00014104170259088278,
+        "dense_tflops": 0,
+        "load_seconds": 0.13398187491111457,
+        "worst_relative_rms_error": 0.0006358029297529226,
+        "successful_validated_calls": 31478,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-palette-retry-lut8-ff1-s192.json",
+        "source_sha256": "d3e0c7368aab06c590a932a9fee377d82d0d725ae84d0d19d023891606ee0ec1",
+        "asset": "/tmp/parakeet-palette-retry-lut8/ff1-s192/model.aimodel",
+        "median_seconds": 0.0004552500322461128,
+        "dense_tflops": 7.0757281577930184,
+        "load_seconds": 0.3507417499786243,
+        "worst_relative_rms_error": 0.0038636971842469334,
+        "successful_validated_calls": 9757,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-palette-retry-w8-ff1-s192.json",
+        "source_sha256": "51e57ae65f6ffef1850571d3245952686da5a1b093f1498abefc4ccd532007ee",
+        "asset": "/tmp/parakeet-palette-retry-w8/ff1-s192/model.aimodel",
+        "median_seconds": 0.000466208322905004,
+        "dense_tflops": 6.909412195664226,
+        "load_seconds": 0.3440544999903068,
+        "worst_relative_rms_error": 0.007799753917654026,
+        "successful_validated_calls": 9730,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-grid-chain4-chain0-4-s192-grid1x192.json",
+        "source_sha256": "bff038a55044972f6b29b773892b635e4b784ea6327d308adbc0762243f74a12",
+        "asset": "/tmp/parakeet-grid-chain4/chain0-4-s192-grid1x192/model.aimodel",
+        "median_seconds": 0.00421908323187381,
+        "dense_tflops": 8.998215081701305,
+        "load_seconds": 5.628070208360441,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1154,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-grid-chain4-chain0-4-s192-grid3x64.json",
+        "source_sha256": "55090f38968341a6b5968b03085eef8a3ebd89d1ca82b93a09c9c70b36f6c391",
+        "asset": "/tmp/parakeet-grid-chain4/chain0-4-s192-grid3x64/model.aimodel",
+        "median_seconds": 0.004506416618824005,
+        "dense_tflops": 8.424480375253708,
+        "load_seconds": 5.457037291722372,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1090,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "source": "parakeet-grid-chain4-chain0-4-s192-grid6x32.json",
+        "source_sha256": "eee2a494d8e221f0309f72b9a20d4f8e14c4209defcc7ade49ae811616c92f6c",
+        "asset": "/tmp/parakeet-grid-chain4/chain0-4-s192-grid6x32/model.aimodel",
+        "median_seconds": 0.004559833323583007,
+        "dense_tflops": 8.32579080723254,
+        "load_seconds": 5.415256541687995,
+        "worst_relative_rms_error": 0.015206727165908563,
+        "successful_validated_calls": 1071,
+        "thermal_start": 0,
+        "thermal_end": 0
+      }
+    ],
+    "conclusions": [
+      "Four-real-block chains reduce single-call overhead confounding. N4 and flat-W4 give only modest per-lane savings that failed full-model testing.",
+      "Per-head nativeSDPA compiles with cache fullyANE/noGPU flags but is slower than the matched manual four-block graph. This does not establish flash-attention execution.",
+      "Split GLU and depthwise9-tap unroll both regress.",
+      "Centered variance with channels-first nativeLayerNorm works but does not materially improve latency. Raw moments variants fail compiled numerical checks and are rejected.",
+      "LUT8 gives a small isolatedFF1 gain and lower numerical error, requiring chain and full-model tests before adoption.",
+      "Persistent3x64 and6x32 layouts regress the four-block chain versus1x192; neither is promoted."
+    ]
+  }
+}

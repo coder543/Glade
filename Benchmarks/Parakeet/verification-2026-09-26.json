@@ -1,0 +1,191 @@
+{
+  "date": "2026-09-26",
+  "hardware": "M3 MacBook Air,16GB",
+  "scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+  "audio_seconds": 1095.320125,
+  "chunks": 74,
+  "chunk_seconds": 15,
+  "overlap_seconds": 0,
+  "frame_capacity": 192,
+  "precision": "w8a16",
+  "encoder": "Scalar full finite Fourier basis; all relative offsets retained",
+  "encoder_concurrency": 4,
+  "decoder_placement": "ane",
+  "decoder_batch_size": 128,
+  "decoder_options": 3,
+  "median_seconds": 1.897829791647382,
+  "range_seconds": [
+    1.8515920416684821,
+    1.9705810833256692
+  ],
+  "preparation_seconds": 0.32892316672950983,
+  "full_source_report": "parakeet-final-verification-2026-09-26.json",
+  "full_source_report_sha256": "7facfdf95f4856eb5e6fe064769a1d11bffa1985b88f5829990507abef7e8293",
+  "release_binary_sha256": "da5b6dd324aebf1d0049d90b37912b53337be74f7b8a191afa84b1b245beb5a5",
+  "all_runs_identical_to_previous_fourier_tokens": true,
+  "all_chunks_identical_to_previous_fourier": true,
+  "token_sha256": "446462ac0c6a2cd92d06536630563ee5085ba00892f30d78f03273b0a4c5ae5e",
+  "runs": [
+    {
+      "run": 1,
+      "inference_seconds": 1.8629979999968782,
+      "rtfx": 587.934138953362,
+      "peak_footprint_bytes": 269337584,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "different_from_separate_decoding_chunks": [
+        12,
+        15,
+        65
+      ],
+      "summed_stage_seconds": {
+        "decoder": 0.1011795416707173,
+        "encoder": 3.432604292058386,
+        "encoder_pipeline": 1.7617425000062212,
+        "frontend": 0.19090370868798345,
+        "subsampling": 3.1263038746546954
+      }
+    },
+    {
+      "run": 2,
+      "inference_seconds": 1.897829791647382,
+      "rtfx": 577.1434982318536,
+      "peak_footprint_bytes": 266667016,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "different_from_separate_decoding_chunks": [
+        12,
+        15,
+        65
+      ],
+      "summed_stage_seconds": {
+        "decoder": 0.1218976667150855,
+        "encoder": 3.5330662494525313,
+        "encoder_pipeline": 1.7758727499749511,
+        "frontend": 0.16997387481387705,
+        "subsampling": 3.1101027078693733
+      }
+    },
+    {
+      "run": 3,
+      "inference_seconds": 1.8515920416684821,
+      "rtfx": 591.5558613078719,
+      "peak_footprint_bytes": 275235848,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "different_from_separate_decoding_chunks": [
+        12,
+        15,
+        65
+      ],
+      "summed_stage_seconds": {
+        "decoder": 0.08536954165901989,
+        "encoder": 3.4981824175920337,
+        "encoder_pipeline": 1.7661854584002867,
+        "frontend": 0.19134349992964417,
+        "subsampling": 3.0789232498500496
+      }
+    },
+    {
+      "run": 4,
+      "inference_seconds": 1.9039014583686367,
+      "rtfx": 575.3029497327703,
+      "peak_footprint_bytes": 276120584,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "different_from_separate_decoding_chunks": [
+        12,
+        15,
+        65
+      ],
+      "summed_stage_seconds": {
+        "decoder": 0.12118833337444812,
+        "encoder": 3.4809344998793676,
+        "encoder_pipeline": 1.7826339999446645,
+        "frontend": 0.17559241701383144,
+        "subsampling": 3.190902458038181
+      }
+    },
+    {
+      "run": 5,
+      "inference_seconds": 1.9705810833256692,
+      "rtfx": 555.8361106113294,
+      "peak_footprint_bytes": 276268040,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "different_from_separate_decoding_chunks": [
+        12,
+        15,
+        65
+      ],
+      "summed_stage_seconds": {
+        "decoder": 0.17931900010444224,
+        "encoder": 3.542490291991271,
+        "encoder_pipeline": 1.7911975833121687,
+        "frontend": 0.17968508356716484,
+        "subsampling": 3.140050125308335
+      }
+    }
+  ],
+  "median_rtfx": 577.1434982318536,
+  "stage_scope": "Stage arrays summed per run. Concurrent encoder/subsampling calls overlap, so their sums are not wall time. encoder_pipeline is elapsed encoder phase.",
+  "memory_scope": "Task phys_footprint sampled every20ms, excludes memory charged to CoreAI/ANE system processes and driver.",
+  "validation": {
+    "release_unit_tests": 35,
+    "python_source_syntax": "passed",
+    "quality": "Identical tokens on every chunk to prior Fourier result, which has Whisper-normalized79/2220 errors and primary94/2219 errors. All12 prior additional clips were token-identical. This run does not expand that quality sample.",
+    "placement": "Existing full-Fourier Instruments trace showed all encoder/subsampling calls on ANE and zeroGPU intervals. Placement trace was not rerun for this commit verification.",
+    "unmeasured_options_removed": [
+      "decoder ComputeStream",
+      "decoder layoutDiagnostics",
+      "batched FFT frontend"
+    ],
+    "original_target_seconds": 1.7,
+    "target_achieved": false
+  },
+  "command": [
+    ".build/release/parakeet-coreai-bench",
+    "--model",
+    "BUNDLE",
+    "--audio",
+    "JFK_FULL_WAV",
+    "--output",
+    "RESULT_JSON",
+    "--runs",
+    "5",
+    "--profile",
+    "--batch",
+    "128",
+    "--decoder",
+    "ane",
+    "--allow-decoder-rounding",
+    "--encoder-concurrency",
+    "4",
+    "--decoder-reuse-outputs",
+    "--decoder-cache-features"
+  ],
+  "asset_metadata": {
+    "format": "parakeet-tdt-coreai-v1",
+    "repository": "nvidia/parakeet-tdt-0.6b-v2",
+    "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+    "frame_buckets": [
+      192
+    ],
+    "precision": "w8a16",
+    "blank_id": 1024,
+    "vocabulary_size": 1025,
+    "durations": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "maximum_symbols_per_frame": 10,
+    "query_tile": 0,
+    "relative_attention": "fourier",
+    "fused_subsampling": false,
+    "encoder_batch_size": 1,
+    "wide_spatial_projections": false
+  }
+}

@@ -1,0 +1,169 @@
+import Foundation
+import STTCoreAI
+import Synchronization
+import Darwin
+
+private func footprint() -> UInt64 {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+    let status = withUnsafeMutablePointer(to: &info) { p in
+        p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+    }
+    return status == KERN_SUCCESS ? info.phys_footprint : 0
+}
+
+@main struct ParakeetBenchmark {
+    private struct Chunk {
+        let samples: [Float]
+        let startSample: Int64
+    }
+    static func main() async {
+        setbuf(stdout, nil)
+        do { try await run() }
+        catch { FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8)); exit(1) }
+    }
+
+    static func run() async throws {
+        let args = CommandLine.arguments
+        func option(_ name: String) -> String? {
+            guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+            return args[i + 1]
+        }
+        guard let model = option("--model"), let audio = option("--audio"), let output = option("--output") else {
+            print("parakeet-coreai-bench --model BUNDLE --audio FILE --output JSON [--runs 3] [--diagnostics DIRECTORY] [--chunks FILE]")
+            return
+        }
+        let bundle = try ParakeetModelBundle(directory: URL(fileURLWithPath: model))
+        let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
+        let chunkSeconds = Double(option("--chunk-seconds") ?? "15") ?? 15
+        guard chunkSeconds.isFinite, chunkSeconds >= 0.1, chunkSeconds <= bundle.maximumAudioSeconds else {
+            throw GraniteError.invalidBundle("chunk duration must fit the model")
+        }
+        let chunkPolicy = option("--chunk-policy") ?? "fixed"
+        var chunks: [Chunk] = []
+        if chunkPolicy == "quiet" {
+            var chunker = try GraniteChunker(maximumSeconds: chunkSeconds)
+            while let pcm = try reader.read() {
+                chunker.append(pcm)
+                while let chunk = chunker.next() { chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample)) }
+            }
+            while let chunk = chunker.next(final: true) { chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample)) }
+        } else if chunkPolicy == "fixed" {
+            let capacity = Int((chunkSeconds * 16000).rounded())
+            var pending: [Float] = [], start: Int64 = 0
+            while let pcm = try reader.read() {
+                pending.append(contentsOf: pcm)
+                while pending.count >= capacity {
+                    chunks.append(Chunk(samples: Array(pending.prefix(capacity)), startSample: start))
+                    pending.removeFirst(capacity); start += Int64(capacity)
+                }
+            }
+            if !pending.isEmpty { chunks.append(Chunk(samples: pending, startSample: start)) }
+        } else { throw GraniteError.invalidBundle("chunk policy must be fixed or quiet") }
+        if let path = option("--chunks") {
+            let text = chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n"
+            try text.write(toFile: path, atomically: true, encoding: .utf8)
+        }
+        if let path = option("--features-output"), let chunk = chunks.first {
+            let features = try ParakeetFeatures(directory: bundle.directory).extract(chunk.samples)
+            try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
+        }
+        let peak = Mutex<UInt64>(footprint())
+        let sampler = Task.detached {
+            while !Task.isCancelled {
+                let value = footprint()
+                peak.withLock { $0 = max($0, value) }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        defer { sampler.cancel() }
+        let diagnostics = option("--diagnostics").map { URL(fileURLWithPath: $0) }
+        if let diagnostics { try FileManager.default.createDirectory(at: diagnostics, withIntermediateDirectories: true) }
+        let observer: (@Sendable (String, [Float]) throws -> Void)?
+        if let directory = diagnostics {
+            observer = { name, values in
+                try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent("\(name).f32")) }
+            }
+        } else { observer = nil }
+        let profile = Mutex<[String: [Double]]>([:])
+        let timing: (@Sendable (String, Double) -> Void)?
+        if args.contains("--profile") || args.contains("--decoder-profile") {
+            timing = { name, seconds in profile.withLock { $0[name, default: []].append(seconds) } }
+        } else { timing = nil }
+        let placement = ParakeetDecoderPlacement(rawValue: option("--decoder") ?? "cpu") ?? .cpu
+        var decoderOptions: ParakeetDecoderOptions = []
+        if args.contains("--decoder-reuse-outputs") { decoderOptions.insert(.reuseOutputs) }
+        if args.contains("--decoder-cache-features") { decoderOptions.insert(.cachedFeatures) }
+        if args.contains("--decoder-profile") { decoderOptions.insert(.profileTiming) }
+        let encoderConcurrency = Int(option("--encoder-concurrency") ?? "1") ?? 1
+        let runtime = try ParakeetTranscriber(bundle: bundle, decoderPlacement: placement,
+            decoderOptions: decoderOptions,
+            encoderConcurrency: encoderConcurrency, preparationProgress: { p in
+            print("Prepare \(p.asset) \(p.phase.rawValue) \(p.completedAssets)/\(p.totalAssets) \(p.seconds)s")
+        }, stageTiming: timing, diagnosticOutput: observer)
+        let begin = ProcessInfo.processInfo.systemUptime
+        try await runtime.prepare()
+        let preparation = ProcessInfo.processInfo.systemUptime - begin
+        print("Prepared in \(preparation)s")
+        var expected: [[Int]] = []
+        var independentTexts: [String] = []
+        for chunk in chunks {
+            let result = try await runtime.transcribe(pcm: chunk.samples)
+            expected.append(result.tokenIDs)
+            independentTexts.append(result.text)
+        }
+        if let delay = option("--trace-delay").flatMap(Double.init) {
+            print("Trace ready pid \(getpid())")
+            try await Task.sleep(for: .seconds(delay))
+        }
+        let batchSize = Int(option("--batch") ?? "1") ?? 1
+        var firstBatchTokens: [[Int]]?
+        var runs: [[String: Any]] = []
+        for index in 0..<(Int(option("--runs") ?? "3") ?? 3) {
+            peak.withLock { $0 = footprint() }
+            profile.withLock { $0.removeAll() }
+            let thermal = ProcessInfo.processInfo.thermalState.rawValue
+            let begin = ProcessInfo.processInfo.systemUptime
+            var results: [GraniteTranscript] = []
+            if batchSize > 1 {
+                for first in stride(from: 0, to: chunks.count, by: batchSize) {
+                    results += try await runtime.transcribeBatch(pcm: chunks[first..<min(chunks.count, first+batchSize)].map(\.samples))
+                }
+            } else { for chunk in chunks { results.append(try await runtime.transcribe(pcm: chunk.samples)) } }
+            let seconds = ProcessInfo.processInfo.systemUptime - begin
+            let tokens = results.map(\.tokenIDs)
+            let differences = expected.indices.filter { tokens[$0] != expected[$0] }
+            guard differences.isEmpty || (args.contains("--allow-decoder-rounding") && placement != .cpu) else {
+                throw GraniteError.invalidBundle("Parakeet batch differs from separate decoding in \(differences.count) chunks")
+            }
+            if let firstBatchTokens, tokens != firstBatchTokens { throw GraniteError.invalidBundle("unstable Parakeet token sequence") }
+            firstBatchTokens = tokens
+            let text = results.map(\.text).joined(separator: " ")
+            let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
+            runs.append(["run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
+                "rtfx": duration / seconds, "text": text, "token_ids": results.map(\.tokenIDs),
+                "different_from_separate_decoding_chunks": differences,
+                "peak_footprint_bytes": peak.withLock { $0 }, "thermal_start": thermal,
+                "stage_seconds": profile.withLock { $0 },
+                "thermal_end": ProcessInfo.processInfo.thermalState.rawValue])
+            print("Run \(index + 1): \(seconds)s, \(duration / seconds)x, \(peak.withLock { $0 }) bytes")
+            if chunks.count == 1 { print(text) }
+        }
+        await runtime.unload()
+        let report: [String: Any] = ["backend": "Core AI, ANE preferred", "model": model, "audio": audio,
+            "precision": bundle.precision, "decoder_placement": placement.rawValue, "decoder_batch_size": batchSize,
+            "encoder_concurrency": encoderConcurrency,
+            "encoder_batch_size": bundle.encoderBatchSize,
+            "encoder_batch_layout": bundle.encoderBatchLayout,
+            "decoder_options": decoderOptions.rawValue, "fused_subsampling": bundle.fusedSubsampling,
+            "chunk_policy": chunkPolicy, "chunk_seconds": chunkSeconds, "chunk_overlap_seconds": 0,
+            "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0", "preparation_seconds": preparation,
+            "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+            "diagnostics": diagnostics != nil, "frame_buckets": bundle.frameBuckets,
+            "separate_decoding_text": independentTexts.joined(separator: " "), "separate_decoding_token_ids": expected,
+            "chunks": chunks.map { ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)] }, "runs": runs]
+        try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: output))
+    }
+}

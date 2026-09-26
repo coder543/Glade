@@ -57,7 +57,7 @@ import os
         precondition(expected.count == manifest.output_shape.reduce(1, *))
         let begin = ProcessInfo.processInfo.systemUptime
         let asset = URL(fileURLWithPath: manifest.asset)
-        let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+        let options = SpecializationOptions(preferredComputeUnitKind: args.contains("--gpu") ? .gpu : .neuralEngine)
         func load() async throws -> InferenceFunction {
             let model = try await AIModel(contentsOf: asset, options: options)
             guard let fn = try model.loadFunction(named: "main") else { throw GraniteError.missingOutput("main") }
@@ -120,6 +120,7 @@ import os
         let sorted = times.sorted(), completed = completedTimes.sorted()
         let median = sorted[sorted.count / 2], completeMedian = completed[completed.count / 2]
         let report: [String: Any] = ["asset": manifest.asset, "load_seconds": loadSeconds,
+            "preferred_compute_unit": args.contains("--gpu") ? "gpu" : "neuralEngine",
             "rebuilt_cache_after_load_error": rebuiltCache,
             "prediction_seconds": times, "prediction_plus_readback_seconds": completedTimes,
             "median_seconds": median, "median_plus_readback_seconds": completeMedian,

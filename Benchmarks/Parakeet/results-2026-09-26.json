@@ -1,0 +1,244 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "audio_seconds": 1095.320125,
+  "policy": "Contiguous fixed 15-second chunks; fresh decoder state; identical sample boundaries; no overlap; preloaded PCM",
+  "results": [
+    {
+      "label": "Core AI, decoder batch 16, encoder concurrency 1",
+      "source": "parakeet-coreai-fixed15-ane16.json",
+      "seconds": [
+        3.8545308333123103,
+        3.9600190416676924,
+        3.810345708276145
+      ],
+      "median_seconds": 3.8545308333123103,
+      "chunk_count": 74,
+      "thermals": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "label": "Core AI, decoder batch 16, encoder concurrency 4",
+      "source": "parakeet-coreai-fixed15-ane16-c4.json",
+      "seconds": [
+        3.6771676250500605,
+        3.726218375028111,
+        3.6731732500484213
+      ],
+      "median_seconds": 3.6771676250500605,
+      "chunk_count": 74,
+      "thermals": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "label": "Core AI, decoder batch 32, encoder concurrency 4",
+      "source": "parakeet-coreai-fixed15-ane32-c4.json",
+      "seconds": [
+        3.2051869583083317,
+        3.225814791629091,
+        3.276037250063382
+      ],
+      "median_seconds": 3.225814791629091,
+      "chunk_count": 74,
+      "thermals": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "label": "FluidAudio, concurrency 1",
+      "source": "parakeet-fluid-fixed15-c1.json",
+      "seconds": [
+        5.017878542,
+        5.105142917,
+        5.108348583
+      ],
+      "median_seconds": 5.105142917,
+      "chunk_count": 74,
+      "thermals": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "label": "FluidAudio, concurrency 4",
+      "source": "parakeet-fluid-fixed15-c4.json",
+      "seconds": [
+        2.061020833,
+        2.067676875,
+        2.074778458
+      ],
+      "median_seconds": 2.067676875,
+      "chunk_count": 74,
+      "thermals": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "accuracy": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "parakeet-reference-fixed15.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 93,
+              "reference_words": 2219,
+              "wer": 0.041910770617395225
+            },
+            "whisper": {
+              "errors": 78,
+              "reference_words": 2220,
+              "wer": 0.03513513513513514
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-coreai-fixed15-ane32-c4.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 93,
+              "reference_words": 2219,
+              "wer": 0.041910770617395225
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-fluid-fixed15-c4.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 90,
+              "reference_words": 2219,
+              "wer": 0.040558810274898605
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "placement": {
+    "calls": 151,
+    "ane_predictions": 419,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 74,
+        "calls_with_ane": 74,
+        "ane_predictions": 74,
+        "gpu_intervals": 0,
+        "interval_ms": 150.61887799999997,
+        "ane_ms": 71.225786,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 74,
+        "calls_with_ane": 74,
+        "ane_predictions": 74,
+        "gpu_intervals": 0,
+        "interval_ms": 2928.1629170000006,
+        "ane_ms": 2858.5406280000007,
+        "gpu_ms": 0.0
+      },
+      "Parakeet decoder": {
+        "calls": 3,
+        "calls_with_ane": 3,
+        "ane_predictions": 271,
+        "gpu_intervals": 0,
+        "interval_ms": 286.93258399999996,
+        "ane_ms": 52.512754,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 3.365714379,
+    "ane_prediction_seconds": 2.982279168,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "caveats": [
+    "Compiler preference is not proof of placement; traced serial-encoder run validates stage execution.",
+    "Hardware interval duration is not ALU occupancy.",
+    "Concurrent stage durations overlap and must not be summed for utilization.",
+    "This chunk policy is experimental and worsens WER; production chunking is unchanged."
+  ]
+}

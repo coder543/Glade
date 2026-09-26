@@ -1,0 +1,572 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "date": "2026-09-26",
+  "scope": "First Parakeet V2 encoder attention module and full Conformer block, 192 valid positions from JFK; W8A16. Not a full-recording benchmark.",
+  "scratch_budget_bytes": 2097152,
+  "scratch_budget_status": "Hypothesis supplied for experiment; neither physical capacity nor compiler residency measured.",
+  "authoring": "One head at a time, separate per-head Q/K/V projections, query tiling with all 192 keys visible, output projection split into 128-channel groups. No context truncation or online key tiling.",
+  "timing": "Each run uses three warmups and at least five seconds / 30 timed predictions; compilation/loading excluded. Original and q160 repeated twice in forward/reverse case order after initial sweep.",
+  "validation": "FP32 transformed module versus original: rtol=1e-4, atol=1e-4. Every compiled output finite and relative RMS <0.1 against FP32, or bit-matches an already validated output. Actual RMS errors recorded per run.",
+  "rows": [
+    {
+      "variant": "original",
+      "query_tile": null,
+      "head_group": null,
+      "output_projection_rows": null,
+      "separate_qkv": false,
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.001113333273679018,
+              "median_plus_readback_seconds": 0.0011254583951085806,
+              "load_seconds": 0.03138362499885261,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3706,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-control-attention.json",
+              "asset_hash": "249c44a0f343047a5c69d8acbc810a97e1298ab63af16b3fbdc643a12915da60",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0011138333939015865,
+              "median_plus_readback_seconds": 0.0011268333764746785,
+              "load_seconds": 0.029414750053547323,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3858,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat1-control-attention.json",
+              "asset_hash": "249c44a0f343047a5c69d8acbc810a97e1298ab63af16b3fbdc643a12915da60",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0011020833626389503,
+              "median_plus_readback_seconds": 0.0011144999880343676,
+              "load_seconds": 0.0070825000293552876,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3477,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat2-control-attention.json",
+              "asset_hash": "249c44a0f343047a5c69d8acbc810a97e1298ab63af16b3fbdc643a12915da60",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.001113333273679018
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.0017405833350494504,
+              "median_plus_readback_seconds": 0.0017520833062008023,
+              "load_seconds": 0.01704137504566461,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2538,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-control-block.json",
+              "asset_hash": "401f0f1a852d73e0949d0d15ea0e765540c0500071383f77d30ead116b1ac277",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0018509166548028588,
+              "median_plus_readback_seconds": 0.0018660000059753656,
+              "load_seconds": 0.007663249969482422,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2379,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat1-control-block.json",
+              "asset_hash": "401f0f1a852d73e0949d0d15ea0e765540c0500071383f77d30ead116b1ac277",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0017376666655763984,
+              "median_plus_readback_seconds": 0.001746833324432373,
+              "load_seconds": 0.010347958421334624,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2615,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat2-control-block.json",
+              "asset_hash": "401f0f1a852d73e0949d0d15ea0e765540c0500071383f77d30ead116b1ac277",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0017405833350494504
+        }
+      }
+    },
+    {
+      "variant": "head_local_q32",
+      "query_tile": 32,
+      "head_group": 1,
+      "output_projection_rows": 128,
+      "separate_qkv": true,
+      "scratch_estimate": {
+        "assumed_budget_bytes": 2097152,
+        "attention_working_set_bytes": 2073600,
+        "listed_buffers": {
+          "residual_input": 393216,
+          "normalized_input": 393216,
+          "retained_head_outputs": 393216,
+          "group_qkv": 147456,
+          "biased_query_copies": 16384,
+          "content_scores": 12288,
+          "relative_projection": 24512,
+          "gathered_relative_scores": 12288,
+          "combined_logits": 12288,
+          "probabilities": 12288,
+          "current_head_output": 8192,
+          "relative_indices_int32": 147456,
+          "norm_and_query_bias_constants": 8192,
+          "mask": 384,
+          "softmax_row_state": 192,
+          "group_qkv_weights_w8": 393216,
+          "relative_weights_fp16": 98048,
+          "quantization_scales": 768
+        },
+        "within_assumed_budget": true,
+        "phase_working_sets": {
+          "qkv_projection_including_compressed_and_fp16_weights": 1671168,
+          "attention_including_relative_weights": 1679616,
+          "output_projection_including_concat_copies_and_compressed_and_fp16_weights": 1966336
+        },
+        "phase_peak_bytes": 1966336,
+        "phase_budget_pass": true,
+        "phase_assumptions": "QKV weights can be evicted after projection; normalized input is dead during output projection; four full-width activation buffers budgeted in output projection. Includes compressed plus FP16 expanded active projection weights.",
+        "limitation": "Logical working-set estimate, not measured SRAM residency or a bound on compiler-generated scratch."
+      },
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.001544833299703896,
+              "median_plus_readback_seconds": 0.0015540417516604066,
+              "load_seconds": 2.6213295833440498,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 2874,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q32-attention.json",
+              "asset_hash": "f339a76388fb4925ee23b6aa372c753f20ac438d55c8c70810fcda81d37dba3a",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.001544833299703896
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.002350500086322427,
+              "median_plus_readback_seconds": 0.00236995832528919,
+              "load_seconds": 3.1269992500310764,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 1996,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q32-block.json",
+              "asset_hash": "49ba67063e30f1d1b14562cab57ce010fc738a387ace75f3d36412d705b5f0be",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.002350500086322427
+        }
+      }
+    },
+    {
+      "variant": "head_local_q64",
+      "query_tile": 64,
+      "head_group": 1,
+      "output_projection_rows": 128,
+      "separate_qkv": true,
+      "scratch_estimate": {
+        "assumed_budget_bytes": 2097152,
+        "attention_working_set_bytes": 2172032,
+        "listed_buffers": {
+          "residual_input": 393216,
+          "normalized_input": 393216,
+          "retained_head_outputs": 393216,
+          "group_qkv": 147456,
+          "biased_query_copies": 32768,
+          "content_scores": 24576,
+          "relative_projection": 49024,
+          "gathered_relative_scores": 24576,
+          "combined_logits": 24576,
+          "probabilities": 24576,
+          "current_head_output": 16384,
+          "relative_indices_int32": 147456,
+          "norm_and_query_bias_constants": 8192,
+          "mask": 384,
+          "softmax_row_state": 384,
+          "group_qkv_weights_w8": 393216,
+          "relative_weights_fp16": 98048,
+          "quantization_scales": 768
+        },
+        "within_assumed_budget": false,
+        "phase_working_sets": {
+          "qkv_projection_including_compressed_and_fp16_weights": 1671168,
+          "attention_including_relative_weights": 1778048,
+          "output_projection_including_concat_copies_and_compressed_and_fp16_weights": 1966336
+        },
+        "phase_peak_bytes": 1966336,
+        "phase_budget_pass": true,
+        "phase_assumptions": "QKV weights can be evicted after projection; normalized input is dead during output projection; four full-width activation buffers budgeted in output projection. Includes compressed plus FP16 expanded active projection weights.",
+        "limitation": "Logical working-set estimate, not measured SRAM residency or a bound on compiler-generated scratch."
+      },
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.0014175416436046362,
+              "median_plus_readback_seconds": 0.0014339167391881347,
+              "load_seconds": 2.898850333294831,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3282,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q64-attention.json",
+              "asset_hash": "c23f0763378290cdd1f096ffdb22dff06eabce879498f1df9b23bb7d34852d26",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0014175416436046362
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.0022807082859799266,
+              "median_plus_readback_seconds": 0.0023025833070278168,
+              "load_seconds": 1.9100730833597481,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2080,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q64-block.json",
+              "asset_hash": "a95cb04a88fe9b37560baa61fc5322c529fd8099548bdc597d8a85eb52fc0a58",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0022807082859799266
+        }
+      }
+    },
+    {
+      "variant": "head_local_q128",
+      "query_tile": 128,
+      "head_group": 1,
+      "output_projection_rows": 128,
+      "separate_qkv": true,
+      "scratch_estimate": {
+        "assumed_budget_bytes": 2097152,
+        "attention_working_set_bytes": 2368896,
+        "listed_buffers": {
+          "residual_input": 393216,
+          "normalized_input": 393216,
+          "retained_head_outputs": 393216,
+          "group_qkv": 147456,
+          "biased_query_copies": 65536,
+          "content_scores": 49152,
+          "relative_projection": 98048,
+          "gathered_relative_scores": 49152,
+          "combined_logits": 49152,
+          "probabilities": 49152,
+          "current_head_output": 32768,
+          "relative_indices_int32": 147456,
+          "norm_and_query_bias_constants": 8192,
+          "mask": 384,
+          "softmax_row_state": 768,
+          "group_qkv_weights_w8": 393216,
+          "relative_weights_fp16": 98048,
+          "quantization_scales": 768
+        },
+        "within_assumed_budget": false,
+        "phase_working_sets": {
+          "qkv_projection_including_compressed_and_fp16_weights": 1671168,
+          "attention_including_relative_weights": 1974912,
+          "output_projection_including_concat_copies_and_compressed_and_fp16_weights": 1966336
+        },
+        "phase_peak_bytes": 1974912,
+        "phase_budget_pass": true,
+        "phase_assumptions": "QKV weights can be evicted after projection; normalized input is dead during output projection; four full-width activation buffers budgeted in output projection. Includes compressed plus FP16 expanded active projection weights.",
+        "limitation": "Logical working-set estimate, not measured SRAM residency or a bound on compiler-generated scratch."
+      },
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.001183541608043015,
+              "median_plus_readback_seconds": 0.0011932499473914504,
+              "load_seconds": 2.2266379999928176,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3382,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q128-attention.json",
+              "asset_hash": "b7df07bc0e43474a94272b48ddac7f2c4b1e9d4d5acbd03d14ce472b90614a36",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.001183541608043015
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.0018842084100469947,
+              "median_plus_readback_seconds": 0.0018949583172798157,
+              "load_seconds": 1.5388289999682456,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2478,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q128-block.json",
+              "asset_hash": "0d9bd662aa3cbccf09bcfdb073744ee8757acc0ce9eb765acb038bff8cbbd1c5",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0018842084100469947
+        }
+      }
+    },
+    {
+      "variant": "head_local_q160",
+      "query_tile": 160,
+      "head_group": 1,
+      "output_projection_rows": 128,
+      "separate_qkv": true,
+      "scratch_estimate": {
+        "assumed_budget_bytes": 2097152,
+        "attention_working_set_bytes": 2467328,
+        "listed_buffers": {
+          "residual_input": 393216,
+          "normalized_input": 393216,
+          "retained_head_outputs": 393216,
+          "group_qkv": 147456,
+          "biased_query_copies": 81920,
+          "content_scores": 61440,
+          "relative_projection": 122560,
+          "gathered_relative_scores": 61440,
+          "combined_logits": 61440,
+          "probabilities": 61440,
+          "current_head_output": 40960,
+          "relative_indices_int32": 147456,
+          "norm_and_query_bias_constants": 8192,
+          "mask": 384,
+          "softmax_row_state": 960,
+          "group_qkv_weights_w8": 393216,
+          "relative_weights_fp16": 98048,
+          "quantization_scales": 768
+        },
+        "within_assumed_budget": false,
+        "phase_working_sets": {
+          "qkv_projection_including_compressed_and_fp16_weights": 1671168,
+          "attention_including_relative_weights": 2073344,
+          "output_projection_including_concat_copies_and_compressed_and_fp16_weights": 1966336
+        },
+        "phase_peak_bytes": 2073344,
+        "phase_budget_pass": true,
+        "phase_assumptions": "QKV weights can be evicted after projection; normalized input is dead during output projection; four full-width activation buffers budgeted in output projection. Includes compressed plus FP16 expanded active projection weights.",
+        "limitation": "Logical working-set estimate, not measured SRAM residency or a bound on compiler-generated scratch."
+      },
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.0011434166226536036,
+              "median_plus_readback_seconds": 0.0011529166949912906,
+              "load_seconds": 1.720809958409518,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3740,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q160-attention.json",
+              "asset_hash": "929aca044b4249f38520dce4ee5681bbdb19c971286566713e99d1862dea46ea",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0012702500680461526,
+              "median_plus_readback_seconds": 0.001283458317629993,
+              "load_seconds": 0.008496958413161337,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3222,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat1-q160-attention.json",
+              "asset_hash": "929aca044b4249f38520dce4ee5681bbdb19c971286566713e99d1862dea46ea",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0011686667567119002,
+              "median_plus_readback_seconds": 0.0011782082729041576,
+              "load_seconds": 0.007151708356104791,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3825,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat2-q160-attention.json",
+              "asset_hash": "929aca044b4249f38520dce4ee5681bbdb19c971286566713e99d1862dea46ea",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0011686667567119002
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.001838791649788618,
+              "median_plus_readback_seconds": 0.0018491250229999423,
+              "load_seconds": 1.551303791697137,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2427,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q160-block.json",
+              "asset_hash": "dd123a313b99f1a6d66fa1b7eaf3d2c00faa219acf9a857029f8c38937f6529e",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0018362916307523847,
+              "median_plus_readback_seconds": 0.0018464166205376387,
+              "load_seconds": 0.007516916724853218,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2544,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat1-q160-block.json",
+              "asset_hash": "dd123a313b99f1a6d66fa1b7eaf3d2c00faa219acf9a857029f8c38937f6529e",
+              "validated": true
+            },
+            {
+              "median_seconds": 0.0018475833348929882,
+              "median_plus_readback_seconds": 0.0018592916894704103,
+              "load_seconds": 0.0073076250264421105,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2410,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-repeat2-q160-block.json",
+              "asset_hash": "dd123a313b99f1a6d66fa1b7eaf3d2c00faa219acf9a857029f8c38937f6529e",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.001838791649788618
+        }
+      }
+    },
+    {
+      "variant": "head_local_q192_over_budget",
+      "query_tile": 192,
+      "head_group": 1,
+      "output_projection_rows": 128,
+      "separate_qkv": true,
+      "scratch_estimate": {
+        "assumed_budget_bytes": 2097152,
+        "attention_working_set_bytes": 2565760,
+        "listed_buffers": {
+          "residual_input": 393216,
+          "normalized_input": 393216,
+          "retained_head_outputs": 393216,
+          "group_qkv": 147456,
+          "biased_query_copies": 98304,
+          "content_scores": 73728,
+          "relative_projection": 147072,
+          "gathered_relative_scores": 73728,
+          "combined_logits": 73728,
+          "probabilities": 73728,
+          "current_head_output": 49152,
+          "relative_indices_int32": 147456,
+          "norm_and_query_bias_constants": 8192,
+          "mask": 384,
+          "softmax_row_state": 1152,
+          "group_qkv_weights_w8": 393216,
+          "relative_weights_fp16": 98048,
+          "quantization_scales": 768
+        },
+        "within_assumed_budget": false,
+        "phase_working_sets": {
+          "qkv_projection_including_compressed_and_fp16_weights": 1671168,
+          "attention_including_relative_weights": 2171776,
+          "output_projection_including_concat_copies_and_compressed_and_fp16_weights": 1966336
+        },
+        "phase_peak_bytes": 2171776,
+        "phase_budget_pass": false,
+        "phase_assumptions": "QKV weights can be evicted after projection; normalized input is dead during output projection; four full-width activation buffers budgeted in output projection. Includes compressed plus FP16 expanded active projection weights.",
+        "limitation": "Logical working-set estimate, not measured SRAM residency or a bound on compiler-generated scratch."
+      },
+      "measurements": {
+        "attention": {
+          "runs": [
+            {
+              "median_seconds": 0.001275458256714046,
+              "median_plus_readback_seconds": 0.0012937916908413172,
+              "load_seconds": 1.7564033332746476,
+              "worst_relative_rms_error": 0.008186816488214566,
+              "successful_validated_calls": 3400,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q192-attention.json",
+              "asset_hash": "fc26c141c69c3a4c8c7a5b57d886694cf9960591dfaa84555326bf1c37e48b7d",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.001275458256714046
+        },
+        "block": {
+          "runs": [
+            {
+              "median_seconds": 0.0018775833304971457,
+              "median_plus_readback_seconds": 0.0018924582982435822,
+              "load_seconds": 1.231326000066474,
+              "worst_relative_rms_error": 0.007517043248113011,
+              "successful_validated_calls": 2385,
+              "thermal_start": 0,
+              "thermal_end": 0,
+              "source": "parakeet-scratch-bounded-q192-block.json",
+              "asset_hash": "d37bfe4b3533ec7e05f4c246a0ed3f48dc7b148c236482c81d403b7879f7478a",
+              "validated": true
+            }
+          ],
+          "median_of_run_medians_seconds": 0.0018775833304971457
+        }
+      }
+    }
+  ],
+  "placement": "Every bounded candidate has fullyPlacedOnANE/noGPUActivity compiler flags; best candidate additionally traced in Instruments. See placement record.",
+  "limitations": [
+    "Phase estimates assume QKV weights can be evicted before attention and normalized input is dead before output projection. Listed constants, activations, compressed/expanded projection weights included. The estimates cover the attention region, not a whole Conformer block.",
+    "Compiler scheduling, buffer aliases, alignment, copies and weight streaming can change real residency. Core AI provides no public control of ANE SRAM allocation.",
+    "q32/q64/q192 original export manifests predate index-table accounting; this consolidated report recomputes their estimates with the current estimator. q192 exceeds 2 MiB after this correction.",
+    "Only one real module input tested; no full-model quality/performance conclusion."
+  ],
+  "decision": "No candidate outperforms the original. Keep original production attention; retain experimental exporter for later compiler or shape experiments.",
+  "placement_record": {
+    "calls": 2391,
+    "ane_predictions": 2391,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "block-s192-q160-b1": {
+        "calls": 2391,
+        "calls_with_ane": 2391,
+        "ane_predictions": 2391,
+        "gpu_intervals": 0,
+        "interval_ms": 4952.890484999996,
+        "ane_ms": 4085.059676999996,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 4.952890485,
+    "ane_prediction_seconds": 4.085059677,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "placement_trace_source": "parakeet-scratch-q160-block.trace",
+  "other_probe": "Exact online key-tiled softmax (96-key tiles), with full or sliced relative projection, passes FP32 equivalence but ANE compiler fails topological sort. Fallback timings are excluded."
+}
