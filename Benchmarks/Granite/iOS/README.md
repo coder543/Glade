@@ -6,6 +6,18 @@ model. It is separate from Lexeme and routine unit tests. Its only UIKit use is
 testing and restores the idle timer afterward. Keep the app in the foreground;
 this does not override manual locking or grant background inference time.
 
+The harness also detects `granite-turboctc-coreai-v1` bundles and constructs the
+specialized `TurboCTCTranscriber`. Pass `--model` with that bundle's Documents
+directory. TurboCTC runs one encoder pass; `--two-pass` is rejected. Its shared
+shape functions remain loaded across warm repetitions. Preparation and idle
+prevention use the same harness, without changing either model's computation.
+
+For a matched TurboCTC comparison, `--native --model MODEL_Q8_0.gguf` selects
+Lexeme's packaged transcribe.cpp with Metal and four CPU threads. The same
+recording reader, chunker and timing scopes wrap both runtimes. This opt-in
+benchmark project therefore needs the sibling `Lexeme/Packages/TranscribeCpp`
+package; the STTCoreAI shipping library has no transcribe.cpp dependency.
+
 Build sequentially using the project's signing team (or supply your own team).
 The standalone harness uses `@testable import STTCoreAI` to exercise our own
 internal two-pass stage boundary; build with `ENABLE_TESTABILITY=YES` even in

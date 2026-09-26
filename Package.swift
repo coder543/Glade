@@ -7,12 +7,14 @@ let package = Package(
     products: [
         .library(name: "STTCoreAI", targets: ["STTCoreAI"]),
         .executable(name: "sttcoreai", targets: ["STTCoreAICLI"]),
-        .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"])
+        .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
+        .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"])
     ],
     targets: [
         .target(name: "STTCoreAI"),
         .executableTarget(name: "STTCoreAICLI", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "GraniteCoreAIBench", dependencies: ["STTCoreAI"]),
+        .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["STTCoreAI"]),
         .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI"])
     ]
 )

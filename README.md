@@ -1,7 +1,8 @@
 # STTCoreAI
 
 Swift speech transcription for macOS 27 and iOS 27, using Apple's Core AI
-runtime on Apple silicon. The current recognizer is **Granite Speech 4.1 2B NAR**.
+runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR** and
+**Granite Speech 5.0 470M TurboCTC**, each with its own specialized graph/runtime.
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
@@ -130,6 +131,8 @@ word alignments.
 
 - [Granite export and benchmarks](Benchmarks/Granite/README.md): FP16 and W8A16,
   with reusable tiles sharing one weight bundle across recording lengths.
+- [TurboCTC export and benchmarks](Benchmarks/GraniteTurboCTC/README.md): dedicated
+  strided CTC encoder, shared input shapes, and matched transcribe.cpp comparisons.
 - [Silero export](Models/Silero/README.md): recurrent VAD in Core AI, preserving
   state across 32-ms frames. Model source and revision are pinned.
 - Cohere Transcribe and Parakeet TDT 0.6B V2/V3 are planned, not implemented.

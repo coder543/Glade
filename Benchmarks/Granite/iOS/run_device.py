@@ -18,6 +18,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
     p.add_argument('--model', default='granite-w8a16', help='Relative to app Documents')
+    p.add_argument('--native', action='store_true', help='Benchmark Lexeme transcribe.cpp; --model is a GGUF file')
     p.add_argument('--audio', required=True, help='Relative to app Documents')
     p.add_argument('--warmup', default='jfk_rice_16k_20s.wav')
     p.add_argument('--vad', help='Optional CPU Silero directory, relative to Documents')
@@ -34,6 +35,8 @@ def main():
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
     args = p.parse_args()
     assert args.runs > 0
+    if args.native and (args.verify_bundle or args.two_pass):
+        p.error('--native cannot use --verify-bundle or --two-pass')
     if args.two_pass and (args.runs != 1 or not args.vad or args.trace or args.prepare_only):
         p.error('--two-pass needs --runs 1 and --vad, without --trace or --prepare-only')
     assert not args.trace or (args.trace.suffix == '.trace' and not args.trace.exists())
@@ -45,6 +48,8 @@ def main():
                '--warmup', args.warmup, '--runs', str(args.runs), '--output', remote, '--exit-after-run']
     if args.vad:
         command += ['--vad', args.vad]
+    if args.native:
+        command += ['--native']
     if args.verify_bundle:
         command += ['--verify-bundle']
     if args.settle:
@@ -115,7 +120,14 @@ def main():
     if interrupted:
         print('Foreground continuity not confirmed; exclude these runs from clean timings:', interrupted, flush=True)
     if args.reference:
-        reference = json.loads(args.reference.read_text())['runs'][0]
+        source = json.loads(args.reference.read_text())
+        reference = source['runs'][0]
+        if 'segments' not in reference and 'chunks' in source:
+            assert len(source['chunks']) == len(reference['token_ids'])
+            reference['segments'] = [dict(start_sample=chunk['start_sample'],
+                end_sample=chunk['start_sample']+chunk['sample_count'], token_ids=tokens, draft='')
+                for chunk, tokens in zip(source['chunks'], reference['token_ids'])]
+            reference['consumed_samples'] = sum(c['sample_count'] for c in source['chunks'])
         def signature(run):
             return [(s['start_sample'], s['end_sample'], s['token_ids']) for s in run['segments']]
         matches = [dict(run=i+1, tokens_and_boundaries_match=signature(run) == signature(reference),

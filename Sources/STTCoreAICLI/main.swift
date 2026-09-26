@@ -8,7 +8,7 @@ import STTCoreAI
                     [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes a recording using Granite Speech 4.1 2B NAR and Core AI.
+    Transcribes using Granite Speech 4.1 NAR or 5.0 TurboCTC and Core AI.
     Default: prefer ANE, bounded 60-second chunks, transcript on stdout.
     --vad selects boundaries using Silero; all audio is retained.
     --compute hybrid is experimental. JSON output is one segment per line.
@@ -49,8 +49,15 @@ import STTCoreAI
         if let output = options["--output"], URL(fileURLWithPath: output).standardizedFileURL == audioURL.standardizedFileURL {
             throw GraniteError.invalidBundle("output must differ from the input audio")
         }
-        let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: model))
-        let runtime = try bundle.makeTranscriber(computePolicy: compute)
+        let directory = URL(fileURLWithPath: model)
+        let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String: Any]
+        let runtime: any GraniteTranscribing
+        if metadata?["format"] as? String == "granite-turboctc-coreai-v1" {
+            guard compute == .ane else { throw GraniteError.invalidBundle("TurboCTC currently supports ANE scheduling only") }
+            runtime = try TurboCTCModelBundle(directory: directory).makeTranscriber()
+        } else {
+            runtime = try GraniteModelBundle(directory: directory).makeTranscriber(computePolicy: compute)
+        }
         let vad = try options["--vad"].map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
         let session = try STTRecordingTranscriber(runtime: runtime, vad: vad, maximumChunkSeconds: maximum)
         let destination: FileHandle

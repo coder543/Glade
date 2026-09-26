@@ -210,7 +210,12 @@ private enum DeviceBenchmark {
         }
         state.withLock { $0.phase = "Preparing model"; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
         let preparationStart = ProcessInfo.processInfo.systemUptime
-        let bundle = try GraniteModelBundle(directory: root.appendingPathComponent(modelName))
+        let modelDirectory = root.appendingPathComponent(modelName)
+        let isNative = ProcessInfo.processInfo.arguments.contains("--native")
+        let metadata = isNative ? nil : try JSONSerialization.jsonObject(with: Data(contentsOf: modelDirectory.appendingPathComponent("metadata.json"))) as? [String: Any]
+        let isTurboCTC = metadata?["format"] as? String == "granite-turboctc-coreai-v1"
+        let turboBundle = isTurboCTC ? try TurboCTCModelBundle(directory: modelDirectory) : nil
+        let bundle = isTurboCTC || isNative ? nil : try GraniteModelBundle(directory: modelDirectory)
         let preparationEvents = Mutex<[GranitePreparationProgress]>([])
         let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
             let label: String
@@ -237,13 +242,21 @@ private enum DeviceBenchmark {
         let retainAllShapes: Bool? = arguments.contains("--all-shapes") ? true
             : (arguments.contains("--active-shapes") ? false : nil)
         if arguments.contains("--two-pass") {
+            guard let bundle else { throw GraniteError.invalidBundle("TurboCTC has no editor or two-pass mode") }
             let runtime = try GraniteTiledTranscriber(bundle: bundle, retainAllShapes: retainAllShapes,
                                                       preparationProgress: preparationProgress)
             return try await runTwoPass(runtime: runtime, bundle: bundle, state: state,
                                         output: output, progress: progress)
         }
-        let base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
-        let activeShapes = (base as? GraniteTiledTranscriber)?.retainAllShapes != true
+        let base: any GraniteTranscribing
+        if isNative {
+            base = NativeBenchmarkRuntime(url: modelDirectory)
+        } else if let turboBundle {
+            base = try turboBundle.makeTranscriber(preparationProgress: preparationProgress)
+        } else if let bundle {
+            base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
+        } else { throw GraniteError.invalidBundle("missing model metadata") }
+        let activeShapes = !isTurboCTC && !isNative && (base as? GraniteTiledTranscriber)?.retainAllShapes != true
         let runtime = BenchmarkRuntime(base)
         let vad = try option("--vad").map { try SileroVAD(directory: root.appendingPathComponent($0)) }
         let recording = try STTRecordingTranscriber(runtime: runtime, vad: vad)
@@ -303,8 +316,11 @@ private enum DeviceBenchmark {
         }
         let source = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
         var runs: [[String: Any]] = []
-        var report: [String: Any] = ["model": modelName, "revision": GraniteModelBundle.revision,
-            "weight_precision": bundle.weightPrecision, "activation_precision": bundle.activationPrecision,
+        var report: [String: Any] = ["model": modelName,
+            "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : "Core AI, ANE preferred",
+            "revision": isNative ? "GGUF recorded separately" : isTurboCTC ? TurboCTCModelBundle.revision : GraniteModelBundle.revision,
+            "weight_precision": isNative ? "Q8_0" : turboBundle?.weightPrecision ?? bundle!.weightPrecision,
+            "activation_precision": isNative ? "native mixed precision" : turboBundle?.activationPrecision ?? bundle!.activationPrecision,
             "shape_residency": activeShapes ? "selected" : "all",
             "os": ProcessInfo.processInfo.operatingSystemVersionString, "device_architecture": AIModel.deviceArchitectureName,
             "physical_memory_bytes": ProcessInfo.processInfo.physicalMemory,
@@ -314,9 +330,10 @@ private enum DeviceBenchmark {
             "load_instant_memory": loadSnapshot,
             "warmup": warmup, "vad": option("--vad") ?? "none",
             "preparation_assets": try JSONSerialization.jsonObject(with: JSONEncoder().encode(preparationEvents.withLock { $0 })),
-            "encoder_tile_buckets": bundle.tiles?.encoderBuckets ?? [], "editor_position_buckets": bundle.editorPositionBuckets,
+            "encoder_tile_buckets": bundle?.tiles?.encoderBuckets ?? [], "editor_position_buckets": bundle?.editorPositionBuckets ?? [],
+            "turboctc_frame_buckets": turboBundle?.frameBuckets ?? [],
             "complete": false,
-            "scope": "Public STTRecordingTranscriber and default ANE-preferring runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Placement requires a separate trace."]
+            "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Placement requires a separate trace."]
         for index in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
             let result = try await transcribe(audioName, phase: "Run \(index + 1)")
             runs.append(result)

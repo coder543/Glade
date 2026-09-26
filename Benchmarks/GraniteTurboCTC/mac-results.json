@@ -1,0 +1,169 @@
+{
+  "platform": {
+    "chip": "M3",
+    "memory_gib": 16,
+    "os": "macOS 27",
+    "build": "26A428"
+  },
+  "audio_seconds": 1095.320125,
+  "scope": "Warm inference includes frontend, graphs and greedy decode; excludes reading/planning/loading. CLI reports process wall time separately.",
+  "runs": {
+    "coreai_full": {
+      "seconds": [
+        3.6479242499917746,
+        3.646727041574195,
+        3.5758421249920502
+      ],
+      "median_seconds": 3.646727041574195,
+      "rtfx": 300.3570359154656
+    },
+    "coreai_20s": {
+      "seconds": [
+        0.054501375067047775,
+        0.05610008328221738,
+        0.05849199998192489,
+        0.05851683334913105,
+        0.05674241669476032
+      ],
+      "median_seconds": 0.05674241669476032,
+      "rtfx": 352.47000683083047
+    },
+    "native_full": {
+      "seconds": [
+        10.068230417,
+        10.021247667,
+        10.24831925
+      ],
+      "median_seconds": 10.068230417,
+      "rtfx": 108.78973559748637
+    },
+    "native_20s": {
+      "seconds": [
+        0.178215667,
+        0.179982917,
+        0.183577667
+      ],
+      "median_seconds": 0.179982917,
+      "rtfx": 111.12165717371944
+    }
+  },
+  "accuracy": {
+    "reference_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "note": "Limited JFK accuracy check. Primary normalization follows stt-bench-matrix; Whisper additionally normalizes numbers and spelling.",
+    "results": [
+      {
+        "result": "granite5-reference-full.json",
+        "scores": {
+          "benchmark": {
+            "errors": 123,
+            "reference_words": 2219,
+            "wer": 0.055430374042361424
+          },
+          "whisper": {
+            "errors": 56,
+            "reference_words": 2220,
+            "wer": 0.025225225225225224
+          }
+        },
+        "runs": 1
+      },
+      {
+        "result": "granite5-native-final-full.jsonl",
+        "scores": {
+          "benchmark": {
+            "errors": 123,
+            "reference_words": 2219,
+            "wer": 0.055430374042361424
+          },
+          "whisper": {
+            "errors": 56,
+            "reference_words": 2220,
+            "wer": 0.025225225225225224
+          }
+        },
+        "runs": 3,
+        "median_seconds": 10.068230417,
+        "rtfx": 108.78973559748637
+      },
+      {
+        "result": "granite5-coreai-final-full.json",
+        "scores": {
+          "benchmark": {
+            "errors": 128,
+            "reference_words": 2219,
+            "wer": 0.05768364127985579
+          },
+          "whisper": {
+            "errors": 61,
+            "reference_words": 2220,
+            "wer": 0.027477477477477478
+          }
+        },
+        "runs": 3,
+        "median_seconds": 3.646727041574195,
+        "rtfx": 300.3570359154656
+      }
+    ]
+  },
+  "cli": {
+    "first_wall_seconds": 232.44,
+    "cached_wall_seconds": 3.79,
+    "validation": {
+      "relative_rms": 7.661987524443248e-07,
+      "maximum_absolute_error": 7.092952728271484e-06,
+      "cli_samples_tokens_and_boundaries_match": true
+    }
+  },
+  "placement": {
+    "calls": 21,
+    "ane_predictions": 21,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "stage_0": {
+        "calls": 21,
+        "calls_with_ane": 21,
+        "ane_predictions": 21,
+        "gpu_intervals": 0,
+        "interval_ms": 3419.5506680000003,
+        "ane_ms": 3339.817502,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 3.419550668,
+    "ane_prediction_seconds": 3.339817502,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "assets": {
+    "source_bytes": 513138700,
+    "compiled_cache_bytes": 514482785,
+    "first_preparation_seconds": 230.07052012498025
+  },
+  "librispeech": {
+    "reference": {
+      "word_errors": 2,
+      "reference_words": 253,
+      "wer": 0.007905138339920948,
+      "normalization": "transformers Whisper EnglishTextNormalizer, empty spelling mapping"
+    },
+    "coreai": {
+      "word_errors": 2,
+      "reference_words": 253,
+      "wer": 0.007905138339920948,
+      "normalization": "transformers Whisper EnglishTextNormalizer, empty spelling mapping"
+    },
+    "native": {
+      "word_errors": 2,
+      "reference_words": 253,
+      "wer": 0.007905138339920948,
+      "normalization": "transformers Whisper EnglishTextNormalizer, empty spelling mapping"
+    }
+  }
+}

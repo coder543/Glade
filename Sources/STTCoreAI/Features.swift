@@ -28,6 +28,11 @@ public struct GraniteFeatures: Sendable {
         guard pcm.count > 256 else { return [] }
         guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
         let frameCount = 2 * (pcm.count / 320)
+        return try logMel(pcm, frameCount: frameCount)
+    }
+
+    /// Shared spectral arithmetic only. Each model owns its framing/stacking.
+    func logMel(_ pcm: [Float], frameCount: Int, matrixBatch: Int = 1) throws -> [Float] {
         guard frameCount > 0, let fft = vDSP_create_fftsetup(9, FFTRadix(kFFTRadix2)) else { return [] }
         defer { vDSP_destroy_fftsetup(fft) }
         let real = UnsafeMutablePointer<Float>.allocate(capacity: 256)
@@ -35,30 +40,42 @@ public struct GraniteFeatures: Sendable {
         defer { real.deallocate(); imaginary.deallocate() }
         var split = DSPSplitComplex(realp: real, imagp: imaginary)
         var frame = [Float](repeating: 0, count: 512)
-        var power = [Float](repeating: 0, count: 257)
-        var mel = [Float](repeating: 0, count: 80)
+        let batch = max(1, matrixBatch)
+        var power = [Float](repeating: 0, count: batch * 257)
+        var mel = [Float](repeating: 0, count: batch * 80)
         var result = [Float](repeating: 0, count: frameCount * 80)
         var peak = -Float.infinity
-        for t in 0..<frameCount {
-            for i in 0..<400 {
-                var sample = t * 160 - 200 + i
-                if sample < 0 { sample = -sample }
-                if sample >= pcm.count { sample = 2 * pcm.count - 2 - sample }
-                frame[56 + i] = pcm[sample] * window[i]
-            }
-            frame.withUnsafeBufferPointer { buffer in
-                buffer.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: 256) { complex in
-                    vDSP_ctoz(complex, 2, &split, 1, 256)
+        for first in stride(from: 0, to: frameCount, by: batch) {
+            let count = min(batch, frameCount - first)
+            for offset in 0..<count {
+                let t = first + offset
+                for i in 0..<400 {
+                    var sample = t * 160 - 200 + i
+                    if sample < 0 { sample = -sample }
+                    if sample >= pcm.count { sample = 2 * pcm.count - 2 - sample }
+                    frame[56 + i] = pcm[sample] * window[i]
                 }
+                frame.withUnsafeBufferPointer { buffer in
+                    buffer.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: 256) { complex in
+                        vDSP_ctoz(complex, 2, &split, 1, 256)
+                    }
+                }
+                vDSP_fft_zrip(fft, &split, 1, 9, FFTDirection(FFT_FORWARD))
+                let base = offset * 257
+                power[base] = 0.25 * real[0] * real[0]
+                power[base + 256] = 0.25 * imaginary[0] * imaginary[0]
+                for i in 1..<256 { power[base + i] = 0.25 * (real[i] * real[i] + imaginary[i] * imaginary[i]) }
             }
-            vDSP_fft_zrip(fft, &split, 1, 9, FFTDirection(FFT_FORWARD))
-            power[0] = 0.25 * real[0] * real[0]
-            power[256] = 0.25 * imaginary[0] * imaginary[0]
-            for i in 1..<256 { power[i] = 0.25 * (real[i] * real[i] + imaginary[i] * imaginary[i]) }
-            cblas_sgemv(CblasRowMajor, CblasNoTrans, 80, 257, 1, filters, 257, power, 1, 0, &mel, 1)
-            for i in 0..<80 {
+            if batch == 1 {
+                // Keep the NAR frontend's established reduction order.
+                cblas_sgemv(CblasRowMajor, CblasNoTrans, 80, 257, 1, filters, 257, power, 1, 0, &mel, 1)
+            } else {
+                cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(count), 80, 257,
+                            1, power, 257, filters, 257, 0, &mel, 80)
+            }
+            for i in 0..<(count * 80) {
                 let value = log10(max(1e-10, mel[i]))
-                result[t * 80 + i] = value
+                result[first * 80 + i] = value
                 peak = max(peak, value)
             }
         }
