@@ -1,0 +1,298 @@
+{
+  "device": "iPhone 15 Pro Max",
+  "build": "Release",
+  "cache_policy": "default",
+  "preferred_compute_unit": "neuralEngine",
+  "paired_probes": [
+    {
+      "cache": "shared",
+      "success": false,
+      "elapsed_seconds": 4.058665958320489,
+      "source_fingerprint": "33fb5036410f95381e1dac2dc115c728d8e78b23e0e7c2d30ca7aeae6c5b1f1e",
+      "source_bytes": 5397074,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "0785cb7b0a92601b4701a8182a277ae859816683b04a4874e23b1c68e8699fe1"
+        },
+        {
+          "bytes": 5396937,
+          "path": "aimodel/main.mlirb",
+          "sha256": "f4a2ada011f3badb377f29c8bfb857cf48d32cf68ed88a8f4c63b142b1804a51"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "3a765009d8a0fd286ee7d291ffcd86b6a5832dc4c8def2164b0117d5457e7872"
+        }
+      ],
+      "failed_phase": "specializing",
+      "error": "CoreAIDelegates.AIModelError: The operation couldn\u2019t be completed. (CoreAIDelegates.AIModelError error 1.)\n- CoreAIDelegates.AIModelError.failedToSpecialize\n",
+      "error_user_info": "[:]",
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-cache-shared"
+    },
+    {
+      "cache": "private",
+      "success": true,
+      "elapsed_seconds": 4.1966500416601775,
+      "source_fingerprint": "33fb5036410f95381e1dac2dc115c728d8e78b23e0e7c2d30ca7aeae6c5b1f1e",
+      "source_bytes": 5397074,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "0785cb7b0a92601b4701a8182a277ae859816683b04a4874e23b1c68e8699fe1"
+        },
+        {
+          "bytes": 5396937,
+          "path": "aimodel/main.mlirb",
+          "sha256": "f4a2ada011f3badb377f29c8bfb857cf48d32cf68ed88a8f4c63b142b1804a51"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "3a765009d8a0fd286ee7d291ffcd86b6a5832dc4c8def2164b0117d5457e7872"
+        }
+      ],
+      "functions": [
+        "frames_448"
+      ],
+      "specialization_seconds": 4.190782499994384,
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-cache-private"
+    },
+    {
+      "cache": "shared",
+      "success": false,
+      "elapsed_seconds": 0.10994012499577366,
+      "source_fingerprint": "33fb5036410f95381e1dac2dc115c728d8e78b23e0e7c2d30ca7aeae6c5b1f1e",
+      "source_bytes": 5397074,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "0785cb7b0a92601b4701a8182a277ae859816683b04a4874e23b1c68e8699fe1"
+        },
+        {
+          "bytes": 5396937,
+          "path": "aimodel/main.mlirb",
+          "sha256": "f4a2ada011f3badb377f29c8bfb857cf48d32cf68ed88a8f4c63b142b1804a51"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "3a765009d8a0fd286ee7d291ffcd86b6a5832dc4c8def2164b0117d5457e7872"
+        }
+      ],
+      "failed_phase": "specializing",
+      "error": "CoreAIDelegates.AIModelError: The operation couldn\u2019t be completed. (CoreAIDelegates.AIModelError error 1.)\n- CoreAIDelegates.AIModelError.failedToSpecialize\n",
+      "error_user_info": "[:]",
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-cache-shared-repeat"
+    },
+    {
+      "cache": "shared",
+      "success": false,
+      "elapsed_seconds": 4.153861583326943,
+      "source_fingerprint": "33fb5036410f95381e1dac2dc115c728d8e78b23e0e7c2d30ca7aeae6c5b1f1e",
+      "source_bytes": 5397074,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "0785cb7b0a92601b4701a8182a277ae859816683b04a4874e23b1c68e8699fe1"
+        },
+        {
+          "bytes": 5396937,
+          "path": "aimodel/main.mlirb",
+          "sha256": "f4a2ada011f3badb377f29c8bfb857cf48d32cf68ed88a8f4c63b142b1804a51"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "3a765009d8a0fd286ee7d291ffcd86b6a5832dc4c8def2164b0117d5457e7872"
+        }
+      ],
+      "failed_phase": "specializing",
+      "error": "CoreAIDelegates.AIModelError: The operation couldn\u2019t be completed. (CoreAIDelegates.AIModelError error 1.)\n- CoreAIDelegates.AIModelError.failedToSpecialize\n",
+      "error_user_info": "[:]",
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-cache-shared-fresh"
+    },
+    {
+      "cache": "shared",
+      "success": true,
+      "elapsed_seconds": 0.06507591666013468,
+      "source_fingerprint": "4329add68052602bc134f6957d4e267a263d7f51d214dc4f2819fa4b17ef60db",
+      "source_bytes": 4347476,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "5c53d5c141f99fb94c07c25634d05165f946dfb3ee31f9bdc589207f031c65cf"
+        },
+        {
+          "bytes": 4347339,
+          "path": "aimodel/main.mlirb",
+          "sha256": "c233dc65f13e73542377e4c8f32588b3642a35f57c368bd806fb2df2568f6d84"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "9bd54fb02fa9ca6cfa8d47a48016b943150928258845677421b696ece14942d6"
+        }
+      ],
+      "functions": [
+        "frames_192"
+      ],
+      "specialization_seconds": 0.013084416670608334,
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "parakeet-cache-shared"
+    },
+    {
+      "cache": "shared",
+      "success": true,
+      "elapsed_seconds": 0.6982092916587135,
+      "source_fingerprint": "d1872a26602497e6c37892361401fadd8ffa72c4b8a138946eeddf5aede5784b",
+      "source_bytes": 626365718,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "887a674e553f8a8c07e8c7f7e64d35ea848d27ffa5e12206152d50f35c1f5b09"
+        },
+        {
+          "bytes": 626365581,
+          "path": "aimodel/main.mlirb",
+          "sha256": "f3ce2cba2842b9be85a3e9c980f0073d462ea9cee6b53f7020dd09d1c549cb06"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "fb9e62a28da71320791f11a9fe843eff2845d33750867463acfa628c13ba1763"
+        }
+      ],
+      "functions": [
+        "frames_192"
+      ],
+      "specialization_seconds": 0.004310583331971429,
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "parakeet-encoder-cache-shared"
+    },
+    {
+      "cache": "shared",
+      "success": false,
+      "elapsed_seconds": 36.60345104166481,
+      "source_fingerprint": "221205221c50b04e006be31338cc445f44338ffe22132289356f3e5ade4f8e80",
+      "source_bytes": 503060719,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "98c9903003f30e7c86c9cd9f81491adcc72de080baf0b2a7776340e0cca5cdb8"
+        },
+        {
+          "bytes": 503060582,
+          "path": "aimodel/main.mlirb",
+          "sha256": "c69d9ce9c0b6926c4da7ad6cf5227b04f80ffab5cd6e143a19244f5c0d02faa9"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "677acd58ce017e92bae9db72aca8a20517ef581b23c9b5eac353c1282221be1e"
+        }
+      ],
+      "failed_phase": "specializing",
+      "error": "CoreAIDelegates.AIModelError: The operation couldn\u2019t be completed. (CoreAIDelegates.AIModelError error 1.)\n- CoreAIDelegates.AIModelError.failedToSpecialize\n",
+      "error_user_info": "[:]",
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-encoder-cache-shared"
+    },
+    {
+      "cache": "private",
+      "success": true,
+      "elapsed_seconds": 39.45502358333033,
+      "source_fingerprint": "221205221c50b04e006be31338cc445f44338ffe22132289356f3e5ade4f8e80",
+      "source_bytes": 503060719,
+      "source_files": [
+        {
+          "bytes": 32,
+          "path": "aimodel/main.hash",
+          "sha256": "98c9903003f30e7c86c9cd9f81491adcc72de080baf0b2a7776340e0cca5cdb8"
+        },
+        {
+          "bytes": 503060582,
+          "path": "aimodel/main.mlirb",
+          "sha256": "c69d9ce9c0b6926c4da7ad6cf5227b04f80ffab5cd6e143a19244f5c0d02faa9"
+        },
+        {
+          "bytes": 105,
+          "path": "aimodel/metadata.json",
+          "sha256": "677acd58ce017e92bae9db72aca8a20517ef581b23c9b5eac353c1282221be1e"
+        }
+      ],
+      "functions": [
+        "frames_448"
+      ],
+      "specialization_seconds": 39.44153616667609,
+      "lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "case": "cohere-encoder-cache-private"
+    }
+  ],
+  "complete_cohere_private_cache": [
+    {
+      "case": "cohere-private-fullmodel",
+      "preparation_seconds": 68.4334299583279,
+      "verified_files": 32,
+      "os": "Version 27.0 (Build 24A437)",
+      "audio_seconds": 20,
+      "run_seconds": 0.5072409583226545,
+      "foreground": true,
+      "tokens": 53
+    },
+    {
+      "case": "cohere-private-fullmodel-repeat",
+      "preparation_seconds": 0.32271491666324437,
+      "verified_files": 0,
+      "os": "Version 27.0 (Build 24A437)",
+      "audio_seconds": 20,
+      "run_seconds": 0.5003762083360925,
+      "foreground": true,
+      "tokens": 53
+    }
+  ]
+}

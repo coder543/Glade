@@ -27,6 +27,18 @@ The standalone harness uses `@testable import STTCoreAI` to exercise our own
 internal two-pass stage boundary; build with `ENABLE_TESTABILITY=YES` even in
 Release. This does not enable private Apple APIs or change Lexeme's build.
 
+The harness also joins `group.zeropascals.Models` for explicit cache diagnostics.
+It normally uses Core AI's app-private cache. `--group-model RELATIVE_PATH` reads
+an installed bundle directly from the group instead of copying weights into
+Documents. For a single graph, use `--cache-probe shared` or `--cache-probe
+private`, `--group-asset RELATIVE_PATH`, and `--output REPORT.json`. This hashes
+the source package, measures specialization separately from function loading,
+and reports full Swift/NSError diagnostics without cache invalidation or retries.
+`--copy-probe-source` creates a uniquely named source copy in the harness's own
+Documents to test another source path without altering any installed model.
+These checks establish load behavior, not accelerator placement or inference
+accuracy. Never replace or clear the App Group container when deploying inputs.
+
 The harness uses the public `com.apple.developer.kernel.increased-memory-limit`
 entitlement, as Lexeme already does. On the tested iPhone 15 Pro Max this raises
 the reported application allowance to 6 GiB; availability varies by device.

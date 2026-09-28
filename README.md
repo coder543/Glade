@@ -17,6 +17,12 @@ tools and other clients retain Core AI's default app-local cache. Existing priva
 cache entries are not migrated; Core AI may specialize again on the first shared
 load. Default OS purge policies still apply, including invalidation on OS updates.
 
+The App Group cache is experimental. On September 28, iPhone tests of identical
+Cohere source graphs failed to specialize with a shared cache but succeeded
+with `.default`. Lexeme and VoiceTyper therefore use app-private specialization
+caches while continuing to share downloaded weights. See the
+[controlled cache comparison](Benchmarks/Granite/iOS/shared-cache-2026-09-28.md).
+
 Qwen3 ForcedAligner supplies optional word alignment, and Silero supplies public
 CPU voice activity detection without another speech-runtime dependency.
 

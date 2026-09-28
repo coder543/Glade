@@ -232,10 +232,22 @@ enum DeviceBenchmark {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
-        guard let modelName = option("--model"), let audioName = option("--audio") else {
+        if option("--cache-probe") != nil {
+            return try await runCacheProbe(progress: progress)
+        }
+        guard let modelName = option("--group-model") ?? option("--model"), let audioName = option("--audio") else {
             throw GraniteError.invalidBundle("Pass --model and --audio relative to Documents.")
         }
         let root = URL.documentsDirectory
+        let modelDirectory: URL
+        if option("--group-model") != nil {
+            guard !modelName.split(separator: "/", omittingEmptySubsequences: false)
+                .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
+                  let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+                throw GraniteError.invalidBundle("Invalid shared model path")
+            }
+            modelDirectory = group.appendingPathComponent(modelName)
+        } else { modelDirectory = root.appendingPathComponent(modelName) }
         let output = root.appendingPathComponent(option("--output") ?? "benchmark-result.json")
         let state = Mutex(SampleState())
         let stageTimings = Mutex<[String: [Double]]>([:])
@@ -267,12 +279,11 @@ enum DeviceBenchmark {
         var verifiedFiles = 0
         if ProcessInfo.processInfo.arguments.contains("--verify-bundle") {
             state.withLock { $0.phase = "Verifying model files" }
-            verifiedFiles = try verify(root.appendingPathComponent(modelName))
+            verifiedFiles = try verify(modelDirectory)
             print("Verified", verifiedFiles, "model files; footprint", footprint(), "app headroom", os_proc_available_memory())
         }
         state.withLock { $0.phase = "Preparing model"; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
         let preparationStart = ProcessInfo.processInfo.systemUptime
-        let modelDirectory = root.appendingPathComponent(modelName)
         if let name = option("--invalidate-asset-cache") {
             guard !name.isEmpty, !name.contains("/"), name.hasSuffix(".aimodel") else {
                 throw GraniteError.invalidBundle("cache invalidation needs one .aimodel basename")
