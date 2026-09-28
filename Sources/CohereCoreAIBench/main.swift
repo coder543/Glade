@@ -29,7 +29,7 @@ import Darwin
                 guard FileManager.default.fileExists(atPath: asset.path) else {
                     throw GraniteError.invalidBundle("respecialization requires source asset \(name)")
                 }
-                try AIModelCache.default.deleteEntries(for: asset)
+                try STTModelCache.deleteEntries(for: asset)
                 print("Removed public Core AI cache entries for \(name)")
             }
         }

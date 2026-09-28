@@ -25,7 +25,7 @@ enum GraphProbe {
         }
         let start = ProcessInfo.processInfo.systemUptime
         print("Preparing graph", spec.function)
-        let model = try await AIModel(contentsOf: URL(filePath: spec.asset),
+        let model = try await STTModelCache.load(contentsOf: URL(filePath: spec.asset),
             options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
         guard let function = try model.loadFunction(named: spec.function) else { throw GraniteError.missingOutput(spec.function) }
         let preparation = ProcessInfo.processInfo.systemUptime - start

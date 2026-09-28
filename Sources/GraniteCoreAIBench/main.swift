@@ -37,7 +37,7 @@ func footprint() -> UInt64 {
             let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: path))
             for name in GraniteModelBundle.componentNames {
                 let url = bundle.directory.appendingPathComponent(name + ".aimodel")
-                try AIModelCache.default.deleteEntries(for: url)
+                try STTModelCache.deleteEntries(for: url)
             }
             print("Removed this benchmark's compiled cache entries for \(path)")
             return

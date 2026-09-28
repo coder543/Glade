@@ -1,0 +1,45 @@
+{
+  "date": "2026-09-28",
+  "platform": "macOS 27 / M3",
+  "scope": "Two separately signed app bundles with the same App Group, common synthetic graph URL and specialization options. No trained model or user audio.",
+  "app_group": "group.zeropascals.Models",
+  "graph": "FP16 32-channel pointwise convolution, diagonal weights 2, input shape [1,32,1,32]; all 1024 outputs verified equal to 2 for an all-ones input.",
+  "runtime": "The shipping STTModelCache.swift, compiled into each probe app.",
+  "runs": [
+    {
+      "bundle": "zeropascals.CoreAICacheProbeA",
+      "mode": "prepare",
+      "private_cache_hit_before": false,
+      "seconds": 0.29475750005804,
+      "shared_cache_hit_before": false
+    },
+    {
+      "bundle": "zeropascals.CoreAICacheProbeB",
+      "mode": "check",
+      "private_cache_hit_before": false,
+      "seconds": 0.00780991674400866,
+      "shared_cache_hit_before": true
+    },
+    {
+      "bundle": "zeropascals.CoreAICacheProbeB",
+      "mode": "delete",
+      "private_cache_hit_before": false,
+      "seconds": 0.005748791620135307,
+      "shared_cache_hit_before": true
+    },
+    {
+      "bundle": "zeropascals.CoreAICacheProbeA",
+      "mode": "missing",
+      "private_cache_hit_before": false,
+      "seconds": 0.001546333311125636,
+      "shared_cache_hit_before": false
+    }
+  ],
+  "checks": [
+    "First process observes a shared-cache miss, specializes and validates output.",
+    "Second bundle observes a shared-cache hit and loads its function without requesting specialization.",
+    "Both processes observe no default app-local entry.",
+    "Deletion from the second app is visible as a miss in the first."
+  ],
+  "limits": "Synthetic cache-sharing validation, not speech performance, ANE placement, energy measurement, or cross-device cache portability. Existing production app-local entries are not migrated."
+}

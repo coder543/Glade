@@ -127,7 +127,7 @@ public actor GraniteTranscriber: GraniteTranscribing {
         let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
         let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
         func load() async throws -> InferenceFunction {
-            let model = try await AIModel(contentsOf: url, options: options)
+            let model = try await STTModelCache.load(contentsOf: url, options: options)
             guard let function = try model.loadFunction(named: entrypoint) else { throw GraniteError.missingOutput(key) }
             return function
         }
@@ -145,7 +145,7 @@ public actor GraniteTranscriber: GraniteTranscribing {
             // was purged under disk pressure. Rebuild this stage once through
             // the public cache API, without altering inputs or compute policy.
             do {
-                try AIModelCache.default.deleteEntry(for: url, options: options)
+                try STTModelCache.deleteEntry(for: url, options: options)
                 specializationCacheRebuilds += 1
                 function = try await load()
             } catch { throw GraniteError.stageFailed("preparation of \(key)", error.localizedDescription) }

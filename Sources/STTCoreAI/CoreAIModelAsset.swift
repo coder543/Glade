@@ -40,7 +40,7 @@ enum CoreAIModelAsset {
                               onRetry: @Sendable (String) async -> Void) async throws -> [String: InferenceFunction] {
         func load() async throws -> [String: InferenceFunction] {
             do {
-                let model = try await AIModel(contentsOf: asset, options: options)
+                let model = try await STTModelCache.load(contentsOf: asset, options: options)
                 var result: [String: InferenceFunction] = [:]
                 for name in names ?? Array(model.functionNames) {
                     try Task.checkCancellation()
@@ -61,7 +61,7 @@ enum CoreAIModelAsset {
         catch {
             try Task.checkCancellation()
             await onRetry(error.localizedDescription)
-            try AIModelCache.default.deleteEntry(for: asset, options: options)
+            try STTModelCache.deleteEntry(for: asset, options: options)
             return try await load()
         }
     }

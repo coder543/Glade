@@ -7,6 +7,16 @@ runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
+
+Apps can share on-device specializations by setting the Info.plist string
+`STTCoreAIModelCacheAppGroup` to an entitled App Group identifier and using the
+same model files. All library loaders, retry invalidation and `STTModelCache`
+cleanup use that group cache. A declared but unavailable group reports an error
+instead of silently compiling into a private cache. Without the key, command-line
+tools and other clients retain Core AI's default app-local cache. Existing private
+cache entries are not migrated; Core AI may specialize again on the first shared
+load. Default OS purge policies still apply, including invalidation on OS updates.
+
 Qwen3 ForcedAligner supplies optional word alignment, and Silero supplies public
 CPU voice activity detection without another speech-runtime dependency.
 

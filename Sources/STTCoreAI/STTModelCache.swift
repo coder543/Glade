@@ -1,0 +1,86 @@
+#if canImport(CoreAI)
+import CoreAI
+import Foundation
+
+/// Cache used by every STTCoreAI runtime, including preparation and recovery.
+/// Set `STTCoreAIModelCacheAppGroup` in the host app's Info.plist to share
+/// specializations with other entitled apps using the same model files.
+/// Hosts without that key (including the CLI) retain their app-local cache.
+public enum STTModelCache {
+    public static let appGroupInfoKey = "STTCoreAIModelCacheAppGroup"
+
+    private static let configuredCache = Result {
+        try resolve(appGroupValue: Bundle.main.object(forInfoDictionaryKey: appGroupInfoKey))
+    }
+
+    /// A declared but unavailable group is an error, never a silent local fallback.
+    public static func shared() throws -> AIModelCache {
+        try configuredCache.get()
+    }
+
+    public static func load(contentsOf url: URL, options: SpecializationOptions = .default) async throws -> AIModel {
+        try Task.checkCancellation()
+        return try await AIModel.specialize(contentsOf: url.resolvingSymlinksInPath(),
+            options: options, cache: shared(), cachePolicy: .default)
+    }
+
+    public static func deleteEntry(for url: URL, options: SpecializationOptions) throws {
+        try shared().deleteEntry(for: url.resolvingSymlinksInPath(), options: options)
+    }
+
+    public static func deleteEntries(for url: URL) throws {
+        try shared().deleteEntries(for: url.resolvingSymlinksInPath())
+    }
+
+    /// Invalidate installed graph assets before removing a complete model bundle.
+    /// Does not traverse the contents of each graph's package or clear other models.
+    public static func deleteEntries(in directory: URL) throws {
+        for url in try modelAssets(in: directory) { try deleteEntries(for: url) }
+    }
+
+    static func modelAssets(in directory: URL) throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
+        var enumerationError: (any Error)?
+        guard let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles], errorHandler: { _, error in
+                enumerationError = error
+                return false
+            }) else { throw CocoaError(.fileReadUnknown) }
+        var assets: [URL] = []
+        for case let url as URL in files where ["aimodel", "aimodelc"].contains(url.pathExtension) {
+            assets.append(url)
+            files.skipDescendants()
+        }
+        if let enumerationError { throw enumerationError }
+        return assets.sorted { $0.path < $1.path }
+    }
+
+    static func resolve(appGroupValue: Any?, makeGroupCache: (String) -> AIModelCache? = {
+        AIModelCache(appGroup: $0)
+    }) throws -> AIModelCache {
+        guard let appGroupValue else { return .default }
+        guard let identifier = appGroupValue as? String, !identifier.isEmpty,
+              identifier == identifier.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            throw ConfigurationError.invalidAppGroup
+        }
+        guard let cache = makeGroupCache(identifier) else {
+            throw ConfigurationError.unavailableAppGroup(identifier)
+        }
+        return cache
+    }
+
+    enum ConfigurationError: Error, LocalizedError {
+        case invalidAppGroup
+        case unavailableAppGroup(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidAppGroup:
+                "The app's STTCoreAIModelCacheAppGroup configuration is invalid."
+            case .unavailableAppGroup(let identifier):
+                "The shared speech model cache is unavailable for \(identifier). Check the app's signing and App Group entitlement."
+            }
+        }
+    }
+}
+#endif

@@ -207,7 +207,7 @@ public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
                 }
                 func loadFunctions() async throws -> [String: InferenceFunction] {
                     benchmarkEvent?("prepare.\(name).model.begin")
-                    let model = try await AIModel(contentsOf: url, options: options)
+                    let model = try await STTModelCache.load(contentsOf: url, options: options)
                     benchmarkEvent?("prepare.\(name).model.end")
                     var loaded: [String: InferenceFunction] = [:]
                     for entry in entries {
@@ -228,7 +228,7 @@ public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
                                                      detail: error.localizedDescription))
                     // Function loading can detect a purged ANE specialization
                     // even when the containing AIModel loaded successfully.
-                    try AIModelCache.default.deleteEntry(for: url, options: options)
+                    try STTModelCache.deleteEntry(for: url, options: options)
                     loaded = try await loadFunctions()
                 }
                 functions.merge(loaded) { _, next in next }
@@ -268,7 +268,7 @@ public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
             let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
             let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
             func loadSelected() async throws -> InferenceFunction {
-                let model = try await AIModel(contentsOf: url, options: options)
+                let model = try await STTModelCache.load(contentsOf: url, options: options)
                 guard let function = try model.loadFunction(named: entry) else { throw GraniteError.missingOutput(key) }
                 return function
             }
@@ -280,7 +280,7 @@ public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
                 await preparationProgress?(.init(asset: name, completedAssets: 0, totalAssets: pending.count,
                     functionCount: 1, phase: .retrying, seconds: ProcessInfo.processInfo.systemUptime - begin,
                     detail: error.localizedDescription))
-                try AIModelCache.default.deleteEntry(for: url, options: options)
+                try STTModelCache.deleteEntry(for: url, options: options)
                 do { functions[key] = try await loadSelected() }
                 catch { throw GraniteError.stageFailed("loading " + key, error.localizedDescription) }
             }

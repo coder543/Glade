@@ -30,7 +30,7 @@ import Darwin
             // Clear only this bundle's public cache entries, never the system
             // cache or another model. Underlying ANE cache state stays opaque.
             for name in bundle.modelNames {
-                try AIModelCache.default.deleteEntries(for: bundle.directory.appendingPathComponent(name + ".aimodel"))
+                try STTModelCache.deleteEntries(for: bundle.directory.appendingPathComponent(name + ".aimodel"))
             }
             print("Invalidated public Core AI cache entries for \(bundle.modelNames.count) assets")
         }

@@ -69,7 +69,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
             for attempt in 0..<2 {
                 do {
                     let modelStart = ProcessInfo.processInfo.systemUptime
-                    let model = try await AIModel(contentsOf: asset,
+                    let model = try await STTModelCache.load(contentsOf: asset,
                         options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
                     timing?("prepare_\(name)_model", ProcessInfo.processInfo.systemUptime-modelStart)
                     for frames in bundle.frameBuckets {
@@ -94,7 +94,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
                     guard attempt == 0 else { throw error }
                     try Task.checkCancellation()
                     for frames in bundle.frameBuckets { functions.removeValue(forKey: "\(name)/\(frames)") }
-                    try AIModelCache.default.deleteEntry(for: asset,
+                    try STTModelCache.deleteEntry(for: asset,
                         options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
                 }
             }

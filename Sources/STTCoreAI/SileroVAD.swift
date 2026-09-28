@@ -60,14 +60,14 @@ public actor SileroVAD: VoiceActivityDetecting {
         let options: SpecializationOptions = computePolicy == .cpu
             ? .cpuOnly : SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
         func load() async throws -> InferenceFunction {
-            let model = try await AIModel(contentsOf: url, options: options)
+            let model = try await STTModelCache.load(contentsOf: url, options: options)
             guard let function = try model.loadFunction(named: "main") else { throw GraniteError.missingOutput("Silero/main") }
             return function
         }
         do { function = try await load() }
         catch {
             try Task.checkCancellation()
-            try AIModelCache.default.deleteEntry(for: url, options: options)
+            try STTModelCache.deleteEntry(for: url, options: options)
             function = try await load()
         }
     }
