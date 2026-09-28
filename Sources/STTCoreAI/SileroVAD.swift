@@ -31,6 +31,9 @@ public actor SileroVAD: VoiceActivityDetecting {
     private let directory: URL
     private let computePolicy: ComputePolicy
     private let frames: Int
+    /// Calls retain incomplete batches. Live clients should select a bundle
+    /// whose batch fits their update interval (eight frames = 256 ms).
+    public var batchSampleCount: Int { frames * 512 }
     private var function: InferenceFunction?
     private var pending: [Float] = []
     private var context = [Float](repeating: 0, count: 64)
@@ -44,7 +47,7 @@ public actor SileroVAD: VoiceActivityDetecting {
         struct Metadata: Decodable { let format_version: Int; let model: String; let revision: String; let frames: Int; let samples_per_frame: Int; let context: Int }
         let metadata = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
         guard metadata.format_version == 1, metadata.model == "silero-vad-16k",
-              metadata.revision == "5cd7945676eb32225748052e2e6a0580e4686a08",
+              !metadata.revision.isEmpty,
               (1...64).contains(metadata.frames), metadata.samples_per_frame == 512, metadata.context == 64 else {
             throw GraniteError.invalidBundle("unsupported Silero VAD configuration")
         }
@@ -117,3 +120,37 @@ public actor SileroVAD: VoiceActivityDetecting {
 }
 
 #endif
+
+/// Stateful speech/silence hysteresis over Silero probabilities. State is in
+/// sample time, independent of how callers divide streaming buffers.
+public struct STTSpeechActivity: Sendable {
+    private var triggered = false
+    private var quietSamples = 0
+    private let onset: Float
+    private let offset: Float
+    private let hangoverSamples: Int
+
+    public init(onset: Float = 0.5, offset: Float = 0.35, hangoverSeconds: Double = 0.25) throws {
+        guard onset.isFinite, offset.isFinite, (0...1).contains(offset), offset <= onset,
+              onset <= 1, hangoverSeconds.isFinite, (0...60).contains(hangoverSeconds) else {
+            throw GraniteError.invalidBundle("invalid speech activity thresholds")
+        }
+        self.onset = onset; self.offset = offset; hangoverSamples = Int(hangoverSeconds * 16000)
+    }
+
+    /// True if any part of this batch was active, including silence hangover.
+    public mutating func consume(_ probabilities: [SpeechProbability]) -> Bool {
+        var active = false
+        for frame in probabilities {
+            if frame.probability >= onset { triggered = true; quietSamples = 0 }
+            else if triggered && frame.probability < offset {
+                quietSamples += frame.sampleCount
+                if quietSamples >= hangoverSamples { triggered = false }
+            } else { quietSamples = 0 }
+            active = active || triggered
+        }
+        return active
+    }
+
+    public mutating func reset() { triggered = false; quietSamples = 0 }
+}

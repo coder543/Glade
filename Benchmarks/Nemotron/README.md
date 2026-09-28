@@ -6,6 +6,11 @@ source-correct state at the **1.12-second** tier. CPU decoding remains a control
 Energy has not been measured; the ANE preference for live use is a placement
 choice rather than a measured power-saving claim.
 
+Independent [word-boundary qualification](../Alignment/README.md) finds that
+source-faithful token emission frames are too late to treat as precise acoustic
+word boundaries. The report compares both streaming models with Parakeet V3 and
+a dedicated forced aligner; it does not introduce a runtime timestamp correction.
+
 JFK's **“We choose to go to the Moon”** speech: a 20-second excerpt and the full
 1,095.3-second recording. Three Release runs after one warmup; preloaded PCM,
 no realtime sleeps. Includes features, all graph calls, greedy decoding,

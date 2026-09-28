@@ -1,8 +1,9 @@
 import Foundation
 
 /// Model-derived acoustic timing, relative to the beginning of the input chunk.
-/// Resolution is 80 ms for the current Parakeet TDT and TurboCTC exports.
-/// These are decoder alignments, not a separate forced-alignment pass.
+/// Parakeet TDT and TurboCTC derive these from decoder frames; Qwen's dedicated
+/// forced aligner predicts timestamp classes and applies monotonic repair.
+/// Resolution and accuracy depend on the model that produced the timing.
 public struct STTWordTiming: Sendable, Codable, Equatable {
     public let text: String
     public let startSeconds: Double

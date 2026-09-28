@@ -22,7 +22,7 @@ public struct STTTranscriptSegment: Sendable, Codable {
 public enum STTRecordingScheduling: Sendable { case automatic, interleaved, twoPass }
 public enum STTHandoffStorage: Sendable { case memory, disk }
 public struct STTRecordingProgress: Sendable {
-    public enum Phase: Sendable { case planning, encoding, editing, transcribing }
+    public enum Phase: Sendable { case planning, encoding, editing, transcribing, aligning }
     public let phase: Phase
     public let completedChunks: Int
     public let totalChunks: Int?
@@ -37,15 +37,20 @@ public actor STTRecordingTranscriber {
     private let maximum: Double
     private let scheduling: STTRecordingScheduling
     private let handoffStorage: STTHandoffStorage
+    private let wordTimings: STTWordTimingPolicy
+    private let alignment: STTForcedAlignment?
     private var busy = false
 
     public init(runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
                 maximumChunkSeconds: Double = 300,
                 scheduling: STTRecordingScheduling = .automatic,
-                handoffStorage: STTHandoffStorage = .memory) throws {
+                handoffStorage: STTHandoffStorage = .memory,
+                wordTimings: STTWordTimingPolicy = .notRequested,
+                alignment: STTForcedAlignment? = nil) throws {
         _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
         self.runtime = runtime; self.vad = vad; self.maximum = maximumChunkSeconds
         self.scheduling = scheduling; self.handoffStorage = handoffStorage
+        self.wordTimings = wordTimings; self.alignment = alignment
     }
 
     /// Emits segments in recording order. The callback can persist them without
@@ -57,6 +62,26 @@ public actor STTRecordingTranscriber {
         guard !busy else { throw GraniteError.invalidBundle("a recording is already being transcribed") }
         busy = true
         defer { busy = false }
+        let pending = wordTimings == .notRequested ? nil : STTRecordingAlignment()
+        let emit: @Sendable (STTTranscriptSegment) async throws -> Void = { segment in
+            if let pending { await pending.append(segment) }
+            else { try await onSegment(segment) }
+        }
+        let progress: @Sendable (STTRecordingProgress) async -> Void = { value in
+            await onProgress(.init(phase: value.phase, completedChunks: value.completedChunks,
+                totalChunks: value.totalChunks, fractionCompleted: value.fractionCompleted * (pending == nil ? 1 : 0.8)))
+        }
+        try await recognize(fileURL: fileURL, onPrepared: onPrepared, onProgress: progress, onSegment: emit)
+        if let pending {
+            try await pending.finish(fileURL: fileURL, policy: wordTimings, configuration: alignment,
+                onProgress: onProgress, onSegment: onSegment)
+            await onProgress(.init(phase: .aligning, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+        }
+    }
+
+    private func recognize(fileURL: URL, onPrepared: @Sendable () async -> Void,
+                           onProgress: @Sendable (STTRecordingProgress) async -> Void,
+                           onSegment: @Sendable (STTTranscriptSegment) async throws -> Void) async throws {
         do {
             let staged = runtime as? any GraniteStagedTranscribing
             let supported = await staged?.supportsStagedTranscription ?? false

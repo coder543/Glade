@@ -12,7 +12,8 @@ let package = Package(
         .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
         .executable(name: "cohere-coreai-bench", targets: ["CohereCoreAIBench"]),
         .executable(name: "nemotron-coreai-bench", targets: ["NemotronCoreAIBench"]),
-        .executable(name: "diarization-coreai-bench", targets: ["DiarizationCoreAIBench"])
+        .executable(name: "diarization-coreai-bench", targets: ["DiarizationCoreAIBench"]),
+        .executable(name: "qwen-aligner-coreai-bench", targets: ["QwenAlignerCoreAIBench"])
     ],
     targets: [
         .target(name: "STTAccelerate", cSettings: [
@@ -26,6 +27,7 @@ let package = Package(
         .executableTarget(name: "CohereCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "NemotronCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "DiarizationCoreAIBench", dependencies: ["STTCoreAI"]),
-        .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"])
+        .executableTarget(name: "QwenAlignerCoreAIBench", dependencies: ["STTCoreAI"]),
+        .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"], resources: [.process("Fixtures")])
     ]
 )

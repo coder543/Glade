@@ -12,11 +12,16 @@ import STTCoreAI
     Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
     --language sets Cohere's language hint (default en).
     --vad selects boundaries using Silero; all audio is retained.
+    --word-timings notRequested|requested|highQuality controls extra alignment work.
+    --aligner QWEN_BUNDLE supplies Qwen for requested or high-quality offline timings.
     --compute hybrid is experimental. JSON output is one segment per line.
     Nemotron uses its fixed streaming cadence and persistent state; JSON is one
     final streaming result. Chunk/VAD overrides do not apply to that model.
     Nemotron 3 Diarization requires --json and emits ordered updates containing
     startFrame (10 ms units) and eight speaker probabilities per frame.
+    Qwen forced alignment requires --json and --transcript TEXT_FILE, or
+    --words JSON_WORD_ARRAY for explicit language-specific segmentation.
+    Audio and supplied text must fit the alignment bundle's declared capacities.
     macOS 27+, Apple silicon. First use specializes models for this device.
     """
 
@@ -33,7 +38,7 @@ import STTCoreAI
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         var options: [String: String] = [:], audio: String?, json = false
         var index = 0
-        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output", "--language"]
+        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output", "--language", "--transcript", "--words", "--word-timings", "--aligner"]
         while index < args.count {
             let arg = args[index]
             if arg == "--json" { json = true }
@@ -50,15 +55,53 @@ import STTCoreAI
               let compute = GraniteComputePolicy(rawValue: options["--compute"] ?? "ane") else {
             throw GraniteError.invalidBundle("invalid chunk duration or compute policy")
         }
+        guard let timingPolicy = STTWordTimingPolicy(rawValue: options["--word-timings"] ?? "notRequested") else {
+            throw GraniteError.invalidBundle("--word-timings must be notRequested, requested or highQuality")
+        }
         let audioURL = URL(fileURLWithPath: audio)
         if let output = options["--output"], URL(fileURLWithPath: output).standardizedFileURL == audioURL.standardizedFileURL {
             throw GraniteError.invalidBundle("output must differ from the input audio")
         }
         let directory = URL(fileURLWithPath: model)
         let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String: Any]
+        if metadata?["format"] as? String == "qwen3-forced-aligner-coreai-v1" {
+            #if canImport(CoreAI)
+            guard json, compute == .ane, options["--vad"] == nil, options["--chunk-seconds"] == nil,
+                  options["--aligner"] == nil, options["--word-timings"] == nil,
+                  (options["--transcript"] != nil) != (options["--words"] != nil) else {
+                throw GraniteError.invalidBundle("Qwen alignment requires --json and exactly one of --transcript or --words")
+            }
+            let bundle = try QwenForcedAlignerBundle(directory: directory)
+            let reader = try STTAudioFileReader(url: audioURL)
+            var pcm: [Float] = []
+            while let part = try reader.read() {
+                guard pcm.count + part.count <= Int(bundle.maximumAudioSeconds * 16000) else {
+                    throw GraniteError.invalidBundle("audio exceeds the Qwen alignment bundle's maximum duration")
+                }
+                pcm += part
+            }
+            let runtime = try QwenForcedAligner(bundle: bundle)
+            let result: QwenAlignmentResult
+            if let path = options["--words"] {
+                let words = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(filePath: path)))
+                result = try await runtime.align(pcm: pcm, words: words, language: options["--language"] ?? "en")
+            } else {
+                let text = try String(contentsOfFile: options["--transcript"]!, encoding: .utf8)
+                result = try await runtime.align(pcm: pcm, transcript: text, language: options["--language"] ?? "en")
+            }
+            try openOutput(options["--output"]).write(contentsOf: JSONEncoder().encode(result) + Data([10]))
+            #else
+            throw GraniteError.invalidBundle("Qwen alignment requires Core AI on a supported device")
+            #endif
+            return
+        }
+        guard options["--transcript"] == nil, options["--words"] == nil else {
+            throw GraniteError.invalidBundle("--transcript and --words apply only to forced-alignment bundles")
+        }
         if metadata?["format"] as? String == "nemotron3-diarization-coreai-v1" {
             #if canImport(CoreAI)
             guard json, compute == .ane, options["--vad"] == nil,
+                  options["--aligner"] == nil, options["--word-timings"] == nil,
                   options["--chunk-seconds"] == nil, options["--language"] == nil else {
                 throw GraniteError.invalidBundle("Diarization requires --json and its bundle's fixed streaming configuration")
             }
@@ -82,11 +125,11 @@ import STTCoreAI
         }
         if metadata?["format"] as? String == "nemotron-rnnt-streaming-coreai-v1" {
             #if canImport(CoreAI)
-            guard compute == .ane, options["--vad"] == nil, options["--chunk-seconds"] == nil else {
+            guard compute == .ane, options["--vad"] == nil, options["--chunk-seconds"] == nil, options["--aligner"] == nil else {
                 throw GraniteError.invalidBundle("Nemotron uses its fixed streaming configuration and ANE scheduling")
             }
             let runtime = try NemotronStreamingTranscriber(bundle: NemotronModelBundle(directory: directory),
-                language: options["--language"] ?? "auto")
+                language: options["--language"] ?? "auto", wordTimings: timingPolicy)
             try await runtime.prepare()
             let reader = try STTAudioFileReader(url: audioURL)
             while let pcm = try reader.read() { _ = try await runtime.process(pcm: pcm) }
@@ -113,7 +156,18 @@ import STTCoreAI
             runtime = try GraniteModelBundle(directory: directory).makeTranscriber(computePolicy: compute)
         }
         let vad = try options["--vad"].map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
-        let session = try STTRecordingTranscriber(runtime: runtime, vad: vad, maximumChunkSeconds: maximum)
+        let alignment: STTForcedAlignment?
+        if let path = options["--aligner"] {
+            #if canImport(CoreAI)
+            alignment = STTForcedAlignment(language: options["--language"] ?? "en") {
+                try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: URL(filePath: path)))
+            }
+            #else
+            throw GraniteError.unsupportedPlatform
+            #endif
+        } else { alignment = nil }
+        let session = try STTRecordingTranscriber(runtime: runtime, vad: vad, maximumChunkSeconds: maximum,
+            wordTimings: timingPolicy, alignment: alignment)
         let destination = try openOutput(options["--output"])
         let asJSON = json
         try await session.transcribe(fileURL: audioURL) { segment in

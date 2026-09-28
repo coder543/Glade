@@ -1,0 +1,212 @@
+{
+  "hardware": "MacBook Air M3, 16 GB",
+  "precision": "W8A16 backbone, FP16 activations and classifier",
+  "cases": 5,
+  "audio_seconds": 272.67506249999997,
+  "measured_seconds": 1.8079540834296495,
+  "timing_scope": "Sum of three-run medians after one warmup per clip; excludes loading, compilation and file I/O; includes frontend, tokenizer and timestamp repair. No diagnostics or Instruments in timed runs.",
+  "source_boundary_agreement": {
+    "exact": 1579,
+    "total": 1584,
+    "maximum_difference_ms": 80
+  },
+  "human_boundary_errors": {
+    "reference_words": 792,
+    "hypothesis_words": 792,
+    "word_errors": 0,
+    "matched_reference_fraction": 1.0,
+    "matched_words": {
+      "words": 792,
+      "start": {
+        "mean_absolute_ms": 27.84887941919182,
+        "median_absolute_ms": 23.281249999999254,
+        "p95_absolute_ms": 68.89999999999911,
+        "median_signed_ms": -6.593750000000398,
+        "within_100_ms_fraction": 0.9785353535353535,
+        "within_200_ms_fraction": 1.0
+      },
+      "end": {
+        "mean_absolute_ms": 29.337357954545354,
+        "median_absolute_ms": 25.15625000000199,
+        "p95_absolute_ms": 77.39687500000073,
+        "median_signed_ms": -1.8437500000001439,
+        "within_100_ms_fraction": 0.9772727272727273,
+        "within_200_ms_fraction": 1.0
+      },
+      "both_boundaries_within_100_ms_fraction": 0.9558080808080808
+    },
+    "common_words": {
+      "words": 704,
+      "start": {
+        "mean_absolute_ms": 27.811434659090835,
+        "median_absolute_ms": 23.187499999999694,
+        "p95_absolute_ms": 70.6093750000002,
+        "median_signed_ms": -7.062499999999972,
+        "within_100_ms_fraction": 0.9786931818181818,
+        "within_200_ms_fraction": 1.0
+      },
+      "end": {
+        "mean_absolute_ms": 29.07368607954534,
+        "median_absolute_ms": 25.18750000000125,
+        "p95_absolute_ms": 76.0781250000001,
+        "median_signed_ms": -2.906249999998778,
+        "within_100_ms_fraction": 0.9815340909090909,
+        "within_200_ms_fraction": 1.0
+      },
+      "both_boundaries_within_100_ms_fraction": 0.9602272727272727
+    }
+  },
+  "initial_specialization_seconds": 530.6065164584434,
+  "placement": {
+    "stage_intervals": 72,
+    "stages_with_one_ane_prediction": 72,
+    "expected_predictions_per_stage": 1,
+    "stages_with_expected_ane_predictions": 72,
+    "unique_ane_predictions": 72,
+    "gpu_intervals_for_target": 0,
+    "stages": {
+      "Qwen graph": {
+        "calls": 72,
+        "median_call_ms": 6.3411045,
+        "median_ane_ms": 5.936854,
+        "total_call_ms": 1118.838045,
+        "total_ane_ms": 989.64329
+      }
+    },
+    "note": "Stage attribution by temporal containment; hardware intervals do not measure ALU occupancy."
+  },
+  "rtfx": 150.81968341958182,
+  "long_context": {
+    "audio_seconds": 238.632625,
+    "words": 614,
+    "valid_positions": 5151,
+    "median_seconds": 6.791007291642018,
+    "rtfx": 35.13950357463102,
+    "maximum_sampled_process_footprint_bytes": 2291779960,
+    "source_agreement": {
+      "input_token_ids_exact": true,
+      "words": 614,
+      "timestamp_class_exact_fraction": 0.994299674267101,
+      "timestamp_class_difference_mean": 0.005700325732899023,
+      "timestamp_class_difference_max": 1,
+      "timestamp_class_within_one_fraction": 1.0,
+      "repaired_boundary_median_absolute_ms": [
+        0.0,
+        0.0
+      ],
+      "repaired_boundary_p95_absolute_ms": [
+        0.0,
+        0.0
+      ],
+      "zero_duration_words": 9,
+      "stages": {}
+    },
+    "human_boundary_errors": {
+      "words": 614,
+      "start": {
+        "mean_absolute_ms": 29.371233713355196,
+        "median_absolute_ms": 23.875000000000313,
+        "p95_absolute_ms": 74.5968750000089,
+        "median_signed_ms": -7.406250000002501,
+        "within_100_ms_fraction": 0.9788273615635179,
+        "within_200_ms_fraction": 1.0
+      },
+      "end": {
+        "mean_absolute_ms": 31.502748371335315,
+        "median_absolute_ms": 24.218750000002842,
+        "p95_absolute_ms": 88.61562500000774,
+        "median_signed_ms": -5.031250000000043,
+        "within_100_ms_fraction": 0.9674267100977199,
+        "within_200_ms_fraction": 0.996742671009772
+      },
+      "both_boundaries_within_100_ms_fraction": 0.9462540716612378
+    },
+    "placement": {
+      "stage_intervals": 294,
+      "stages_with_one_ane_prediction": 294,
+      "expected_predictions_per_stage": 1,
+      "stages_with_expected_ane_predictions": 294,
+      "unique_ane_predictions": 294,
+      "gpu_intervals_for_target": 0,
+      "stages": {
+        "Qwen graph": {
+          "calls": 294,
+          "median_call_ms": 79.6594375,
+          "median_ane_ms": 76.9331035,
+          "total_call_ms": 13763.631912,
+          "total_ane_ms": 12773.244541
+        }
+      },
+      "note": "Stage attribution by temporal containment; hardware intervals do not measure ALU occupancy."
+    },
+    "note": "A longer subset of one short-input qualification source; not an independent second corpus. Process footprint excludes inference-service accounting."
+  },
+  "current_bundle_first_observed_preparation_seconds": 792.6191558749415,
+  "current_bundle_dense_capacities": [
+    512,
+    1024,
+    1536
+  ],
+  "current_bundle_prefill_capacity": 512,
+  "current_bundle_context_capacity": 8192,
+  "moon_speech": {
+    "jfk20": {
+      "audio_seconds": 20,
+      "median_seconds": 0.0984217916848138,
+      "rtfx": 203.20703024842356,
+      "maximum_sampled_process_footprint_bytes": 395183112,
+      "preparation_seconds": 0.5711297083180398,
+      "host_initialization_seconds": 3.498143499949947,
+      "segments": 1
+    },
+    "jfk-full": {
+      "audio_seconds": 1095.320125,
+      "median_seconds": 7.123403250006959,
+      "rtfx": 153.7635995826756,
+      "maximum_sampled_process_footprint_bytes": 609862760,
+      "preparation_seconds": 0.08241812500637025,
+      "host_initialization_seconds": 0.2834236250491813,
+      "segments": 36
+    },
+    "scope": "Alignment of supplied Cohere transcript and existing quiet-boundary segments of at most 35 seconds, preserving all audio. Excludes ASR, file I/O, initialization, preparation and warmup."
+  },
+  "text_compute_estimate": {
+    "scope": "Single short-input warm run, text network only. Dominant linear/attention MACs, two operations per MAC. Useful work excludes padding and masked future attention pairs; excludes normalizations, elementwise ops, rotary phases and host work.",
+    "valid_positions": 1227,
+    "padded_positions": 1536,
+    "text_matrix_parameters": 440401920,
+    "seconds": 0.26553166669327766,
+    "useful_dense_flops": 1080746311680,
+    "useful_causal_attention_flops": 172806832128.0,
+    "expressed_dense_flops": 1352914698240,
+    "expressed_attention_flops": 541165879296,
+    "useful_tflops": 4.720917694747161,
+    "efficiency_against_provisional_18_6_tflops": 0.2538127792874818
+  },
+  "unlisted_language_screening": {
+    "language": "nl",
+    "clips": 6,
+    "words": 113,
+    "broadly_plausible_sentence_spans": 5,
+    "poor_sentence_spans_in_both_source_and_port": 1,
+    "scope": "Known clip bounds and approximate energy edges only; not a human word-boundary qualification. Best effort outside advertised coverage; native timings preferred when available."
+  },
+  "cli_integration": {
+    "recognizer": "Cohere Transcribe",
+    "aligner": "Qwen3 ForcedAligner Core AI",
+    "audio_seconds": 20,
+    "words": 23,
+    "timings_within_audio": true,
+    "text_reconstructed_from_display_words": true,
+    "timing_scope": "Functional CLI integration check; no inference latency measurement."
+  },
+  "qk_normalization_probe": {
+    "scope": "Four text layers, 1536 positions, matched single-entrypoint W8A16 exports; median of three warm predictions. No placement trace for this isolated probe.",
+    "source_fp32_relative_rms": 2.2975757474341663e-07,
+    "baseline_median_seconds": 0.038849249947816133,
+    "batched_norm_median_seconds": 0.04120500001590699,
+    "native_relative_rms_baseline": 0.004517764049988336,
+    "native_relative_rms_batched_norm": 0.004517764049988336,
+    "decision": "No demonstrated speed benefit; retain per-head normalization. The experimental switch remains disabled by default."
+  }
+}

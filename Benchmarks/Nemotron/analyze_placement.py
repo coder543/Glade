@@ -17,14 +17,18 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--process", default="nemotron-coreai-bench")
     parser.add_argument("--category", default="Nemotron")
+    parser.add_argument("--name", help="Only this stage name, excluding enclosing recording scopes")
     parser.add_argument("--expected-predictions-per-stage", type=int, default=1)
     args = parser.parse_args()
     prefix = str(args.prefix)
     process = args.process + " ("
     pending, intervals = {}, []
-    for event in rows(prefix + "-signposts.xml"):
+    events = rows(prefix + "-signposts.xml")
+    events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
+    for event in sorted(events, key=lambda r: r["time"]):
         if (event["subsystem"] != "STTCoreAI" or event["category"] != args.category
-                or not event["process"].startswith(process)):
+                or not event["process"].startswith(process)
+                or (args.name is not None and event["name"] != args.name)):
             continue
         key = event["name"], event["identifier"]
         if event["event-type"] == "Begin":

@@ -23,7 +23,8 @@ default: this small recurrent network is dominated by accelerator overhead.
 Lexeme also imports an optional
 `silero/` subdirectory inside a Granite bundle and uses it automatically.
 
-Convolutions process 16 consecutive frames together. The LSTM remains sequential
+Convolutions process the configured number of consecutive frames together
+(16 by default, eight in the public live bundle). The LSTM remains sequential
 within that graph, and hidden/cell state persists across calls. Each 512-sample
 frame receives its original 64-sample preceding context. Only the final incomplete
 batch is padded; padded probabilities never influence chunk boundaries.
@@ -36,3 +37,12 @@ use both ANE and GPU. On the M3, full-file VAD over 1,095 seconds of audio took
 0.639 seconds with Core AI CPU-only versus 5.151 seconds with the ANE preference
 (one run each, excluding preparation, including audio reads and probability
 collection). This is not a comparison against hand-tuned CPU libraries.
+
+The [public live bundle](https://huggingface.co/coder543/silero-vad-coreai)
+uses eight frames per call, preserving the original 32 ms decisions and state.
+The Swift `batchSampleCount` property exposes its buffering latency.
+`STTSpeechActivity` provides sample-based onset/offset hysteresis independently
+of the neural model; applications can consume raw probabilities instead.
+`STTAudioBufferConverter` provides stateful mono 16 kHz conversion with public
+AVFoundation APIs, including a final drain for resampler history. Neither the
+VAD nor its audio conversion requires FluidAudio.

@@ -1,0 +1,701 @@
+{
+  "date": "2026-09-27",
+  "hardware": "M3 MacBook Air, 16 GB, macOS 27",
+  "runtime_commit": "2b3bba7e2f54988542907cf1ab8fe38483efb994",
+  "scope": "English read-speech and controlled speaker-turn diagnostic. Source identities, per-recording results and text are private. This is not broad multilingual qualification or meeting DER.",
+  "decision": "Preserve emission frames as emission frames; do not expose them as precise acoustic word alignment or apply a shared offset. Qwen reference is promising, not integrated. No shipping behavior changed.",
+  "models": {
+    "nemotron-en": {
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "bundle_inventory_sha256": "62f7e10baeb9eef2658ef631ad3f4839e3a6295ed7a08a9a020ac7b85f3d95ce"
+    },
+    "nemotron-3.5": {
+      "repository": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "revision": "ea30d66debe3740a08b573244286791d423d6b3e",
+      "bundle_inventory_sha256": "23fc483b7a45f8bf7091daf3192a9cc8d0cdc4e6fd8fe26696a37a79ee015d11"
+    },
+    "parakeet-v3-fast": {
+      "repository": "nvidia/parakeet-tdt-0.6b-v3",
+      "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+      "bundle_inventory_sha256": "59a765cb53d6f0f58e32ae3403d830dcf7c508ea77c818d94cdc94fcc7285bd5"
+    },
+    "diarization": {
+      "repository": "nvidia/Nemotron-3-Diarization",
+      "revision": "f667ed73aee57d40cc39428eb768b4fd87a0a29e",
+      "bundle_inventory_sha256": {
+        "fast32": "caf6accf10b95565aa5cf6ab01d8035d4105b03e94eea8334dc4eb2e083f9ed2",
+        "fast128": "a9bda474eea1d30c2bd8325e2a2c154c39059b357b1151dd1adb86586ed670ef"
+      }
+    },
+    "qwen": {
+      "repository": "Qwen/Qwen3-ForcedAligner-0.6B-hf",
+      "revision": "c07281df297b9905d24a508279258cccf987a064",
+      "parameters": 917728896,
+      "transformers_revision": "07338b6c74a578868368e6e549dea83414e4b8cb",
+      "torch": "2.9.0",
+      "attention": "sdpa",
+      "device": "mps",
+      "timestamp_class_ms": 80
+    }
+  },
+  "long_native": {
+    "audio_seconds": 1508.869125,
+    "scores": {
+      "cases": 5,
+      "scope": "Boundary errors on lexically matched words; positive signed error means late. Reference-transcript aligners receive the text, so their lexical coverage is not ASR accuracy.",
+      "systems": {
+        "nemotron-3.5": {
+          "reference_words": 4048,
+          "hypothesis_words": 4059,
+          "word_errors": 175,
+          "matched_reference_fraction": 0.963191699604743,
+          "matched_words": {
+            "words": 3899,
+            "start": {
+              "mean_absolute_ms": 282.41561938959006,
+              "median_absolute_ms": 274.06250000001364,
+              "p95_absolute_ms": 479.9562500000036,
+              "median_signed_ms": 274.06250000001364,
+              "within_100_ms_fraction": 0.035393690689920494,
+              "within_200_ms_fraction": 0.23467555783534239
+            },
+            "end": {
+              "mean_absolute_ms": 211.63840087202118,
+              "median_absolute_ms": 180.7499999999891,
+              "p95_absolute_ms": 497.67500000001365,
+              "median_signed_ms": 178.3125000000041,
+              "within_100_ms_fraction": 0.25493716337522443,
+              "within_200_ms_fraction": 0.5542446781225956
+            },
+            "both_boundaries_within_100_ms_fraction": 0.027955886124647344
+          },
+          "common_words": {
+            "words": 3550,
+            "start": {
+              "mean_absolute_ms": 282.0612676056368,
+              "median_absolute_ms": 273.906249999996,
+              "p95_absolute_ms": 477.3687500000105,
+              "median_signed_ms": 273.906249999996,
+              "within_100_ms_fraction": 0.03718309859154929,
+              "within_200_ms_fraction": 0.23492957746478874
+            },
+            "end": {
+              "mean_absolute_ms": 209.87829225352382,
+              "median_absolute_ms": 178.1875000000035,
+              "p95_absolute_ms": 496.5031250000207,
+              "median_signed_ms": 174.84375000000085,
+              "within_100_ms_fraction": 0.25971830985915495,
+              "within_200_ms_fraction": 0.5622535211267605
+            },
+            "both_boundaries_within_100_ms_fraction": 0.029577464788732393
+          }
+        },
+        "nemotron-en": {
+          "reference_words": 4048,
+          "hypothesis_words": 4051,
+          "word_errors": 121,
+          "matched_reference_fraction": 0.974308300395257,
+          "matched_words": {
+            "words": 3944,
+            "start": {
+              "mean_absolute_ms": 195.74285306795346,
+              "median_absolute_ms": 168.2187499999941,
+              "p95_absolute_ms": 470.90937499999865,
+              "median_signed_ms": 153.50000000000108,
+              "within_100_ms_fraction": 0.3052738336713996,
+              "within_200_ms_fraction": 0.5778397565922921
+            },
+            "end": {
+              "mean_absolute_ms": 189.75115682048673,
+              "median_absolute_ms": 142.84375000001148,
+              "p95_absolute_ms": 503.9343750000003,
+              "median_signed_ms": 24.562499999994714,
+              "within_100_ms_fraction": 0.36663286004056794,
+              "within_200_ms_fraction": 0.6308316430020284
+            },
+            "both_boundaries_within_100_ms_fraction": 0.13564908722109534
+          },
+          "common_words": {
+            "words": 3550,
+            "start": {
+              "mean_absolute_ms": 192.49443661972043,
+              "median_absolute_ms": 163.6562499999883,
+              "p95_absolute_ms": 464.93124999999833,
+              "median_signed_ms": 147.625000000005,
+              "within_100_ms_fraction": 0.3126760563380282,
+              "within_200_ms_fraction": 0.5901408450704225
+            },
+            "end": {
+              "mean_absolute_ms": 187.66452464788722,
+              "median_absolute_ms": 140.43750000000443,
+              "p95_absolute_ms": 505.9937500000079,
+              "median_signed_ms": 16.343750000000767,
+              "within_100_ms_fraction": 0.3726760563380282,
+              "within_200_ms_fraction": 0.6414084507042254
+            },
+            "both_boundaries_within_100_ms_fraction": 0.13774647887323943
+          }
+        },
+        "parakeet-v3-fast": {
+          "reference_words": 4048,
+          "hypothesis_words": 3750,
+          "word_errors": 426,
+          "matched_reference_fraction": 0.9029150197628458,
+          "matched_words": {
+            "words": 3655,
+            "start": {
+              "mean_absolute_ms": 82.59252735978093,
+              "median_absolute_ms": 63.25000000000003,
+              "p95_absolute_ms": 220.8750000000066,
+              "median_signed_ms": 13.562499999977717,
+              "within_100_ms_fraction": 0.6976744186046512,
+              "within_200_ms_fraction": 0.9343365253077975
+            },
+            "end": {
+              "mean_absolute_ms": 86.3119528043775,
+              "median_absolute_ms": 63.31249999999855,
+              "p95_absolute_ms": 238.8937499999869,
+              "median_signed_ms": 19.9374999999975,
+              "within_100_ms_fraction": 0.6995896032831738,
+              "within_200_ms_fraction": 0.9225718194254446
+            },
+            "both_boundaries_within_100_ms_fraction": 0.5362517099863201
+          },
+          "common_words": {
+            "words": 3550,
+            "start": {
+              "mean_absolute_ms": 83.09957746478852,
+              "median_absolute_ms": 64.00000000002137,
+              "p95_absolute_ms": 221.76874999999956,
+              "median_signed_ms": 14.062499999994316,
+              "within_100_ms_fraction": 0.6954929577464789,
+              "within_200_ms_fraction": 0.9335211267605634
+            },
+            "end": {
+              "mean_absolute_ms": 86.10135563380278,
+              "median_absolute_ms": 62.68750000000267,
+              "p95_absolute_ms": 238.2343750000092,
+              "median_signed_ms": 19.406250000004732,
+              "within_100_ms_fraction": 0.7022535211267605,
+              "within_200_ms_fraction": 0.9222535211267605
+            },
+            "both_boundaries_within_100_ms_fraction": 0.5366197183098591
+          }
+        }
+      }
+    },
+    "parakeet_decoder_batch_size": 32
+  },
+  "same_audio_short": {
+    "audio_seconds": 272.67506249999997,
+    "scores": {
+      "cases": 5,
+      "scope": "Boundary errors on lexically matched words; positive signed error means late. Reference-transcript aligners receive the text, so their lexical coverage is not ASR accuracy.",
+      "systems": {
+        "nemotron-3.5": {
+          "reference_words": 792,
+          "hypothesis_words": 794,
+          "word_errors": 34,
+          "matched_reference_fraction": 0.9621212121212122,
+          "matched_words": {
+            "words": 762,
+            "start": {
+              "mean_absolute_ms": 272.57915026246775,
+              "median_absolute_ms": 266.4062499999998,
+              "p95_absolute_ms": 465.55624999999964,
+              "median_signed_ms": 266.4062499999998,
+              "within_100_ms_fraction": 0.045931758530183726,
+              "within_200_ms_fraction": 0.24934383202099739
+            },
+            "end": {
+              "mean_absolute_ms": 214.41929133858295,
+              "median_absolute_ms": 188.09375000000017,
+              "p95_absolute_ms": 471.0718749999996,
+              "median_signed_ms": 184.78125000000034,
+              "within_100_ms_fraction": 0.23097112860892388,
+              "within_200_ms_fraction": 0.5328083989501312
+            },
+            "both_boundaries_within_100_ms_fraction": 0.03805774278215223
+          },
+          "common_words": {
+            "words": 704,
+            "start": {
+              "mean_absolute_ms": 274.34659090909145,
+              "median_absolute_ms": 267.1562500000007,
+              "p95_absolute_ms": 465.16875,
+              "median_signed_ms": 267.1562500000007,
+              "within_100_ms_fraction": 0.045454545454545456,
+              "within_200_ms_fraction": 0.24005681818181818
+            },
+            "end": {
+              "mean_absolute_ms": 213.42400568181844,
+              "median_absolute_ms": 188.09375000000017,
+              "p95_absolute_ms": 470.4656249999999,
+              "median_signed_ms": 184.96875000000023,
+              "within_100_ms_fraction": 0.22869318181818182,
+              "within_200_ms_fraction": 0.5326704545454546
+            },
+            "both_boundaries_within_100_ms_fraction": 0.036931818181818184
+          }
+        },
+        "nemotron-en": {
+          "reference_words": 792,
+          "hypothesis_words": 793,
+          "word_errors": 21,
+          "matched_reference_fraction": 0.976010101010101,
+          "matched_words": {
+            "words": 773,
+            "start": {
+              "mean_absolute_ms": 195.99078266494197,
+              "median_absolute_ms": 171.3749999999976,
+              "p95_absolute_ms": 443.29999999999916,
+              "median_signed_ms": 160.3125000000034,
+              "within_100_ms_fraction": 0.3001293661060802,
+              "within_200_ms_fraction": 0.5821474773609314
+            },
+            "end": {
+              "mean_absolute_ms": 190.6030077619664,
+              "median_absolute_ms": 142.06249999999798,
+              "p95_absolute_ms": 509.42500000000445,
+              "median_signed_ms": 59.68750000000256,
+              "within_100_ms_fraction": 0.36351875808538164,
+              "within_200_ms_fraction": 0.6338939197930142
+            },
+            "both_boundaries_within_100_ms_fraction": 0.15523932729624837
+          },
+          "common_words": {
+            "words": 704,
+            "start": {
+              "mean_absolute_ms": 193.83522727272748,
+              "median_absolute_ms": 167.7499999999996,
+              "p95_absolute_ms": 442.3781250000002,
+              "median_signed_ms": 157.1875000000027,
+              "within_100_ms_fraction": 0.30823863636363635,
+              "within_200_ms_fraction": 0.59375
+            },
+            "end": {
+              "mean_absolute_ms": 186.14364346590907,
+              "median_absolute_ms": 139.09374999999892,
+              "p95_absolute_ms": 506.11250000000035,
+              "median_signed_ms": 55.24999999999913,
+              "within_100_ms_fraction": 0.3721590909090909,
+              "within_200_ms_fraction": 0.6448863636363636
+            },
+            "both_boundaries_within_100_ms_fraction": 0.15767045454545456
+          }
+        },
+        "parakeet-v3-fast": {
+          "reference_words": 792,
+          "hypothesis_words": 738,
+          "word_errors": 75,
+          "matched_reference_fraction": 0.9116161616161617,
+          "matched_words": {
+            "words": 722,
+            "start": {
+              "mean_absolute_ms": 88.98086911357339,
+              "median_absolute_ms": 62.84375000000075,
+              "p95_absolute_ms": 207.8281249999995,
+              "median_signed_ms": 4.062499999996305,
+              "within_100_ms_fraction": 0.6814404432132964,
+              "within_200_ms_fraction": 0.943213296398892
+            },
+            "end": {
+              "mean_absolute_ms": 91.54233033240992,
+              "median_absolute_ms": 62.84375000000075,
+              "p95_absolute_ms": 221.26562499999977,
+              "median_signed_ms": 8.84374999999693,
+              "within_100_ms_fraction": 0.7022160664819944,
+              "within_200_ms_fraction": 0.925207756232687
+            },
+            "both_boundaries_within_100_ms_fraction": 0.5346260387811634
+          },
+          "common_words": {
+            "words": 704,
+            "start": {
+              "mean_absolute_ms": 89.78995028409092,
+              "median_absolute_ms": 63.40624999999811,
+              "p95_absolute_ms": 207.60937499999918,
+              "median_signed_ms": 4.031250000000597,
+              "within_100_ms_fraction": 0.6789772727272727,
+              "within_200_ms_fraction": 0.9431818181818182
+            },
+            "end": {
+              "mean_absolute_ms": 91.8588423295454,
+              "median_absolute_ms": 62.56249999999852,
+              "p95_absolute_ms": 221.57812499999653,
+              "median_signed_ms": 9.625000000003325,
+              "within_100_ms_fraction": 0.703125,
+              "within_200_ms_fraction": 0.9232954545454546
+            },
+            "both_boundaries_within_100_ms_fraction": 0.5326704545454546
+          }
+        },
+        "qwen-fp16": {
+          "reference_words": 792,
+          "hypothesis_words": 792,
+          "word_errors": 0,
+          "matched_reference_fraction": 1.0,
+          "matched_words": {
+            "words": 792,
+            "start": {
+              "mean_absolute_ms": 27.977982954545354,
+              "median_absolute_ms": 23.3749999999997,
+              "p95_absolute_ms": 69.5374999999995,
+              "median_signed_ms": -6.187500000001123,
+              "within_100_ms_fraction": 0.9785353535353535,
+              "within_200_ms_fraction": 1.0
+            },
+            "end": {
+              "mean_absolute_ms": 29.40112058080798,
+              "median_absolute_ms": 25.21875000000051,
+              "p95_absolute_ms": 77.39687500000073,
+              "median_signed_ms": -1.8437500000001439,
+              "within_100_ms_fraction": 0.9772727272727273,
+              "within_200_ms_fraction": 1.0
+            },
+            "both_boundaries_within_100_ms_fraction": 0.9558080808080808
+          },
+          "common_words": {
+            "words": 704,
+            "start": {
+              "mean_absolute_ms": 27.95419034090902,
+              "median_absolute_ms": 23.281249999999254,
+              "p95_absolute_ms": 70.90937499999957,
+              "median_signed_ms": -6.781249999999517,
+              "within_100_ms_fraction": 0.9786931818181818,
+              "within_200_ms_fraction": 1.0
+            },
+            "end": {
+              "mean_absolute_ms": 29.1454190340908,
+              "median_absolute_ms": 25.25000000000066,
+              "p95_absolute_ms": 76.0781250000001,
+              "median_signed_ms": -2.906249999998778,
+              "within_100_ms_fraction": 0.9815340909090909,
+              "within_200_ms_fraction": 1.0
+            },
+            "both_boundaries_within_100_ms_fraction": 0.9602272727272727
+          }
+        },
+        "qwen-fp32": {
+          "reference_words": 792,
+          "hypothesis_words": 792,
+          "word_errors": 0,
+          "matched_reference_fraction": 1.0,
+          "matched_words": {
+            "words": 792,
+            "start": {
+              "mean_absolute_ms": 27.977982954545354,
+              "median_absolute_ms": 23.3749999999997,
+              "p95_absolute_ms": 69.5374999999995,
+              "median_signed_ms": -6.187500000001123,
+              "within_100_ms_fraction": 0.9785353535353535,
+              "within_200_ms_fraction": 1.0
+            },
+            "end": {
+              "mean_absolute_ms": 29.40112058080798,
+              "median_absolute_ms": 25.21875000000051,
+              "p95_absolute_ms": 77.39687500000073,
+              "median_signed_ms": -1.8437500000001439,
+              "within_100_ms_fraction": 0.9772727272727273,
+              "within_200_ms_fraction": 1.0
+            },
+            "both_boundaries_within_100_ms_fraction": 0.9558080808080808
+          },
+          "common_words": {
+            "words": 704,
+            "start": {
+              "mean_absolute_ms": 27.95419034090902,
+              "median_absolute_ms": 23.281249999999254,
+              "p95_absolute_ms": 70.90937499999957,
+              "median_signed_ms": -6.781249999999517,
+              "within_100_ms_fraction": 0.9786931818181818,
+              "within_200_ms_fraction": 1.0
+            },
+            "end": {
+              "mean_absolute_ms": 29.1454190340908,
+              "median_absolute_ms": 25.25000000000066,
+              "p95_absolute_ms": 76.0781250000001,
+              "median_signed_ms": -2.906249999998778,
+              "within_100_ms_fraction": 0.9815340909090909,
+              "within_200_ms_fraction": 1.0
+            },
+            "both_boundaries_within_100_ms_fraction": 0.9602272727272727
+          }
+        }
+      }
+    },
+    "speed": {
+      "audio_seconds": 272.67506249999997,
+      "clip_count": 5,
+      "systems": {
+        "qwen-fp16": {
+          "seconds": 6.756871666060761,
+          "rtfx": 40.35522294579391
+        },
+        "qwen-fp32": {
+          "seconds": 11.406257207156159,
+          "rtfx": 23.90574379901995
+        },
+        "parakeet-v3-fast": {
+          "seconds": 1.869332083268091,
+          "rtfx": 145.8676416783535
+        }
+      },
+      "past_audio_word_ends": {
+        "nemotron-en": 2,
+        "nemotron-3.5": 4,
+        "parakeet-v3-fast": 0,
+        "qwen-fp16": 0,
+        "qwen-fp32": 0
+      }
+    },
+    "parakeet_decoder_batch_size": 128,
+    "parakeet_encoder_concurrency": 4,
+    "parakeet_warm_runs_per_input": 3,
+    "qwen_warm_runs_per_input": 1,
+    "qwen_fp16_fp32_all_boundaries_identical": true,
+    "qwen_boundary_count": 1584,
+    "qwen_zero_duration_words": 9,
+    "scope": "Five bounded excerpts from the long native inputs. All systems receive identical PCM. Qwen receives reference text. Timings exclude loading and audio-file decoding; Parakeet also excludes chunk planning. Reference GPU and optimized ANE are different implementations."
+  },
+  "source_emission_frame_agreement": [
+    {
+      "model": "English",
+      "source_tokens": 4416,
+      "native_tokens": 4413,
+      "matched": 4404,
+      "median_abs_frames": 0.0,
+      "p95_abs_frames": 0.0,
+      "exact_fraction": 0.9754768392370572
+    },
+    {
+      "model": "Multilingual",
+      "source_tokens": 5527,
+      "native_tokens": 5533,
+      "matched": 5520,
+      "median_abs_frames": 0.0,
+      "p95_abs_frames": 0.0,
+      "exact_fraction": 0.9769927536231884
+    }
+  ],
+  "controlled_speaker_turns": {
+    "audio_seconds": 86.5574375,
+    "reference_turns": 24,
+    "reference_speakers": 4,
+    "reference_words": 211,
+    "scope": "Complete utterances with known speakers, original edge silence and added gaps; no overlap. Speech edges are first/last human word labels. Conditional boundary scores use global maximum-overlap slot mapping and 750 ms tolerance. Missing boundaries are reported; this is not DER.",
+    "diarization": {
+      "fast32": {
+        "raw": {
+          "reference_turns": 24,
+          "reference_speakers": 4,
+          "predicted_segments": 25,
+          "probability_threshold": 0.5,
+          "minimum_segment_seconds": 0,
+          "matching_tolerance_seconds": 0.75,
+          "matched_starts": 21,
+          "matched_ends": 21,
+          "unmatched_boundaries": 6,
+          "start": {
+            "mean_absolute_ms": 48.601190476189174,
+            "median_absolute_ms": 45.31250000000142,
+            "p95_absolute_ms": 67.75000000000375,
+            "median_signed_ms": -45.31250000000142,
+            "within_100_ms_fraction": 1.0,
+            "within_200_ms_fraction": 1.0
+          },
+          "end": {
+            "mean_absolute_ms": 56.380952380953225,
+            "median_absolute_ms": 52.06250000000523,
+            "p95_absolute_ms": 108.50000000000648,
+            "median_signed_ms": 38.56250000000472,
+            "within_100_ms_fraction": 0.9047619047619048,
+            "within_200_ms_fraction": 1.0
+          }
+        },
+        "lexeme_minimum_200_ms": {
+          "reference_turns": 24,
+          "reference_speakers": 4,
+          "predicted_segments": 25,
+          "probability_threshold": 0.5,
+          "minimum_segment_seconds": 0.2,
+          "matching_tolerance_seconds": 0.75,
+          "matched_starts": 21,
+          "matched_ends": 21,
+          "unmatched_boundaries": 6,
+          "start": {
+            "mean_absolute_ms": 48.601190476189174,
+            "median_absolute_ms": 45.31250000000142,
+            "p95_absolute_ms": 67.75000000000375,
+            "median_signed_ms": -45.31250000000142,
+            "within_100_ms_fraction": 1.0,
+            "within_200_ms_fraction": 1.0
+          },
+          "end": {
+            "mean_absolute_ms": 56.380952380953225,
+            "median_absolute_ms": 52.06250000000523,
+            "p95_absolute_ms": 108.50000000000648,
+            "median_signed_ms": 38.56250000000472,
+            "within_100_ms_fraction": 0.9047619047619048,
+            "within_200_ms_fraction": 1.0
+          }
+        }
+      },
+      "fast128": {
+        "raw": {
+          "reference_turns": 24,
+          "reference_speakers": 4,
+          "predicted_segments": 38,
+          "probability_threshold": 0.5,
+          "minimum_segment_seconds": 0,
+          "matching_tolerance_seconds": 0.75,
+          "matched_starts": 22,
+          "matched_ends": 22,
+          "unmatched_boundaries": 4,
+          "start": {
+            "mean_absolute_ms": 50.05113636363531,
+            "median_absolute_ms": 44.09375000000182,
+            "p95_absolute_ms": 67.60312500000367,
+            "median_signed_ms": -44.09375000000182,
+            "within_100_ms_fraction": 0.9545454545454546,
+            "within_200_ms_fraction": 1.0
+          },
+          "end": {
+            "mean_absolute_ms": 55.65056818181983,
+            "median_absolute_ms": 51.75000000000196,
+            "p95_absolute_ms": 107.6312500000064,
+            "median_signed_ms": 42.96875000000355,
+            "within_100_ms_fraction": 0.9090909090909091,
+            "within_200_ms_fraction": 1.0
+          }
+        },
+        "lexeme_minimum_200_ms": {
+          "reference_turns": 24,
+          "reference_speakers": 4,
+          "predicted_segments": 25,
+          "probability_threshold": 0.5,
+          "minimum_segment_seconds": 0.2,
+          "matching_tolerance_seconds": 0.75,
+          "matched_starts": 22,
+          "matched_ends": 22,
+          "unmatched_boundaries": 4,
+          "start": {
+            "mean_absolute_ms": 50.05113636363531,
+            "median_absolute_ms": 44.09375000000182,
+            "p95_absolute_ms": 67.60312500000367,
+            "median_signed_ms": -44.09375000000182,
+            "within_100_ms_fraction": 0.9545454545454546,
+            "within_200_ms_fraction": 1.0
+          },
+          "end": {
+            "mean_absolute_ms": 55.65056818181983,
+            "median_absolute_ms": 51.75000000000196,
+            "p95_absolute_ms": 107.6312500000064,
+            "median_signed_ms": 42.96875000000355,
+            "within_100_ms_fraction": 0.9090909090909091,
+            "within_200_ms_fraction": 1.0
+          }
+        }
+      }
+    },
+    "asr_words_same_audio": {
+      "cases": 1,
+      "scope": "Boundary errors on lexically matched words; positive signed error means late. Reference-transcript aligners receive the text, so their lexical coverage is not ASR accuracy.",
+      "systems": {
+        "nemotron-3.5": {
+          "reference_words": 211,
+          "hypothesis_words": 211,
+          "word_errors": 13,
+          "matched_reference_fraction": 0.943127962085308,
+          "matched_words": {
+            "words": 199,
+            "start": {
+              "mean_absolute_ms": 305.1353643216084,
+              "median_absolute_ms": 299.93749999999864,
+              "p95_absolute_ms": 475.04375000000067,
+              "median_signed_ms": 299.93749999999864,
+              "within_100_ms_fraction": 0.020100502512562814,
+              "within_200_ms_fraction": 0.1507537688442211
+            },
+            "end": {
+              "mean_absolute_ms": 247.87657035175917,
+              "median_absolute_ms": 227.6250000000033,
+              "p95_absolute_ms": 537.7874999999999,
+              "median_signed_ms": 219.93750000000034,
+              "within_100_ms_fraction": 0.20603015075376885,
+              "within_200_ms_fraction": 0.4221105527638191
+            },
+            "both_boundaries_within_100_ms_fraction": 0.020100502512562814
+          },
+          "common_words": {
+            "words": 199,
+            "start": {
+              "mean_absolute_ms": 305.1353643216084,
+              "median_absolute_ms": 299.93749999999864,
+              "p95_absolute_ms": 475.04375000000067,
+              "median_signed_ms": 299.93749999999864,
+              "within_100_ms_fraction": 0.020100502512562814,
+              "within_200_ms_fraction": 0.1507537688442211
+            },
+            "end": {
+              "mean_absolute_ms": 247.87657035175917,
+              "median_absolute_ms": 227.6250000000033,
+              "p95_absolute_ms": 537.7874999999999,
+              "median_signed_ms": 219.93750000000034,
+              "within_100_ms_fraction": 0.20603015075376885,
+              "within_200_ms_fraction": 0.4221105527638191
+            },
+            "both_boundaries_within_100_ms_fraction": 0.020100502512562814
+          }
+        },
+        "nemotron-en": {
+          "reference_words": 211,
+          "hypothesis_words": 210,
+          "word_errors": 8,
+          "matched_reference_fraction": 0.9620853080568721,
+          "matched_words": {
+            "words": 203,
+            "start": {
+              "mean_absolute_ms": 215.74815270936003,
+              "median_absolute_ms": 198.81249999999983,
+              "p95_absolute_ms": 473.7937500000004,
+              "median_signed_ms": 198.68750000000546,
+              "within_100_ms_fraction": 0.26108374384236455,
+              "within_200_ms_fraction": 0.5073891625615764
+            },
+            "end": {
+              "mean_absolute_ms": 213.77894088670007,
+              "median_absolute_ms": 146.43749999999756,
+              "p95_absolute_ms": 606.6187500000024,
+              "median_signed_ms": 94.75000000000477,
+              "within_100_ms_fraction": 0.32019704433497537,
+              "within_200_ms_fraction": 0.6650246305418719
+            },
+            "both_boundaries_within_100_ms_fraction": 0.11330049261083744
+          },
+          "common_words": {
+            "words": 199,
+            "start": {
+              "mean_absolute_ms": 211.87971105527686,
+              "median_absolute_ms": 198.06250000000247,
+              "p95_absolute_ms": 471.1437499999977,
+              "median_signed_ms": 197.87500000000335,
+              "within_100_ms_fraction": 0.2663316582914573,
+              "within_200_ms_fraction": 0.5175879396984925
+            },
+            "end": {
+              "mean_absolute_ms": 214.66237437185987,
+              "median_absolute_ms": 146.43749999999756,
+              "p95_absolute_ms": 639.7250000000023,
+              "median_signed_ms": 89.81249999999363,
+              "within_100_ms_fraction": 0.32663316582914576,
+              "within_200_ms_fraction": 0.6633165829145728
+            },
+            "both_boundaries_within_100_ms_fraction": 0.11557788944723618
+          }
+        }
+      }
+    }
+  }
+}

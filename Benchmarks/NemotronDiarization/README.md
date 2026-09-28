@@ -8,6 +8,11 @@ through its public API and its implementation is unchanged.
 Source identities and the authoring contract are recorded in
 [Models/NemotronDiarization](../../Models/NemotronDiarization/README.md).
 
+The separate [human-boundary diagnostic](../Alignment/README.md#nemotron-3-diarization-boundaries)
+measures matched turn starts/ends, missed boundaries and Lexeme's duration
+filter. It finds slightly wider speech regions, not the late emission bias of
+the Nemotron ASR models. This controlled diagnostic is not a meeting DER score.
+
 The black-box reference uses FluidAudio revision
 `5c51c5c93afff0d89594a2a93c3103e790ba648c`, with model files from
 `FluidInference/nemotron-3-diarization-coreml` at

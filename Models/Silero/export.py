@@ -49,8 +49,9 @@ class Silero(nn.Module):
             result.append(torch.sigmoid(self.final(torch.relu(h))))
         return torch.cat(result,dim=-1),h,c
 
-async def verify(asset, windows, reference, output):
-    options=SpecializationOptions.from_preferred_compute_unit_kind(ComputeUnitKind.neural_engine())
+async def verify(asset, windows, reference, output, compute):
+    options=(SpecializationOptions.cpu_only() if compute == 'cpu' else
+             SpecializationOptions.from_preferred_compute_unit_kind(ComputeUnitKind.neural_engine()))
     start=time.perf_counter(); model=await AIModel.load(asset,specialization_options=options)
     load=time.perf_counter()-start
     fn=model.load_function('main'); h=np.zeros((1,128,1,1),np.float16); c=h.copy()
@@ -61,13 +62,13 @@ async def verify(asset, windows, reference, output):
         h=out['next_h'].numpy(); c=out['next_c'].numpy()
         probabilities.extend(out['probability'].numpy().flatten().tolist()); times.append(time.perf_counter()-start)
     a=np.array(probabilities); b=np.array(reference)
-    report=dict(revision=REVISION,load_seconds=load,seconds=sum(times),frames=len(a),max_error=float(abs(a-b).max()),mean_error=float(abs(a-b).mean()),threshold_disagreements=int(((a>=.5)!=(b>=.5)).sum()))
+    report=dict(revision=REVISION,compute=compute,load_seconds=load,seconds=sum(times),frames=len(a),max_error=float(abs(a-b).max()),mean_error=float(abs(a-b).mean()),threshold_disagreements=int(((a>=.5)!=(b>=.5)).sum()))
     print(json.dumps(report,indent=2)); (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
     np.save(output/'reference.npy',b); np.save(output/'ane.npy',a)
 
 @torch.inference_mode()
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--source',type=Path,required=True); p.add_argument('--output',type=Path,required=True); p.add_argument('--audio',type=Path,required=True); p.add_argument('--frames',type=int,default=16); p.add_argument('--export-only',action='store_true'); args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--source',type=Path,required=True); p.add_argument('--output',type=Path,required=True); p.add_argument('--audio',type=Path,required=True); p.add_argument('--frames',type=int,default=16); p.add_argument('--compute',choices=['cpu','ane'],default='cpu'); p.add_argument('--export-only',action='store_true'); args=p.parse_args()
     torch.set_num_threads(2); args.output.mkdir(parents=True,exist_ok=True)
     reference=torch.jit.load(str(args.source/'silero_vad.jit')).eval()._model
     source={}
@@ -100,5 +101,5 @@ def main():
         program.optimize(); program.save_asset(asset)
     shutil.copyfile(args.source/'LICENSE', args.output/'LICENSE')
     (args.output/'metadata.json').write_text(json.dumps(dict(format_version=1,model='silero-vad-16k',revision=REVISION,frames=args.frames,samples_per_frame=512,context=64),indent=2)+'\n')
-    if not args.export_only: asyncio.run(verify(asset,batches,probs,args.output))
+    if not args.export_only: asyncio.run(verify(asset,batches,probs,args.output,args.compute))
 if __name__=='__main__': main()

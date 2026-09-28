@@ -7,6 +7,8 @@ runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
+Qwen3 ForcedAligner supplies optional word alignment, and Silero supplies public
+CPU voice activity detection without another speech-runtime dependency.
 
 **Nemotron English and Nemotron 3.5 Multilingual** support persistent
 1.12-second live updates. Their specialized bundles can place both the encoder
@@ -276,8 +278,53 @@ CTC nonblank run spans. Both have an 80 ms acoustic frame step. Word grouping
 preserves subwords and UTF-8 boundaries; TDT punctuation follows the preceding
 token's end rather than extending a word across silence. These are native
 decoder alignments, with frame-level precision, not a forced-alignment pass.
-Granite 4.1 NAR and Cohere currently return no acoustic word alignment;
-their chunk bounds must not be treated as word timings.
+`STTWordTimingPolicy` controls additional alignment work across offline models:
+`.notRequested` avoids an extra model pass, `.requested` keeps native timings
+or uses Qwen3 ForcedAligner when they are unavailable, and `.highQuality` prefers
+Qwen. Native timings may still be returned with `.notRequested`.
+Granite 4.1 NAR and Cohere use Qwen for requested word timings. Supply its bundle
+through `STTForcedAlignment`; missing alignment assets fail clearly when needed.
+Outside Qwen's qualified language coverage, both timing requests retain native
+timings when available and otherwise attempt Qwen alignment on a best-effort
+basis. Advertised language coverage is not an architectural restriction.
+
+```swift
+let alignment = try QwenForcedAlignerBundle(directory: alignmentURL).alignment(language: "en")
+let recording = try STTRecordingTranscriber(runtime: recognizer,
+    wordTimings: .requested, alignment: alignment)
+try await recording.transcribe(fileURL: audioURL) { segment in
+    // segment.wordTimings are relative to this segment, not the whole file.
+}
+```
+
+Recording sessions preserve each recognizer's batching/two-pass scheduling,
+unload its weights, then reread bounded audio ranges for alignment. They retain
+only transcript metadata between passes, with no audio spool file. The PCM-only
+`transcribe(pcm:wordTimings:alignment:)` overload is also available on every
+offline recognizer. Streaming Nemotron accepts `.notRequested`/`.requested`
+and returns native emission timings; `.highQuality` requires an offline pass.
+Native RNN-T emission times include model delay and should not be confused with
+forced-aligned boundaries. See the [timing qualification](Benchmarks/Alignment/README.md).
+
+The [Qwen Core AI bundle](https://huggingface.co/coder543/qwen3-forced-aligner-coreai)
+aligns the 20-second Moon-speech excerpt in **0.098 s** and the full recording in
+**7.123 s (154×)**, using Cohere's existing 36 supplied-text chunks of at most
+35 seconds. These are three-run warm medians on the M3, excluding recognition,
+loading and file decoding. A single nearly four-minute input instead runs at
+**35×**, preserving full global attention through cached prefill. The sampled
+process footprint is approximately 0.57 GiB for the chunked recording and
+2.14 GiB for the long-context check, excluding system inference services.
+All 294 graph calls in the long-context trace contain ANE predictions, with no
+GPU intervals. First observed sequential preparation of the current bundle took
+13 min 13 s; a warmed model load took 0.082 s plus 0.28 s host initialization.
+See [authoring and numerical qualification](Models/QwenForcedAligner/README.md).
+
+Silero is public through `VoiceActivityDetecting` and `SileroVAD(directory:)`.
+Use CPU execution by default. `STTSpeechActivity` supplies streaming hysteresis;
+the live bundle processes eight original 32 ms frames per 256 ms update. Keep
+one detector instance across updates and reset it only for a new recording.
+The [small live VAD bundle](https://huggingface.co/coder543/silero-vad-coreai)
+includes runtime metadata, an MIT license and SHA256 checksums.
 
 ## Models and development
 

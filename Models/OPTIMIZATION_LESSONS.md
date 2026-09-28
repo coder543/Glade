@@ -540,3 +540,43 @@ but its one larger regression canceled the gains. Keep fixed cuts as the default
 for both models. These internal English checks evaluate specific policies;
 they do not establish a general conclusion about VAD. See the
 [follow-up](../Benchmarks/Parakeet/SILERO_GENERALIZATION.md).
+
+## Qwen3 ForcedAligner: parallel inference still has expensive text attention
+
+- **Count the complete checkpoint and measure its stages.** The 0.6B model
+  name does not include the full audio tower: the checkpoint contains about
+  918M parameters. All supplied text is known, so timestamp prediction needs
+  no autoregressive token generation. Nevertheless, its 28-layer text network
+  consumed 74% of a measured short-input pass. Optimizing the small audio
+  frontend would miss the dominant cost.
+- **Preserve the two different attention contracts.** The audio encoder's
+  original eight-second windows are independent. The text network instead
+  attends causally across the complete audio/text sequence. Long-context
+  prefill must retain each layer's keys, values and absolute rotary positions;
+  splitting that sequence into unrelated chunks changes the model.
+- **FP16 range needs explicit validation.** Source hidden activations exceed
+  7,000, so directly squaring them in RMS normalization overflows FP16. Scaling
+  by the per-position maximum before squaring preserves the mathematical norm.
+  Transferring a power-of-two scale from gated MLP activations into the output
+  projection weights also protects intermediate range. Check both intermediate
+  tensors and final timestamp classes against the original implementation.
+- **Bounded prefill is a memory/compute tradeoff.** A direct four-layer graph
+  for 8,192 positions was stopped after 10.4 minutes of unfinished preparation.
+  A 512-query prefill graph specialized successfully, but its 8,192-position
+  attention capacity still consumes substantial work for shorter histories.
+  A four-minute input ran at 35× versus about 151× for the short qualification
+  set. This is evidence for further shape/layout experiments, not a reason to
+  silently discard context.
+- **Do not assume explicit attention tiling helps.** A 128-query subdivision
+  made a four-layer prefill graph slower (108 ms versus 80 ms), and native
+  numerical error increased despite accurate FP32 authoring. It was rejected.
+  A successful conversion and ANE placement are insufficient qualification.
+- **Keep host cache operations contiguous.** Replacing scalar history writes
+  with row copies and fills left neural prefill graphs responsible for about
+  90% of the long-input runtime. Further host tuning then had limited upside.
+- **Separate timestamp accuracy from recognition quality and throughput.**
+  These benchmarks supply text to the aligner. The short qualification matched
+  1,579 of 1,584 reference boundaries exactly; the remaining five differed by
+  one 80 ms class. Human-boundary error, source agreement, placement, preparation
+  time and alignment-only latency are separate measurements. See the
+  [aggregate report](../Benchmarks/Alignment/qwen-coreai-2026-09-27.json).

@@ -10,6 +10,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     public let tokenFrames: [Int]
     public let samplesReceived: Int
     public let encoderUpdates: Int
+    /// Native RNN-T emission timing, with the model's measured emission delay.
+    /// These are not Qwen forced-aligned boundaries.
+    public let wordTimings: [STTWordTiming]?
 }
 
 /// Experimental 1.12-second streaming implementation. Encoder and subsampling
@@ -34,6 +37,8 @@ public actor NemotronStreamingTranscriber {
     private var encodedBuffer: NDArray?
     private let reuseOutputs: Bool
     private let prompt: NDArray?
+    private let vocabulary: [[UInt8]]
+    private let wordTimingPolicy: STTWordTimingPolicy
     private var subsamplingCaches: [NDArray] = []
     private var pendingMel: [Float] = []
     private var updates = 0
@@ -46,12 +51,20 @@ public actor NemotronStreamingTranscriber {
 
     public init(bundle: NemotronModelBundle,
                 language: String = "auto",
+                wordTimings: STTWordTimingPolicy = .notRequested,
                 decoderJointBatchSize: Int? = nil,
                 reuseOutputs: Bool = true,
                 stageTiming: (@Sendable (String, Double) -> Void)? = nil,
                 diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil) throws {
+        guard wordTimings != .highQuality else {
+            throw GraniteError.invalidBundle("high-quality forced alignment requires non-streaming audio")
+        }
         self.bundle = bundle
+        wordTimingPolicy = wordTimings
         self.reuseOutputs = reuseOutputs
+        let pieces = try JSONDecoder().decode([String].self, from: Data(contentsOf: bundle.directory.appendingPathComponent("vocabulary.json")))
+        guard pieces.count == bundle.vocabularySize else { throw GraniteError.invalidBundle("invalid Nemotron vocabulary") }
+        vocabulary = pieces.map { Array($0.replacingOccurrences(of: "▁", with: " ").utf8) }
         if bundle.numberOfPrompts > 0 {
             guard let id = bundle.promptDictionary[language] else {
                 throw GraniteError.invalidBundle("unsupported Nemotron language prompt: \(language)")
@@ -200,10 +213,19 @@ public actor NemotronStreamingTranscriber {
         if let aneDecoder {
             let output = await aneDecoder.snapshot()
             return NemotronStreamingUpdate(text: output.text, tokenIDs: output.ids,
-                tokenFrames: output.frames, samplesReceived: features.sampleCount, encoderUpdates: updates)
+                tokenFrames: output.frames, samplesReceived: features.sampleCount, encoderUpdates: updates,
+                wordTimings: wordTimings(ids: output.ids, frames: output.frames))
         }
         return NemotronStreamingUpdate(text: decoder!.text, tokenIDs: decoder!.tokenIDs,
-            tokenFrames: decoder!.tokenFrames, samplesReceived: features.sampleCount, encoderUpdates: updates)
+            tokenFrames: decoder!.tokenFrames, samplesReceived: features.sampleCount, encoderUpdates: updates,
+            wordTimings: wordTimings(ids: decoder!.tokenIDs, frames: decoder!.tokenFrames))
+    }
+
+    private func wordTimings(ids: [Int], frames: [Int]) -> [STTWordTiming]? {
+        guard wordTimingPolicy != .notRequested, ids.allSatisfy({ vocabulary.indices.contains($0) }),
+              let tokens = try? STTWordAlignment.tokens(ids: ids, starts: frames, ends: frames.map { $0 + 1 },
+                frameSeconds: 0.08, audioSeconds: Double(features.sampleCount) / 16000) else { return nil }
+        return try? STTWordAlignment.words(pieces: ids.map { vocabulary[$0] }, timings: tokens)
     }
 
     private func drain(final: Bool) async throws {
