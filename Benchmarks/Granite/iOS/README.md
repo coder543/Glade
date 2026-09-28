@@ -118,8 +118,18 @@ timing comparisons; the harness preserves their outputs and elapsed times.
 installed Debug app without a debugger does not enable Release optimization.
 
 For a separate placement run, add `--trace /tmp/granite-phone.trace --runs 1`.
-The driver waits for the prepared app's attach point and records Core AI, ANE,
-Metal and signposts through public Xcode tools. Traced timings are diagnostic;
+The prepared app waits at an explicit gate. The driver registers for Xcode's
+`--notify-tracing-started` Darwin notification before starting Instruments, then
+releases the app by copying a unique marker into its Documents directory. There
+is no fixed sleep used as a substitute for recording readiness. The placement
+driver first records `xctrace list devices` while the prepared app is foregrounded;
+this captures Instruments' discovery state separately from CoreDevice's. A device
+listed by `devicectl` is not sufficient proof that Instruments can record it.
+The placement
+profile uses the Logging template with Neural Engine, GPU, Metal Performance
+Overview and runtime signposts. It avoids the CPU sampling included implicitly
+by the Core AI template; `--trace-template "Core AI"` retains that diagnostic
+option. All capture uses public Xcode tools. Traced timings are diagnostic;
 report clean timing runs separately. Export and analyze the relevant tables with
 the parent directory's `analyze_signposts.py`, using process name
 `GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
@@ -128,6 +138,46 @@ If Xcode cannot resolve the remote app PID, `--trace-all-processes` records the
 device and stops the trace when the benchmark exits. Filter signposts and GPU
 activity by `--process-name GraniteBenchmark` during analysis; ANE intervals
 have temporal attribution only. Review trace data-loss warnings and confirm
-that the recording and expected model scopes are complete. A preferred ANE
+that the recording and expected model scopes are complete. The driver rejects
+a disconnected trace even when xctrace exits with status zero, exports the
+hardware/signpost tables, and requires a complete timed recording scope matching
+the benchmark's duration. A preferred ANE
 setting alone does not establish placement: an ANE compiler failure can leave
 a successfully loaded model executing on the GPU.
+
+`--preparation-timeout 180` rejects configurations that exceed three minutes
+of preparation. The driver starts its deadline from the app's elapsed-time
+heartbeat, terminates the benchmark app on expiry, and marks the saved status
+as timed out. This limit excludes later warmup, tracing and transcription.
+
+## Additional published model families
+
+The same harness recognizes Parakeet TDT V2/V3 fast and quality, Cohere,
+Nemotron streaming ASR, and Nemotron 3 Diarization from `metadata.json`.
+Parakeet scheduling and shape selection use the bundle's `runtime.json` through
+its public factory. Streaming ASR and diarization retain their state throughout
+one recording, reset between repetitions, and use their fixed published cadence.
+They stream bounded file reads and include I/O/frontend/output delivery in phone
+processing time; they do not use real-time pauses. Diarization writes raw speaker
+probabilities after timing so source-agreement checks can be performed off device.
+
+The wrapper retrieves that optional `.probabilities.f32` file beside `result.json`.
+It checks repeated token/probability stability; source accuracy and ANE placement
+remain separate explicit checks. Trace both short and long audio for bundles with
+multiple input shapes. Keep preparation outside traces, retain foreground and
+thermal diagnostics, and do not label a preferred-ANE run as verified placement
+without matching the hardware intervals to the runtime scopes.
+
+For a targeted compiler-cache diagnostic, `--invalidate-asset-cache
+subsampling.aimodel` uses the public `AIModelCache.deleteEntry` API for that
+asset and the ANE-preferred specialization options before loading. It does not
+invalidate other assets, remove model weights, or clear the system cache tree.
+The invocation and report record this explicit operation; ordinary runs preserve
+the caches. A successful load after an ANE compiler error can still be a cached
+GPU fallback, so rerun the hardware trace after such an experiment.
+
+Measured September 27 phone results for nine published profiles are in
+[the qualification report](release-qualification-2026-09-27.json), including
+accuracy comparisons, per-asset preparation, thermal states and separate
+hardware-placement captures. Hot first-preparation runs are excluded from
+reported transcription medians.

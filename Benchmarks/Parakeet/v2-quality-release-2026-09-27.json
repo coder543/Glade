@@ -1,0 +1,919 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27, 26A428",
+  "publication": {
+    "repository": "coder543/parakeet-v2-coreai",
+    "revision": "a2bf033b82f0c6f019b4e1b70a0f0398dc7af32e",
+    "files_verified": 42,
+    "extra_remote_files": [
+      ".gitattributes"
+    ],
+    "methods": "sizes and LFS SHA256 / Git blob SHA1",
+    "public": true
+  },
+  "source_revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
+  "quality_frame_buckets": [
+    576,
+    3008
+  ],
+  "chunk_seconds": 240,
+  "timing_scope": "Prepared runtime; CPU frontend, encoder and decoder included; file I/O, chunk planning, preparation and warmup excluded",
+  "source_comparison": "Independent FP32 source reused only after exact frozen chunk-plan equality; 5 contiguous cuts cover all 17,525,122 input samples",
+  "numerics": {
+    "relative_rms": 0.020422611385583878,
+    "finite": true,
+    "exact_short_text": true,
+    "scope": "Original independent FP32 reference, 250 valid positions at 576 capacity"
+  },
+  "large_shape_numerics": {
+    "relative_rms": 0.02042260952293873,
+    "finite": true,
+    "small_large_max_abs": 0.0,
+    "scope": "250 valid source positions in 3008-capacity graph; separate full-recording transcript qualification"
+  },
+  "wer": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "packaged-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 54,
+              "reference_words": 2219,
+              "wer": 0.02433528616493916
+            },
+            "whisper": {
+              "errors": 45,
+              "reference_words": 2220,
+              "wer": 0.02027027027027027
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-v2-quality45s240-reference.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 53,
+              "reference_words": 2219,
+              "wer": 0.023884632717440287
+            },
+            "whisper": {
+              "errors": 46,
+              "reference_words": 2220,
+              "wer": 0.02072072072072072
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "placement": {
+    "graph_calls": 10,
+    "calls_containing_ane": 10,
+    "unique_ane_predictions": 10,
+    "target_gpu_intervals": 0,
+    "matching_counts": {
+      "3": 2,
+      "2": 2,
+      "1": 5,
+      "4": 1
+    },
+    "note": "Concurrent graph calls overlap; ANE attribution uses temporal containment, not a one-to-one mapping or occupancy estimate."
+  },
+  "observed_preparation_seconds": 362.0668341667624,
+  "word_timing": [
+    {
+      "report": "/tmp/parakeet-v2-quality45s240-exp-silu-2026-09-27/packaged-short.json",
+      "runs": [
+        {
+          "words": 23,
+          "tokens": 89,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 89,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 89,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    },
+    {
+      "report": "/tmp/parakeet-v2-quality45s240-exp-silu-2026-09-27/packaged-full.json",
+      "runs": [
+        {
+          "words": 2221,
+          "tokens": 4357,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2221,
+          "tokens": 4357,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2221,
+          "tokens": 4357,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    }
+  ],
+  "short": {
+    "runs": [
+      {
+        "seconds": 0.15461200010031462,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 87130832,
+          "client_plus_neural_nofootprint": 901366480,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 814235648,
+          "resident": 94912512
+        }
+      },
+      {
+        "seconds": 0.15282420837320387,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 88720080,
+          "client_plus_neural_nofootprint": 902955728,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 814235648,
+          "resident": 95043584
+        }
+      },
+      {
+        "seconds": 0.15146712504792958,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 90309304,
+          "client_plus_neural_nofootprint": 904544952,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 814235648,
+          "resident": 95174656
+        }
+      }
+    ],
+    "median_seconds": 0.15282420837320387,
+    "cached_preparation_seconds": 0.04074150009546429,
+    "stable_text_tokens_and_timings": true,
+    "chunks": [
+      {
+        "sample_count": 320000,
+        "start_sample": 0
+      }
+    ]
+  },
+  "full": {
+    "runs": [
+      {
+        "seconds": 6.224093416589312,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 259539784,
+          "client_plus_neural_nofootprint": 1067778888,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 814235648,
+          "resident": 246497280
+        }
+      },
+      {
+        "seconds": 6.257205374888144,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 285639520,
+          "client_plus_neural_nofootprint": 1082786656,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 797147136,
+          "resident": 262389760
+        }
+      },
+      {
+        "seconds": 6.262241458403878,
+        "thermal_start": 0,
+        "thermal_end": 0,
+        "sampled_peak_bytes": {
+          "client_footprint": 286622560,
+          "client_plus_neural_nofootprint": 1083769696,
+          "compressed": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 797147136,
+          "resident": 263421952
+        }
+      }
+    ],
+    "median_seconds": 6.257205374888144,
+    "cached_preparation_seconds": 0.025948833324946463,
+    "stable_text_tokens_and_timings": true,
+    "chunks": [
+      {
+        "sample_count": 3840000,
+        "start_sample": 0
+      },
+      {
+        "sample_count": 3840000,
+        "start_sample": 3840000
+      },
+      {
+        "sample_count": 3840000,
+        "start_sample": 7680000
+      },
+      {
+        "sample_count": 3840000,
+        "start_sample": 11520000
+      },
+      {
+        "sample_count": 2165122,
+        "start_sample": 15360000
+      }
+    ]
+  },
+  "phone_qualification": {
+    "date": "2026-09-27",
+    "device": "iPhone 15 Pro Max",
+    "os": "iOS 27 (24A437)",
+    "scope": "Release, bounded WAV reading and conversion, frontend, model execution and output delivery; preparation, warmup, report/probability serialization excluded. Three untraced runs, no real-time waits. Placement captured separately.",
+    "models": {
+      "parakeet-v2-fast": {
+        "short": {
+          "result_sha256": "5501e88b7b377af167cc17976580ffcb23f2eb1d837e5c45be95e2315ce393d0",
+          "audio_seconds": 20,
+          "prepare_seconds": 47.66099050000048,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 1.9838282916607568,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 44.716730916668894,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            0.16575941666815197,
+            0.1566791666627978,
+            0.16624975000013364
+          ],
+          "median_seconds": 0.16575941666815197,
+          "rtfx": 120.656795263944,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5533710448,
+              "client_footprint_bytes": 908740496,
+              "client_peak_bytes": 909166480,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5480396912,
+              "client_footprint_bytes": 962054032,
+              "client_peak_bytes": 962480016,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5427083376,
+              "client_footprint_bytes": 1015367568,
+              "client_peak_bytes": 1015793552,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-fast-short/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v2-final20-fast.json",
+            "reference_sha256": "791b99e4ddf19ded119c2f62dda8bf133198fd9e9a31147ad0c9b988036f6008",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              320000,
+              320000,
+              320000
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "full": {
+          "result_sha256": "45c10f6d3dfc4fb23deac5877027bb1ecc681ddabc90e2e558e6dac381a9aa6b",
+          "audio_seconds": 1095.320125,
+          "prepare_seconds": 0.11509141667193035,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 0.005170541662664618,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 0.016115374994114973,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            2.353554916662688,
+            2.4181471666670404,
+            2.46162366666249
+          ],
+          "median_seconds": 2.4181471666670404,
+          "rtfx": 452.9584220921062,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5582141576,
+              "client_footprint_bytes": 860309368,
+              "client_peak_bytes": 910919520,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5585959048,
+              "client_footprint_bytes": 856491896,
+              "client_peak_bytes": 910919520,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5612173448,
+              "client_footprint_bytes": 830277496,
+              "client_peak_bytes": 910919520,
+              "neural_footprint_bytes": 662192128,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-fast-full/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v2-final-full-fast.json",
+            "reference_sha256": "bdb6c010bb30095b371bfda6cafe0ca868870a6c36f99263531583227b860d06",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              17525122,
+              17525122,
+              17525122
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "placement-full": {
+          "calls": 149,
+          "ane_predictions": 240,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 74,
+              "calls_with_ane": 74,
+              "ane_predictions": 218,
+              "gpu_intervals": 0,
+              "interval_ms": 3488.337746,
+              "ane_ms": 2086.738581,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 74,
+              "calls_with_ane": 74,
+              "ane_predictions": 155,
+              "gpu_intervals": 0,
+              "interval_ms": 4205.395208,
+              "ane_ms": 2379.3947920000005,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 92,
+              "gpu_intervals": 0,
+              "interval_ms": 135.94075,
+              "ane_ms": 35.537999,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 144,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 1851764291,
+            "end": 4204701583,
+            "process": "GraniteBenchmark (7111)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 2.276186375,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 2.166295708,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 2.352937292,
+          "outside_graph_seconds": 0.07675091700000003,
+          "outside_frontend_and_graph_seconds": 0.07675091700000003,
+          "prediction_interval_coverage": 0.9206771958459825
+        },
+        "first_observed_preparation": {
+          "seconds": 47.66099050000048,
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-fast-short/result.json",
+          "assets": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 1.9838282916607568,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 44.716730916668894,
+              "totalAssets": 2
+            }
+          ],
+          "inference_timing_excluded": false
+        }
+      },
+      "parakeet-v2-quality": {
+        "short": {
+          "result_sha256": "20843bf616ee7d3eb44ce2768d2d3c67a0cdc89985cb3ecbcf4c3e2e031eb3e9",
+          "audio_seconds": 20,
+          "prepare_seconds": 0.47252212499734014,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.039869666667073034,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.4221620416647056,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            0.17747233333648182,
+            0.17053075000148965,
+            0.16987016666098498
+          ],
+          "median_seconds": 0.17053075000148965,
+          "rtfx": 117.28090095085662,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5567052104,
+              "client_footprint_bytes": 875398840,
+              "client_peak_bytes": 875398840,
+              "neural_footprint_bytes": 815251456,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5566986568,
+              "client_footprint_bytes": 875464376,
+              "client_peak_bytes": 876955320,
+              "neural_footprint_bytes": 815251456,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5565512008,
+              "client_footprint_bytes": 876938936,
+              "client_peak_bytes": 876988088,
+              "neural_footprint_bytes": 815251456,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-quality-short/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v2-quality45s240-exp-silu-2026-09-27/packaged-short.json",
+            "reference_sha256": "ec3c19ce954ad0f11f4aed260921b3707bac30e9a646d57a65c07d4dd361c940",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              320000,
+              320000,
+              320000
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "full": {
+          "result_sha256": "52e99f510547f65b3b360d5d39bae92403baacf3b0505546400bb86ae212b4dc",
+          "audio_seconds": 1095.320125,
+          "prepare_seconds": 0.06305124999926193,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.03529104166227626,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.018093041668180376,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            6.994717333334847,
+            7.188560916663846,
+            7.523356583333225
+          ],
+          "median_seconds": 7.188560916663846,
+          "rtfx": 152.36987454066528,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5369772168,
+              "client_footprint_bytes": 1072678776,
+              "client_peak_bytes": 1080346488,
+              "neural_footprint_bytes": 815251456,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5411223664,
+              "client_footprint_bytes": 1031227280,
+              "client_peak_bytes": 1109854096,
+              "neural_footprint_bytes": 798162944,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5433489544,
+              "client_footprint_bytes": 1008961400,
+              "client_peak_bytes": 1109854096,
+              "neural_footprint_bytes": 798162944,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-quality-full/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v2-quality45s240-exp-silu-2026-09-27/packaged-full.json",
+            "reference_sha256": "79e0c5088f95e6b250affb8d683982ba85019f35b6cc565685a76089d2a44959",
+            "all_text_matches": false,
+            "all_tokens_match": false,
+            "stable_tokens": true,
+            "samples": [
+              17525122,
+              17525122,
+              17525122
+            ],
+            "all_boundaries_match": true
+          },
+          "wer": {
+            "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+            "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+            "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+            "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+            "results": [
+              {
+                "result": "result.json",
+                "stable": true,
+                "scores": [
+                  {
+                    "benchmark": {
+                      "errors": 53,
+                      "reference_words": 2219,
+                      "wer": 0.023884632717440287
+                    },
+                    "whisper": {
+                      "errors": 46,
+                      "reference_words": 2220,
+                      "wer": 0.02072072072072072
+                    }
+                  }
+                ]
+              },
+              {
+                "result": "packaged-full.json",
+                "stable": true,
+                "scores": [
+                  {
+                    "benchmark": {
+                      "errors": 54,
+                      "reference_words": 2219,
+                      "wer": 0.02433528616493916
+                    },
+                    "whisper": {
+                      "errors": 45,
+                      "reference_words": 2220,
+                      "wer": 0.02027027027027027
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "placement-full": {
+          "calls": 12,
+          "ane_predictions": 10,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 5,
+              "calls_with_ane": 5,
+              "ane_predictions": 11,
+              "gpu_intervals": 0,
+              "interval_ms": 3608.8407500000003,
+              "ane_ms": 3523.60979,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 5,
+              "calls_with_ane": 5,
+              "ane_predictions": 8,
+              "gpu_intervals": 0,
+              "interval_ms": 8892.047042,
+              "ane_ms": 8886.488624,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 2,
+              "calls_with_ane": 0,
+              "ane_predictions": 0,
+              "gpu_intervals": 0,
+              "interval_ms": 1856.790959,
+              "ane_ms": 0.0,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 5,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 2011660041,
+            "end": 9796162666,
+            "process": "GraniteBenchmark (7328)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 7.613602584,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 5.711245915,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 7.784502625,
+          "outside_graph_seconds": 0.17090004100000034,
+          "outside_frontend_and_graph_seconds": 0.17090004100000034,
+          "prediction_interval_coverage": 0.7336686992253407
+        },
+        "placement-short": {
+          "calls": 3,
+          "ane_predictions": 2,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "interval_ms": 12.479209,
+              "ane_ms": 9.839709,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "interval_ms": 122.655959,
+              "ane_ms": 121.137375,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 1,
+              "calls_with_ane": 0,
+              "ane_predictions": 0,
+              "gpu_intervals": 0,
+              "interval_ms": 61.609125,
+              "ane_ms": 0.0,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 0,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 1859353791,
+            "end": 2076939416,
+            "process": "GraniteBenchmark (7351)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 0.196744293,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 0.130977084,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 0.217585625,
+          "outside_graph_seconds": 0.020841332000000018,
+          "outside_frontend_and_graph_seconds": 0.020841332000000018,
+          "prediction_interval_coverage": 0.601956512522369
+        },
+        "first_observed_preparation": {
+          "seconds": 447.6549716666632,
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-quality-first-preparation-hot/result.json",
+          "assets": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.7623211666723364,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 446.8812717916662,
+              "totalAssets": 2
+            }
+          ],
+          "inference_timing_excluded": true
+        },
+        "cache_recovery": {
+          "asset": "subsampling.aimodel",
+          "load_seconds": 42.3649266249995,
+          "assets": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 41.387206750005134,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.9068204583309125,
+              "totalAssets": 2
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v2-quality-cache-recovery-placement-full/result.json",
+          "explanation": "Original subsampling preparation logged ANECompilerService connection failure and cached GPU fallback. Explicit public cache invalidation recompiled only subsampling, preserved the encoder cache and restored ANE placement without changing model assets."
+        }
+      }
+    },
+    "documentation_revision": "6195eb758081bc40b77bcf5358419b2d4f6321d1"
+  }
+}

@@ -12,7 +12,7 @@ public struct GraniteAudioChunk: Sendable {
 }
 
 /// Bounded, contiguous chunks. Prefer a quiet 400-ms window in the final
-/// quarter of each chunk; keep the remainder for the next chunk, including
+/// quarter of each chunk (or an explicit search window); keep the remainder for the next chunk, including
 /// silence. No overlap, transcript deduplication, or dropped input samples.
 public struct GraniteChunker: Sendable {
     private var pending: [Float] = []
@@ -23,13 +23,26 @@ public struct GraniteChunker: Sendable {
     public private(set) var consumedSamples: Int64 = 0
     public var bufferedSamples: Int { pending.count }
 
-    public init(maximumSeconds: Double = 60, startSample: Int64 = 0, fixedLength: Bool = false) throws {
-        guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= (fixedLength ? 300 : 60) else {
-            throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 60 seconds (300 for fixed chunks)")
+    public init(maximumSeconds: Double = 60, startSample: Int64 = 0, fixedLength: Bool = false,
+                boundarySearchSeconds: Double? = nil) throws {
+        guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= 300 else {
+            throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 300 seconds")
+        }
+        if let boundarySearchSeconds {
+            guard boundarySearchSeconds.isFinite, boundarySearchSeconds >= 0,
+                  boundarySearchSeconds <= maximumSeconds else {
+                throw GraniteError.invalidBundle("boundary search must fit within the chunk capacity")
+            }
         }
         self.fixedLength = fixedLength
         maximum = Int(maximumSeconds * 16_000) / 320 * 320
-        minimum = max(320, maximum * 3 / 4 / 320 * 320)
+        if let boundarySearchSeconds {
+            // Round inward so the selected boundary cannot exceed the allowed
+            // shortening, even for search windows below a 20-ms frame.
+            minimum = max(320, maximum - Int(boundarySearchSeconds * 16_000) / 320 * 320)
+        } else {
+            minimum = max(320, maximum * 3 / 4 / 320 * 320)
+        }
         consumedSamples = startSample
     }
 
@@ -88,7 +101,8 @@ public struct GraniteChunker: Sendable {
             power[frame + 1] = power[frame] + sum
         }
         let last = min(frames, analysisFrames - radius)
-        let first = min(last, max(radius, minimum / step))
+        let first = max(radius, minimum / step)
+        guard first <= last else { return maximum }
         var best = maximum, lowest = Double.infinity
         for center in stride(from: last, through: first, by: -1) {
             if let allowed, !allowed.contains(center * step) { continue }

@@ -1,0 +1,1520 @@
+{
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27, 26A428",
+  "source_revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+  "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
+  "source_comparison": "Independent upstream FP32 weights, exact same fixed chunk plans, all input samples retained",
+  "wer": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "quality-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 91,
+              "reference_words": 2219,
+              "wer": 0.04100946372239748
+            },
+            "whisper": {
+              "errors": 81,
+              "reference_words": 2220,
+              "wer": 0.03648648648648649
+            }
+          }
+        ]
+      },
+      {
+        "result": "quality-reference.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 107,
+              "reference_words": 2219,
+              "wer": 0.04821991888237945
+            },
+            "whisper": {
+              "errors": 96,
+              "reference_words": 2220,
+              "wer": 0.043243243243243246
+            }
+          }
+        ]
+      },
+      {
+        "result": "fast-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 95,
+              "reference_words": 2219,
+              "wer": 0.04281207751239297
+            },
+            "whisper": {
+              "errors": 79,
+              "reference_words": 2220,
+              "wer": 0.03558558558558558
+            }
+          }
+        ]
+      },
+      {
+        "result": "parakeet-v3-fast-reference.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 94,
+              "reference_words": 2219,
+              "wer": 0.0423614240648941
+            },
+            "whisper": {
+              "errors": 77,
+              "reference_words": 2220,
+              "wer": 0.034684684684684684
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "word_timing": [
+    {
+      "report": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/quality-short.json",
+      "runs": [
+        {
+          "words": 23,
+          "tokens": 76,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 76,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 76,
+          "chunk_count": 1,
+          "audio_seconds": 20
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    },
+    {
+      "report": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/quality-full.json",
+      "runs": [
+        {
+          "words": 2194,
+          "tokens": 4060,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2194,
+          "tokens": 4060,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2194,
+          "tokens": 4060,
+          "chunk_count": 5,
+          "audio_seconds": 1095.320125
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    },
+    {
+      "report": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/fast-short.json",
+      "runs": [
+        {
+          "words": 23,
+          "tokens": 75,
+          "chunk_count": 2,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 75,
+          "chunk_count": 2,
+          "audio_seconds": 20
+        },
+        {
+          "words": 23,
+          "tokens": 75,
+          "chunk_count": 2,
+          "audio_seconds": 20
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    },
+    {
+      "report": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/fast-full.json",
+      "runs": [
+        {
+          "words": 2221,
+          "tokens": 4177,
+          "chunk_count": 74,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2221,
+          "tokens": 4177,
+          "chunk_count": 74,
+          "audio_seconds": 1095.320125
+        },
+        {
+          "words": 2221,
+          "tokens": 4177,
+          "chunk_count": 74,
+          "audio_seconds": 1095.320125
+        }
+      ],
+      "stable": true,
+      "note": "Native acoustic spans, bounded and ordered within each chunk. Word grouping preserves transcript text. This does not measure human boundary accuracy."
+    }
+  ],
+  "decoder_qualification": {
+    "repository": "nvidia/parakeet-tdt-0.6b-v3",
+    "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+    "vocabulary_size": 8193,
+    "blank_id": 8192,
+    "recurrent_joint_calls": 12,
+    "lanes": 16,
+    "max_absolute_recurrent_error": 1.239776611328125e-05,
+    "fp32_token_duration_parity": true,
+    "lossless_fp16_id_pairs_checked": 8193,
+    "tokenizer_random_sequences_checked": 100,
+    "byte_fallback": false,
+    "note": "Native W8A16/FP16 parity, accuracy and placement are separate checks."
+  },
+  "profiles": {
+    "fast": {
+      "frames": [
+        192
+      ],
+      "chunk_seconds": 15,
+      "subsampling_output_scale": 1,
+      "placement": {
+        "Parakeet encoder": {
+          "intervals": 148,
+          "intervals_containing_ane": 148,
+          "unique_ane_predictions": 148,
+          "containment_counts": {
+            "3": 65,
+            "2": 54,
+            "1": 14,
+            "4": 15
+          }
+        },
+        "Parakeet decoder": {
+          "intervals": 1,
+          "intervals_containing_ane": 1,
+          "unique_ane_predictions": 94,
+          "containment_counts": {
+            "94": 1
+          }
+        },
+        "target_gpu_intervals": 0,
+        "total_ane_predictions": 242,
+        "note": "Temporal containment. Concurrent encoder intervals overlap; decoder intervals span a whole batched decode loop. Placement evidence, not arithmetic occupancy."
+      },
+      "full_intermediate_finiteness_passed": true,
+      "english_numerics": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+        "samples": 245600,
+        "frontend_max_absolute_error": 3.838539123535156e-05,
+        "encoder_relative_rms": 0.029942400753498077,
+        "token_parity": true,
+        "reference_text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell,",
+        "native_text": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell,",
+        "native_tokens_above_fp16_exact_integer_range": 26,
+        "native_odd_tokens_above_fp16_exact_integer_range": 17,
+        "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+      },
+      "languages": {
+        "german": {
+          "repository": "nvidia/parakeet-tdt-0.6b-v3",
+          "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+          "samples": 240000,
+          "frontend_max_absolute_error": 6.306171417236328e-05,
+          "encoder_relative_rms": 0.036025840789079666,
+          "token_parity": true,
+          "reference_text": "Am Strand der Badeanzug, die Badehose, die Sandalen, die Luftmatratze, das Handtuch.",
+          "native_text": "Am Strand der Badeanzug, die Badehose, die Sandalen, die Luftmatratze, das Handtuch.",
+          "native_tokens_above_fp16_exact_integer_range": 11,
+          "native_odd_tokens_above_fp16_exact_integer_range": 7,
+          "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+        },
+        "ukrainian": {
+          "repository": "nvidia/parakeet-tdt-0.6b-v3",
+          "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+          "samples": 175680,
+          "frontend_max_absolute_error": 2.206861972808838e-05,
+          "encoder_relative_rms": 0.03305547311902046,
+          "token_parity": true,
+          "reference_text": "\u0423\u043f\u0440\u0430\u0432\u043b\u0456\u043d\u043d\u044f \u043d\u0430\u0434\u0437\u0432\u0438\u0447\u0430\u0439\u043d\u0438\u043c\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0456\u044f\u043c\u0438 \u041f\u0456\u0432\u043d\u0456\u0447\u043d\u0438\u0445 \u041c\u0430\u0440\u0456\u0430\u043d\u0441\u044c\u043a\u0438\u0445 \u043e\u0441\u0442\u0440\u043e\u0432\u0456\u0432 \u0456\u043d\u0444\u043e\u0440\u043c\u0443\u0432\u0430\u043b\u043e, \u0449\u043e \u0432 \u0423\u043a\u0440\u0430\u0457\u043d\u0456 \u043d\u0435 \u0431\u0443\u043b\u043e \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043e \u043f\u0440\u043e \u0436\u043e\u0434\u043d\u0456 \u0448\u043a\u043e\u0434\u0438.",
+          "native_text": "\u0423\u043f\u0440\u0430\u0432\u043b\u0456\u043d\u043d\u044f \u043d\u0430\u0434\u0437\u0432\u0438\u0447\u0430\u0439\u043d\u0438\u043c\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0456\u044f\u043c\u0438 \u041f\u0456\u0432\u043d\u0456\u0447\u043d\u0438\u0445 \u041c\u0430\u0440\u0456\u0430\u043d\u0441\u044c\u043a\u0438\u0445 \u043e\u0441\u0442\u0440\u043e\u0432\u0456\u0432 \u0456\u043d\u0444\u043e\u0440\u043c\u0443\u0432\u0430\u043b\u043e, \u0449\u043e \u0432 \u0423\u043a\u0440\u0430\u0457\u043d\u0456 \u043d\u0435 \u0431\u0443\u043b\u043e \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043e \u043f\u0440\u043e \u0436\u043e\u0434\u043d\u0456 \u0448\u043a\u043e\u0434\u0438.",
+          "native_tokens_above_fp16_exact_integer_range": 27,
+          "native_odd_tokens_above_fp16_exact_integer_range": 16,
+          "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+        }
+      },
+      "short": {
+        "median_seconds": 0.1286023750435561,
+        "cached_preparation_seconds": 0.2114211666630581,
+        "runs": [
+          {
+            "inference_seconds": 0.12486062501557171,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 411092024,
+              "client_plus_neural_nofootprint": 1091683384,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 399310848
+            }
+          },
+          {
+            "inference_seconds": 0.1286023750435561,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 460031032,
+              "client_plus_neural_nofootprint": 1140622392,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 399605760
+            }
+          },
+          {
+            "inference_seconds": 0.14241454168222845,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 507479096,
+              "client_plus_neural_nofootprint": 1188070456,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 399261696
+            }
+          }
+        ],
+        "chunks": [
+          {
+            "sample_count": 240000,
+            "start_sample": 0
+          },
+          {
+            "sample_count": 80000,
+            "start_sample": 240000
+          }
+        ]
+      },
+      "full": {
+        "median_seconds": 1.9423621667083353,
+        "cached_preparation_seconds": 0.09749583329539746,
+        "runs": [
+          {
+            "inference_seconds": 1.9166178333107382,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 492717208,
+              "client_plus_neural_nofootprint": 1173308568,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 544800768
+            }
+          },
+          {
+            "inference_seconds": 1.9423621667083353,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 495240392,
+              "client_plus_neural_nofootprint": 1175831752,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 558858240
+            }
+          },
+          {
+            "inference_seconds": 1.9472914999350905,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 502498504,
+              "client_plus_neural_nofootprint": 1183089864,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 680591360,
+              "resident": 562429952
+            }
+          }
+        ],
+        "chunks": [
+          {
+            "sample_count": 240000,
+            "start_sample": 0
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 240000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 480000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 720000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 960000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 1200000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 1440000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 1680000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 1920000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 2160000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 2400000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 2640000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 2880000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 3120000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 3360000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 3600000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 3840000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 4080000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 4320000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 4560000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 4800000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 5040000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 5280000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 5520000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 5760000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 6000000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 6240000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 6480000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 6720000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 6960000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 7200000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 7440000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 7680000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 7920000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 8160000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 8400000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 8640000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 8880000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 9120000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 9360000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 9600000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 9840000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 10080000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 10320000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 10560000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 10800000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 11040000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 11280000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 11520000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 11760000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 12000000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 12240000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 12480000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 12720000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 12960000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 13200000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 13440000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 13680000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 13920000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 14160000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 14400000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 14640000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 14880000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 15120000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 15360000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 15600000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 15840000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 16080000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 16320000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 16560000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 16800000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 17040000
+          },
+          {
+            "sample_count": 240000,
+            "start_sample": 17280000
+          },
+          {
+            "sample_count": 5122,
+            "start_sample": 17520000
+          }
+        ]
+      }
+    },
+    "quality": {
+      "frames": [
+        576,
+        3008
+      ],
+      "chunk_seconds": 240,
+      "subsampling_output_scale": 16,
+      "placement": {
+        "Parakeet encoder": {
+          "intervals": 10,
+          "intervals_containing_ane": 10,
+          "unique_ane_predictions": 10,
+          "containment_counts": {
+            "3": 3,
+            "2": 2,
+            "1": 5
+          }
+        },
+        "Parakeet decoder": {
+          "intervals": 2,
+          "intervals_containing_ane": 0,
+          "unique_ane_predictions": 0,
+          "containment_counts": {
+            "0": 2
+          }
+        },
+        "target_gpu_intervals": 0,
+        "total_ane_predictions": 10,
+        "note": "Temporal containment. Concurrent encoder intervals overlap; decoder intervals span a whole batched decode loop. Placement evidence, not arithmetic occupancy."
+      },
+      "full_intermediate_finiteness_passed": true,
+      "english_numerics": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+        "samples": 320000,
+        "frontend_max_absolute_error": 3.62396240234375e-05,
+        "encoder_relative_rms": 0.025242634117603302,
+        "token_parity": false,
+        "reference_text": "President Pittsett, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "native_text": "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, ladies and gentlemen.",
+        "native_tokens_above_fp16_exact_integer_range": 33,
+        "native_odd_tokens_above_fp16_exact_integer_range": 19,
+        "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+      },
+      "languages": {
+        "german": {
+          "repository": "nvidia/parakeet-tdt-0.6b-v3",
+          "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+          "samples": 240000,
+          "frontend_max_absolute_error": 6.306171417236328e-05,
+          "encoder_relative_rms": 0.032801274210214615,
+          "token_parity": true,
+          "reference_text": "Am Strand der Badeanzug, die Badehose, die Sandalen, die Luftmatratze, das Handtuch.",
+          "native_text": "Am Strand der Badeanzug, die Badehose, die Sandalen, die Luftmatratze, das Handtuch.",
+          "native_tokens_above_fp16_exact_integer_range": 11,
+          "native_odd_tokens_above_fp16_exact_integer_range": 7,
+          "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+        },
+        "ukrainian": {
+          "repository": "nvidia/parakeet-tdt-0.6b-v3",
+          "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+          "samples": 175680,
+          "frontend_max_absolute_error": 2.206861972808838e-05,
+          "encoder_relative_rms": 0.023337900638580322,
+          "token_parity": true,
+          "reference_text": "\u0423\u043f\u0440\u0430\u0432\u043b\u0456\u043d\u043d\u044f \u043d\u0430\u0434\u0437\u0432\u0438\u0447\u0430\u0439\u043d\u0438\u043c\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0456\u044f\u043c\u0438 \u041f\u0456\u0432\u043d\u0456\u0447\u043d\u0438\u0445 \u041c\u0430\u0440\u0456\u0430\u043d\u0441\u044c\u043a\u0438\u0445 \u043e\u0441\u0442\u0440\u043e\u0432\u0456\u0432 \u0456\u043d\u0444\u043e\u0440\u043c\u0443\u0432\u0430\u043b\u043e, \u0449\u043e \u0432 \u0423\u043a\u0440\u0430\u0457\u043d\u0456 \u043d\u0435 \u0431\u0443\u043b\u043e \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043e \u043f\u0440\u043e \u0436\u043e\u0434\u043d\u0456 \u0448\u043a\u043e\u0434\u0438.",
+          "native_text": "\u0423\u043f\u0440\u0430\u0432\u043b\u0456\u043d\u043d\u044f \u043d\u0430\u0434\u0437\u0432\u0438\u0447\u0430\u0439\u043d\u0438\u043c\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0456\u044f\u043c\u0438 \u041f\u0456\u0432\u043d\u0456\u0447\u043d\u0438\u0445 \u041c\u0430\u0440\u0456\u0430\u043d\u0441\u044c\u043a\u0438\u0445 \u043e\u0441\u0442\u0440\u043e\u0432\u0456\u0432 \u0456\u043d\u0444\u043e\u0440\u043c\u0443\u0432\u0430\u043b\u043e, \u0449\u043e \u0432 \u0423\u043a\u0440\u0430\u0457\u043d\u0456 \u043d\u0435 \u0431\u0443\u043b\u043e \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043e \u043f\u0440\u043e \u0436\u043e\u0434\u043d\u0456 \u0448\u043a\u043e\u0434\u0438.",
+          "native_tokens_above_fp16_exact_integer_range": 27,
+          "native_odd_tokens_above_fp16_exact_integer_range": 16,
+          "note": "Numerical fixture check, separate from uninstrumented performance and full-recording WER."
+        }
+      },
+      "short": {
+        "median_seconds": 0.18865245825145394,
+        "cached_preparation_seconds": 0.04854512494057417,
+        "runs": [
+          {
+            "inference_seconds": 0.18865245825145394,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 273531720,
+              "client_plus_neural_nofootprint": 1089897288,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 816365568,
+              "resident": 282378240
+            }
+          },
+          {
+            "inference_seconds": 0.1970200833166018,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 276333384,
+              "client_plus_neural_nofootprint": 1092698952,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 816365568,
+              "resident": 282542080
+            }
+          },
+          {
+            "inference_seconds": 0.18584058328997344,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 279085896,
+              "client_plus_neural_nofootprint": 1095451464,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 816365568,
+              "resident": 282640384
+            }
+          }
+        ],
+        "chunks": [
+          {
+            "sample_count": 320000,
+            "start_sample": 0
+          }
+        ]
+      },
+      "full": {
+        "median_seconds": 7.97323429165408,
+        "cached_preparation_seconds": 0.023299666703678668,
+        "runs": [
+          {
+            "inference_seconds": 7.97323429165408,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 455295912,
+              "client_plus_neural_nofootprint": 1271661480,
+              "compressed": 0,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 816365568,
+              "resident": 466386944
+            }
+          },
+          {
+            "inference_seconds": 8.186712208320387,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 486999024,
+              "client_plus_neural_nofootprint": 1284195312,
+              "compressed": 50675712,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 797196288,
+              "resident": 486031360
+            }
+          },
+          {
+            "inference_seconds": 7.8829266666434705,
+            "thermal_start": 0,
+            "thermal_end": 0,
+            "sampled_peak_bytes": {
+              "client_footprint": 495518704,
+              "client_plus_neural_nofootprint": 1292714992,
+              "compressed": 36782080,
+              "neural_footprint": 0,
+              "neural_nofootprint_total": 797196288,
+              "resident": 451657728
+            }
+          }
+        ],
+        "chunks": [
+          {
+            "sample_count": 3840000,
+            "start_sample": 0
+          },
+          {
+            "sample_count": 3840000,
+            "start_sample": 3840000
+          },
+          {
+            "sample_count": 3840000,
+            "start_sample": 7680000
+          },
+          {
+            "sample_count": 3840000,
+            "start_sample": 11520000
+          },
+          {
+            "sample_count": 2165122,
+            "start_sample": 15360000
+          }
+        ]
+      },
+      "large_shape_numerics": {
+        "encoder_relative_rms": 0.025242634117603302,
+        "small_large_max_abs": 0.0,
+        "finite": true,
+        "scope": "250 valid source positions in 3008-capacity function"
+      }
+    }
+  },
+  "preparation": {
+    "fast_observed_seconds": 33.8916573333554,
+    "quality_encoder_seconds": 331.79749141668435,
+    "quality_subsampling_seconds": 31.91399195836857,
+    "note": "Quality stages measured in separate processes with the distributed graph hashes. Fast had prior cache history. Not a controlled cold whole-bundle or fresh-install measurement; active caches preserved."
+  },
+  "publication": {
+    "repository": "coder543/parakeet-v3-coreai",
+    "revision": "3bb52787a26e0c4fed2000949bb5682f822497f6",
+    "files_verified": 42,
+    "extra_remote_files": [
+      ".gitattributes"
+    ],
+    "methods": "sizes and LFS SHA256 / Git blob SHA1",
+    "public": true
+  },
+  "phone_qualification": {
+    "date": "2026-09-27",
+    "device": "iPhone 15 Pro Max",
+    "os": "iOS 27 (24A437)",
+    "scope": "Release, bounded WAV reading and conversion, frontend, model execution and output delivery; preparation, warmup, report/probability serialization excluded. Three untraced runs, no real-time waits. Placement captured separately.",
+    "models": {
+      "parakeet-v3-fast": {
+        "short": {
+          "result_sha256": "da02e08db082e8f72af76f54d27bc0d707470e7632493b16f1737b7917f6f767",
+          "audio_seconds": 20,
+          "prepare_seconds": 46.605242416662804,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 1.7471303749989602,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 43.29224304166564,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            0.16241708333109273,
+            0.15934050000214484,
+            0.16459499999473337
+          ],
+          "median_seconds": 0.16241708333109273,
+          "rtfx": 123.13975592844086,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5470009384,
+              "client_footprint_bytes": 972441560,
+              "client_peak_bytes": 972867544,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5422200872,
+              "client_footprint_bytes": 1020250072,
+              "client_peak_bytes": 1020676056,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5374392360,
+              "client_footprint_bytes": 1068058584,
+              "client_peak_bytes": 1068484568,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-fast-short/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/fast-short.json",
+            "reference_sha256": "c57dfcdadd80c3cf3790609dd8acb50c75e32452845624d1496df6dc066dd9d8",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              320000,
+              320000,
+              320000
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "full": {
+          "result_sha256": "fc4a9d5d4093ed26c739331c0c9c8b784e6be462efbae38871ae18a0c8a7e752",
+          "audio_seconds": 1095.320125,
+          "prepare_seconds": 0.6218458750008722,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 0.00662041667237645,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 0.014896583335939795,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            2.4510249583327095,
+            2.497789583336271,
+            2.5341386666623293
+          ],
+          "median_seconds": 2.497789583336271,
+          "rtfx": 438.5157710270345,
+          "thermal_states": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5432326184,
+              "client_footprint_bytes": 1010124760,
+              "client_peak_bytes": 1143998496,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5429377064,
+              "client_footprint_bytes": 1013073880,
+              "client_peak_bytes": 1143998496,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5444991016,
+              "client_footprint_bytes": 997459928,
+              "client_peak_bytes": 1143998496,
+              "neural_footprint_bytes": 680755200,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-fast-full/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/fast-full.json",
+            "reference_sha256": "94ebb17451e0af1bedbf2f6f309dafd102e81110bf05e8400f600a32136b545e",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              17525122,
+              17525122,
+              17525122
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "placement-full": {
+          "calls": 149,
+          "ane_predictions": 242,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 74,
+              "calls_with_ane": 74,
+              "ane_predictions": 217,
+              "gpu_intervals": 0,
+              "interval_ms": 3624.5382559999994,
+              "ane_ms": 2165.235034000001,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 74,
+              "calls_with_ane": 74,
+              "ane_predictions": 149,
+              "gpu_intervals": 0,
+              "interval_ms": 4233.493664999998,
+              "ane_ms": 2259.9367859999998,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 94,
+              "gpu_intervals": 0,
+              "interval_ms": 142.6255,
+              "ane_ms": 52.393665,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 145,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 1865376875,
+            "end": 4268155125,
+            "process": "GraniteBenchmark (7134)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 2.323422666,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 2.226630537,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 2.40277825,
+          "outside_graph_seconds": 0.07935558399999998,
+          "outside_frontend_and_graph_seconds": 0.07935558399999998,
+          "prediction_interval_coverage": 0.9266899835638184
+        },
+        "first_observed_preparation": {
+          "seconds": 46.605242416662804,
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-fast-short/result.json",
+          "assets": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 1.7471303749989602,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 1,
+              "phase": "ready",
+              "seconds": 43.29224304166564,
+              "totalAssets": 2
+            }
+          ],
+          "inference_timing_excluded": false
+        }
+      },
+      "parakeet-v3-quality": {
+        "short": {
+          "result_sha256": "91a61d24711931edb2c7b068472f16cd8d585faf68f0c2bd3d3dd5c3c8c78424",
+          "audio_seconds": 20,
+          "prepare_seconds": 0.7198980416651466,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.038360291662684176,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.6561097916637664,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            0.2124140416708542,
+            0.2116147499982617,
+            0.21191104166791774
+          ],
+          "median_seconds": 0.21191104166791774,
+          "rtfx": 94.37922555891008,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5470976232,
+              "client_footprint_bytes": 971474712,
+              "client_peak_bytes": 990349152,
+              "neural_footprint_bytes": 817381376,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5469747432,
+              "client_footprint_bytes": 972703512,
+              "client_peak_bytes": 990349152,
+              "neural_footprint_bytes": 817381376,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5467093224,
+              "client_footprint_bytes": 975357720,
+              "client_peak_bytes": 990349152,
+              "neural_footprint_bytes": 817381376,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-quality-short/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/quality-short.json",
+            "reference_sha256": "817852493b56b3ce65fc27c878610f97d34588ff5150a61ccc29997b724edec9",
+            "all_text_matches": true,
+            "all_tokens_match": true,
+            "stable_tokens": true,
+            "samples": [
+              320000,
+              320000,
+              320000
+            ],
+            "all_boundaries_match": true
+          }
+        },
+        "full": {
+          "result_sha256": "17dc40c83dde639017f3d421de8c9253748e47f078518a514d26171185050842",
+          "audio_seconds": 1095.320125,
+          "prepare_seconds": 0.08857875000103377,
+          "preparation_stages": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.03407862500171177,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 0.01744650000182446,
+              "totalAssets": 2
+            }
+          ],
+          "seconds": [
+            8.649900791671826,
+            8.766850208339747,
+            8.9336654166691
+          ],
+          "median_seconds": 8.766850208339747,
+          "rtfx": 124.93884336680483,
+          "thermal_states": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "memory": [
+            {
+              "available_app_bytes": 5274777616,
+              "client_footprint_bytes": 1167673328,
+              "client_peak_bytes": 1294632968,
+              "neural_footprint_bytes": 817381376,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5306202104,
+              "client_footprint_bytes": 1136248840,
+              "client_peak_bytes": 1294632968,
+              "neural_footprint_bytes": 798212096,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            {
+              "available_app_bytes": 5310855160,
+              "client_footprint_bytes": 1131595784,
+              "client_peak_bytes": 1294632968,
+              "neural_footprint_bytes": 798212096,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            }
+          ],
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-quality-full/result.json",
+          "mac_comparison": {
+            "reference": "/tmp/parakeet-v3-quality45s240-exp-silu-2026-09-27/quality-full.json",
+            "reference_sha256": "5592ff04ca3a589697a7b87c49f822d46160b01fc9cc836b23803b08f241e64a",
+            "all_text_matches": false,
+            "all_tokens_match": false,
+            "stable_tokens": true,
+            "samples": [
+              17525122,
+              17525122,
+              17525122
+            ],
+            "all_boundaries_match": true
+          },
+          "wer": {
+            "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+            "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+            "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+            "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+            "results": [
+              {
+                "result": "result.json",
+                "stable": true,
+                "scores": [
+                  {
+                    "benchmark": {
+                      "errors": 76,
+                      "reference_words": 2219,
+                      "wer": 0.034249662009914375
+                    },
+                    "whisper": {
+                      "errors": 65,
+                      "reference_words": 2220,
+                      "wer": 0.02927927927927928
+                    }
+                  }
+                ]
+              },
+              {
+                "result": "quality-full.json",
+                "stable": true,
+                "scores": [
+                  {
+                    "benchmark": {
+                      "errors": 91,
+                      "reference_words": 2219,
+                      "wer": 0.04100946372239748
+                    },
+                    "whisper": {
+                      "errors": 81,
+                      "reference_words": 2220,
+                      "wer": 0.03648648648648649
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "placement-full": {
+          "calls": 12,
+          "ane_predictions": 10,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 5,
+              "calls_with_ane": 5,
+              "ane_predictions": 8,
+              "gpu_intervals": 0,
+              "interval_ms": 294.173668,
+              "ane_ms": 204.849873,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 5,
+              "calls_with_ane": 5,
+              "ane_predictions": 10,
+              "gpu_intervals": 0,
+              "interval_ms": 11704.336373999999,
+              "ane_ms": 10636.478039,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 2,
+              "calls_with_ane": 0,
+              "ane_predictions": 0,
+              "gpu_intervals": 0,
+              "interval_ms": 3428.965126,
+              "ane_ms": 0.0,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 5,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 1767729666,
+            "end": 10882793833,
+            "process": "GraniteBenchmark (7358)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 8.95592875,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 5.483728624,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 9.115064167,
+          "outside_graph_seconds": 0.1591354169999999,
+          "outside_frontend_and_graph_seconds": 0.1591354169999999,
+          "prediction_interval_coverage": 0.6016116314192481
+        },
+        "placement-short": {
+          "calls": 3,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 0,
+          "per_stage": {
+            "subsampling": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "interval_ms": 13.208208,
+              "ane_ms": 10.409583,
+              "gpu_ms": 0.0
+            },
+            "encoder": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "interval_ms": 124.910833,
+              "ane_ms": 122.978667,
+              "gpu_ms": 0.0
+            },
+            "Parakeet decoder": {
+              "calls": 1,
+              "calls_with_ane": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "interval_ms": 109.262958,
+              "ane_ms": 2.773125,
+              "gpu_ms": 0.0
+            }
+          },
+          "ambiguous_ane_intervals": 0,
+          "ambiguous_gpu_intervals": 0,
+          "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+          "recording": {
+            "name": "Granite recording",
+            "stage": "Run 1",
+            "start": 1674317125,
+            "end": 1938175166,
+            "process": "GraniteBenchmark (7372)"
+          },
+          "shape_loading_seconds": 0.0,
+          "shape_loads": [],
+          "graph_seconds": 0.247381999,
+          "frontend_calls": 0,
+          "frontend_seconds": 0.0,
+          "ane_prediction_seconds": 0.136161375,
+          "target_gpu_seconds": 0.0,
+          "ane_gpu_overlap_seconds": 0.0,
+          "wall_seconds": 0.263858041,
+          "outside_graph_seconds": 0.016476041999999996,
+          "outside_frontend_and_graph_seconds": 0.016476041999999996,
+          "prediction_interval_coverage": 0.5160402710637877
+        },
+        "first_observed_preparation": {
+          "seconds": 489.9351488750035,
+          "report": "/tmp/sttcoreai-iphone-2026-09-27/parakeet-v3-quality-first-preparation-hot/result.json",
+          "assets": [
+            {
+              "asset": "subsampling",
+              "completedAssets": 1,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 42.65357779166516,
+              "totalAssets": 2
+            },
+            {
+              "asset": "encoder",
+              "completedAssets": 2,
+              "functionCount": 2,
+              "phase": "ready",
+              "seconds": 447.2408819583288,
+              "totalAssets": 2
+            }
+          ],
+          "inference_timing_excluded": true
+        }
+      }
+    },
+    "documentation_revision": "0e05dcc454f62eeaefde591186c51b8cb07d4d84"
+  }
+}

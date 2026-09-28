@@ -8,11 +8,15 @@ import STTCoreAI
                     [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--language en] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes using Granite 4.1 NAR, Granite 5.0 TurboCTC, Parakeet V2/V3 or Cohere Transcribe and Core AI.
+    Transcribes using Granite, Parakeet, Cohere or Nemotron bundles and Core AI.
     Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
     --language sets Cohere's language hint (default en).
     --vad selects boundaries using Silero; all audio is retained.
     --compute hybrid is experimental. JSON output is one segment per line.
+    Nemotron uses its fixed streaming cadence and persistent state; JSON is one
+    final streaming result. Chunk/VAD overrides do not apply to that model.
+    Nemotron 3 Diarization requires --json and emits ordered updates containing
+    startFrame (10 ms units) and eight speaker probabilities per frame.
     macOS 27+, Apple silicon. First use specializes models for this device.
     """
 
@@ -52,6 +56,49 @@ import STTCoreAI
         }
         let directory = URL(fileURLWithPath: model)
         let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String: Any]
+        if metadata?["format"] as? String == "nemotron3-diarization-coreai-v1" {
+            #if canImport(CoreAI)
+            guard json, compute == .ane, options["--vad"] == nil,
+                  options["--chunk-seconds"] == nil, options["--language"] == nil else {
+                throw GraniteError.invalidBundle("Diarization requires --json and its bundle's fixed streaming configuration")
+            }
+            let runtime = try NemotronDiarizer(bundle: NemotronDiarizationModelBundle(directory: directory))
+            try await runtime.prepare()
+            let destination = try openOutput(options["--output"])
+            let encoder = JSONEncoder()
+            let reader = try STTAudioFileReader(url: audioURL)
+            while let pcm = try reader.read() {
+                for update in try await runtime.process(pcm: pcm) {
+                    try destination.write(contentsOf: encoder.encode(update) + Data([10]))
+                }
+            }
+            for update in try await runtime.finish() {
+                try destination.write(contentsOf: encoder.encode(update) + Data([10]))
+            }
+            #else
+            throw GraniteError.invalidBundle("Diarization requires Core AI on a supported device")
+            #endif
+            return
+        }
+        if metadata?["format"] as? String == "nemotron-rnnt-streaming-coreai-v1" {
+            #if canImport(CoreAI)
+            guard compute == .ane, options["--vad"] == nil, options["--chunk-seconds"] == nil else {
+                throw GraniteError.invalidBundle("Nemotron uses its fixed streaming configuration and ANE scheduling")
+            }
+            let runtime = try NemotronStreamingTranscriber(bundle: NemotronModelBundle(directory: directory),
+                language: options["--language"] ?? "auto")
+            try await runtime.prepare()
+            let reader = try STTAudioFileReader(url: audioURL)
+            while let pcm = try reader.read() { _ = try await runtime.process(pcm: pcm) }
+            let result = try await runtime.finish()
+            let destination = try openOutput(options["--output"])
+            let data = json ? try JSONEncoder().encode(result) : Data(result.text.utf8)
+            try destination.write(contentsOf: data + Data([10]))
+            #else
+            throw GraniteError.invalidBundle("Nemotron requires Core AI on a supported device")
+            #endif
+            return
+        }
         let runtime: any GraniteTranscribing
         if metadata?["format"] as? String == "granite-turboctc-coreai-v1" {
             guard compute == .ane else { throw GraniteError.invalidBundle("TurboCTC currently supports ANE scheduling only") }
@@ -67,17 +114,19 @@ import STTCoreAI
         }
         let vad = try options["--vad"].map { try SileroVAD(directory: URL(fileURLWithPath: $0)) }
         let session = try STTRecordingTranscriber(runtime: runtime, vad: vad, maximumChunkSeconds: maximum)
-        let destination: FileHandle
-        if let output = options["--output"] {
-            // Refuse overwrites, including aliases of the input file.
-            let fd = open(output, O_WRONLY | O_CREAT | O_EXCL, 0o644)
-            guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-            destination = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        } else { destination = .standardOutput }
+        let destination = try openOutput(options["--output"])
         let asJSON = json
         try await session.transcribe(fileURL: audioURL) { segment in
             let data = asJSON ? try JSONEncoder().encode(segment) : Data(segment.text.utf8)
             try destination.write(contentsOf: data + Data([10]))
         }
+    }
+
+    private static func openOutput(_ path: String?) throws -> FileHandle {
+        guard let path else { return .standardOutput }
+        // Refuse overwrites, including aliases of the input file.
+        let fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0o644)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
 }

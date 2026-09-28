@@ -1,0 +1,206 @@
+{
+  "date": "2026-09-27",
+  "decision": "Keep fixed cuts as the default for both Parakeet V2 and V3 quality.",
+  "scope": "Aggregate accuracy comparison on six complete English recordings selected before scoring; the earlier JFK experiment is excluded. This small sample is not a full corpus benchmark or multilingual qualification. Timing is not used for this decision.",
+  "sample": {
+    "recordings": 6,
+    "total_minutes": 149.6,
+    "identities": "Recording identities and detailed evidence are retained outside the repository."
+  },
+  "configuration": {
+    "models": [
+      "parakeet-v2-quality",
+      "parakeet-v3-quality"
+    ],
+    "weights": "Unchanged W8A16 quality bundles",
+    "maximum_chunk_seconds": 240,
+    "policies": [
+      "fixed",
+      "silero5",
+      "silero30"
+    ],
+    "silero_scope": "Whole-file recurrent CPU VAD; choose boundaries within the final 5 or 30 seconds of each chunk.",
+    "preserve_all_audio": true
+  },
+  "aggregates": [
+    {
+      "version": "v2",
+      "policy": "fixed",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 1684,
+          "reference_words": 23024,
+          "wer": 0.0731410701876303
+        },
+        "whisper": {
+          "errors": 1383,
+          "reference_words": 23403,
+          "wer": 0.05909498782207409
+        }
+      }
+    },
+    {
+      "version": "v2",
+      "policy": "silero5",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 1871,
+          "reference_words": 23024,
+          "wer": 0.0812630298818624
+        },
+        "whisper": {
+          "errors": 1438,
+          "reference_words": 23403,
+          "wer": 0.06144511387428962
+        }
+      }
+    },
+    {
+      "version": "v2",
+      "policy": "silero30",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 1855,
+          "reference_words": 23024,
+          "wer": 0.08056810284920084
+        },
+        "whisper": {
+          "errors": 1390,
+          "reference_words": 23403,
+          "wer": 0.059394094774174254
+        }
+      }
+    },
+    {
+      "version": "v3",
+      "policy": "fixed",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 2282,
+          "reference_words": 23024,
+          "wer": 0.0991139680333565
+        },
+        "whisper": {
+          "errors": 2178,
+          "reference_words": 23403,
+          "wer": 0.09306499166773491
+        }
+      }
+    },
+    {
+      "version": "v3",
+      "policy": "silero5",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 2386,
+          "reference_words": 23024,
+          "wer": 0.10363099374565671
+        },
+        "whisper": {
+          "errors": 2277,
+          "reference_words": 23403,
+          "wer": 0.09729521856172285
+        }
+      }
+    },
+    {
+      "version": "v3",
+      "policy": "silero30",
+      "recordings": 6,
+      "scores": {
+        "benchmark": {
+          "errors": 2396,
+          "reference_words": 23024,
+          "wer": 0.10406532314107018
+        },
+        "whisper": {
+          "errors": 2298,
+          "reference_words": 23403,
+          "wer": 0.09819253941802333
+        }
+      }
+    }
+  ],
+  "paired_results": [
+    {
+      "version": "v2",
+      "policy": "silero5",
+      "counts": {
+        "benchmark": {
+          "improved": 3,
+          "worse": 3,
+          "tied": 0
+        },
+        "whisper": {
+          "improved": 3,
+          "worse": 3,
+          "tied": 0
+        }
+      }
+    },
+    {
+      "version": "v2",
+      "policy": "silero30",
+      "counts": {
+        "benchmark": {
+          "improved": 4,
+          "worse": 2,
+          "tied": 0
+        },
+        "whisper": {
+          "improved": 5,
+          "worse": 1,
+          "tied": 0
+        }
+      }
+    },
+    {
+      "version": "v3",
+      "policy": "silero5",
+      "counts": {
+        "benchmark": {
+          "improved": 1,
+          "worse": 5,
+          "tied": 0
+        },
+        "whisper": {
+          "improved": 1,
+          "worse": 5,
+          "tied": 0
+        }
+      }
+    },
+    {
+      "version": "v3",
+      "policy": "silero30",
+      "counts": {
+        "benchmark": {
+          "improved": 1,
+          "worse": 5,
+          "tied": 0
+        },
+        "whisper": {
+          "improved": 1,
+          "worse": 5,
+          "tied": 0
+        }
+      }
+    }
+  ],
+  "validation": {
+    "configurations_completed": 36,
+    "separate_and_batched_token_parity": true,
+    "all_audio_samples_preserved_once": true,
+    "finite_ordered_in_bounds_timestamps": true,
+    "repeated_cases_stable": true,
+    "same_policy_boundaries_across_models": true,
+    "three_repetition_cases": 20,
+    "one_repetition_cases": 16
+  },
+  "publication": "Aggregate decision notes only; no source identities, individual transcripts, source hashes, per-recording metrics or private archive paths."
+}

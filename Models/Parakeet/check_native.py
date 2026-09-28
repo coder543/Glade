@@ -20,6 +20,11 @@ def main():
     assert features.shape==expected_features.shape and np.isfinite(features).all()
     feature_error=float(np.max(np.abs(features-expected_features)))
     assert feature_error<.0005,feature_error
+    subsampling_path=a.diagnostics/'subsampling.f32'
+    if subsampling_path.exists():
+        subsampling=np.fromfile(subsampling_path,np.float32)
+        assert np.isfinite(subsampling).all(), (
+            'nonfinite native subsampling values', int((~np.isfinite(subsampling)).sum()))
     expected=np.fromfile(a.source/'reference-encoder.f32',np.float32).reshape(-1,640)
     encoded=np.fromfile(a.diagnostics/'encoder.f32',np.float32).reshape(640,-1).T[:len(expected)]
     assert np.isfinite(encoded).all() and encoded.shape==expected.shape

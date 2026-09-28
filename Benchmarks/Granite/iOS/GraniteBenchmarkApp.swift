@@ -34,7 +34,7 @@ import Synchronization
             .task {
                 guard !hasStarted, ProcessInfo.processInfo.arguments.contains("--run-granite-benchmark") else { return }
                 hasStarted = true
-                display.text = "Preparing Granite…"
+                display.text = "Preparing speech model…"
                 let screenSleep = ScreenSleepService()
                 screenSleep.setScreenSleepDisabled(true)
                 defer { screenSleep.setScreenSleepDisabled(false) }
@@ -134,7 +134,7 @@ private actor BatchBenchmarkRuntime: STTBatchTranscribing {
     }
 }
 
-private enum DeviceBenchmark {
+enum DeviceBenchmark {
     #if DEBUG
     static let hostBuildConfiguration = "Debug"
     #else
@@ -178,6 +178,25 @@ private enum DeviceBenchmark {
     static func write(_ value: [String: Any], to url: URL) throws {
         try JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]).write(to: url, options: .atomic)
     }
+    static func waitForTrace(state: borrowing Mutex<SampleState>) async throws {
+        guard let marker = option("--trace-ready-file") else { return }
+        let url = URL.documentsDirectory.appendingPathComponent(marker)
+        state.withLock { $0.phase = "Waiting for Instruments recording" }
+        print("Trace ready pid", getpid())
+        let deadline = ProcessInfo.processInfo.systemUptime + 120
+        while (try? String(contentsOf: url, encoding: .utf8)) != "Recording started\n" {
+            guard ProcessInfo.processInfo.systemUptime < deadline else {
+                throw GraniteError.invalidBundle("Instruments did not authorize the recording within 120 seconds")
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        // devicectl reads destination metadata after writing it. Removing this
+        // unique marker here races that acknowledgement and makes copy fail.
+        guard lifecycle.withLock({ $0.last?.state }) == "active" else {
+            throw GraniteError.invalidBundle("benchmark lost foreground while waiting for Instruments")
+        }
+        print("Trace recording acknowledged")
+    }
     static func verify(_ directory: URL) throws -> Int {
         struct Entry: Decodable { let path: String; let bytes: Int; let sha256: String }
         let entries = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: directory.appendingPathComponent("SHA256.json")))
@@ -204,6 +223,15 @@ private enum DeviceBenchmark {
     }
     static func run(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
         setbuf(stdout, nil)
+        // A cached load can finish before SwiftUI's first active-scene event.
+        // Keep startup animation out of both warmup and clean timing intervals.
+        let foregroundDeadline = ProcessInfo.processInfo.systemUptime + 30
+        while lifecycle.withLock({ $0.last?.state }) != "active" {
+            guard ProcessInfo.processInfo.systemUptime < foregroundDeadline else {
+                throw GraniteError.invalidBundle("benchmark did not become active in the foreground")
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
         guard let modelName = option("--model"), let audioName = option("--audio") else {
             throw GraniteError.invalidBundle("Pass --model and --audio relative to Documents.")
         }
@@ -245,11 +273,33 @@ private enum DeviceBenchmark {
         state.withLock { $0.phase = "Preparing model"; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
         let preparationStart = ProcessInfo.processInfo.systemUptime
         let modelDirectory = root.appendingPathComponent(modelName)
+        if let name = option("--invalidate-asset-cache") {
+            guard !name.isEmpty, !name.contains("/"), name.hasSuffix(".aimodel") else {
+                throw GraniteError.invalidBundle("cache invalidation needs one .aimodel basename")
+            }
+            let asset = modelDirectory.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: asset.path) else {
+                throw GraniteError.invalidBundle("cache invalidation asset does not exist: \(name)")
+            }
+            try AIModelCache.default.deleteEntry(for: asset,
+                options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+            print("Invalidated requested ANE-preferred asset cache:", name)
+        }
         let isNative = ProcessInfo.processInfo.arguments.contains("--native")
         let metadata = isNative ? nil : try JSONSerialization.jsonObject(with: Data(contentsOf: modelDirectory.appendingPathComponent("metadata.json"))) as? [String: Any]
-        let isTurboCTC = metadata?["format"] as? String == "granite-turboctc-coreai-v1"
+        let format = metadata?["format"] as? String
+        if format == "nemotron-rnnt-streaming-coreai-v1" || format == "nemotron3-diarization-coreai-v1" {
+            return try await runStateful(modelDirectory: modelDirectory, metadata: metadata!, output: output,
+                state: state, verifiedFiles: verifiedFiles, onPreparationStage: { label in
+                    state.withLock { $0.phase = "Preparing model — \(label)" }
+                    Task { await progress(label) }
+                }, progress: progress)
+        }
+        let isTurboCTC = format == "granite-turboctc-coreai-v1"
+        let parakeetBundle = format == "parakeet-tdt-coreai-v1" ? try ParakeetModelBundle(directory: modelDirectory) : nil
+        let cohereBundle = format == "cohere-transcribe-coreai-v1" ? try CohereModelBundle(directory: modelDirectory) : nil
         let turboBundle = isTurboCTC ? try TurboCTCModelBundle(directory: modelDirectory) : nil
-        let bundle = isTurboCTC || isNative ? nil : try GraniteModelBundle(directory: modelDirectory)
+        let bundle = isTurboCTC || isNative || parakeetBundle != nil || cohereBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
         let preparationEvents = Mutex<[GranitePreparationProgress]>([])
         let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
             let label: String
@@ -288,10 +338,14 @@ private enum DeviceBenchmark {
         } else if let turboBundle {
             base = try TurboCTCTranscriber(bundle: turboBundle, preparationProgress: preparationProgress,
                 stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
+        } else if let parakeetBundle {
+            base = try parakeetBundle.makeTranscriber(preparationProgress: preparationProgress)
+        } else if let cohereBundle {
+            base = try cohereBundle.makeTranscriber(language: "en", preparationProgress: preparationProgress)
         } else if let bundle {
             base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
         } else { throw GraniteError.invalidBundle("missing model metadata") }
-        let activeShapes = !isTurboCTC && !isNative && (base as? GraniteTiledTranscriber)?.retainAllShapes != true
+        let activeShapes = bundle != nil && (base as? GraniteTiledTranscriber)?.retainAllShapes != true
         let runtime = BenchmarkRuntime(base)
         let vad = try option("--vad").map { try SileroVAD(directory: root.appendingPathComponent($0)) }
         let recordingRuntime: any GraniteTranscribing
@@ -352,19 +406,16 @@ private enum DeviceBenchmark {
         }
         let warmup = try await transcribe(option("--warmup") ?? audioName, phase: "Warmup")
         print("Warmup", warmup["seconds"]!, warmup["text"]!)
-        if let delay = option("--trace-delay").flatMap(Double.init) {
-            state.withLock { $0.phase = "Waiting for trace attachment" }
-            print("Trace ready pid", getpid())
-            try await Task.sleep(for: .seconds(delay))
-        }
+        try await waitForTrace(state: state)
         let source = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
         var runs: [[String: Any]] = []
         var report: [String: Any] = ["model": modelName,
             "host_build_configuration": hostBuildConfiguration,
             "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : "Core AI, ANE preferred",
-            "revision": isNative ? "GGUF recorded separately" : isTurboCTC ? TurboCTCModelBundle.revision : GraniteModelBundle.revision,
-            "weight_precision": isNative ? "Q8_0" : turboBundle?.weightPrecision ?? bundle!.weightPrecision,
-            "activation_precision": isNative ? "native mixed precision" : turboBundle?.activationPrecision ?? bundle!.activationPrecision,
+            "revision": isNative ? "GGUF recorded separately" : metadata?["revision"] as? String ?? "recorded in bundle metadata",
+            "weight_precision": isNative ? "Q8_0" : turboBundle?.weightPrecision ?? bundle?.weightPrecision ?? metadata?["precision"] as? String ?? "see bundle metadata",
+            "activation_precision": isNative ? "native mixed precision" : turboBundle?.activationPrecision ?? bundle?.activationPrecision ?? "fp16",
+            "bundle_metadata": metadata ?? [:],
             "shape_residency": activeShapes ? "selected" : "all",
             "os": ProcessInfo.processInfo.operatingSystemVersionString, "device_architecture": AIModel.deviceArchitectureName,
             "physical_memory_bytes": ProcessInfo.processInfo.physicalMemory,
@@ -377,7 +428,8 @@ private enum DeviceBenchmark {
             "encoder_tile_buckets": bundle?.tiles?.encoderBuckets ?? [], "editor_position_buckets": bundle?.editorPositionBuckets ?? [],
             "turboctc_frame_buckets": turboBundle?.frameBuckets ?? [],
             "complete": false,
-            "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Placement requires a separate trace."]
+            "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Placement requires a separate trace.",
+            "invalidated_asset_cache": option("--invalidate-asset-cache") as Any? ?? NSNull()]
         for index in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
             let result = try await transcribe(audioName, phase: "Run \(index + 1)")
             runs.append(result)
@@ -396,7 +448,7 @@ private enum DeviceBenchmark {
                            state: borrowing Mutex<SampleState>, output: URL,
                            progress: @escaping @Sendable (String) async -> Void) async throws -> String {
         guard Int(option("--runs") ?? "1") == 1,
-              !ProcessInfo.processInfo.arguments.contains("--prepare-only"), option("--trace-delay") == nil,
+              !ProcessInfo.processInfo.arguments.contains("--prepare-only"), option("--trace-ready-file") == nil,
               let audioName = option("--audio"), let vadName = option("--vad") else {
             throw GraniteError.invalidBundle("two-pass benchmark needs --runs 1 and --vad; preparation-only and tracing are separate experiments")
         }

@@ -1,0 +1,750 @@
+{
+  "date": "2026-09-27",
+  "hardware": "M3 MacBook Air 16 GB",
+  "os": "macOS 27",
+  "source_repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+  "source_revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+  "selected": "Separate encoder/subsampling; compact subsampling caches; reuse output buffers with preferred strides",
+  "benchmarks": {
+    "coreai-full.json": {
+      "audio_seconds": 1095.320125,
+      "backend": "Core AI ANE preference + Accelerate RNNT",
+      "chunk_milliseconds": 1120,
+      "delivery_samples": 17920,
+      "load_seconds": 0.056770541588775814,
+      "low_power_mode": false,
+      "paced": false,
+      "preparation_stages": {
+        "prepare_encoder": [
+          0.02173533325549215
+        ],
+        "prepare_subsampling": [
+          0.03198491665534675
+        ]
+      },
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "sample_count": 17525122,
+      "scope": "Preloaded PCM. Full streaming process and partial transcript delivery; frontend, causal subsampling, persistent encoder, CPU RNNT. Finish separate. Sleeps excluded. Reset between recordings only.",
+      "measured_runs": [
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.016632249928079545,
+          "maximum_update_seconds": 0.025034208316355944,
+          "median_update_seconds": 0.01914004166610539,
+          "memory": {
+            "client_footprint": 1151157184,
+            "client_plus_neural_nofootprint": 1758987200,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 369573888
+          },
+          "p95_update_seconds": 0.021536458400078118,
+          "partial_changes": 810,
+          "processing_rtfx": 58.51482417071651,
+          "processing_seconds": 18.718677540658973,
+          "run": 1,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 18.719511874951422,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.1325624990276992,
+            "encoder": 14.038491455838084,
+            "features": 0.24131795961875468,
+            "subsampling": 1.9529050403507426
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.017336249933578074,
+          "maximum_update_seconds": 0.023848875076510012,
+          "median_update_seconds": 0.019193208310753107,
+          "memory": {
+            "client_footprint": 1177486272,
+            "client_plus_neural_nofootprint": 1785316288,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 370212864
+          },
+          "p95_update_seconds": 0.021353374933823943,
+          "partial_changes": 810,
+          "processing_rtfx": 58.43599308350076,
+          "processing_seconds": 18.743929335381836,
+          "run": 2,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 18.744742791634053,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.1317624973598868,
+            "encoder": 14.054722959292121,
+            "features": 0.24070779257453978,
+            "subsampling": 1.9647207504604012
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.017828541691415012,
+          "maximum_update_seconds": 0.024738916661590338,
+          "median_update_seconds": 0.019146749982610345,
+          "memory": {
+            "client_footprint": 1203782592,
+            "client_plus_neural_nofootprint": 1811612608,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 370819072
+          },
+          "p95_update_seconds": 0.021402749931439757,
+          "partial_changes": 810,
+          "processing_rtfx": 58.50847462191274,
+          "processing_seconds": 18.72070895845536,
+          "run": 3,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 18.721528250025585,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.133109830203466,
+            "encoder": 14.043215707293712,
+            "features": 0.2403999591479078,
+            "subsampling": 1.9528257050551474
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        }
+      ],
+      "median_processing_seconds": 18.72070895845536
+    },
+    "coreai-full-reuse.json": {
+      "audio_seconds": 1095.320125,
+      "backend": "Core AI ANE preference + Accelerate RNNT",
+      "chunk_milliseconds": 1120,
+      "delivery_samples": 17920,
+      "load_seconds": 0.5598520833300427,
+      "low_power_mode": false,
+      "paced": false,
+      "preparation_stages": {
+        "prepare_encoder": [
+          0.20165458333212882
+        ],
+        "prepare_subsampling": [
+          0.32841762504540384
+        ]
+      },
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "reuse_outputs": true,
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "sample_count": 17525122,
+      "scope": "Preloaded PCM. Full streaming process and partial transcript delivery; frontend, causal subsampling, persistent encoder, CPU RNNT. Finish separate. Sleeps excluded. Reset between recordings only.",
+      "measured_runs": [
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.014358374988660216,
+          "maximum_update_seconds": 0.02390033332630992,
+          "median_update_seconds": 0.015621916623786092,
+          "memory": {
+            "client_footprint": 507462640,
+            "client_plus_neural_nofootprint": 1115292656,
+            "compressed": 17874944,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 348979200
+          },
+          "p95_update_seconds": 0.018956291722133756,
+          "partial_changes": 810,
+          "processing_rtfx": 70.54576098822305,
+          "processing_seconds": 15.526377625763416,
+          "run": 1,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 15.530080999946222,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.1271899975836277,
+            "encoder": 10.6880258343881,
+            "features": 0.24908999830950052,
+            "subsampling": 2.0557663299841806
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.014227708335965872,
+          "maximum_update_seconds": 0.03487112501170486,
+          "median_update_seconds": 0.01648129161912948,
+          "memory": {
+            "client_footprint": 576816112,
+            "client_plus_neural_nofootprint": 1184646128,
+            "compressed": 17858560,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 349552640
+          },
+          "p95_update_seconds": 0.019799166708253324,
+          "partial_changes": 810,
+          "processing_rtfx": 67.09211444102422,
+          "processing_seconds": 16.325616417452693,
+          "run": 2,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 16.32692775002215,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.3401329192565754,
+            "encoder": 10.911427459563129,
+            "features": 0.26226412469986826,
+            "subsampling": 2.37593087204732
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.013686416670680046,
+          "maximum_update_seconds": 0.027927958290092647,
+          "median_update_seconds": 0.01569758332334459,
+          "memory": {
+            "client_footprint": 479658992,
+            "client_plus_neural_nofootprint": 1087489008,
+            "compressed": 17858560,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 607830016,
+            "resident": 350158848
+          },
+          "p95_update_seconds": 0.01794412499293685,
+          "partial_changes": 810,
+          "processing_rtfx": 71.32625169487312,
+          "processing_seconds": 15.356479542562738,
+          "run": 3,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 15.357264458318241,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.055892041302286,
+            "encoder": 10.630572000169195,
+            "features": 0.25337033229880035,
+            "subsampling": 2.009220748557709
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        }
+      ],
+      "median_processing_seconds": 15.526377625763416
+    },
+    "coreai-full-compact.json": {
+      "audio_seconds": 1095.320125,
+      "backend": "Core AI ANE preference + Accelerate RNNT",
+      "chunk_milliseconds": 1120,
+      "delivery_samples": 17920,
+      "load_seconds": 0.46898129174951464,
+      "low_power_mode": false,
+      "paced": false,
+      "preparation_stages": {
+        "prepare_encoder": [
+          0.019537666579708457
+        ],
+        "prepare_subsampling": [
+          0.4194451665971428
+        ]
+      },
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "reuse_outputs": true,
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "sample_count": 17525122,
+      "scope": "Preloaded PCM. Full streaming process and partial transcript delivery; frontend, causal subsampling, persistent encoder, CPU RNNT. Finish separate. Sleeps excluded. Reset between recordings only.",
+      "measured_runs": [
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.012990666669793427,
+          "maximum_update_seconds": 0.01948558329604566,
+          "median_update_seconds": 0.014940333319827914,
+          "memory": {
+            "client_footprint": 362693616,
+            "client_plus_neural_nofootprint": 972129264,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 609435648,
+            "resident": 360054784
+          },
+          "p95_update_seconds": 0.017188666621223092,
+          "partial_changes": 810,
+          "processing_rtfx": 74.78634234481142,
+          "processing_seconds": 14.645991375669837,
+          "run": 1,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 14.646686166641302,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 1.9558925011660904,
+            "encoder": 10.531394916004501,
+            "features": 0.2502256231382489,
+            "subsampling": 1.5114801651798189
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.012605624971911311,
+          "maximum_update_seconds": 0.018962208298034966,
+          "median_update_seconds": 0.01482833328191191,
+          "memory": {
+            "client_footprint": 362644464,
+            "client_plus_neural_nofootprint": 972080112,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 609435648,
+            "resident": 360677376
+          },
+          "p95_update_seconds": 0.016881333314813673,
+          "partial_changes": 810,
+          "processing_rtfx": 75.50546432169509,
+          "processing_seconds": 14.506501414696686,
+          "run": 2,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 14.507282249978743,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 1.9586967070354149,
+            "encoder": 10.520620084251277,
+            "features": 0.2287839155178517,
+            "subsampling": 1.425374209531583
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.012803958379663527,
+          "maximum_update_seconds": 0.019708208390511572,
+          "median_update_seconds": 0.015045041684061289,
+          "memory": {
+            "client_footprint": 309642200,
+            "client_plus_neural_nofootprint": 919077848,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 609435648,
+            "resident": 303628288
+          },
+          "p95_update_seconds": 0.01733524992596358,
+          "partial_changes": 810,
+          "processing_rtfx": 74.2269638491746,
+          "processing_seconds": 14.756364374887198,
+          "run": 3,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 14.757174916681834,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 1.9869769170181826,
+            "encoder": 10.571776916272938,
+            "features": 0.24952316493727267,
+            "subsampling": 1.526661086594686
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        }
+      ],
+      "median_processing_seconds": 14.645991375669837
+    },
+    "coreai-full-fused.json": {
+      "audio_seconds": 1095.320125,
+      "backend": "Core AI ANE preference + Accelerate RNNT",
+      "chunk_milliseconds": 1120,
+      "delivery_samples": 17920,
+      "load_seconds": 53.51270445832051,
+      "low_power_mode": false,
+      "paced": false,
+      "preparation_stages": {
+        "prepare_encoder": [
+          53.48232520825695
+        ]
+      },
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "reuse_outputs": true,
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "sample_count": 17525122,
+      "scope": "Preloaded PCM. Full streaming process and partial transcript delivery; frontend, causal subsampling, persistent encoder, CPU RNNT. Finish separate. Sleeps excluded. Reset between recordings only.",
+      "measured_runs": [
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.013664499972946942,
+          "maximum_update_seconds": 0.029519791714847088,
+          "median_update_seconds": 0.015245666611008346,
+          "memory": {
+            "client_footprint": 395396296,
+            "client_plus_neural_nofootprint": 1000965320,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 605569024,
+            "resident": 606699520
+          },
+          "p95_update_seconds": 0.019957333337515593,
+          "partial_changes": 810,
+          "processing_rtfx": 71.61002287888418,
+          "processing_seconds": 15.29562596080359,
+          "run": 1,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 15.296648458344862,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.3950320436852053,
+            "encoder": 11.81932004087139,
+            "features": 0.345323832007125
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.012695333338342607,
+          "maximum_update_seconds": 0.026707333396188915,
+          "median_update_seconds": 0.015038583311252296,
+          "memory": {
+            "client_footprint": 340264136,
+            "client_plus_neural_nofootprint": 945833160,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 605569024,
+            "resident": 602652672
+          },
+          "p95_update_seconds": 0.018385333358310163,
+          "partial_changes": 810,
+          "processing_rtfx": 73.33066117943032,
+          "processing_seconds": 14.936727794120088,
+          "run": 2,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 14.937649666680954,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.2268523337552324,
+            "encoder": 11.79615087597631,
+            "features": 0.2978672523749992
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        },
+        {
+          "encoder_updates": 979,
+          "finish_seconds": 0.013081124983727932,
+          "maximum_update_seconds": 0.03673095838166773,
+          "median_update_seconds": 0.015026625012978911,
+          "memory": {
+            "client_footprint": 359843016,
+            "client_plus_neural_nofootprint": 965412040,
+            "compressed": 2719744,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 605569024,
+            "resident": 508100608
+          },
+          "p95_update_seconds": 0.01885737490374595,
+          "partial_changes": 810,
+          "processing_rtfx": 73.2185281094912,
+          "processing_seconds": 14.959603167138994,
+          "run": 3,
+          "samples_received": 17525122,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 14.960675416630693,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 2.322567957569845,
+            "encoder": 11.764086958835833,
+            "features": 0.25294204300735146
+          },
+          "exact_token_and_emission_frame_match_to_initial": true
+        }
+      ],
+      "median_processing_seconds": 14.959603167138994
+    },
+    "fluid-full-r2.json": {
+      "audio_seconds": 1095.320125,
+      "backend": "FluidAudio public streaming API",
+      "chunk_milliseconds": 1120,
+      "library_revision": "5c51c5c93afff0d89594a2a93c3103e790ba648c",
+      "load_seconds": 0.3639413749333471,
+      "low_power_mode": false,
+      "model_revision": "e673531caa6d25ab7baf5a8c14c9b99ba1551838",
+      "paced": false,
+      "sample_count": 17525122,
+      "scope": "Preloaded PCM; each public process call includes frontend, stateful encoder and RNNT decoding. End-of-stream finish measured separately. Reset only between recordings. Processing time excludes pacing sleeps.",
+      "measured_runs": [
+        {
+          "finish_seconds": 0.02196404163260013,
+          "maximum_update_seconds": 0.03455070836935192,
+          "median_update_seconds": 0.022632000036537647,
+          "p95_update_seconds": 0.027255791588686407,
+          "partial_changes": 810,
+          "processing_rtfx": 48.72678812667028,
+          "processing_seconds": 22.478808210231364,
+          "run": 1,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 22.508822666713968,
+          "warmup": false,
+          "stage_totals_seconds": {}
+        },
+        {
+          "finish_seconds": 0.019986958359368145,
+          "maximum_update_seconds": 0.34497633343562484,
+          "median_update_seconds": 0.02254783338867128,
+          "p95_update_seconds": 0.02792645839508623,
+          "partial_changes": 810,
+          "processing_rtfx": 47.76901578131762,
+          "processing_seconds": 22.929509998997673,
+          "run": 2,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 22.959541500080377,
+          "warmup": false,
+          "stage_totals_seconds": {}
+        },
+        {
+          "finish_seconds": 0.021783833391964436,
+          "maximum_update_seconds": 0.05263454164378345,
+          "median_update_seconds": 0.022323541692458093,
+          "p95_update_seconds": 0.02702633326407522,
+          "partial_changes": 810,
+          "processing_rtfx": 49.37119481130336,
+          "processing_seconds": 22.185408499557525,
+          "run": 3,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 22.22077050001826,
+          "warmup": false,
+          "stage_totals_seconds": {}
+        }
+      ],
+      "median_processing_seconds": 22.478808210231364
+    },
+    "coreai-paced.json": {
+      "audio_seconds": 20,
+      "backend": "Core AI ANE preference + Accelerate RNNT",
+      "chunk_milliseconds": 1120,
+      "delivery_samples": 17920,
+      "load_seconds": 0.07488362502772361,
+      "low_power_mode": false,
+      "paced": true,
+      "preparation_stages": {
+        "prepare_encoder": [
+          0.014738166704773903
+        ],
+        "prepare_subsampling": [
+          0.02728024998214096
+        ]
+      },
+      "repository": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "reuse_outputs": true,
+      "revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+      "sample_count": 320000,
+      "scope": "Preloaded PCM. Full streaming process and partial transcript delivery; frontend, causal subsampling, persistent encoder, CPU RNNT. Finish separate. Sleeps excluded. Reset between recordings only.",
+      "measured_runs": [
+        {
+          "encoder_updates": 18,
+          "finish_seconds": 0.026122250012122095,
+          "maximum_update_seconds": 0.03374025004450232,
+          "median_update_seconds": 0.02209874999243766,
+          "memory": {
+            "client_footprint": 106611408,
+            "client_plus_neural_nofootprint": 716047056,
+            "compressed": 0,
+            "neural_footprint": 0,
+            "neural_nofootprint_total": 609435648,
+            "resident": 107069440
+          },
+          "p95_update_seconds": 0.03317104163579643,
+          "partial_changes": 13,
+          "processing_rtfx": 47.566776025723215,
+          "processing_seconds": 0.42046154208946973,
+          "run": 1,
+          "samples_received": 320000,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 20.04351987503469,
+          "warmup": false,
+          "stage_totals_seconds": {
+            "decoder": 0.058949749916791916,
+            "encoder": 0.28036208311095834,
+            "features": 0.008403750136494637,
+            "subsampling": 0.0695858746767044
+          }
+        }
+      ],
+      "median_processing_seconds": 0.42046154208946973
+    },
+    "fluid-paced.json": {
+      "audio_seconds": 20,
+      "backend": "FluidAudio public streaming API",
+      "chunk_milliseconds": 1120,
+      "library_revision": "5c51c5c93afff0d89594a2a93c3103e790ba648c",
+      "load_seconds": 9.849735750001855,
+      "low_power_mode": false,
+      "model_revision": "e673531caa6d25ab7baf5a8c14c9b99ba1551838",
+      "paced": true,
+      "sample_count": 320000,
+      "scope": "Preloaded PCM; each public process call includes frontend, stateful encoder and RNNT decoding. End-of-stream finish measured separately. Reset only between recordings. Processing time excludes pacing sleeps.",
+      "measured_runs": [
+        {
+          "finish_seconds": 0.030739083304069936,
+          "maximum_update_seconds": 0.056674791616387665,
+          "median_update_seconds": 0.030652916757389903,
+          "p95_update_seconds": 0.05156683339737356,
+          "partial_changes": 13,
+          "processing_rtfx": 32.055477340642234,
+          "processing_seconds": 0.6239183334400877,
+          "run": 1,
+          "thermal_end": 0,
+          "thermal_start": 0,
+          "wall_seconds": 20.070571583346464,
+          "warmup": false,
+          "stage_totals_seconds": {}
+        }
+      ],
+      "median_processing_seconds": 0.6239183334400877
+    }
+  },
+  "placement": {
+    "stage_intervals": 108,
+    "stages_with_one_ane_prediction": 108,
+    "unique_ane_predictions": 108,
+    "gpu_intervals_for_target": 0,
+    "stages": {
+      "Nemotron subsampling": {
+        "calls": 54,
+        "median_call_ms": 1.515021,
+        "median_ane_ms": 0.5185415,
+        "total_call_ms": 108.70333,
+        "total_ane_ms": 28.08508
+      },
+      "Nemotron encoder": {
+        "calls": 54,
+        "median_call_ms": 10.917541499999999,
+        "median_ane_ms": 10.311979000000001,
+        "total_call_ms": 615.954369,
+        "total_ane_ms": 563.62246
+      }
+    },
+    "note": "Stage attribution by temporal containment; hardware intervals do not measure ALU occupancy."
+  },
+  "utilization": {
+    "audio_seconds": 1095.320125,
+    "provisional_peak_tflops": 18.6,
+    "block_matrix_parameters": 579035136,
+    "encoder_flops_per_update": {
+      "blocks": 16212983808,
+      "output_projection": 18350080,
+      "attention_qk_pv": 115605504,
+      "relative_position": 111691776
+    },
+    "subsampling_flops_per_update": 299213824,
+    "useful_equivalent_updates": 977.9643973214285,
+    "actual_encoder_updates": 979,
+    "useful_encoder_tflops": 16.0959553109488,
+    "useful_total_ane_tflops": 16.388575778007198,
+    "whole_pipeline": {
+      "seconds": 14.645991375669837,
+      "useful_tflops_per_second": 1.1189802969044602,
+      "percent_of_provisional_peak": 6.016023101636883
+    },
+    "encoder_calls": {
+      "seconds": 10.531394916004501,
+      "useful_tflops_per_second": 1.5283782860034874,
+      "percent_of_provisional_peak": 8.217087559158534
+    },
+    "encoder_hardware_intervals": {
+      "seconds": 0.010311979,
+      "useful_tflops_per_second": 1.5960691122431494,
+      "percent_of_provisional_peak": 8.581016732490049
+    },
+    "ideal_w8_weight_only_flops_per_byte": 28,
+    "weight_only_bandwidth_at_median_ane_gb_s": 56.1516985245994,
+    "notes": [
+      "Only dominant graph arithmetic is counted; no physical alignment padding or CPU work.",
+      "Steady-state work scaled to real audio excludes the final padded update; startup differences are negligible.",
+      "Hardware duration comes from a separate short trace, not the full untraced recording.",
+      "Weight traffic estimate assumes one W8 read per block weight per update; not measured bandwidth.",
+      "Useful-FLOP efficiency is not ALU occupancy; the 18.6 TFLOP/s denominator is provisional."
+    ]
+  },
+  "accuracy": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript.",
+    "results": [
+      {
+        "result": "transformers-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 113,
+              "reference_words": 2219,
+              "wer": 0.05092383956737269
+            },
+            "whisper": {
+              "errors": 56,
+              "reference_words": 2220,
+              "wer": 0.025225225225225224
+            }
+          }
+        ]
+      },
+      {
+        "result": "coreai-full.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 112,
+              "reference_words": 2219,
+              "wer": 0.050473186119873815
+            },
+            "whisper": {
+              "errors": 55,
+              "reference_words": 2220,
+              "wer": 0.024774774774774775
+            }
+          }
+        ]
+      },
+      {
+        "result": "fluid-full-r2.json",
+        "stable": true,
+        "scores": [
+          {
+            "benchmark": {
+              "errors": 115,
+              "reference_words": 2219,
+              "wer": 0.051825146462370436
+            },
+            "whisper": {
+              "errors": 58,
+              "reference_words": 2220,
+              "wer": 0.026126126126126126
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "validation": {
+    "model_free_tests_passed": 50,
+    "release_cli_short_tokens_and_frames_match": true,
+    "pcm_80ms_delivery_matches_tokens_and_frames": true
+  }
+}

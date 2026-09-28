@@ -20,10 +20,16 @@ from long_context import TiledSubsampling
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
+    p.add_argument('--in-memory-checkpoint', action='store_true',
+        help='Read weights into RAM instead of memory-mapping a network checkpoint')
     p.add_argument('--base', type=Path, required=True)
     p.add_argument('--audio', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--tile-frames', type=int, default=192)
+    p.add_argument('--projection-scale', type=int, default=1,
+        help='Power-of-two weight downscale and output upscale for bounded accumulation')
+    p.add_argument('--output-scale', type=int, choices=[1, 2, 4, 8, 16, 32, 64, 128, 256], default=1,
+        help='Return scaled embeddings; the host restores magnitude across the graph boundary')
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     metadata = json.loads((a.base/'metadata.json').read_text())
@@ -32,10 +38,12 @@ def main():
     for path in a.base.iterdir():
         if path.name not in ['metadata.json', 'subsampling.aimodel']:
             (a.output/path.name).symlink_to(path.resolve())
-    metadata.update(subsampling_strategy='tiled-exact', subsampling_tile_frames=a.tile_frames)
+    metadata.update(subsampling_strategy='tiled-exact', subsampling_tile_frames=a.tile_frames,
+                    subsampling_projection_scale=a.projection_scale,
+                    subsampling_output_scale=a.output_scale)
     (a.output/'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
     torch.set_num_threads(2)
-    model, state = load(a.checkpoint)
+    model, state = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
     converter = TorchConverter()
     for capacity in capacities:
         pcm, rate = sf.read(a.audio, dtype='float32', frames=min(300*16000, (capacity*8-1)*160))
@@ -47,8 +55,8 @@ def main():
         masks = [((torch.arange(capacity*8//divisor) < (mel.shape[1]+divisor-1)//divisor)
             .float()[None, None, :, None]) for divisor in [2, 4, 8]]
         inputs = dict(mel=x, mask1=masks[0], mask2=masks[1], mask3=masks[2])
-        expected = Subsampling(model).eval()(**inputs)
-        module = TiledSubsampling(model, a.tile_frames).eval()
+        expected = Subsampling(model).eval()(**inputs)/a.output_scale
+        module = TiledSubsampling(model, a.tile_frames, a.projection_scale, a.output_scale).eval()
         actual = module(**inputs)
         error = float(torch.linalg.vector_norm(actual-expected)/torch.linalg.vector_norm(expected))
         maximum = float((actual-expected).abs().max())
@@ -60,7 +68,7 @@ def main():
             # Prove the tiling in FP64 before accepting that difference; retain
             # the FP32 relative-error limit above and later native qualification.
             inputs64 = {name: value.double() for name, value in inputs.items()}
-            dense64 = Subsampling(model).eval().double()(**inputs64)
+            dense64 = Subsampling(model).eval().double()(**inputs64)/a.output_scale
             tiled64 = copy.deepcopy(module).double()(**inputs64)
             torch.testing.assert_close(tiled64, dense64, rtol=1e-10, atol=1e-10)
             rounding_check = dict(

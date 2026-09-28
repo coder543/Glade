@@ -1,0 +1,83 @@
+{
+  "scope": "FP16 ANE decoder versus FP32 CPU control, same qualified W8 encoder; separate from official-source comparison",
+  "results": [
+    {
+      "case": "ar-short-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "ar-short-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "german-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "german-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "ja-short-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "ja-short-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "jfk20-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "ko-short-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": false
+    },
+    {
+      "case": "ko-short-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "uk-short-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "uk-short-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    },
+    {
+      "case": "zh-short-auto",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": false
+    },
+    {
+      "case": "zh-short-prompt",
+      "text_equal": true,
+      "tokens_equal": true,
+      "frames_equal": true
+    }
+  ]
+}

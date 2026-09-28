@@ -324,3 +324,219 @@ AssetError kind/debugMessage and an error dump are now logged for thrown
 preparation failures, but a backend failure followed by successful GPU fallback
 need not reach the Swift catch block. Further phone compiler investigation is
 deferred; its exact failure cause is not established.
+
+## Granite 5: qualify compiler workarounds separately from performance defaults
+
+The single-3,072-frame iPhone ablation on September 27 kept every token and
+chunk boundary identical with split-GLU and separate vocabulary projections
+enabled or disabled independently. All four configurations ran near 3 seconds
+for the full JFK speech; neither rewrite showed a meaningful speed advantage.
+The three new variants prepared in 95–104 seconds, under the 180-second limit.
+These are first observed loads, not proven pristine-cache times.
+
+Separate final-head projections duplicate a tied constant: Granite's final CTC
+head shares weights and bias with the earlier self-conditioning projection.
+Splitting only the final head changes the serialized representation enough to
+store 16,777,216 extra INT8 values and 32,768 extra FP16 values. The reported
+neural footprint differs by 16,842,752 bytes. Split-GLU alone preserves constant
+storage counts. Retain the simple shared form unless a measured compiler or
+performance benefit justifies the rewrite; an AoT workaround need not be the
+best source-asset default. The simpler graph is the September 27 release.
+
+## Nemotron: persistent streaming tensors and limited weight reuse
+
+For the 1.12-second tier, preserve projected K/V caches, convolution history,
+subsampling history and RNNT state. Validate multiple consecutive updates
+against the official source implementation, including cache rollover and the
+last partial update. A correct initial chunk is insufficient. Delivering PCM
+every 80 ms need not change the model's 1.12-second invocation cadence.
+
+Public `InferenceFunction.MutableViews` and `run(outputViews:)` allow persistent
+output allocations. Use the output descriptors' `preferredStrides` and keep two
+distinct cache banks, including a correctly strided initial input bank. Reusing
+packed buffers alone can leave repacking costs. This reduced full-speech latency
+from 18.72 to 15.53 seconds without changing any emitted token or frame.
+
+Singleton last dimensions can be expensive: subsampling state shaped
+`[1, channels, frequency, 1]` had a 32-element physical row pitch. Changing only
+the boundary layout to `[1, channels, 1, frequency]`, with internal reshaping,
+reduced the full result further to 14.65 seconds. This is lossless cache packing,
+not reduced model context. Physical padding does not by itself prove arithmetic
+is executed on every padded slot.
+
+Combined Q/K/V projection showed no clear encoder gain. Fusing subsampling into
+the encoder produced identical transcripts but no end-to-end speed advantage
+in the measured runs. Fewer API calls are an experiment, not a performance
+guarantee. Retain the measured separate-graph winner.
+
+Only 14 new positions reuse each block's weights. Useful arithmetic throughput
+is about 1.60 TFLOP/s inside the encoder's measured ANE interval, roughly 8.6% of
+the provisional M3 18.6 TFLOP/s reference. At W8, ideal weight-only intensity is
+only 28 FLOPs/byte. This low ratio can coexist with high memory traffic; it does
+not imply that over 90% of the engine is idle. Count actual positions and
+runtime operations, not physical alignment padding or constant projections
+already folded during export. Trace engine placement and host overhead
+separately, and keep unpaced throughput distinct from realtime wake-up latency.
+
+## Nemotron 3.5: distinguish stored history, visible history and quantization error
+
+The multilingual checkpoint needs independent qualification: its vocabulary is
+13,088 entries rather than 1,025, its semantic history is 56 rather than 70
+positions, and it adds a language-conditioned projection. Copying the English
+configuration would change the model. Upstream prompt dictionaries also include
+adaptation slots; they are not all advertised transcription-ready languages.
+
+On this M3, a 56-slot cache graph failed ANE compilation and silently loaded a
+slower implementation. Storing 70 slots while masking every position older than
+the latest 56 preserved the official FP32 result and compiled in about 28 seconds.
+Padding storage can be useful when it changes backend compatibility; it must
+never expand attention context or expose invalid cached positions.
+
+The small output projector can amplify modest encoder errors. Raw native
+encoder error was 0.64–2.50% relative RMS, but projected error reached about 17%.
+Keeping the projector FP16 did not eliminate it. An independent FP32 run with
+the same dequantized W8 encoder weights reproduced the amplification; native
+versus that quantized reference was 0.18–1.99%. Do not dismiss a numerical gate
+failure, or assume that it proves a compiler error. Separate weight error from
+arithmetic error, and measure full-transcript accuracy against the original
+source as well. Both full-speech outputs scored 71/2,220 Whisper word errors;
+small multilingual samples still showed punctuation/character differences.
+
+The larger vocabulary also makes CPU joint-network bandwidth significant.
+Several frame decisions can share one matrix multiply while the predictor is
+unchanged, but every nonblank emission invalidates speculative later decisions.
+Blank reuse, repeated symbols, update boundaries and max-symbol limits need
+explicit checks. Keeping each frame's vocabulary contiguous makes bias/argmax
+reductions cheaper than a strided output. A short-clip gain did not reliably
+predict full-speech gains, so choose the batch size from whole-recording tests.
+
+
+## Nemotron: accelerator decoder and output allocation
+
+Live inference has a different placement preference from offline transcription.
+The CPU remains a useful control, but a small runtime advantage alone does not
+justify waking it for every live update. Power savings require energy measurements;
+latency does not establish them.
+
+Export the LSTM predictor and vocabulary decisions together, and keep a joint-only
+entry point for frames whose predictor state has not changed. Greedy decisions
+still depend on earlier emissions: discard speculative later-frame decisions on
+every nonblank. The multilingual vocabulary makes this particularly useful.
+
+Allocate decoder outputs once with public preferred strides. Keep separate input
+and output state banks and release stored references before mutable access to
+avoid copy-on-write allocation. On the full speech, this reduced the ANE-decoder
+English candidate from 17.30 to 15.16 seconds and multilingual from 20.02 to 17.58
+seconds, preserving all tokens and emission frames. English CPU decode remained
+slightly faster at 14.65 seconds; multilingual CPU decode was slower at 22.67
+seconds. These are candidate measurements; verify the final packaged graphs and
+trace decoder placement independently before making release placement claims.
+
+FP16 cannot represent every integer in a 13,088-entry vocabulary exactly. Return
+a small partition ID and a local index from the head, then reconstruct the token
+ID on the host. Validate recurrent behavior against the official decoder, not
+just random single-step tensor comparisons. The final ANE decoder preserved text
+on all 13 short multilingual cases compared with the CPU control.
+# Check intermediate finiteness, especially large projection outputs
+
+V3 long-context subsampling could produce a few FP16 infinities while the final
+encoder outputs remained finite and the transcript looked plausible. Final
+outputs alone missed the failure: native encoder error was 16.7% relative RMS,
+versus 2.37% from independently quantized FP32 weights. Checking each graph
+boundary exposed the problem.
+
+Scaling the projection weights down and restoring amplitude in the same graph
+produced identical faulty native outputs. Moving restoration across the graph
+boundary fixed it: divide the subsampling projection by 16, return that tensor,
+and multiply by 16 on the host before the unchanged encoder. The compiler can
+otherwise fold inverse scales; identical outputs are evidence consistent with
+that explanation, not proof of its internal rewrite. The power-of-two host
+restoration reduced native error to 2.52%, both 45-second/four-minute shapes
+agreed on valid positions, and every intermediate stayed finite on the full
+recording. Its full-recording cost was about 14 ms and is included in timing.
+
+Keep this contract in model metadata (`subsampling_output_scale`), validate it,
+and default to 1. It is a model-specific numerical requirement, not a reason to
+rescale every model. Full-recording intermediate validation belongs in explicit
+qualification runs; avoid copying all tensors during production timing.
+
+
+## Nemotron 3 Diarization: preserve recurrent selection, then measure
+
+This is separate from Nemotron ASR. With fast32/live and fast128/final policies,
+FP16 Core AI beat the matching FluidAudio public-API baseline on the M3; see
+[the measurements](../Benchmarks/NemotronDiarization/README.md). Both embedding
+and the entire 31-layer encoder/head execute on ANE. The small arrival-order
+speaker-cache updater remains on CPU.
+
+- **Frozen logits are insufficient for recurrent qualification.** W8A16 passed
+  isolated native logit checks but fast32 assigned speech to an extra slot on a
+  multi-speaker recording: active-decision disagreement versus FP32 was 13.35%.
+  FP16 reduced that to 0.085% with essentially unchanged runtime. Small numerical
+  changes can alter discrete cache selection and all subsequent model inputs.
+- **Tied selections need the correct ordering.** A stable full sort selected
+  different copies of equally scored frames than the source CPU top-k. Equal
+  multisets did not establish equal cache state: positions affect RoPE in the
+  next call. Public C++ partial-selection operations reproduce the local source
+  strategy; synthetic fixtures verify exact ordered cache hashes across growth,
+  FIFO overflow and compression for both policies.
+- **Preserve the convolution boundary after attention.** Padded positions must
+  be zeroed after encoder projection and before the kernel-three upsampler.
+  Attention masks alone do not prevent padding from affecting the last valid
+  frame. Keep the centered first / uncentered subsequent audio-window contract,
+  including the source's final-frame count.
+- **Neither Q/K/V fusion nor query tiling helped this encoder.** On fast128,
+  the complete file took 2.093 s with the simple graph, 2.138 s with fused Q/K/V,
+  and 2.196 s with query tiles of 128. Output probabilities were bit-identical.
+  The tiled graph also took longer in its first observed preparation. Keep
+  experimental switches explicit rather than generalizing from other models.
+- **Distinguish placement from utilization and energy.** Public signposts
+  contain two ANE predictions per update and no target GPU intervals. These
+  establish execution placement. Unpaced throughput does not measure phone
+  energy or the delay imposed by lookahead; those need separate measurements.
+
+## A successful Core AI load can preserve a failed ANE preparation
+
+On iPhone 15 Pro Max, Parakeet V2 quality's first subsampling preparation logged
+an `ANECompilerService` connection error, then returned a usable model in 0.76 s.
+Subsequent cached loads continued using the GPU for both static shapes; the
+encoder was already on ANE. This was not evidence that the subsampling graph
+could not compile for ANE.
+
+Invalidating only `subsampling.aimodel` with the public `AIModelCache.deleteEntry`
+API and the same ANE-preferred options rebuilt it in 41.39 s. The encoder retained
+its cache and loaded in 0.91 s. The full-recording trace then contained ten unique
+ANE predictions, covering all five encoder and five subsampling calls, with zero
+GPU intervals and an unchanged transcript. No graph or weight change was needed.
+
+When investigating unexpected fallback, preserve the failure log and first trace,
+then retry the affected asset in isolation before redesigning its graph. Never
+infer successful ANE placement from a successful load or a fast cached reload.
+Keep cache invalidation an explicit diagnostic; do not destroy valid expensive
+specializations on every startup.
+
+## Measure silence-guided chunking separately for each model
+
+On the full Moon speech, searching the last 30 seconds of each four-minute
+Parakeet quality chunk with CPU Silero reduced V3's Whisper-normalized errors
+from 81 to 51. The five-second window reduced them to 64. V2 did not improve:
+45 errors became 47 with either search window (benchmark normalization tied).
+The same cut positions therefore have different consequences for two related
+models. Context changes affect text throughout a chunk, not only at its edges.
+
+Preserving all samples and the same five calls also preserved the existing
+compiled shapes. VAD cost about 0.61 s for the 18-minute recording, bringing
+V3's combined inference/read/planning time from 7.86 to 8.67 s with the longer
+search. Include this cost when weighing an accuracy improvement; do not report
+ASR-only timing as the complete policy cost. Repeated stable output and valid
+timestamps establish reproducibility, not quality across other recordings.
+See the [controlled comparison](../Benchmarks/Parakeet/SILERO_CHUNKING.md).
+
+The subsequent six-recording check reversed the apparent case for enabling V3's
+policy. Across about 150 minutes, V3 had 2,178 errors with fixed cuts, 2,277 with
+the five-second search and 2,298 with the thirty-second search. V2's counts were
+1,383, 1,438 and 1,390 respectively. V2's longer search helped five of six files,
+but its one larger regression canceled the gains. Keep fixed cuts as the default
+for both models. These internal English checks evaluate specific policies;
+they do not establish a general conclusion about VAD. See the
+[follow-up](../Benchmarks/Parakeet/SILERO_GENERALIZATION.md).

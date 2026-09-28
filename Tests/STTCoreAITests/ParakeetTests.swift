@@ -111,6 +111,14 @@ import Testing
     let bundle = try ParakeetModelBundle(directory: directory)
     #expect(bundle.maximumAudioSeconds == 61.43)
     #expect(bundle.encoderBatchSize == 1)
+    #expect(bundle.subsamplingOutputScale == 1)
+    metadata["subsampling_output_scale"] = 16
+    try write()
+    #expect(try ParakeetModelBundle(directory: directory).subsamplingOutputScale == 16)
+    metadata["subsampling_output_scale"] = 3
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata.removeValue(forKey: "subsampling_output_scale")
     metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
     metadata["blank_id"] = 8192
     metadata["vocabulary_size"] = 8193
@@ -147,6 +155,10 @@ import Testing
     try FileManager.default.removeItem(at: directory.appendingPathComponent("subsampling.aimodel"))
     try write()
     #expect(try ParakeetModelBundle(directory: directory).fusedSubsampling)
+    metadata["subsampling_output_scale"] = 16
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata.removeValue(forKey: "subsampling_output_scale")
     metadata["encoder_batch_size"] = 4
     try write()
     #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }

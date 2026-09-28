@@ -3,6 +3,34 @@ import Foundation
 import Testing
 @testable import STTCoreAI
 
+@Test func longChunkSpeechBoundaryRespectsShorteningLimitAndPreservesAudio() throws {
+    var samples = [Float](repeating: 0.2, count: 241 * 16_000 + 17)
+    // Silence outside the five-second search must not steal a minute of context.
+    for i in (230 * 16_000)..<(234 * 16_000) { samples[i] = 0 }
+    var chunker = try GraniteChunker(maximumSeconds: 240, boundarySearchSeconds: 5)
+    chunker.append(samples)
+    chunker.appendSpeech(stride(from: 0, to: samples.count, by: 512).map { start in
+        SpeechProbability(startSample: Int64(start),
+            probability: (236 * 16_000..<238 * 16_000).contains(start) ? 0.01 : 0.95)
+    })
+    let firstValue = chunker.next()
+    let first = try #require(firstValue)
+    #expect((236 * 16_000..<238 * 16_000).contains(first.samples.count))
+    let tailValue = chunker.next(final: true)
+    let tail = try #require(tailValue)
+    #expect(tail.startSample == first.samples.count)
+    #expect(first.samples + tail.samples == samples)
+    #expect(chunker.bufferedSamples == 0)
+}
+
+@Test func zeroBoundarySearchCannotShortenChunkForMissingLookahead() throws {
+    var chunker = try GraniteChunker(maximumSeconds: 1, boundarySearchSeconds: 0)
+    chunker.append([Float](repeating: 0, count: 16_001))
+    let first = chunker.next(), tail = chunker.next(final: true)
+    #expect(first?.samples.count == 16_000)
+    #expect(tail?.samples.count == 1)
+}
+
 @Test func speechProbabilityBeatsNoiseEnergyWithoutDiscardingAudio() throws {
     // Quiet speech at 50s and noisy non-speech at 55s. The latter is the cut.
     var samples = [Float](repeating: 0.2, count: 65 * 16_000)

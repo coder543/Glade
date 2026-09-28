@@ -8,6 +8,35 @@ The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
 
+**Nemotron English and Nemotron 3.5 Multilingual** support persistent
+1.12-second live updates. Their specialized bundles can place both the encoder
+and recurrent predictor/vocabulary head on the ANE; a CPU decoder remains a
+comparison path. These streaming workloads are measured separately from the
+offline recognizers below. See [accuracy, placement and cadence results](Benchmarks/Nemotron/README.md).
+The CLI recognizes the bundle; the Swift API is `NemotronStreamingTranscriber`.
+
+| Streaming bundle (1.12s updates) | 20s JFK | 18:15 JFK | Long RTFx |
+| --- | ---: | ---: | ---: |
+| [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai), ANE decoder | 0.265 s | 14.676 s | 74.6× |
+| [Nemotron 3.5 Multilingual](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-coreai), ANE decoder | 0.300 s | 17.097 s | 64.1× |
+
+These are three-run medians on the same M3, processing preloaded PCM without
+realtime waits; features, decoding, partial text and final flush are included.
+Packaged preparation took 25.72 / 26.54 seconds, then 0.054 / 0.061 seconds in
+cached processes. Related driver caches may have been reused. Bounded traces
+cover encoder and decoder: 414 / 435 ANE predictions, zero observed GPU
+intervals. Phone qualification is reported in the linked benchmark; energy use
+remains unmeasured. See the linked
+benchmark for source accuracy, the multilingual context difference versus
+FluidAudio, and the distinction between placement and occupancy.
+
+**Nemotron 3 Diarization** has a separate `NemotronDiarizer` API and JSON CLI
+output, preserving streaming speaker-cache state and overlapping speakers.
+FP16 fast32/live and fast128/final process the full Moon speech in **5.44 s**
+and **2.10 s**, versus **7.43 s** and **3.55 s** through FluidAudio on this M3.
+These are warmed, unpaced processing measurements, not live update delays or
+energy measurements. See [the comparison and source-accuracy checks](Benchmarks/NemotronDiarization/README.md).
+
 ## Measured bundle performance
 
 M3 MacBook Air, 16 GB, macOS 27. Medians after preparation and warmup; timings
@@ -19,27 +48,20 @@ is **20 seconds**. Larger RTFx means faster.
 | Bundle / policy | 20s JFK | 18:15 JFK | Long RTFx |
 | --- | ---: | ---: | ---: |
 | Granite 4.1 NAR, shared shapes + CPU Silero¹ | 0.408 s | 21.90 s | 50.0× |
-| Granite 5.0 TurboCTC, one shape, quiet chunks ≤60s | 0.119 s | 2.412 s | 454.2× |
+| Granite 5.0 TurboCTC, one shape, quiet chunks ≤60s | 0.123 s | 2.433 s | 450.3× |
 | Parakeet V2 fast, fixed 15s chunks | 0.150 s | 1.876 s | 584.0× |
-| Parakeet V2 quality, fixed 300s chunks, single shape | 1.336 s | 7.044 s | 155.5× |
+| Parakeet V2 quality, fixed 240s chunks, 45s/240s shapes | 0.153 s | 6.257 s | 175.0× |
+| Parakeet V3 fast, fixed 15s chunks | 0.129 s | 1.942 s | 563.9× |
+| Parakeet V3 quality, fixed 240s chunks, 45s/240s shapes | 0.189 s | 7.973 s | 137.4× |
 | Cohere Transcribe, quiet chunks ≤35s | 0.411 s | 11.949 s | 91.7× |
 
-Additional short-shape quality tests and independently qualified V3 rows are
-in progress. The single-shape quality row intentionally pads short audio to
-3,776 positions. These policies use different contexts and decoder placements;
+The quality bundles select the smallest available shape that fits each chunk.
+These policies use different contexts and decoder placements;
 the table compares useful transcription workloads rather than isolating model
 architecture. It is one recording on one Mac, not an accuracy ranking.
 ¹ The Granite 4.1 row reuses the earlier paired test at fair thermal state;
 its CPU Silero planning is included. The newer rows use normal thermal state.
 See [release evidence](Benchmarks/RELEASES.md) and the individual model benchmarks.
-
-On iPhone 15 Pro Max, the Granite 5.0 single-shape graph processed the complete
-recording in a median **3.787 s (289×)** including file reading and chunking.
-All tokens and boundaries matched the phone control. A separate trace captured
-21 unique ANE predictions across 21 model calls and zero GPU intervals. The
-phone prepared the source in 113.4 s and reloaded it in 0.07–0.33 s. These phone
-measurements precede removal of authoring debug metadata; see the
-[device qualification](Benchmarks/GraniteTurboCTC/iphone-placement-2026-09-26.json).
 
 Device specialization is a separate startup cost. These observed preparation
 times include loading and any compilation requested by Core AI, before warmup
@@ -49,10 +71,19 @@ these are measurements on this Mac, not guaranteed fresh-install times.
 | Bundle | Observed preparation with specialization | Subsequent cached preparation |
 | --- | ---: | ---: |
 | Granite 4.1 NAR, 59 shared-shape assets (includes cache recovery) | 24 min 2 s | 0.775 s |
-| Granite 5.0 TurboCTC, one shape | 1 min 28 s | 0.017 s |
+| Granite 5.0 TurboCTC, one shape | 1 min 30 s | 0.037 s |
 | Parakeet V2 fast, one encoder shape | 33 s | 0.060 s |
-| Parakeet V2 quality, one encoder shape | 10 min 7 s | 0.037 s |
+| Parakeet V2 quality, two encoder shapes | 6 min 2 s | 0.041 s |
+| Parakeet V3 fast, one encoder shape | 34 s | 0.10–0.21 s |
+| Parakeet V3 quality, two encoder shapes | encoder 5 min 32 s; subsampling 32 s | 0.02–0.05 s |
 | Cohere Transcribe, complete published bundle | 3 min 0.5 s | 0.110 s |
+
+V3 quality's component specialization measurements sum to approximately 6 min
+4 s, but were recorded in separate processes, not one cold whole-bundle load.
+Active caches were preserved. On this recording V3 fast scores 3.56% WER and
+quality 3.65% under Whisper normalization; the longer context is not a guaranteed
+accuracy improvement. See the release report for independently matched FP32
+source results and numerical qualification.
 
 The Granite 4.1 preparation included recovery of missing editor caches;
 it is not an isolated clean-install compile. Granite 4.1 measurements preceded
@@ -63,6 +94,54 @@ after invalidating all seven assets through the public Core AI cache API,
 followed by a new cached process. These timings exclude warmup and transcription.
 See [preparation evidence](Benchmarks/RELEASES.md) and
 [Granite 4.1 startup experiments](Benchmarks/Granite/RESULTS.md#ahead-of-time-compilation-on-m3).
+
+## Measured iPhone performance
+
+iPhone 15 Pro Max, iOS 27 build 24A437, Release runtime. Three-run medians on the
+same **“We choose to go to the Moon”** clips, after preparation and warmup. Phone
+times include bounded WAV reading/conversion, chunking, features, inference and
+output delivery; writing reports is excluded. Streaming models process the file
+without real-time pauses. These include more host work than the Mac table above.
+
+| Bundle / profile | 20-second clip | 18 min 15 s | Long RTFx |
+| --- | ---: | ---: | ---: |
+| Granite 5.0 TurboCTC | 0.145 s | 3.029 s | 361.6× |
+| Parakeet V2 fast | 0.166 s | 2.418 s | 453.0× |
+| Parakeet V2 quality | 0.171 s | 7.189 s | 152.4× |
+| Parakeet V3 fast | 0.162 s | 2.498 s | 438.5× |
+| Parakeet V3 quality | 0.212 s | 8.767 s | 124.9× |
+| Nemotron English, live 1.12s | 0.356 s | 18.894 s | 58.0× |
+| Nemotron 3.5, live 1.12s | 0.386 s | 21.785 s | 50.3× |
+| Nemotron 3 Diarization, fast32 | 0.104 s | 5.532 s | 198.0× |
+| Nemotron 3 Diarization, fast128 | 0.041 s | 2.129 s | 514.4× |
+
+Separate complete-recording traces recover all expected encoder/update scopes,
+with ANE predictions and zero target-process GPU intervals. Both quality shapes
+were checked. Quality decoding uses the CPU; fast Parakeet and the streaming ASR
+bundles request ANE decoding. Tiny English joint and diarization embedding calls
+have incomplete individual hardware-event coverage, so these traces do not prove
+the execution device for every tiny invocation. Placement does not measure ALU
+utilization or energy. All timing passes remained foregrounded; nominal/fair
+thermals were recorded, and hot post-compilation runs were excluded.
+
+| Bundle / profile | Observed preparation with specialization | Cached preparation |
+| --- | ---: | ---: |
+| Granite 5.0 TurboCTC | 5.7 s² | 0.051 s |
+| Parakeet V2 fast | 47.7 s | 0.115 s |
+| Parakeet V2 quality | encoder 446.9 s; subsampling 41.4 s¹ | 0.063 s |
+| Parakeet V3 fast | 46.6 s | 0.622 s |
+| Parakeet V3 quality | 489.9 s | 0.089 s |
+| Nemotron English, live 1.12s | 28.6 s | 0.082 s |
+| Nemotron 3.5, live 1.12s | 29.4 s | 0.082 s |
+| Nemotron 3 Diarization, fast32 | 24.5 s | 0.135 s |
+| Nemotron 3 Diarization, fast128 | 26.2 s | 0.038 s |
+
+¹ Components measured separately: a targeted rebuild of subsampling recovered
+ANE placement after an OS compiler-service failure, preserving the encoder cache.
+² Granite reused underlying caches from related graph tests; this is not a cold
+compilation measurement. All preparation values reflect observed cache histories,
+not guaranteed fresh-install times. See [phone qualification](Benchmarks/Granite/iOS/release-qualification-2026-09-27.json)
+and each linked model card for accuracy checks, preparation scope and limitations.
 
 ## Build and transcribe
 
@@ -87,7 +166,7 @@ are not mixed into transcript output.
 
 `--chunk-seconds 30` selects a lower chunk cap; defaults come from the model.
 Granite uses at most 60 seconds and Cohere at most 35. Published Parakeet
-`fast` and `quality` bundles use fixed 15-second and 300-second chunks,
+`fast` and `quality` bundles use fixed 15-second and 240-second chunks,
 respectively, with bounded decoder batches and four encoder requests in flight.
 The chunking policy is part of the measured speed/quality tradeoff. VAD does
 not move the fixed Parakeet boundaries.
@@ -258,17 +337,20 @@ artifacts remain separate; removing debug metadata changes artifact hashes.
 New source-only releases (no AoT compiled assets):
 
 - [Granite 5.0 TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-coreai), Apache-2.0,
-  revision `bbf9015e913ca3236e0ce11dbbcdedc904b0cf74`.
+  revision `ac4a39c1bb2c4312bfa8f8887b39231c48a056a5`.
 - [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-coreai), Apache-2.0,
   revision `5277734f3a59cb6997caea8b05451191d518d775`.
 
 - [Parakeet V2 fast and quality](https://huggingface.co/coder543/parakeet-v2-coreai), CC-BY-4.0,
-  revision `3f3de0108c62368132a2fa437c2a573db8b9ebe0`. Download only the desired
+  revision `a2bf033b82f0c6f019b4e1b70a0f0398dc7af32e`. Download only the desired
   `fast/` or `quality/` directory; each contains its own runtime assets and license.
+- [Parakeet V3 fast and quality](https://huggingface.co/coder543/parakeet-v3-coreai), CC-BY-4.0,
+  revision `3bb52787a26e0c4fed2000949bb5682f822497f6`. The same per-profile layout
+  applies. The quality host must honor `subsampling_output_scale` in its metadata.
 
 ```sh
 hf download coder543/parakeet-v2-coreai \
-  --revision 3f3de0108c62368132a2fa437c2a573db8b9ebe0 \
+  --revision a2bf033b82f0c6f019b4e1b70a0f0398dc7af32e \
   --include 'fast/*' --local-dir ./parakeet-v2
 .build/release/sttcoreai --model ./parakeet-v2/fast recording.wav
 ```

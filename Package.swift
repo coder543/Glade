@@ -10,7 +10,9 @@ let package = Package(
         .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
         .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"]),
         .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
-        .executable(name: "cohere-coreai-bench", targets: ["CohereCoreAIBench"])
+        .executable(name: "cohere-coreai-bench", targets: ["CohereCoreAIBench"]),
+        .executable(name: "nemotron-coreai-bench", targets: ["NemotronCoreAIBench"]),
+        .executable(name: "diarization-coreai-bench", targets: ["DiarizationCoreAIBench"])
     ],
     targets: [
         .target(name: "STTAccelerate", cSettings: [
@@ -22,6 +24,8 @@ let package = Package(
         .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "CohereCoreAIBench", dependencies: ["STTCoreAI"]),
+        .executableTarget(name: "NemotronCoreAIBench", dependencies: ["STTCoreAI"]),
+        .executableTarget(name: "DiarizationCoreAIBench", dependencies: ["STTCoreAI"]),
         .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"])
     ]
 )

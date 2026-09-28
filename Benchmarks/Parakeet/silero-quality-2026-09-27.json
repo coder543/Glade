@@ -1,0 +1,758 @@
+{
+  "date": "2026-09-27",
+  "machine": "MacBook Air M3, 16 GB, macOS 27 (26A428)",
+  "audio": "JFK: We choose to go to the Moon; 18 minutes 15 seconds",
+  "input": {
+    "audio": "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+    "sha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+    "scope": "Fixed 240s versus CPU Silero with 5s or 30s boundary search. Identical published quality graphs and batch4/concurrency4 CPU-decoder policy. No samples discarded, no overlaps. Planning reported separately and added to median inference, excluding VAD preparation."
+  },
+  "reference": {
+    "reference": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "normalization_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/src/stt_bench_matrix/bench/wer.py",
+    "note": "Primary WER follows the benchmark's lowercase/tag/bracket/punctuation handling. Secondary Whisper normalization additionally reconciles numbers and other orthographic variants. Scores use the user-supplied benchmark reference, not the earlier Rice website transcript."
+  },
+  "design": "Unchanged published W8A16 quality graphs, CPU decoder, batch 4, encoder concurrency 4. Three consecutive inference runs after separate-chunk warmup. Cases sequential: V2 fixed/5s/30s, then V3 fixed/5s/30s.",
+  "policy": "For each new chunk, search the final 5 or 30 seconds of its 240-second capacity on a 20-ms grid. Prefer the lowest-energy 400-ms window with mean Silero speech probability below 0.35. If none qualifies, use the lowest-energy window in the search range. Keep all audio, including silence, without overlap. Silero carries recurrent state across the entire recording and executes on CPU.",
+  "timing_scope": "Inference is the median of three warm runs. Reported combined time adds one measured WAV-reading/chunk-planning pass, excluding VAD preparation. It is a sum of separately timed phases, not three repeated whole-file wall-clock runs. Both ASR and VAD preparation, warmup, JSON serialization and process launch are excluded. VAD runs before ASR and unloads before inference.",
+  "memory_scope": "Peak client plus neural-nofootprint ledger during ASR, sampled every 20 ms. Includes retained PCM chunks; does not measure peak VAD preparation or unattributed compiler/driver memory.",
+  "placement_scope": "Uses the already-qualified quality assets and their existing caches; this chunk-policy experiment did not collect new Instruments traces.",
+  "interpretation": "V2 shows no primary-normalized WER improvement and two more Whisper-normalized errors. V3 improves by 17 errors with 5s and 30 errors with 30s under both normalizations. One English speech cannot establish a general or multilingual quality improvement. Published production policies remain fixed pending a broader adoption decision.",
+  "validation": "54 model-free Swift tests and Release benchmark build passed. Every measured run matched separate decoding, retained every audio sample and returned valid ordered word/token timing. All thermal states nominal.",
+  "source_sha256": {
+    "Sources/STTCoreAI/Chunker.swift": "d5974bdfa68b7fbdb2cb8ff217323b098fa045830caeeac2deb1592144ae41f4",
+    "Sources/ParakeetCoreAIBench/main.swift": "19b2069a857cd43e1cd4dea3eede0d96d3db8b1e3501aa079df34ce6c6580412"
+  },
+  "archive": {
+    "path": "/Volumes/aiscratch/sttcoreai/qualification/2026-09-27/parakeet-silero-quality.tar.gz",
+    "sha256": "83a1f157aec0b8cdc539423a05a5f35dcd45ec54f4728fbd1f7836b7adf2e6ea",
+    "bytes": 1509415
+  },
+  "results": [
+    {
+      "case": "v2-fixed",
+      "model": "v2",
+      "policy": "fixed",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v2",
+        "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+      "bundle_manifest_sha256": "3a04a0d4d3ff6defb0110aba0e98d678604424bb92b2b18539d06164073eefc3",
+      "report_sha256": "2b13c55d284dcadb253a77516dfb1168a153da5fb2e7466005c520f9a7897252",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "fixed",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-fixed-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-fixed.json"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3840000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 3840000
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 7680000
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 11520000
+        },
+        {
+          "sample_count": 2165122,
+          "start_sample": 15360000
+        }
+      ],
+      "cut_seconds": [
+        240.0,
+        480.0,
+        720.0,
+        960.0
+      ],
+      "chunk_seconds": [
+        240.0,
+        240.0,
+        240.0,
+        240.0,
+        135.320125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 54,
+          "reference_words": 2219,
+          "wer": 0.02433528616493916
+        },
+        "whisper": {
+          "errors": 45,
+          "reference_words": 2220,
+          "wer": 0.02027027027027027
+        }
+      },
+      "cached_asr_preparation_seconds": 0.26555316674057394,
+      "vad_preparation_seconds": 0,
+      "vad_analysis_seconds": 0,
+      "planning_excluding_vad_preparation_seconds": 0.044224666664376855,
+      "inference_seconds": [
+        6.359414541628212,
+        6.323123166686855,
+        6.329152916674502
+      ],
+      "median_inference_seconds": 6.329152916674502,
+      "inference_plus_planning_seconds": 6.373377583338879,
+      "inference_plus_planning_rtfx": 171.85865903557288,
+      "peak_client_plus_neural_nofootprint_bytes": 1087603552,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "315145524aa7a59513d06f1c0b5989e18f97b9373bb6d9f894d90c8dd56ebd96"
+    },
+    {
+      "case": "v2-silero5",
+      "model": "v2",
+      "policy": "silero5",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v2",
+        "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+      "bundle_manifest_sha256": "3a04a0d4d3ff6defb0110aba0e98d678604424bb92b2b18539d06164073eefc3",
+      "report_sha256": "38c8595499d53aba150efbb65bcb760f01c64a28ecbb2b33588eb37345de921b",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "silero",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-silero5-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-silero5.json",
+        "--boundary-search-seconds",
+        "5",
+        "--vad",
+        "/tmp/parakeet-silero-quality-2026-09-27/silero"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3761280,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3771840,
+          "start_sample": 3761280
+        },
+        {
+          "sample_count": 3794240,
+          "start_sample": 7533120
+        },
+        {
+          "sample_count": 3794880,
+          "start_sample": 11327360
+        },
+        {
+          "sample_count": 2402882,
+          "start_sample": 15122240
+        }
+      ],
+      "cut_seconds": [
+        235.08,
+        470.82,
+        707.96,
+        945.14
+      ],
+      "chunk_seconds": [
+        235.08,
+        235.74,
+        237.14,
+        237.18,
+        150.180125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 54,
+          "reference_words": 2219,
+          "wer": 0.02433528616493916
+        },
+        "whisper": {
+          "errors": 47,
+          "reference_words": 2220,
+          "wer": 0.02117117117117117
+        }
+      },
+      "cached_asr_preparation_seconds": 0.02350925002247095,
+      "vad_preparation_seconds": 0.15680479165166616,
+      "vad_analysis_seconds": 0.6113873751601204,
+      "planning_excluding_vad_preparation_seconds": 0.665084833279252,
+      "inference_seconds": [
+        6.382002583355643,
+        6.36571725003887,
+        6.362107250024565
+      ],
+      "median_inference_seconds": 6.36571725003887,
+      "inference_plus_planning_seconds": 7.030802083318122,
+      "inference_plus_planning_rtfx": 155.7887865452577,
+      "peak_client_plus_neural_nofootprint_bytes": 1126220712,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "e2feb5671a3eab23f388dc52603100e10638e41ddcca39cfac36e3c5067c9c8c"
+    },
+    {
+      "case": "v2-silero30",
+      "model": "v2",
+      "policy": "silero30",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v2",
+        "revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+      "bundle_manifest_sha256": "3a04a0d4d3ff6defb0110aba0e98d678604424bb92b2b18539d06164073eefc3",
+      "report_sha256": "09d1b18d28309d541eec4ca83e7d9c7720e263274b71fbc809a60ab983a974b7",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "silero",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-silero30-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v2-silero30.json",
+        "--boundary-search-seconds",
+        "30",
+        "--vad",
+        "/tmp/parakeet-silero-quality-2026-09-27/silero"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3588800,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3384000,
+          "start_sample": 3588800
+        },
+        {
+          "sample_count": 3796480,
+          "start_sample": 6972800
+        },
+        {
+          "sample_count": 3804160,
+          "start_sample": 10769280
+        },
+        {
+          "sample_count": 2951682,
+          "start_sample": 14573440
+        }
+      ],
+      "cut_seconds": [
+        224.3,
+        435.8,
+        673.08,
+        910.84
+      ],
+      "chunk_seconds": [
+        224.3,
+        211.5,
+        237.28,
+        237.76,
+        184.480125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 54,
+          "reference_words": 2219,
+          "wer": 0.02433528616493916
+        },
+        "whisper": {
+          "errors": 47,
+          "reference_words": 2220,
+          "wer": 0.02117117117117117
+        }
+      },
+      "cached_asr_preparation_seconds": 0.023065750021487474,
+      "vad_preparation_seconds": 0.002392458380199969,
+      "vad_analysis_seconds": 0.6091559170745313,
+      "planning_excluding_vad_preparation_seconds": 0.6907250832300633,
+      "inference_seconds": [
+        6.426649583270773,
+        6.435810500057414,
+        6.453215374960564
+      ],
+      "median_inference_seconds": 6.435810500057414,
+      "inference_plus_planning_seconds": 7.1265355832874775,
+      "inference_plus_planning_rtfx": 153.69601571465498,
+      "peak_client_plus_neural_nofootprint_bytes": 1117750208,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "174024e2aab85932af8390bab9e6300815e11c4ef072ec4d960fd3f6b79bbfc1"
+    },
+    {
+      "case": "v3-fixed",
+      "model": "v3",
+      "policy": "fixed",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+      "bundle_manifest_sha256": "ce778c42a93e0e582ff6492bbd9b5f82e7e2054d1cb5db0bff1b13d3aa40f9bc",
+      "report_sha256": "9dbb83b3e96b2af76b5287500fbf7036dcd7f6907a56e1afee09d4c7712b2186",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "fixed",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-fixed-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-fixed.json"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3840000,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 3840000
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 7680000
+        },
+        {
+          "sample_count": 3840000,
+          "start_sample": 11520000
+        },
+        {
+          "sample_count": 2165122,
+          "start_sample": 15360000
+        }
+      ],
+      "cut_seconds": [
+        240.0,
+        480.0,
+        720.0,
+        960.0
+      ],
+      "chunk_seconds": [
+        240.0,
+        240.0,
+        240.0,
+        240.0,
+        135.320125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 91,
+          "reference_words": 2219,
+          "wer": 0.04100946372239748
+        },
+        "whisper": {
+          "errors": 81,
+          "reference_words": 2220,
+          "wer": 0.03648648648648649
+        }
+      },
+      "cached_asr_preparation_seconds": 0.23794595838990062,
+      "vad_preparation_seconds": 0,
+      "vad_analysis_seconds": 0,
+      "planning_excluding_vad_preparation_seconds": 0.037978916661813855,
+      "inference_seconds": [
+        7.836814291658811,
+        7.820526333292946,
+        7.809787541627884
+      ],
+      "median_inference_seconds": 7.820526333292946,
+      "inference_plus_planning_seconds": 7.85850524995476,
+      "inference_plus_planning_rtfx": 139.38021165110317,
+      "peak_client_plus_neural_nofootprint_bytes": 1278968792,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "50bfca38a1931f794641ea8b2b02772cda42bdad6789f6ced4d9ad8eb2f4d1d1"
+    },
+    {
+      "case": "v3-silero5",
+      "model": "v3",
+      "policy": "silero5",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+      "bundle_manifest_sha256": "ce778c42a93e0e582ff6492bbd9b5f82e7e2054d1cb5db0bff1b13d3aa40f9bc",
+      "report_sha256": "be97da3b94316b300adc62942dc2cb797d94c14463e1d05b7685cfff8a048d62",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "silero",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-silero5-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-silero5.json",
+        "--boundary-search-seconds",
+        "5",
+        "--vad",
+        "/tmp/parakeet-silero-quality-2026-09-27/silero"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3761280,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3771840,
+          "start_sample": 3761280
+        },
+        {
+          "sample_count": 3794240,
+          "start_sample": 7533120
+        },
+        {
+          "sample_count": 3794880,
+          "start_sample": 11327360
+        },
+        {
+          "sample_count": 2402882,
+          "start_sample": 15122240
+        }
+      ],
+      "cut_seconds": [
+        235.08,
+        470.82,
+        707.96,
+        945.14
+      ],
+      "chunk_seconds": [
+        235.08,
+        235.74,
+        237.14,
+        237.18,
+        150.180125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 74,
+          "reference_words": 2219,
+          "wer": 0.03334835511491663
+        },
+        "whisper": {
+          "errors": 64,
+          "reference_words": 2220,
+          "wer": 0.02882882882882883
+        }
+      },
+      "cached_asr_preparation_seconds": 0.02662941673770547,
+      "vad_preparation_seconds": 0.0028488333337008953,
+      "vad_analysis_seconds": 0.6117822503438219,
+      "planning_excluding_vad_preparation_seconds": 0.666145958355628,
+      "inference_seconds": [
+        7.941191333346069,
+        7.8966270834207535,
+        8.422848083311692
+      ],
+      "median_inference_seconds": 7.941191333346069,
+      "inference_plus_planning_seconds": 8.607337291701697,
+      "inference_plus_planning_rtfx": 127.25423529713355,
+      "peak_client_plus_neural_nofootprint_bytes": 1317913656,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "f5cd2bbee05d89d494777de130b26c63596e4b6d74798bd0013f7235c2a7d9cb"
+    },
+    {
+      "case": "v3-silero30",
+      "model": "v3",
+      "policy": "silero30",
+      "source": {
+        "repository": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+      },
+      "bundle": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+      "bundle_manifest_sha256": "ce778c42a93e0e582ff6492bbd9b5f82e7e2054d1cb5db0bff1b13d3aa40f9bc",
+      "report_sha256": "586ab1c3fe7a099547d931ac9aa0e42cb8eb641bad357cdf37e148e38bf866c0",
+      "command": [
+        "/Users/joshleverette/workspace/sttcoreai/.build/release/parakeet-coreai-bench",
+        "--model",
+        "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v3/quality",
+        "--audio",
+        "/Users/joshleverette/workspace/stt-bench-matrix/samples/jfk_rice_16k.wav",
+        "--chunk-seconds",
+        "240",
+        "--chunk-policy",
+        "silero",
+        "--decoder",
+        "cpu",
+        "--batch",
+        "4",
+        "--encoder-concurrency",
+        "4",
+        "--runs",
+        "3",
+        "--profile",
+        "--chunks",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-silero30-chunks.txt",
+        "--output",
+        "/tmp/parakeet-silero-quality-2026-09-27/v3-silero30.json",
+        "--boundary-search-seconds",
+        "30",
+        "--vad",
+        "/tmp/parakeet-silero-quality-2026-09-27/silero"
+      ],
+      "chunks": [
+        {
+          "sample_count": 3588800,
+          "start_sample": 0
+        },
+        {
+          "sample_count": 3384000,
+          "start_sample": 3588800
+        },
+        {
+          "sample_count": 3796480,
+          "start_sample": 6972800
+        },
+        {
+          "sample_count": 3804160,
+          "start_sample": 10769280
+        },
+        {
+          "sample_count": 2951682,
+          "start_sample": 14573440
+        }
+      ],
+      "cut_seconds": [
+        224.3,
+        435.8,
+        673.08,
+        910.84
+      ],
+      "chunk_seconds": [
+        224.3,
+        211.5,
+        237.28,
+        237.76,
+        184.480125
+      ],
+      "frame_buckets": [
+        576,
+        3008
+      ],
+      "scores": {
+        "benchmark": {
+          "errors": 61,
+          "reference_words": 2219,
+          "wer": 0.027489860297431275
+        },
+        "whisper": {
+          "errors": 51,
+          "reference_words": 2220,
+          "wer": 0.022972972972972974
+        }
+      },
+      "cached_asr_preparation_seconds": 0.028580291662365198,
+      "vad_preparation_seconds": 0.003926333389244974,
+      "vad_analysis_seconds": 0.6164439168060198,
+      "planning_excluding_vad_preparation_seconds": 0.7071723332628608,
+      "inference_seconds": [
+        8.023255708394572,
+        7.943418416660279,
+        7.967743583256379
+      ],
+      "median_inference_seconds": 7.967743583256379,
+      "inference_plus_planning_seconds": 8.67491591651924,
+      "inference_plus_planning_rtfx": 126.26290969739922,
+      "peak_client_plus_neural_nofootprint_bytes": 1317504032,
+      "thermal_start_end": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "token_and_text_stability": true,
+      "separate_decode_matches": true,
+      "word_and_token_timing_checks": "Finite, ordered starts; 0 <= start <= end <= each chunk duration; offsets preserve recording order.",
+      "transcript_sha256": "b0585f472f90e6853984a7e7b6363eccf25bd0aab85f295e57f338f6c20c4385"
+    }
+  ]
+}

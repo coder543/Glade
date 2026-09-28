@@ -13,6 +13,8 @@ public struct ParakeetModelBundle: Sendable {
     public let fusedSubsampling: Bool
     public let encoderBatchSize: Int
     public let encoderBatchLayout: String
+    /// Magnitude restored after the subsampling graph, before encoder input.
+    public let subsamplingOutputScale: Float16
     public var maximumAudioSeconds: Double { Double(frameBuckets.last! * 8 - 1) / 100 }
     public var modelNames: [String] {
         (fusedSubsampling ? [] : ["subsampling"]) + ["encoder"]
@@ -33,6 +35,7 @@ public struct ParakeetModelBundle: Sendable {
             let fused_subsampling: Bool?
             let encoder_batch_size: Int?
             let encoder_batch_layout: String?
+            let subsampling_output_scale: Int?
         }
         let m = try JSONDecoder().decode(Metadata.self,
             from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
@@ -45,6 +48,10 @@ public struct ParakeetModelBundle: Sendable {
         let fused = m.fused_subsampling ?? false
         let batchSize = m.encoder_batch_size ?? 1
         let batchLayout = m.encoder_batch_layout ?? "height"
+        let outputScale = m.subsampling_output_scale ?? 1
+        guard [1, 2, 4, 8, 16, 32, 64, 128, 256].contains(outputScale), !fused || outputScale == 1 else {
+            throw GraniteError.invalidBundle("unsupported Parakeet subsampling output scale")
+        }
         guard [1, 2, 4, 8, 16].contains(batchSize), ["height", "batch"].contains(batchLayout), !fused || batchSize == 1 else {
             throw GraniteError.invalidBundle("unsupported Parakeet encoder batch")
         }
@@ -79,6 +86,7 @@ public struct ParakeetModelBundle: Sendable {
         fusedSubsampling = fused
         encoderBatchSize = batchSize
         encoderBatchLayout = batchLayout
+        subsamplingOutputScale = Float16(outputScale)
     }
 
     public func makeTranscriber(preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {

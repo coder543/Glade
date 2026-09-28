@@ -36,7 +36,7 @@ directories so fallback, performance and numerical changes can be compared:
 ```sh
 python Models/Parakeet/export.py --checkpoint CHECKPOINT --audio AUDIO \
   --output LONG_CONTROL --frames 576 3008 --only-stage encoder \
-  --relative-attention sinusoidal --split-glu
+  --relative-attention sinusoidal --split-glu --accurate-silu
 python Models/Parakeet/export_long_subsampling.py --checkpoint CHECKPOINT \
   --audio AUDIO --base LONG_CONTROL --output LONG_ANE --tile-frames 192
 python Models/Distribution/package.py --source LONG_ANE --output QUALITY_BUNDLE \
@@ -49,6 +49,18 @@ stride-two kernel-three convolutions have a 15-frame receptive field. Original
 padding and intermediate masks are preserved. Features are normalized over
 the entire audio chunk before tiling, and the encoder receives the complete
 assembled sequence. This does not create independent short attention contexts.
+
+For checkpoints on a network volume, `--in-memory-checkpoint` in the exporter,
+tiled subsampler exporter, and recording validator reads
+the weights into RAM instead of repeatedly faulting memory-mapped pages from
+the share during validation and quantization. This trades resident memory for
+authoring time without changing weights or adding a local checkpoint copy.
+
+The quality encoder uses `x / (1 + exp(-x))` for SiLU. On the V2 native fixture,
+this mathematically equivalent expression reduced projected encoder relative
+RMS error from 13.6% to 2.04%. Both 576- and 3,008-position functions produce
+identical valid outputs on that fixture. Always check native activations against
+the independent FP32 source; a readable transcript alone missed this problem.
 
 `export_long_context_probe.py` checks one full-context block against the
 independent source before a large export. `validate_recording.py` evaluates

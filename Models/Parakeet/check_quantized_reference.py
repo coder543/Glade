@@ -43,6 +43,8 @@ class FP32Accumulate(TorchDispatchMode):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
+    p.add_argument('--in-memory-checkpoint', action='store_true',
+        help='Read weights into RAM instead of memory-mapping a network checkpoint')
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--diagnostics', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
@@ -53,7 +55,7 @@ def main():
     torch.set_num_threads(2)
     metadata = json.loads((a.source/'metadata.json').read_text())
     reference = json.loads((a.source/'reference.json').read_text())
-    model, _ = load(a.checkpoint)
+    model, _ = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
     assert identity(model) == (metadata['repository'], metadata['revision'])
     capacity = metadata['frame_buckets'][0]
     mel = torch.from_numpy(np.fromfile(a.source/'reference-features.f32', np.float32).reshape(1, -1, 128))
@@ -62,13 +64,16 @@ def main():
     masks = [(torch.arange(capacity*8//d) < (mel.shape[1]+d-1)//d).float()[None, None, :, None]
              for d in (2, 4, 8)]
     inputs = dict(mel=x, mask1=masks[0], mask2=masks[1], mask3=masks[2])
-    subsampling = TiledSubsampling(model, metadata.get('subsampling_tile_frames', 192)).eval()
-    original_hidden = subsampling(**inputs)
+    subsampling = TiledSubsampling(model, metadata.get('subsampling_tile_frames', 192),
+        metadata.get('subsampling_projection_scale', 1),
+        metadata.get('subsampling_output_scale', 1)).eval()
+    output_scale = metadata.get('subsampling_output_scale', 1)
+    original_hidden = subsampling(**inputs)*output_scale
     original_hidden.numpy().tofile(a.source/'reference-subsampling.f32')
     subsampling = compress(subsampling, inputs, metadata['precision'])
     valid = torch.zeros(1, 1, 1, capacity)
     valid[..., :reference['encoder_frames']] = 1
-    hidden = subsampling.float()(**{k: v.half().float() for k, v in inputs.items()})
+    hidden = subsampling.float()(**{k: v.half().float() for k, v in inputs.items()})*output_scale
     encoder = Encoder(model, capacity, relative_attention=metadata['relative_attention'],
         split_glu=metadata.get('split_glu', False)).eval()
     if metadata.get('native_layer_norm', False):
@@ -93,7 +98,7 @@ def main():
             if precision not in a.precisions:
                 continue
             subsampling.to(dtype); encoder.to(dtype)
-            hidden = subsampling(**{k: v.half().to(dtype) for k, v in inputs.items()})
+            hidden = subsampling(**{k: v.half().to(dtype) for k, v in inputs.items()})*output_scale
             hidden.float().numpy().tofile(a.source/f'reference-subsampling-quantized-{precision}.f32')
             if a.native_subsampling:
                 hidden = torch.from_numpy(np.fromfile(a.native_subsampling, np.float32).reshape(hidden.shape)).to(dtype)

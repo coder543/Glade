@@ -16,6 +16,8 @@ from ane import Subsampling, Encoder, SpeechEncoder, compress
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
+    p.add_argument('--in-memory-checkpoint', action='store_true',
+        help='Read weights into RAM instead of memory-mapping a network checkpoint')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--audio', type=Path, required=True)
     p.add_argument('--frames', type=int, nargs='+', default=[192])
@@ -60,7 +62,7 @@ def main():
     assert a.frames == sorted(set(a.frames)) and all(n > 0 and n % 32 == 0 for n in a.frames)
     torch.set_num_threads(2)
     a.output.mkdir(parents=True, exist_ok=True)
-    model, state = load(a.checkpoint)
+    model, state = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
     pcm, sr = sf.read(a.audio, dtype='float32')
     assert sr == 16000 and pcm.ndim == 1
     pcm = pcm[:min(len(pcm), (a.frames[0]*8-1)*160)]

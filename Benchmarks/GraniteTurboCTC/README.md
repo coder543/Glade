@@ -21,7 +21,7 @@ sequentially.
 python Models/GraniteTurboCTC/export.py --checkpoint CHECKPOINT \
   --audio JFK_20S.wav --output BUNDLE --precision w8a16 \
   --preserve-conv-down --relative-attention fourier --window-batch 4 \
-  --boundaries 0 16 --frames 3072 --split-glu --partition-head
+  --boundaries 0 16 --frames 3072 --no-split-glu --no-partition-head
 swift build -c release --jobs 2 --product turboctc-coreai-bench
 python Benchmarks/Granite/run_clean.py .build/release/turboctc-coreai-bench \
   --model BUNDLE --audio AUDIO.wav --output RESULT.json --chunks CHUNKS.txt \
@@ -57,8 +57,8 @@ c++ -std=c++17 -O3 -DNDEBUG -arch arm64 \
 ```
 
 The selected export fuses all 16 layers, retains convolution output weights in
-FP16, and has one 3,072-frame capacity. It uses separate GLU projections and
-partitioned vocabulary projections. Relative attention
+FP16, and has one 3,072-frame capacity. It uses combined GLU projections and
+shares its final vocabulary projection weights with self-conditioning. Relative attention
 uses the complete finite Fourier representation of the learned 255-offset
 table for each 128-position window. Its projection constants remain FP16;
 no offset or Fourier coefficient is truncated. The default runtime overlaps
@@ -102,6 +102,13 @@ placement, latency and transcript checks remain necessary. Full-file reports
 and probe measurements are preserved in
 [`fourier-optimization-2026-09-26.json`](fourier-optimization-2026-09-26.json).
 
-Next device experiment: one 3,072-frame shape with `--no-split-glu`, keeping
-`--partition-head` and the remaining configuration fixed. Compare preparation,
-placement, latency and transcript parity before changing the release defaults.
+The September 27 single-shape ablation qualified all four split-GLU / separate-head
+combinations on the phone with exact full-recording token parity. Medians were
+2.984 s (neither), 3.071 s (GLU only), 2.995 s (head only), and 2.973 s (both).
+First observed loads of the three new variants were 95–104 s; related caches
+were not demonstrably cold. None exceeded the 180-second rejection limit.
+The selected default uses neither rewrite: speed is effectively tied, fewer
+projection operations are needed, and shared CTC constants save about 17 MB.
+A complete trace verifies all 21 calls contain ANE predictions, with no GPU
+intervals. Both rewrites remain opt-in for compiler experiments.
+[Full ablation record](iphone-ablation-2026-09-27.json).

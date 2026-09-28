@@ -18,9 +18,9 @@ def identity(model):
     return IDENTITIES[model.config.vocab_size]
 
 
-def load(directory):
+def load(directory, *, memory_map=True):
     directory = Path(directory)
-    state = torch.load(directory/'model_weights.ckpt', map_location='cpu', weights_only=True, mmap=True)
+    state = torch.load(directory/'model_weights.ckpt', map_location='cpu', weights_only=True, mmap=memory_map)
     size = state['decoder.prediction.embed.weight'].shape[0]
     assert size in IDENTITIES, ('unsupported vocabulary', size)
     assert state['joint.joint_net.2.weight'].shape == (size+5, 640)

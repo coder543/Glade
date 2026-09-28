@@ -1,0 +1,138 @@
+{
+  "source": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+  "revision": "ea30d66debe3740a08b573244286791d423d6b3e",
+  "reference": "Transformers 5.16.0, FP32 CPU, SDPA, native streaming generator",
+  "note": "Small sample of seven languages, with automatic and explicit prompts; not broad multilingual WER qualification. Source token differences are punctuation in German and a Chinese character substitution. All batch1/batch14 native tokens and emission frames match.",
+  "cases": [
+    {
+      "name": "jfk20-auto",
+      "language": "auto",
+      "audio_seconds": 20.0,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "President Pitza Mr.  Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr.  Webb Mr.  Bell Scientist Distinguished Guest, ladies and gentlemen",
+      "native_text": "President Pitza Mr.  Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr.  Webb Mr.  Bell Scientist Distinguished Guest, ladies and gentlemen"
+    },
+    {
+      "name": "german-prompt",
+      "language": "de-DE",
+      "audio_seconds": 29.3355,
+      "source_token_match": false,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "Am Strand der Badeanzug die Badehose, die Sandalen, die Luftmatratze, das Handtuch, das Eis der Ball die Sonne das Meer, die Wellen",
+      "native_text": "Am Strand der Badeanzug die Badehose, die Sandalen, die Luftmatratze, das Handtuch, das Eis der Ball die Sonne, das Meer die Wellen"
+    },
+    {
+      "name": "german-auto",
+      "language": "auto",
+      "audio_seconds": 29.3355,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "Am Strand der Badeanzug die Badehose, die Sandalen, die Luftmatratze, das Handtuch, das Eis der Ball die Sonne, das Meer die Wellen",
+      "native_text": "Am Strand der Badeanzug die Badehose, die Sandalen, die Luftmatratze, das Handtuch, das Eis der Ball die Sonne, das Meer die Wellen"
+    },
+    {
+      "name": "zh-short-prompt",
+      "language": "zh-CN",
+      "audio_seconds": 11.0,
+      "source_token_match": false,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "日本原子能机构表示, 核典站检测出了放射性物质、燕和点",
+      "native_text": "日本原子能机构表示, 核典站检测出了放射性物质、燕河点"
+    },
+    {
+      "name": "zh-short-auto",
+      "language": "auto",
+      "audio_seconds": 11.0,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "日本原子能机构表示, 核典站检测出了放射性物质、燕和点",
+      "native_text": "日本原子能机构表示, 核典站检测出了放射性物质、燕和点"
+    },
+    {
+      "name": "ar-short-prompt",
+      "language": "ar-AR",
+      "audio_seconds": 11.0,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "انقطاع النوم هو عملية الاستيقاظ عن عمد خلال فترة نومك الطبيعية والنوم بعد فترة قصيرة من عشرة إلى ستين دقيقة",
+      "native_text": "انقطاع النوم هو عملية الاستيقاظ عن عمد خلال فترة نومك الطبيعية والنوم بعد فترة قصيرة من عشرة إلى ستين دقيقة"
+    },
+    {
+      "name": "ar-short-auto",
+      "language": "auto",
+      "audio_seconds": 11.0,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "انقطاع النوم هو عملية الاستيقاظ عن عمد خلال فترة نومك الطبيعية والنوم بعد فترة قصيرة من عشرة إلى ستين دقيقة",
+      "native_text": "انقطاع النوم هو عملية الاستيقاظ عن عمد خلال فترة نومك الطبيعية والنوم بعد فترة قصيرة من عشرة إلى ستين دقيقة"
+    },
+    {
+      "name": "ja-short-prompt",
+      "language": "ja-JP",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "しかし、通信経路が襲いため、西王のスタイルは二十五年から三十年遅れている可能性があります",
+      "native_text": "しかし、通信経路が襲いため、西王のスタイルは二十五年から三十年遅れている可能性があります"
+    },
+    {
+      "name": "ja-short-auto",
+      "language": "auto",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "しかし、通信経路が襲いため、西王のスタイルは二十五年から三十年遅れている可能性があります",
+      "native_text": "しかし、通信経路が襲いため、西王のスタイルは二十五年から三十年遅れている可能性があります"
+    },
+    {
+      "name": "ko-short-prompt",
+      "language": "ko-KR",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "무리는 한마리에서 세 마리의 동족 성인수컷과 무려 삼십마리에 이르는 암컷과 새끼로 구성됩니다. ",
+      "native_text": "무리는 한마리에서 세 마리의 동족 성인수컷과 무려 삼십마리에 이르는 암컷과 새끼로 구성됩니다."
+    },
+    {
+      "name": "ko-short-auto",
+      "language": "auto",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "무리는 한마리에서 세 마리의 동족 성인수컷과 무려 삼십마리에 이르는 암컷과 새끼로 구성됩니다. ",
+      "native_text": "무리는 한마리에서 세 마리의 동족 성인수컷과 무려 삼십마리에 이르는 암컷과 새끼로 구성됩니다."
+    },
+    {
+      "name": "uk-short-prompt",
+      "language": "uk-UA",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "Управління надзвичайними ситуаціями північних марянських островів інформували, що Україні не було повідомлення про жодні шкоди",
+      "native_text": "Управління надзвичайними ситуаціями північних марянських островів інформували, що Україні не було повідомлення про жодні шкоди"
+    },
+    {
+      "name": "uk-short-auto",
+      "language": "auto",
+      "audio_seconds": 10.98,
+      "source_token_match": true,
+      "joint_batch_token_match": true,
+      "joint_batch_frame_match": true,
+      "source_text": "Управління надзвичайними ситуаціями північних марянських островів інформували, що Україні не було повідомлення про жодні шкоди",
+      "native_text": "Управління надзвичайними ситуаціями північних марянських островів інформували, що Україні не було повідомлення про жодні шкоди"
+    }
+  ]
+}

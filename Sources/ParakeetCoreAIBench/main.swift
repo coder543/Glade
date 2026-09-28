@@ -22,7 +22,7 @@ import Darwin
             return args[i + 1]
         }
         guard let model = option("--model"), let audio = option("--audio"), let output = option("--output") else {
-            print("parakeet-coreai-bench --model BUNDLE --audio FILE --output JSON [--runs 3] [--diagnostics DIRECTORY] [--chunks FILE]")
+            print("parakeet-coreai-bench --model BUNDLE --audio FILE --output JSON [--runs 3] [--diagnostics DIRECTORY] [--validate-intermediates] [--chunks FILE]")
             return
         }
         let bundle = try ParakeetModelBundle(directory: URL(fileURLWithPath: model))
@@ -40,12 +40,35 @@ import Darwin
             throw GraniteError.invalidBundle("chunk duration must fit the model")
         }
         let chunkPolicy = option("--chunk-policy") ?? "fixed"
+        let boundarySearchSeconds = option("--boundary-search-seconds").flatMap(Double.init)
+        let planningStart = ProcessInfo.processInfo.systemUptime
+        var vadPreparationSeconds = 0.0
+        var vadAnalysisSeconds = 0.0
         var chunks: [Chunk] = []
-        if chunkPolicy == "quiet" {
-            var chunker = try GraniteChunker(maximumSeconds: chunkSeconds)
+        if chunkPolicy == "quiet" || chunkPolicy == "silero" {
+            let vad: SileroVAD?
+            if chunkPolicy == "silero" {
+                guard let path = option("--vad") else { throw GraniteError.invalidBundle("silero chunking requires --vad") }
+                vad = try SileroVAD(directory: URL(fileURLWithPath: path), computePolicy: .cpu)
+                let start = ProcessInfo.processInfo.systemUptime
+                try await vad?.prepare()
+                vadPreparationSeconds = ProcessInfo.processInfo.systemUptime-start
+            } else { vad = nil }
+            var chunker = try GraniteChunker(maximumSeconds: chunkSeconds, boundarySearchSeconds: boundarySearchSeconds)
             while let pcm = try reader.read() {
                 chunker.append(pcm)
+                if let vad {
+                    let start = ProcessInfo.processInfo.systemUptime
+                    chunker.appendSpeech(try await vad.analyze(pcm, final: false))
+                    vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime-start
+                }
                 while let chunk = chunker.next() { chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample)) }
+            }
+            if let vad {
+                let start = ProcessInfo.processInfo.systemUptime
+                chunker.appendSpeech(try await vad.analyze([], final: true))
+                vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime-start
+                await vad.unload()
             }
             while let chunk = chunker.next(final: true) { chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample)) }
         } else if chunkPolicy == "fixed" {
@@ -59,7 +82,8 @@ import Darwin
                 }
             }
             if !pending.isEmpty { chunks.append(Chunk(samples: pending, startSample: start)) }
-        } else { throw GraniteError.invalidBundle("chunk policy must be fixed or quiet") }
+        } else { throw GraniteError.invalidBundle("chunk policy must be fixed, quiet or silero") }
+        let planningSeconds = ProcessInfo.processInfo.systemUptime-planningStart
         if let path = option("--chunks") {
             let text = chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n"
             try text.write(toFile: path, atomically: true, encoding: .utf8)
@@ -81,11 +105,17 @@ import Darwin
         }
         defer { sampler.cancel() }
         let diagnostics = option("--diagnostics").map { URL(fileURLWithPath: $0) }
+        let validatesIntermediates = diagnostics != nil || args.contains("--validate-intermediates")
         if let diagnostics { try FileManager.default.createDirectory(at: diagnostics, withIntermediateDirectories: true) }
         let observer: (@Sendable (String, [Float]) throws -> Void)?
-        if let directory = diagnostics {
+        if validatesIntermediates {
             observer = { name, values in
-                try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent("\(name).f32")) }
+                guard values.allSatisfy(\.isFinite) else {
+                    throw GraniteError.invalidBundle("nonfinite Parakeet \(name) output")
+                }
+                if let directory = diagnostics {
+                    try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent("\(name).f32")) }
+                }
             }
         } else { observer = nil }
         let profile = Mutex<[String: [Double]]>([:])
@@ -176,12 +206,17 @@ import Darwin
             "encoder_batch_layout": bundle.encoderBatchLayout,
             "decoder_options": decoderOptions.rawValue, "fused_subsampling": bundle.fusedSubsampling,
             "chunk_policy": chunkPolicy, "chunk_seconds": chunkSeconds, "chunk_overlap_seconds": 0,
+            "boundary_search_seconds": boundarySearchSeconds as Any? ?? NSNull(),
+            "vad_bundle": option("--vad") as Any? ?? NSNull(),
+            "planning_seconds": planningSeconds, "vad_preparation_seconds": vadPreparationSeconds,
+            "vad_analysis_seconds": vadAnalysisSeconds,
             "repository": bundle.repository, "revision": bundle.revision, "preparation_seconds": preparation,
             "preparation_stage_seconds": preparationStages,
             "public_cache_invalidated": args.contains("--respecialize"),
             "preparation_scope": "runtime.prepare(): Core AI model initialization and function loading; host sidecar reads, audio I/O, chunk planning, warmup and inference excluded",
             "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
-            "diagnostics": diagnostics != nil, "frame_buckets": bundle.frameBuckets,
+            "diagnostics": diagnostics != nil, "validates_intermediates": validatesIntermediates,
+            "frame_buckets": bundle.frameBuckets,
             "memory_phases_bytes": memoryPhases,
             "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
             "separate_decoding_text": independentTexts.joined(separator: " "), "separate_decoding_token_ids": expected,

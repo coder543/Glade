@@ -3,6 +3,7 @@
 Only the finite-receptive-field convolution frontend is tiled. The encoder
 still receives one complete sequence and uses unrestricted full attention.
 """
+import copy
 import torch
 if __package__:
     from .ane import Subsampling
@@ -10,9 +11,31 @@ else:
     from ane import Subsampling
 
 
+class ScaledProjection(torch.nn.Module):
+    """Bound intermediate accumulation without changing the affine result."""
+    def __init__(self, source, scale, restore_output=True):
+        super().__init__()
+        assert scale >= 1 and float(scale).is_integer() and int(scale) & (int(scale)-1) == 0
+        self.project = copy.deepcopy(source)
+        self.project.weight = torch.nn.Parameter(self.project.weight.detach()/scale)
+        if self.project.bias is not None:
+            self.project.bias = torch.nn.Parameter(self.project.bias.detach()/scale)
+        self.scale = scale
+        self.restore_output = restore_output
+
+    def forward(self, x):
+        x = self.project(x)
+        return x*self.scale if self.restore_output else x
+
+
 class TiledSubsampling(Subsampling):
-    def __init__(self, model, tile_frames=192):
+    def __init__(self, model, tile_frames=192, projection_scale=1, output_scale=1):
         super().__init__(model)
+        if projection_scale != 1:
+            self.project = ScaledProjection(self.project, projection_scale)
+        if output_scale != 1:
+            assert projection_scale == 1
+            self.project = ScaledProjection(self.project, output_scale, restore_output=False)
         assert tile_frames >= 32 and tile_frames % 32 == 0
         self.tile_frames = tile_frames
         # Three stride-2, kernel-3 convolutions have a 15-mel-frame receptive

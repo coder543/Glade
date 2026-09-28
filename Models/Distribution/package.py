@@ -32,6 +32,15 @@ def main():
     elif kind == 'granite-turboctc-coreai-v1':
         names = ['metadata.json', 'tokenizer.json', 'LICENSE', 'README.md']
         assets = [f'stage_{i}' for i in range(len(m['stage_boundaries'])-1)]
+    elif kind == 'nemotron-rnnt-streaming-coreai-v1':
+        names = ['metadata.json', 'vocabulary.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
+        names += ['embeddings.f16'] if m.get('decoder_backend') == 'ane' else ['decoder.json','decoder.f32']
+        assets = ['encoder'] if m.get('fused_subsampling',False) else ['encoder','subsampling']
+        if m.get('decoder_backend') == 'ane':
+            assets.append('decoder')
+    elif kind == 'nemotron3-diarization-coreai-v1':
+        names = ['metadata.json', 'silence.f32', 'mel-filter.f32', 'window.f32']
+        assets = ['embedding', 'encoder']
     else:
         raise ValueError(kind)
     a.output.mkdir(parents=True, exist_ok=False)

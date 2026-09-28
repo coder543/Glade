@@ -298,7 +298,24 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
             subsamplingInputs["valid"] = Self.array(mask, shape: [1, 1, 1, capacity])
             hidden = try await run("encoder", capacity, subsamplingInputs)
         } else {
-            hidden = try await run("subsampling", capacity, subsamplingInputs)
+            var subsampled = try await run("subsampling", capacity, subsamplingInputs)
+            if bundle.subsamplingOutputScale != 1 {
+                let begin = ProcessInfo.processInfo.systemUptime
+                // Restore across a graph boundary so the compiler cannot fold
+                // the gain back into the projection that required headroom.
+                let scale = bundle.subsamplingOutputScale
+                let view = subsampled.mutableView(as: Float16.self)
+                try view.withUnsafeMutablePointer { values, shape, strides in
+                    for c in 0..<shape[1] { for t in 0..<shape[3] {
+                        let index = c*strides[1]+t*strides[3]
+                        let restored = values[index]*scale
+                        guard restored.isFinite else { throw GraniteError.nonfiniteOutput }
+                        values[index] = restored
+                    } }
+                }
+                timing?("subsampling_rescale", ProcessInfo.processInfo.systemUptime-begin)
+            }
+            hidden = subsampled
             if let diagnostic { try diagnostic("subsampling", Self.read(hidden)) }
         }
         return EncoderInput(hidden: hidden, frames: validFrames, capacity: capacity, samples: pcm.count)

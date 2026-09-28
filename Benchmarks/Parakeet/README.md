@@ -1,5 +1,10 @@
 # Parakeet TDT V2 experiments
 
+The [V2/V3 quality chunking comparison](SILERO_CHUNKING.md) measures fixed
+four-minute cuts against Silero-guided five- and thirty-second search windows.
+The [six-recording follow-up](SILERO_GENERALIZATION.md) supports retaining fixed
+cuts for both models; these are internal policy checks, not published HF WERs.
+
 This implementation starts from NVIDIA's NeMo checkpoint, not from FluidAudio's
 code or converted models. FluidAudio is only invoked through its public API as
 a timing/accuracy reference. Phone measurements are deferred.

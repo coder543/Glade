@@ -45,10 +45,10 @@ def main():
                    help='Keep convolution output weights in FP16; disabling failed numerical validation')
     p.add_argument('--preserve-ctc', action='store_true', help='Diagnostic FP16 CTC projections; no measured accuracy benefit')
     p.add_argument('--only-stage', type=int)
-    p.add_argument('--split-glu', action=argparse.BooleanOptionalAction, default=True,
-                   help='Separate gate projections in the device-qualified graph')
-    p.add_argument('--partition-head', action=argparse.BooleanOptionalAction, default=True,
-                   help='Project vocabulary partitions separately, avoiding slices after a wide convolution')
+    p.add_argument('--split-glu', action=argparse.BooleanOptionalAction, default=False,
+                   help='Opt-in compiler workaround; no demonstrated single-shape inference benefit')
+    p.add_argument('--partition-head', action=argparse.BooleanOptionalAction, default=False,
+                   help='Opt-in separate vocabulary projections; duplicates weights shared with self-conditioning')
     args = p.parse_args()
     assert args.window_batch > 0
     args.preserve_relative |= args.relative_attention == 'fourier'

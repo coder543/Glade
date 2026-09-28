@@ -5,14 +5,51 @@ compares every segment/token against a saved Mac benchmark. No model downloads,
 simulators, XCTest targets, private runtime APIs, or Lexeme data access.
 """
 import argparse
+import ctypes
 import json
 from pathlib import Path
 import re
 import signal
 import subprocess
+import threading
+import time
 import uuid
+import xml.etree.ElementTree as ET
 
 APP = 'zeropascals.GraniteBenchmark'
+
+
+class RecordingStarted:
+    """Public Darwin notification emitted by xctrace when recording starts."""
+    def __init__(self):
+        self.name = 'org.sttcoreai.trace-started.'+uuid.uuid4().hex
+        self.library = ctypes.CDLL('/usr/lib/libSystem.B.dylib')
+        self.token = ctypes.c_int()
+        self.library.notify_register_check.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
+        self.library.notify_check.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
+        self.library.notify_cancel.argtypes = [ctypes.c_int]
+        if self.library.notify_register_check(self.name.encode(), ctypes.byref(self.token)) != 0:
+            raise RuntimeError('Cannot register for Instruments recording-start notification')
+        self.changed()  # Registration starts in the changed state; clear it before launch.
+
+    def changed(self):
+        value = ctypes.c_int()
+        if self.library.notify_check(self.token, ctypes.byref(value)) != 0:
+            raise RuntimeError('Cannot read Instruments recording-start notification')
+        return bool(value.value)
+
+    def wait(self, tracer, log):
+        start = time.monotonic()
+        while time.monotonic()-start < 60:
+            if tracer.poll() is not None or 'Device got disconnected' in log.read_text():
+                raise RuntimeError('Instruments ended before recording was ready; benchmark was not released')
+            if self.changed():
+                return time.monotonic()-start
+            time.sleep(0.05)
+        raise RuntimeError('Instruments did not emit its recording-start notification')
+
+    def close(self):
+        self.library.notify_cancel(self.token)
 
 
 def main():
@@ -25,21 +62,30 @@ def main():
     p.add_argument('--vad', help='Optional CPU Silero directory, relative to Documents')
     p.add_argument('--runs', type=int, default=3)
     p.add_argument('--settle', type=float, default=0, help='Diagnostic wait after preparation, excluded from timing')
+    p.add_argument('--preparation-timeout', type=float,
+        help='Reject and terminate the run if model preparation exceeds this many seconds')
     p.add_argument('--prepare-only', action='store_true', help='Diagnostic load/memory probe; no inference')
     p.add_argument('--two-pass', action='store_true', help='Recording-wide acoustic then editor pass; needs --runs 1 and --vad')
     shapes = p.add_mutually_exclusive_group()
     shapes.add_argument('--active-shapes', action='store_true', help='Retain only the selected shape per network stage (current iOS default)')
     shapes.add_argument('--all-shapes', action='store_true', help='Diagnostic control retaining every shape')
     p.add_argument('--verify-bundle', action='store_true')
+    p.add_argument('--invalidate-asset-cache', help='Explicit diagnostic: invalidate only this .aimodel basename before preparation')
     p.add_argument('--reference', type=Path, help='Mac JSON with runs[].segments and token_ids')
     p.add_argument('--output', type=Path, required=True, help='New directory for logs and reports')
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
     p.add_argument('--trace-all-processes', action='store_true',
         help='Device-wide trace when xctrace cannot resolve the remote app PID; filter by app during analysis')
+    p.add_argument('--trace-template', choices=['Logging', 'Core AI'], default='Logging',
+        help='Placement uses hardware events and runtime signposts; Core AI additionally collects CPU sampling')
     args = p.parse_args()
     assert args.runs > 0
+    if args.preparation_timeout is not None and args.preparation_timeout <= 0:
+        p.error('--preparation-timeout must be positive')
     if args.native and (args.verify_bundle or args.two_pass):
         p.error('--native cannot use --verify-bundle or --two-pass')
+    if args.invalidate_asset_cache and (args.native or '/' in args.invalidate_asset_cache or not args.invalidate_asset_cache.endswith('.aimodel')):
+        p.error('--invalidate-asset-cache needs a Core AI .aimodel basename')
     if args.two_pass and (args.runs != 1 or not args.vad or args.trace or args.prepare_only):
         p.error('--two-pass needs --runs 1 and --vad, without --trace or --prepare-only')
     assert not args.trace or (args.trace.suffix == '.trace' and not args.trace.exists())
@@ -55,6 +101,8 @@ def main():
         command += ['--native']
     if args.verify_bundle:
         command += ['--verify-bundle']
+    if args.invalidate_asset_cache:
+        command += ['--invalidate-asset-cache', args.invalidate_asset_cache]
     if args.settle:
         command += ['--settle', str(args.settle)]
     if args.prepare_only:
@@ -66,34 +114,75 @@ def main():
     if args.all_shapes:
         command += ['--all-shapes']
     if args.trace:
-        command += ['--trace-delay', '45']
+        command += ['--trace-ready-file', remote+'.trace-ready']
     (args.output/'invocation.json').write_text(json.dumps(dict(command=command, remote_report=remote), indent=2)+'\n')
     tracer = None
     target = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    preparation_timer = None
+    preparation_timed_out = threading.Event()
+    def stop_preparation():
+        preparation_timed_out.set()
+        if target.poll() is None:
+            target.terminate()  # devicectl forwards termination to the app.
     try:
         with (args.output/'console.log').open('w') as log, (args.output/'trace.log').open('w') as trace_log:
             for line in target.stdout:
                 log.write(line); log.flush()
+                heartbeat = re.match(r'^Preparing .* — (\d+) s elapsed;', line)
+                if heartbeat and args.preparation_timeout is not None and preparation_timer is None:
+                    remaining = max(0, args.preparation_timeout - int(heartbeat[1]))
+                    preparation_timer = threading.Timer(remaining, stop_preparation)
+                    preparation_timer.daemon = True
+                    preparation_timer.start()
+                if line.startswith('Prepared model in ') and args.preparation_timeout is not None:
+                    if preparation_timer:
+                        preparation_timer.cancel()
+                    if float(line.split()[3]) > args.preparation_timeout:
+                        stop_preparation()
                 if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Two-pass:', 'Verified ', 'Idle timer', 'Scene phase:', 'Granite benchmark failed')):
                     print(line.strip()[:240], flush=True)
                 match = re.fullmatch(r'Trace ready pid (\d+)', line.strip())
                 if match and args.trace:
                     assert tracer is None
+                    # Instruments has its own device discovery layer. Capture its
+                    # view while the foreground app keeps the CoreDevice session
+                    # alive, before trying to create the recording service.
+                    with (args.output/'trace-devices.log').open('w') as devices_log:
+                        subprocess.run(['xcrun', 'xctrace', 'list', 'devices'],
+                            stdout=devices_log, stderr=subprocess.STDOUT, check=True, timeout=20)
                     options = args.output/'trace-options.json'
                     options.write_text(json.dumps({'os_signpost': {
                         'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI', 'STTCoreAI'],
                         'recordAllProcessesInSingleProcessMode': False}}))
                     target_options = ['--all-processes'] if args.trace_all_processes else ['--attach', match[1]]
+                    notification = RecordingStarted()
                     tracer = subprocess.Popen(['xcrun', 'xctrace', 'record', '--device', args.device,
-                        '--template', 'Core AI', '--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
+                        '--template', args.trace_template, '--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
+                        *(['--instrument', 'GPU'] if args.trace_template == 'Logging' else []),
                         '--instrument', 'os_signpost', '--recording-options', str(options), *target_options,
-                        '--output', str(args.trace), '--time-limit', '180s'], stdout=trace_log, stderr=subprocess.STDOUT)
+                        '--output', str(args.trace), '--time-limit', '180s',
+                        '--notify-tracing-started', notification.name], stdout=trace_log, stderr=subprocess.STDOUT)
+                    try:
+                        ready_seconds = notification.wait(tracer, args.output/'trace.log')
+                    finally:
+                        notification.close()
+                    marker = args.output/'trace-ready'
+                    marker.write_text('Recording started\n')
+                    subprocess.run(['xcrun', 'devicectl', 'device', 'copy', 'to', '--device', args.device,
+                        '--domain-type', 'appDataContainer', '--domain-identifier', APP,
+                        '--source', str(marker), '--destination', 'Documents/'+remote+'.trace-ready'],
+                        stdout=trace_log, stderr=subprocess.STDOUT, check=True, timeout=30)
+                    (args.output/'trace-start.json').write_text(json.dumps(dict(
+                        notification=notification.name, ready_seconds=ready_seconds,
+                        synchronization='xctrace Darwin recording-start notification, then device marker'), indent=2)+'\n')
             target.wait()
             if tracer:
                 if args.trace_all_processes and tracer.poll() is None:
                     tracer.send_signal(signal.SIGINT)
                 tracer.wait(timeout=210)
     finally:
+        if preparation_timer:
+            preparation_timer.cancel()
         # devicectl --console forwards this signal to the benchmark app.
         for child in [target, tracer]:
             if child and child.poll() is None:
@@ -104,7 +193,7 @@ def main():
                     child.kill(); child.wait()
     copied = {}
     with (args.output/'transfer.log').open('w') as log:
-        for suffix in ['', '.error.json', '.progress.json', '.preparation.json', '.stages.json']:
+        for suffix in ['', '.error.json', '.progress.json', '.preparation.json', '.stages.json', '.probabilities.f32']:
             name = 'result.json'+suffix
             copy = subprocess.run(['xcrun', 'devicectl', 'device', 'copy', 'from', '--device', args.device,
                 '--domain-type', 'appDataContainer', '--domain-identifier', APP,
@@ -112,8 +201,11 @@ def main():
                 stdout=log, stderr=subprocess.STDOUT)
             copied[name] = copy.returncode == 0
     (args.output/'status.json').write_text(json.dumps(dict(app_launch_exit=target.returncode,
+        preparation_timeout_seconds=args.preparation_timeout,
+        preparation_timed_out=preparation_timed_out.is_set(),
         trace_exit=tracer.returncode if tracer else None, trace=str(args.trace) if args.trace else None,
         retrieved=copied), indent=2)+'\n')
+    assert not preparation_timed_out.is_set(), 'preparation exceeded the configured limit; configuration rejected'
     assert target.returncode == 0 and copied['result.json'], 'app did not complete; see console/error/progress'
     report = json.loads((args.output/'result.json').read_text())
     if args.prepare_only:
@@ -144,6 +236,45 @@ def main():
         print(json.dumps(matches), flush=True)
     if args.trace:
         assert tracer and tracer.returncode == 0 and args.trace.exists(), 'trace failed; see trace.log'
+        toc = args.output/'toc.xml'
+        subprocess.run(['xcrun', 'xctrace', 'export', '--input', str(args.trace),
+                        '--toc', '--output', str(toc)], check=True, stdout=subprocess.DEVNULL)
+        summary = ET.parse(toc).find('.//summary')
+        assert summary is not None, 'trace has no recording summary'
+        reason = summary.findtext('end-reason', '')
+        assert 'disconnect' not in reason.lower(), f'trace incomplete: {reason}; repeat placement capture'
+        selectors = {'ane': '@schema="ane-hw-intervals"', 'gpu': '@schema="metal-gpu-intervals"',
+            'signposts': '@schema="os-signpost" and contains(@dynamic-tracing-enabled-subsystems,"STTCoreAI")'}
+        for name, selector in selectors.items():
+            subprocess.run(['xcrun', 'xctrace', 'export', '--input', str(args.trace),
+                '--xpath', f'/trace-toc/run[@number="1"]/data/table[{selector}]',
+                '--output', str(args.output/(name+'.xml'))], check=True, stdout=subprocess.DEVNULL)
+        placement_file = args.output/'placement.json'
+        subprocess.run(['python3', str(Path(__file__).resolve().parent.parent/'analyze_signposts.py'),
+            '--signposts', str(args.output/'signposts.xml'), '--ane', str(args.output/'ane.xml'),
+            '--gpu', str(args.output/'gpu.xml'), '--process-name', 'GraniteBenchmark',
+            '--output', str(placement_file)], check=True)
+        placement = json.loads(placement_file.read_text())
+        assert placement['recording'] is not None, 'trace missed the complete timed recording scope'
+        measured = max(row['seconds'] for row in report['runs'])
+        assert abs(placement['wall_seconds']-measured) < max(0.25, measured*0.05), 'trace and benchmark scopes disagree'
+        if not args.native:
+            assert placement['calls'] > 0, 'trace missed model execution scopes'
+        timed = max(report['runs'], key=lambda row: row['seconds'])
+        format_name = report.get('bundle_metadata', {}).get('format')
+        expected = {}
+        if format_name == 'nemotron3-diarization-coreai-v1':
+            expected['Diarization update'] = len(timed['stage_timings']['encoder'])
+        elif format_name == 'nemotron-rnnt-streaming-coreai-v1':
+            expected = {f'Nemotron {stage}': len(timed['stage_timings'][stage]) for stage in ('encoder', 'subsampling')}
+        elif format_name == 'parakeet-tdt-coreai-v1':
+            expected['encoder'] = len(timed['segments'])
+            if not report['bundle_metadata'].get('fused_subsampling', False):
+                expected['subsampling'] = len(timed['segments'])
+        for stage, count in expected.items():
+            assert placement['per_stage'].get(stage, {}).get('calls') == count, f'trace lost {stage} calls (expected {count})'
+        print('Validated complete recording scope; ANE predictions:', placement['ane_predictions'],
+              'target GPU intervals:', placement['target_gpu_intervals'], flush=True)
     print('Saved', args.output, flush=True)
 
 

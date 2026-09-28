@@ -12,12 +12,14 @@ from reference import load, features, encode, decode, vocabulary, identity
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
+    p.add_argument('--in-memory-checkpoint', action='store_true',
+        help='Read weights into RAM instead of memory-mapping a network checkpoint')
     p.add_argument('--audio', type=Path, required=True)
     p.add_argument('--chunks', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     a = p.parse_args()
     torch.set_num_threads(2)
-    model, weights = load(a.checkpoint)
+    model, weights = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
     sp = vocabulary(a.checkpoint)
     pcm, rate = sf.read(a.audio, dtype='float32')
     assert rate == 16000 and pcm.ndim == 1
