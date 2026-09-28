@@ -1,0 +1,135 @@
+{
+  "date": "2026-09-28",
+  "device": "iPhone 15 Pro Max",
+  "source": "Installed Parakeet V3 quality bundle; full JFK We choose to go to the Moon speech",
+  "lexeme_measurement": {
+    "rtfx": 26.101961384270396,
+    "modelName": "Parakeet TDT V3 \u00b7 Quality",
+    "backendName": "Core AI (ANE preferred)",
+    "mode": "Final",
+    "completedAt": 812317085.996175,
+    "id": "F5018AAF-3795-4C05-8A78-20FCC0D64A5C",
+    "quantization": "W8A16",
+    "peakMemoryBytes": 788910416,
+    "deviceMemoryBytes": 8027406336,
+    "audioDuration": 1095.320125,
+    "transcriptionTime": 41.963134834
+  },
+  "lexeme_placement": {
+    "calls": 12,
+    "ane_predictions": 5,
+    "target_gpu_intervals": 1278,
+    "per_stage": {
+      "subsampling": {
+        "calls": 5,
+        "calls_with_ane": 5,
+        "ane_predictions": 6,
+        "gpu_intervals": 0,
+        "interval_ms": 314.98712499999993,
+        "ane_ms": 171.441665,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 5,
+        "calls_with_ane": 2,
+        "ane_predictions": 2,
+        "gpu_intervals": 2806,
+        "interval_ms": 64266.413084,
+        "ane_ms": 42.56175,
+        "gpu_ms": 64124.364255
+      },
+      "Parakeet decoder": {
+        "calls": 2,
+        "calls_with_ane": 0,
+        "ane_predictions": 0,
+        "gpu_intervals": 0,
+        "interval_ms": 5078.386791999999,
+        "ane_ms": 0.0,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 2,
+    "ambiguous_gpu_intervals": 766,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 34.973481668,
+    "frontend_calls": 0,
+    "frontend_seconds": 0.0,
+    "ane_prediction_seconds": 0.137591249,
+    "target_gpu_seconds": 29.673373294,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "trace_warnings": [
+    "31 log/signpost messages lost; only 2 decoder scopes retained. All 5 encoder and 5 subsampling scopes retained.",
+    "Encoder per-stage hardware counts double-count intervals inside overlapping calls; use target_gpu_intervals and target_gpu_seconds for unique totals."
+  ],
+  "cache_actions": "Read-only archive verified. Lexeme cache remains unchanged. Harness fresh specialization and placement inspection passed.",
+  "fresh_private_harness": {
+    "load_seconds": 433.72040879167616,
+    "inference_seconds": 8.717769666662207,
+    "rtfx": 125.64224186704944,
+    "placement": {
+      "calls": 12,
+      "ane_predictions": 10,
+      "target_gpu_intervals": 0,
+      "per_stage": {
+        "subsampling": {
+          "calls": 5,
+          "calls_with_ane": 5,
+          "ane_predictions": 6,
+          "gpu_intervals": 0,
+          "interval_ms": 298.053793,
+          "ane_ms": 174.996832,
+          "gpu_ms": 0.0
+        },
+        "encoder": {
+          "calls": 5,
+          "calls_with_ane": 5,
+          "ane_predictions": 11,
+          "gpu_intervals": 0,
+          "interval_ms": 11322.582041000001,
+          "ane_ms": 10276.205833,
+          "gpu_ms": 0.0
+        },
+        "Parakeet decoder": {
+          "calls": 2,
+          "calls_with_ane": 0,
+          "ane_predictions": 0,
+          "gpu_intervals": 0,
+          "interval_ms": 3256.5929589999996,
+          "ane_ms": 0.0,
+          "gpu_ms": 0.0
+        }
+      },
+      "ambiguous_ane_intervals": 5,
+      "ambiguous_gpu_intervals": 0,
+      "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+      "recording": {
+        "name": "Granite recording",
+        "stage": "Run 1",
+        "start": 9265904666,
+        "end": 17984414250,
+        "process": "GraniteBenchmark (17163)"
+      },
+      "shape_loading_seconds": 0.0,
+      "shape_loads": [],
+      "graph_seconds": 8.577038127,
+      "frontend_calls": 0,
+      "frontend_seconds": 0.0,
+      "ane_prediction_seconds": 5.291296957,
+      "target_gpu_seconds": 0.0,
+      "ane_gpu_overlap_seconds": 0.0,
+      "wall_seconds": 8.718509584,
+      "outside_graph_seconds": 0.14147145699999975,
+      "outside_frontend_and_graph_seconds": 0.14147145699999975,
+      "prediction_interval_coverage": 0.6069038413068286
+    }
+  },
+  "archive_identity_confirmed": true,
+  "public_bookmark": {
+    "optionsHash": "6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0",
+    "modelHash": "1d110090177bbbb49daecd9ac2375ca4cc84bf9abde6a30889f2c38e77a499a7"
+  }
+}

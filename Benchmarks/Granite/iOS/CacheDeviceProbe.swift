@@ -85,6 +85,8 @@ extension DeviceBenchmark {
                 options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine),
                 cache: cache, cachePolicy: .default)
             report["specialization_seconds"] = ProcessInfo.processInfo.systemUptime - started
+            report["bookmark"] = String(data: model.bookmarkData, encoding: .utf8)
+            report["placement"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(STTModelPlacement.inspect(model)))
             phase.withLock { $0 = "loading functions" }
             let names = model.functionNames.sorted()
             for name in names {

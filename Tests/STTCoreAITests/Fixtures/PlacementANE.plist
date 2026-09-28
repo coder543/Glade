@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Package Version</key>
+	<dict>
+		<key>7.0.63</key>
+		<dict>
+			<key>ANERegionsHash</key>
+			<dict>
+				<key>h16p</key>
+				<string>404223B397C43F8FB55A553A75BF383C0FD3946A11209EDF07FDC19C137C218E_ECEF10A44D9FE3FAD14DC145DB63468DC846B7C276694EA89D0D3E288F3BE8D9</string>
+			</dict>
+			<key>Optimized Modules</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>Entry Function Attributes</key>
+					<dict>
+						<key>frames_3008_T4E4QqVsV07_u5FyxG46Wg_0</key>
+						<array>
+							<dict>
+								<key>mps.ane.calleeName</key>
+								<string>frames_3008_T4E4QqVsV07_u5FyxG46Wg_0_ANE_region_0_0</string>
+							</dict>
+							<dict>
+								<key>mps.ane.regionCallArgToEntrypointArgIndex</key>
+								<array>
+									<integer>0</integer>
+									<integer>1</integer>
+								</array>
+							</dict>
+							<dict>
+								<key>mps.ane.regionCallResultToEntrypointReturnIndex</key>
+								<array>
+									<integer>0</integer>
+								</array>
+							</dict>
+							<string>mps.aneAlignedIO</string>
+							<string>mps.disablePreAllocate</string>
+							<string>mps.fullyPlacedOnANE</string>
+							<string>mps.noGPUActivity</string>
+						</array>
+						<key>frames_576_N60pYjciuVqel-1vUH3-vg_1</key>
+						<array>
+							<dict>
+								<key>mps.ane.calleeName</key>
+								<string>frames_576_N60pYjciuVqel-1vUH3-vg_1_ANE_region_0_0</string>
+							</dict>
+							<dict>
+								<key>mps.ane.regionCallArgToEntrypointArgIndex</key>
+								<array>
+									<integer>0</integer>
+									<integer>1</integer>
+								</array>
+							</dict>
+							<dict>
+								<key>mps.ane.regionCallResultToEntrypointReturnIndex</key>
+								<array>
+									<integer>0</integer>
+								</array>
+							</dict>
+							<string>mps.aneAlignedIO</string>
+							<string>mps.disablePreAllocate</string>
+							<string>mps.fullyPlacedOnANE</string>
+							<string>mps.noGPUActivity</string>
+						</array>
+					</dict>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>

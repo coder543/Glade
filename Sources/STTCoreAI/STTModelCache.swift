@@ -24,6 +24,16 @@ public enum STTModelCache {
             options: options, cache: shared(), cachePolicy: .default)
     }
 
+    /// Inspect an existing specialization without creating one or running inference.
+    public static func placement(for url: URL, options: SpecializationOptions = .init(preferredComputeUnitKind: .neuralEngine)) -> STTModelPlacement {
+        do {
+            guard let model = try shared().model(for: url.resolvingSymlinksInPath(), options: options) else {
+                return .unknown("No cached specialization")
+            }
+            return STTModelPlacement.inspect(model)
+        } catch { return .unknown("Cached specialization could not be inspected: \(error.localizedDescription)") }
+    }
+
     public static func deleteEntry(for url: URL, options: SpecializationOptions) throws {
         try shared().deleteEntry(for: url.resolvingSymlinksInPath(), options: options)
     }

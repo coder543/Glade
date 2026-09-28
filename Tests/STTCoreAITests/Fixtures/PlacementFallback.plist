@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Package Version</key>
+	<dict>
+		<key>7.0.63</key>
+		<dict>
+			<key>ANERegionsHash</key>
+			<dict>
+				<key>h16p</key>
+				<string>BDE3DCBCBE3FF29F9670AFE5BAD7BEB25F4D1B3ACA8BF56ADA19126AB1565DBA_E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855</string>
+			</dict>
+			<key>Optimized Modules</key>
+			<dict>
+				<key>0</key>
+				<dict>
+					<key>Entry Function Attributes</key>
+					<dict>
+						<key>frames_3008_T4E4QqVsV07_u5FyxG46Wg_0</key>
+						<array>
+							<string>mps.aneAlignedIO</string>
+							<string>mps.disablePreAllocate</string>
+							<string>mps.disableNDX</string>
+						</array>
+						<key>frames_576_N60pYjciuVqel-1vUH3-vg_1</key>
+						<array>
+							<string>mps.aneAlignedIO</string>
+							<string>mps.disablePreAllocate</string>
+							<string>mps.disableNDX</string>
+						</array>
+					</dict>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>
