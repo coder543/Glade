@@ -299,6 +299,12 @@ enum DeviceBenchmark {
         let isNative = ProcessInfo.processInfo.arguments.contains("--native")
         let metadata = isNative ? nil : try JSONSerialization.jsonObject(with: Data(contentsOf: modelDirectory.appendingPathComponent("metadata.json"))) as? [String: Any]
         let format = metadata?["format"] as? String
+        if format == "qwen3-forced-aligner-coreai-v1" {
+            return try await runAlignment(modelDirectory: modelDirectory, metadata: metadata!, output: output,
+                state: state, verifiedFiles: verifiedFiles,
+                onPreparationStage: { label in state.withLock { $0.phase = "Preparing model — \(label)" } },
+                progress: progress)
+        }
         if format == "nemotron-rnnt-streaming-coreai-v1" || format == "nemotron3-diarization-coreai-v1" {
             return try await runStateful(modelDirectory: modelDirectory, metadata: metadata!, output: output,
                 state: state, verifiedFiles: verifiedFiles, onPreparationStage: { label in

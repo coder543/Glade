@@ -47,10 +47,25 @@ def main():
     assert not a.cached_only or a.prefill_capacity > 0
     assert a.cached_query_tile == 0 or (a.prefill_capacity > 0 and a.prefill_capacity % a.cached_query_tile == 0)
     assert a.cached_query_tile == 0 or a.cached_only
+    fixture = json.loads((a.fixture / "fixture.json").read_text())
+    text_stages = {"text_" + str(first // a.layers_per_stage): first
+                   for first in range(0, 28, a.layers_per_stage)}
+    if a.stage not in ["all", "resources", "subsampling", "audio", "head", *text_stages]:
+        p.error("unknown export stage: " + a.stage)
+    selected_stages = list(text_stages.values()) if a.stage == "all" else (
+        [text_stages[a.stage]] if a.stage in text_stages else [])
+    required = {"text-" + str(index) for first in selected_stages
+                for index in (first, first + a.layers_per_stage)}
+    missing = sorted(required - fixture["tensors"].keys())
+    if missing:
+        p.error("fixture is missing stage boundaries: " + ", ".join(missing) +
+                "; capture them with fixture.py --text-boundaries")
+    if selected_stages and a.prefill_capacity and len(fixture["input_ids"]) <= a.prefill_capacity:
+        p.error("cached-prefill validation needs a nonempty second block: fixture has " +
+                str(len(fixture["input_ids"])) + " positions, but must exceed " + str(a.prefill_capacity))
     torch.set_num_threads(2)
     a.output.mkdir(parents=True, exist_ok=True)
     model, processor = load(a.checkpoint, dtype=torch.float32)
-    fixture = json.loads((a.fixture / "fixture.json").read_text())
 
     def tensor(name):
         s = fixture["tensors"][name]

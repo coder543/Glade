@@ -116,7 +116,9 @@ class TextBlock(nn.Module):
     def normalize_heads(self, x, norm, cos, sin):
         if self.batch_qk_norm:
             heads = x.shape[1] // self.dim
-            x = norm(x.reshape(heads, self.dim, 1, x.shape[-1])).reshape_as(x)
+            # Quantization captures a reusable graph at the first capacity.
+            # Infer the sequence axis so that graph also accepts later shapes.
+            x = norm(x.reshape(heads, self.dim, 1, -1)).reshape(1, heads * self.dim, 1, -1)
             return [rotate(head, cos, sin) for head in x.split(self.dim, 1)]
         return [rotate(norm(head), cos, sin) for head in x.split(self.dim, 1)]
 

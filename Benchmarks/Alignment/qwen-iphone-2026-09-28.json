@@ -1,0 +1,1002 @@
+{
+  "date": "2026-09-28",
+  "device": "iPhone 15 Pro Max",
+  "os": "Version 27.0 (Build 24A437)",
+  "device_architecture": "h16p",
+  "host_build_configuration": "Release",
+  "bundle_metadata": {
+    "audio_capacity": 128,
+    "audio_end_token_id": 151670,
+    "audio_start_token_id": 151669,
+    "audio_token_id": 151676,
+    "audio_window_positions": 104,
+    "causal_text_attention": true,
+    "cnn_batch": 8,
+    "cnn_positions_per_chunk": 13,
+    "fft_size": 400,
+    "format": "qwen3-forced-aligner-coreai-v1",
+    "head_capacity": 128,
+    "head_dimension": 128,
+    "hidden_size": 1024,
+    "hop_samples": 160,
+    "maximum_audio_seconds": 300,
+    "mel_bins": 128,
+    "mel_chunk_frames": 100,
+    "minimum_audio_samples": 8000,
+    "precision": "w8a16",
+    "repository": "Qwen/Qwen3-ForcedAligner-0.6B-hf",
+    "revision": "c07281df297b9905d24a508279258cccf987a064",
+    "rope_theta": 1000000,
+    "sample_rate": 16000,
+    "supported_locales": [
+      "en",
+      "zh",
+      "yue",
+      "fr",
+      "de",
+      "it",
+      "ja",
+      "ko",
+      "pt",
+      "ru",
+      "es"
+    ],
+    "text_capacities": [
+      512,
+      1024,
+      1536
+    ],
+    "text_context_capacity": 8192,
+    "text_prefill_capacity": 512,
+    "text_stage_boundaries": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28
+    ],
+    "timestamp_classes": 5000,
+    "timestamp_milliseconds": 80,
+    "timestamp_token_id": 151705,
+    "transformers_revision": "07338b6c74a578868368e6e549dea83414e4b8cb",
+    "vocabulary_size": 152064
+  },
+  "note": "Unpublished batched Q/K normalization export. First observed device specialization; no global cache purge. Use phone-full for initial preparation and phone-full-cooled for the full-recording runtime. The original post-preparation runs were thermally limited. Clean timing excludes preparation, warmup, file I/O and JSON. Full speech uses the unchanged 36-segment transcript plan. The separate placement workload deliberately exercises all three dense shapes and cached prefill; its timing is diagnostic. Memory is client footprint, not total system memory. Hardware intervals establish placement, not ALU utilization.",
+  "reports": {
+    "phone-full": {
+      "purpose": "Initial preparation; post-preparation timing is thermally limited and excluded from the headline runtime.",
+      "audio_seconds": 1095.320125,
+      "load_seconds": 674.7791266666754,
+      "initialization_seconds": 0.24472058333049063,
+      "load_lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "load_memory": {
+        "minimum_available_app_bytes": 5982861256,
+        "peak_client_footprint_bytes": 459589688
+      },
+      "preparation_stages": {
+        "prepare_audio": [
+          19.3173772500013
+        ],
+        "prepare_head": [
+          0.22588158333383035
+        ],
+        "prepare_subsampling": [
+          1.4705589999939548
+        ],
+        "prepare_text_0": [
+          87.00499570832471
+        ],
+        "prepare_text_1": [
+          90.90339487500023
+        ],
+        "prepare_text_2": [
+          91.22895083333424
+        ],
+        "prepare_text_3": [
+          99.94266220832651
+        ],
+        "prepare_text_4": [
+          97.09442066666088
+        ],
+        "prepare_text_5": [
+          94.82889608333062
+        ],
+        "prepare_text_6": [
+          92.7547424583463
+        ]
+      },
+      "preparation_assets": [
+        {
+          "asset": "subsampling",
+          "completedAssets": 1,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 1.4705589999939548,
+          "totalAssets": 10
+        },
+        {
+          "asset": "audio",
+          "completedAssets": 2,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 19.3173772500013,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_0",
+          "completedAssets": 3,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 87.00499570832471,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_1",
+          "completedAssets": 4,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 90.90339487500023,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_2",
+          "completedAssets": 5,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 91.22895083333424,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_3",
+          "completedAssets": 6,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 99.94266220832651,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_4",
+          "completedAssets": 7,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 97.09442066666088,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_5",
+          "completedAssets": 8,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 94.82889608333062,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_6",
+          "completedAssets": 9,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 92.7547424583463,
+          "totalAssets": 10
+        },
+        {
+          "asset": "head",
+          "completedAssets": 10,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.22588158333383035,
+          "totalAssets": 10
+        }
+      ],
+      "warmed_seconds": [
+        10.130321624994394,
+        10.190957333339611,
+        10.410739875005675
+      ],
+      "median_seconds": 10.190957333339611,
+      "rtfx": 107.47961051869696,
+      "runtime_client_peak_bytes": 1472235768,
+      "thermals": [
+        {
+          "start": 2,
+          "end": 2
+        },
+        {
+          "start": 2,
+          "end": 2
+        },
+        {
+          "start": 2,
+          "end": 2
+        }
+      ],
+      "low_power_mode": false,
+      "verified_files": 37,
+      "comparison": {
+        "runs": [
+          {
+            "run": 1,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 2,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 3,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          }
+        ],
+        "scope": "Raw timestamp classes and repaired word times; class width is 80 ms. This checks port agreement, not independent human timing accuracy."
+      },
+      "raw_report_sha256": "2dca6342d4db1951ed4727e31220443126a07cc90d5058a38990e96cc710c013"
+    },
+    "phone-full-cooled": {
+      "purpose": "Cooled warmed runtime",
+      "audio_seconds": 1095.320125,
+      "load_seconds": 0.5790977916767588,
+      "initialization_seconds": 0.28183962499315385,
+      "load_lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "load_memory": {
+        "minimum_available_app_bytes": 5679446272,
+        "peak_client_footprint_bytes": 763004672
+      },
+      "preparation_stages": {
+        "prepare_audio": [
+          0.1883932500059018
+        ],
+        "prepare_head": [
+          0.011384041674318723
+        ],
+        "prepare_subsampling": [
+          0.05110041666193865
+        ],
+        "prepare_text_0": [
+          0.04740629166190047
+        ],
+        "prepare_text_1": [
+          0.04683312498673331
+        ],
+        "prepare_text_2": [
+          0.0461782916681841
+        ],
+        "prepare_text_3": [
+          0.04662725000525825
+        ],
+        "prepare_text_4": [
+          0.04695899999933317
+        ],
+        "prepare_text_5": [
+          0.04694362499867566
+        ],
+        "prepare_text_6": [
+          0.04588350000267383
+        ]
+      },
+      "preparation_assets": [
+        {
+          "asset": "subsampling",
+          "completedAssets": 1,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.05110041666193865,
+          "totalAssets": 10
+        },
+        {
+          "asset": "audio",
+          "completedAssets": 2,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.1883932500059018,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_0",
+          "completedAssets": 3,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04740629166190047,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_1",
+          "completedAssets": 4,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04683312498673331,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_2",
+          "completedAssets": 5,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.0461782916681841,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_3",
+          "completedAssets": 6,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04662725000525825,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_4",
+          "completedAssets": 7,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04695899999933317,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_5",
+          "completedAssets": 8,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04694362499867566,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_6",
+          "completedAssets": 9,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.04588350000267383,
+          "totalAssets": 10
+        },
+        {
+          "asset": "head",
+          "completedAssets": 10,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.011384041674318723,
+          "totalAssets": 10
+        }
+      ],
+      "warmed_seconds": [
+        9.100084208330372,
+        9.17330058333755,
+        9.257492124990677
+      ],
+      "median_seconds": 9.17330058333755,
+      "rtfx": 119.40305618999855,
+      "runtime_client_peak_bytes": 1477855312,
+      "thermals": [
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        }
+      ],
+      "low_power_mode": false,
+      "verified_files": 0,
+      "comparison": {
+        "runs": [
+          {
+            "run": 1,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 2,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 3,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 4448,
+            "exact_timestamp_classes": 4448,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          }
+        ],
+        "scope": "Raw timestamp classes and repaired word times; class width is 80 ms. This checks port agreement, not independent human timing accuracy."
+      },
+      "raw_report_sha256": "08a61cd3b6cc3de9e5bfeef1701cb9455084c8c73b392924f7c0bfe6dd526bf5"
+    },
+    "phone-short": {
+      "purpose": "Warmed short runtime",
+      "audio_seconds": 20,
+      "load_seconds": 0.08145458332728595,
+      "initialization_seconds": 0.2835602916602511,
+      "load_lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "load_memory": {
+        "minimum_available_app_bytes": 5612861744,
+        "peak_client_footprint_bytes": 829589200
+      },
+      "preparation_stages": {
+        "prepare_audio": [
+          0.011533208336913958
+        ],
+        "prepare_head": [
+          0.004111000002012588
+        ],
+        "prepare_subsampling": [
+          0.015286750000086613
+        ],
+        "prepare_text_0": [
+          0.0075893750035902485
+        ],
+        "prepare_text_1": [
+          0.00704333333123941
+        ],
+        "prepare_text_2": [
+          0.006917958322446793
+        ],
+        "prepare_text_3": [
+          0.007301458332221955
+        ],
+        "prepare_text_4": [
+          0.007587375002913177
+        ],
+        "prepare_text_5": [
+          0.006753833324182779
+        ],
+        "prepare_text_6": [
+          0.006648499998846091
+        ]
+      },
+      "preparation_assets": [
+        {
+          "asset": "subsampling",
+          "completedAssets": 1,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.015286750000086613,
+          "totalAssets": 10
+        },
+        {
+          "asset": "audio",
+          "completedAssets": 2,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.011533208336913958,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_0",
+          "completedAssets": 3,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.0075893750035902485,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_1",
+          "completedAssets": 4,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.00704333333123941,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_2",
+          "completedAssets": 5,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.006917958322446793,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_3",
+          "completedAssets": 6,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007301458332221955,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_4",
+          "completedAssets": 7,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007587375002913177,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_5",
+          "completedAssets": 8,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.006753833324182779,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_6",
+          "completedAssets": 9,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.006648499998846091,
+          "totalAssets": 10
+        },
+        {
+          "asset": "head",
+          "completedAssets": 10,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.004111000002012588,
+          "totalAssets": 10
+        }
+      ],
+      "warmed_seconds": [
+        0.1272484166547656,
+        0.12240270833717659,
+        0.12234416666615289,
+        0.12480274999688845,
+        0.12471700001333375
+      ],
+      "median_seconds": 0.12471700001333375,
+      "rtfx": 160.36306195516056,
+      "runtime_client_peak_bytes": 1359857576,
+      "thermals": [
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "low_power_mode": false,
+      "verified_files": 0,
+      "comparison": {
+        "runs": [
+          {
+            "run": 1,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 46,
+            "exact_timestamp_classes": 46,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 2,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 46,
+            "exact_timestamp_classes": 46,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 3,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 46,
+            "exact_timestamp_classes": 46,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 4,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 46,
+            "exact_timestamp_classes": 46,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          },
+          {
+            "run": 5,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 46,
+            "exact_timestamp_classes": 46,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          }
+        ],
+        "scope": "Raw timestamp classes and repaired word times; class width is 80 ms. This checks port agreement, not independent human timing accuracy."
+      },
+      "raw_report_sha256": "ce9ace615cc0882e251dcd43d370ff345f2334e7882e8006b981da5925248905"
+    },
+    "phone-placement": {
+      "purpose": "Diagnostic hardware placement",
+      "audio_seconds": 351.752625,
+      "load_seconds": 0.09139345832227264,
+      "initialization_seconds": 0.27212995833542664,
+      "load_lifecycle": {
+        "events": [],
+        "initial_state": "active",
+        "uninterrupted_foreground": true
+      },
+      "load_memory": {
+        "minimum_available_app_bytes": 5613041872,
+        "peak_client_footprint_bytes": 829409072
+      },
+      "preparation_stages": {
+        "prepare_audio": [
+          0.013214999999036081
+        ],
+        "prepare_head": [
+          0.004317500002798624
+        ],
+        "prepare_subsampling": [
+          0.0196893333340995
+        ],
+        "prepare_text_0": [
+          0.007964499993249774
+        ],
+        "prepare_text_1": [
+          0.007637999995495193
+        ],
+        "prepare_text_2": [
+          0.007511583331506699
+        ],
+        "prepare_text_3": [
+          0.007651041669305414
+        ],
+        "prepare_text_4": [
+          0.007388041660306044
+        ],
+        "prepare_text_5": [
+          0.0071616666682530195
+        ],
+        "prepare_text_6": [
+          0.007167958334321156
+        ]
+      },
+      "preparation_assets": [
+        {
+          "asset": "subsampling",
+          "completedAssets": 1,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.0196893333340995,
+          "totalAssets": 10
+        },
+        {
+          "asset": "audio",
+          "completedAssets": 2,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.013214999999036081,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_0",
+          "completedAssets": 3,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007964499993249774,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_1",
+          "completedAssets": 4,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007637999995495193,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_2",
+          "completedAssets": 5,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007511583331506699,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_3",
+          "completedAssets": 6,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007651041669305414,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_4",
+          "completedAssets": 7,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007388041660306044,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_5",
+          "completedAssets": 8,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.0071616666682530195,
+          "totalAssets": 10
+        },
+        {
+          "asset": "text_6",
+          "completedAssets": 9,
+          "functionCount": 4,
+          "phase": "ready",
+          "seconds": 0.007167958334321156,
+          "totalAssets": 10
+        },
+        {
+          "asset": "head",
+          "completedAssets": 10,
+          "functionCount": 1,
+          "phase": "ready",
+          "seconds": 0.004317500002798624,
+          "totalAssets": 10
+        }
+      ],
+      "warmed_seconds": [
+        9.619845875000465
+      ],
+      "median_seconds": 9.619845875000465,
+      "rtfx": 36.565307757592635,
+      "runtime_client_peak_bytes": 3453144536,
+      "thermals": [
+        {
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "low_power_mode": false,
+      "verified_files": 0,
+      "comparison": {
+        "runs": [
+          {
+            "run": 1,
+            "input_plan_matches": true,
+            "timestamp_count_matches": true,
+            "timestamp_classes": 1622,
+            "exact_timestamp_classes": 1622,
+            "maximum_class_difference": 0,
+            "repaired_words_match": true
+          }
+        ],
+        "scope": "Raw timestamp classes and repaired word times; class width is 80 ms. This checks port agreement, not independent human timing accuracy."
+      },
+      "raw_report_sha256": "8c37af23c07058309e539250c8744448c727b1945f251f2b60f978e128ea960a",
+      "placement": {
+        "calls": 204,
+        "ane_predictions": 232,
+        "target_gpu_intervals": 0,
+        "per_stage": {
+          "subsampling": {
+            "calls": 46,
+            "calls_with_ane": 46,
+            "ane_predictions": 46,
+            "gpu_intervals": 0,
+            "interval_ms": 255.46775700000006,
+            "ane_ms": 213.61200100000008,
+            "gpu_ms": 0.0
+          },
+          "audio": {
+            "calls": 46,
+            "calls_with_ane": 46,
+            "ane_predictions": 46,
+            "gpu_intervals": 0,
+            "interval_ms": 458.19937999999985,
+            "ane_ms": 391.644252,
+            "gpu_ms": 0.0
+          },
+          "text_0": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 91.747625,
+            "ane_ms": 83.266667,
+            "gpu_ms": 0.0
+          },
+          "text_1": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 87.917458,
+            "ane_ms": 84.376999,
+            "gpu_ms": 0.0
+          },
+          "text_2": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 86.98441700000001,
+            "ane_ms": 83.331083,
+            "gpu_ms": 0.0
+          },
+          "text_3": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 87.68625,
+            "ane_ms": 83.95545899999999,
+            "gpu_ms": 0.0
+          },
+          "text_4": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 87.97787600000001,
+            "ane_ms": 83.478792,
+            "gpu_ms": 0.0
+          },
+          "text_5": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 86.497208,
+            "ane_ms": 83.51625,
+            "gpu_ms": 0.0
+          },
+          "text_6": {
+            "calls": 3,
+            "calls_with_ane": 3,
+            "ane_predictions": 3,
+            "gpu_intervals": 0,
+            "interval_ms": 86.864792,
+            "ane_ms": 83.584334,
+            "gpu_ms": 0.0
+          },
+          "head": {
+            "calls": 14,
+            "calls_with_ane": 14,
+            "ane_predictions": 14,
+            "gpu_intervals": 0,
+            "interval_ms": 19.047874,
+            "ane_ms": 6.022332,
+            "gpu_ms": 0.0
+          },
+          "prefill_0": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1139.1394570000002,
+            "ane_ms": 1075.3475,
+            "gpu_ms": 0.0
+          },
+          "prefill_1": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1117.5972499999998,
+            "ane_ms": 1060.508749,
+            "gpu_ms": 0.0
+          },
+          "prefill_2": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1119.949251,
+            "ane_ms": 1061.423875,
+            "gpu_ms": 0.0
+          },
+          "prefill_3": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1114.374624,
+            "ane_ms": 1056.2939970000002,
+            "gpu_ms": 0.0
+          },
+          "prefill_4": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1110.524124,
+            "ane_ms": 1054.0273339999999,
+            "gpu_ms": 0.0
+          },
+          "prefill_5": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1115.6417509999999,
+            "ane_ms": 1055.2990000000002,
+            "gpu_ms": 0.0
+          },
+          "prefill_6": {
+            "calls": 11,
+            "calls_with_ane": 11,
+            "ane_predictions": 11,
+            "gpu_intervals": 0,
+            "interval_ms": 1111.930916,
+            "ane_ms": 1053.5355840000002,
+            "gpu_ms": 0.0
+          }
+        },
+        "ambiguous_ane_intervals": 0,
+        "ambiguous_gpu_intervals": 0,
+        "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+        "recording": {
+          "name": "Qwen recording",
+          "stage": "Qwen recording",
+          "start": 1907071208,
+          "end": 11526910916,
+          "process": "GraniteBenchmark (13031)"
+        },
+        "shape_loading_seconds": 0.0,
+        "shape_loads": [],
+        "graph_seconds": 9.17754801,
+        "frontend_calls": 0,
+        "frontend_seconds": 0.0,
+        "ane_prediction_seconds": 9.417805417,
+        "target_gpu_seconds": 0.0,
+        "ane_gpu_overlap_seconds": 0.0,
+        "wall_seconds": 9.619839708,
+        "outside_graph_seconds": 0.442291698,
+        "outside_frontend_and_graph_seconds": 0.442291698,
+        "prediction_interval_coverage": 0.9789981645087095
+      },
+      "selected_capacities": [
+        512,
+        1024,
+        1536,
+        5632
+      ]
+    }
+  }
+}

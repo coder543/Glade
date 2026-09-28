@@ -1,0 +1,309 @@
+{
+  "date": "2026-09-28",
+  "compiler": "coreai-build 3600.83.1",
+  "minimum_deployment_version": "27.0",
+  "preferred_compute": "neural-engine",
+  "components": [
+    {
+      "source": "three-dense-batched-norm/text_0.aimodel",
+      "source_hash": "ac33043dfbcae21d459aa89814368034191a9fe362349fff7f5ca14cd817acc0",
+      "source_bytes": 64346076,
+      "compiled_bytes": 570004794,
+      "files": {
+        "main-h15g.mlirb": 2621,
+        "metadata.json": 193,
+        "stats.json": 1481,
+        "main.hash": 32,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 47861,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 2408394,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 1197252,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 566346960
+      },
+      "seconds": 29.133697916000003,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "ada364efc844bf2087da2b02f499b2bc2a7b6a6cfb59c670f2028a31f1116d69",
+      "metadata": {
+        "producer": "coreai-build-3600.83.1",
+        "assetVersion": "2.0",
+        "creationDate": "20260928T163125Z",
+        "sourceHash": "AC33043DFBCAE21D459AA89814368034191A9FE362349FFF7F5CA14CD817ACC0"
+      },
+      "placement": {
+        "functions": {
+          "positions_1024_lNr5XiQo894ki6kLfGGZCg_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_1536_B4w-k-Py3eERMbcOpoOYkg_1": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_512_ywr9vE7RRjvD1zaGaAxpBw_2": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "prefill_512_9Fxvi8lqiGDKwBKmlKxa3Q_3": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h15g",
+      "platform": "macOS"
+    },
+    {
+      "source": "three-dense-batched-norm/text_0.aimodel",
+      "source_hash": "ac33043dfbcae21d459aa89814368034191a9fe362349fff7f5ca14cd817acc0",
+      "source_bytes": 64346076,
+      "compiled_bytes": 570004778,
+      "files": {
+        "main-h16p.mlirb": 2621,
+        "metadata.json": 193,
+        "stats.json": 1481,
+        "main.hash": 32,
+        "main-h16p-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 47845,
+        "main-h16p-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 2408394,
+        "main-h16p-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 1197252,
+        "main-h16p-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 566346960
+      },
+      "seconds": 26.371482500000003,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "8c61410323105452baac6d3e3e06a510359da35e9114645f27f3fad7d6ed43fe",
+      "metadata": {
+        "producer": "coreai-build-3600.83.1",
+        "assetVersion": "2.0",
+        "creationDate": "20260928T163224Z",
+        "sourceHash": "AC33043DFBCAE21D459AA89814368034191A9FE362349FFF7F5CA14CD817ACC0"
+      },
+      "placement": {
+        "functions": {
+          "positions_1024_lNr5XiQo894ki6kLfGGZCg_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_1536_B4w-k-Py3eERMbcOpoOYkg_1": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_512_ywr9vE7RRjvD1zaGaAxpBw_2": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "prefill_512_9Fxvi8lqiGDKwBKmlKxa3Q_3": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h16p",
+      "platform": "iOS"
+    },
+    {
+      "source": "w8a16-cached/text_0.aimodel",
+      "source_hash": "31d2128c3f207218453704726975a2682c5d17fa3f464c96c433d26089d85383",
+      "source_bytes": 65326407,
+      "compiled_bytes": 572617776,
+      "files": {
+        "main-h15g.mlirb": 2625,
+        "metadata.json": 193,
+        "stats.json": 1498,
+        "main.hash": 32,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 47867,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 4161848,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 2056753,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 566346960
+      },
+      "seconds": 30.58518975,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "e4ae08022bd2a9f1f51153c1f7ffb4a7c01a3432a75af1013e6e874b6e7f594f",
+      "metadata": {
+        "creationDate": "20260928T163323Z",
+        "assetVersion": "2.0",
+        "producer": "coreai-build-3600.83.1",
+        "sourceHash": "31D2128C3F207218453704726975A2682C5D17FA3F464C96C433D26089D85383"
+      },
+      "placement": {
+        "functions": {
+          "positions_1024_lNr5XiQo894ki6kLfGGZCg_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_1536_B4w-k-Py3eERMbcOpoOYkg_1": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "positions_512_ywr9vE7RRjvD1zaGaAxpBw_2": {
+            "fully_ane": false,
+            "no_gpu": false
+          },
+          "prefill_512_9Fxvi8lqiGDKwBKmlKxa3Q_3": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h15g",
+      "platform": "macOS"
+    },
+    {
+      "source": "norm-baseline-probe/text_0.aimodel",
+      "source_hash": "1d6f35cac16b9b5d90b685995e4270d8ade71312070d21493fd109f75b5a878c",
+      "source_bytes": 63642095,
+      "compiled_bytes": 190468494,
+      "files": {
+        "main-h15g.mlirb": 1460,
+        "metadata.json": 193,
+        "stats.json": 1478,
+        "main.hash": 32,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 19503,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 1040899,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 546001,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 188858928
+      },
+      "seconds": 12.926212833000001,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "b354bf651dd8b9e6a16e56856e992f840e41a0cd7e4ea74cf3968e223574af1c",
+      "metadata": {
+        "assetVersion": "2.0",
+        "producer": "coreai-build-3600.83.1",
+        "creationDate": "20260928T163339Z",
+        "sourceHash": "1D6F35CAC16B9B5D90B685995E4270D8ADE71312070D21493FD109F75B5A878C"
+      },
+      "placement": {
+        "functions": {
+          "positions_1536_B4w-k-Py3eERMbcOpoOYkg_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h15g",
+      "platform": "macOS"
+    },
+    {
+      "source": "norm-batch-probe/text_0.aimodel",
+      "source_hash": "a04295debee4d2e7547b81e48e1fe3f325e7d44a42578bd6e5eaf0e6c9286dec",
+      "source_bytes": 63380699,
+      "compiled_bytes": 189804136,
+      "files": {
+        "main-h15g.mlirb": 1459,
+        "metadata.json": 193,
+        "stats.json": 1467,
+        "main.hash": 32,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 19482,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 601375,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 321200,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 188858928
+      },
+      "seconds": 11.349461374999997,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "6ecd73d321b399916a646c04f8ee0a7c120faf013f0df740e67c868a718c6bb5",
+      "metadata": {
+        "assetVersion": "2.0",
+        "sourceHash": "A04295DEBEE4D2E7547B81E48E1FE3F325E7D44A42578BD6E5EAF0E6C9286DEC",
+        "creationDate": "20260928T163350Z",
+        "producer": "coreai-build-3600.83.1"
+      },
+      "placement": {
+        "functions": {
+          "positions_1536_B4w-k-Py3eERMbcOpoOYkg_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h15g",
+      "platform": "macOS"
+    },
+    {
+      "source": "cached-probe/text_0.aimodel",
+      "source_hash": "fa1e60c24762fb457db7ced772dc2da2e71473dd9a99632013870a19aa6e07a2",
+      "source_bytes": 63645331,
+      "compiled_bytes": 190469696,
+      "files": {
+        "main-h15g.mlirb": 1595,
+        "metadata.json": 193,
+        "stats.json": 1450,
+        "main.hash": 32,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist": 19950,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/specialized_model_1.mpsgraph": 1037640,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/original_model_0.mpsgraph": 549908,
+        "main-h15g-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/resources.bin": 188858928
+      },
+      "seconds": 12.422976209,
+      "timed_out": false,
+      "returncode": 0,
+      "diagnostics": [
+        "ANECCompileOffline() failed: OSStatus=0, aneCompileStatus=1, statusdict={",
+        "CompilationFailure"
+      ],
+      "diagnostic_count": 2,
+      "log_sha256": "896df9c96472e6cf529e0f31a972ccbe1f093cff029638b0cac13c24c57cd5d8",
+      "metadata": {
+        "sourceHash": "FA1E60C24762FB457DB7CED772DC2DA2E71473DD9A99632013870A19AA6E07A2",
+        "producer": "coreai-build-3600.83.1",
+        "creationDate": "20260928T163453Z",
+        "assetVersion": "2.0"
+      },
+      "placement": {
+        "functions": {
+          "prefill_512_9Fxvi8lqiGDKwBKmlKxa3Q_0": {
+            "fully_ane": false,
+            "no_gpu": false
+          }
+        },
+        "ane_region_files": []
+      },
+      "source_hash_matches": true,
+      "candidate_for_ane_validation": false,
+      "architecture": "h15g",
+      "platform": "macOS"
+    }
+  ],
+  "note": "Six completed offline text-stage probes. Every compiler process returned zero but reported ANE compilation failure, with no ANE region files and no fully-ANE function flags. These fallback artifacts were not qualified for native loading or inference. No client specialization reduction is established. An additional invocation with a nonexistent source filename is excluded; the corrected cached-only probe is included."
+}

@@ -150,3 +150,56 @@ only. Generated `.aimodelc` directories were removed from the local candidates
 and the experiment archive; source assets, compiler reports, inventories and
 numerical/timing evidence remain for reproducibility. The archived checksum
 inventory describes the original archive and includes the removed files.
+
+## Qwen3 ForcedAligner, September 28
+
+The expensive text stage fails offline ANE compilation with `coreai-build`
+3600.83.1. Six completed probes all returned exit status zero while reporting
+`ANECCompileOffline() failed`, `aneCompileStatus=1`, and `CompilationFailure`.
+None contains an offline ANE region or a fully-ANE function placement flag.
+
+| Four-layer text graph | Target | Offline time | Output size, decimal MB |
+| --- | --- | ---: | ---: |
+| Batched Q/K norms, all dense shapes and cached prefill | M3 `h15g` | 29.13 s | 570.0 |
+| Same graph | A17 Pro `h16p` | 26.37 s | 570.0 |
+| Original separate-head norms, all entrypoints | M3 `h15g` | 30.59 s | 572.6 |
+| Original norms, dense 1536 only | M3 `h15g` | 12.93 s | 190.5 |
+| Batched norms, dense 1536 only | M3 `h15g` | 11.35 s | 189.8 |
+| Cached prefill only | M3 `h15g` | 12.42 s | 190.5 |
+
+The selected source text asset is 64.3 MB, so its failed offline output is
+almost nine times larger. Failure also occurs without batched normalization
+and with single-entrypoint graphs; it is not isolated to either export choice.
+The diagnostics do not identify an actionable operator or dimension error.
+
+These are text-stage probes, not complete-model runtime comparisons. We did
+not promote the fallback outputs or claim an initial-load benefit from them.
+The source bundle does specialize successfully on M3 and A17 Pro. The exact
+reports, source hashes, inventories and diagnostic hashes are in
+[`Alignment/qwen-aot-2026-09-28.json`](Alignment/qwen-aot-2026-09-28.json).
+Failed compiled directories were removed after recording those inventories;
+source assets, summaries and full compiler logs remain on scratch storage.
+
+## Public cache management is not a portable export
+
+The macOS 27 SDK's public Core AI interface and Apple's
+[cache documentation](https://developer.apple.com/documentation/coreai/managing-model-specialization-and-caching)
+expose explicit specialization, cached lookup, deletion, persistence policies,
+bookmarks, and App Group sharing. There is no public cache export/import or
+custom cache-directory initializer in the inspected interface. `AIModelAsset`
+inspects source assets and can remove derived artifacts; it does not export a
+loaded model's specialization.
+
+Apple describes these caches as hardware- and OS-specific. `.persistent`
+protects against normal storage-pressure and source-deletion purging, but OS
+updates still invalidate the specialization. Bookmarks reference an existing
+local specialization; they are not documented as portable compiled artifacts.
+App Groups share the cache among entitled apps on the same device.
+
+Consequently, copying a device cache is not a supported public-API distribution
+strategy established by this investigation. This does not prove that a manual
+copy could never work on an identical configuration. It means there is no
+documented import contract on which the shipping runtime can rely. The supported
+portable compilation route remains architecture-specific `.aimodelc` assets
+from [`coreai-build`](https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time),
+which can still require additional device-side specialization.

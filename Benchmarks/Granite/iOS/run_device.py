@@ -58,6 +58,10 @@ def main():
     p.add_argument('--model', default='granite-w8a16', help='Relative to app Documents')
     p.add_argument('--native', action='store_true', help='Benchmark Lexeme transcribe.cpp; --model is a GGUF file')
     p.add_argument('--audio', required=True, help='Relative to app Documents')
+    alignment = p.add_mutually_exclusive_group()
+    alignment.add_argument('--text', help='Qwen supplied transcript, relative to Documents')
+    alignment.add_argument('--segments', help='Qwen contiguous alignment plan JSON, relative to Documents')
+    p.add_argument('--language', default='en', help='Alignment language code')
     p.add_argument('--warmup', default='jfk_rice_16k_20s.wav')
     p.add_argument('--vad', help='Optional CPU Silero directory, relative to Documents')
     p.add_argument('--runs', type=int, default=3)
@@ -97,6 +101,9 @@ def main():
                '--warmup', args.warmup, '--runs', str(args.runs), '--output', remote, '--exit-after-run']
     if args.vad:
         command += ['--vad', args.vad]
+    if args.text or args.segments:
+        command += ['--text', args.text] if args.text else ['--segments', args.segments]
+        command += ['--language', args.language]
     if args.native:
         command += ['--native']
     if args.verify_bundle:
@@ -217,7 +224,12 @@ def main():
                    if not run.get('lifecycle', {}).get('uninterrupted_foreground', False)]
     if interrupted:
         print('Foreground continuity not confirmed; exclude these runs from clean timings:', interrupted, flush=True)
-    if args.reference:
+    if args.reference and report.get('bundle_metadata', {}).get('format') == 'qwen3-forced-aligner-coreai-v1':
+        from compare_alignment import compare
+        comparison = compare(json.loads(args.reference.read_text()), report)
+        (args.output/'comparison.json').write_text(json.dumps(comparison, indent=2)+'\n')
+        print(json.dumps(comparison), flush=True)
+    elif args.reference:
         source = json.loads(args.reference.read_text())
         reference = source['runs'][0]
         if 'segments' not in reference and 'chunks' in source:
@@ -271,6 +283,9 @@ def main():
             expected['encoder'] = len(timed['segments'])
             if not report['bundle_metadata'].get('fused_subsampling', False):
                 expected['subsampling'] = len(timed['segments'])
+        elif format_name == 'qwen3-forced-aligner-coreai-v1':
+            from compare_alignment import expected_graph_calls
+            expected = expected_graph_calls(report['bundle_metadata'], timed)
         for stage, count in expected.items():
             assert placement['per_stage'].get(stage, {}).get('calls') == count, f'trace lost {stage} calls (expected {count})'
         print('Validated complete recording scope; ANE predictions:', placement['ane_predictions'],

@@ -193,3 +193,21 @@ Measured September 27 phone results for nine published profiles are in
 accuracy comparisons, per-asset preparation, thermal states and separate
 hardware-placement captures. Hot first-preparation runs are excluded from
 reported transcription medians.
+
+## Forced alignment
+
+Qwen bundles use `--text transcript.txt` for one supplied transcript, or
+`--segments plan.json` for the Mac alignment benchmark's contiguous segment plan
+(`startSample`, `sampleCount`, `text`). Paths are relative to Documents. This mode
+aligns the entire supplied plan for warmup and each measured repetition; the ASR
+`--warmup` audio option does not apply. As in the Mac benchmark, file reading is
+excluded from alignment time. `--settle SECONDS` allows the phone to cool after
+initial specialization before warmup.
+
+`--reference` accepts a `qwen-aligner-coreai-bench` JSON report. It compares input
+tokens, audio bounds, raw timestamp classes and repaired word boundaries, and
+records disagreements instead of treating plausible timings as a correctness
+pass. A separate `--trace` run checks the complete recording scope and expected
+counts for subsampling, audio, text/prefill and timestamp-head graph calls.
+Preparation is sequential, reports each asset, and retains the normal public
+cache. These alignment measurements do not include speech recognition.

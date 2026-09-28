@@ -97,9 +97,14 @@ public actor QwenForcedAligner: STTForcedAligning {
             await progress?(.init(asset: name, completedAssets: index, totalAssets: names.count,
                 functionCount: entries.count, phase: .starting, seconds: 0))
             let asset = try CoreAIModelAsset.required(in: bundle.directory, named: name)
+            let progress = progress
             let loaded = try await CoreAIModelAsset.loadFunctions(asset: asset,
                 options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine), names: entries,
-                onRetry: { _ in })
+                onRetry: { detail in
+                    await progress?(.init(asset: name, completedAssets: index, totalAssets: names.count,
+                        functionCount: entries.count, phase: .retrying,
+                        seconds: ProcessInfo.processInfo.systemUptime - start, detail: detail))
+                })
             for (entry, function) in loaded { functions[name + "/" + entry] = function }
             let seconds = ProcessInfo.processInfo.systemUptime - start
             timing?("prepare_" + name, seconds)

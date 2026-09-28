@@ -81,6 +81,13 @@ load does not by itself establish ANE placement. Keep the source FP32 fixture an
 inspect intermediate and per-position errors, since large attention-sink values
 can make a sequence-wide RMS result look reassuring while smaller values differ.
 
+Stage-grouping experiments need reference tensors at each new boundary. For
+seven-layer groups, capture them with `fixture.py --text-boundaries 7 14 21 28`
+and export with `--layers-per-stage 7`. Cached-prefill validation requires more
+source positions than the prefill width so that the second block exercises
+nonempty history. The exporter checks both requirements before loading weights
+or writing assets.
+
 Long-context execution uses a 512-position causal prefill graph with
 the original absolute rotary positions and per-layer key/value history. Earlier
 positions are retained, not recomputed as unrelated text chunks. A 28-layer
@@ -97,12 +104,16 @@ An explicit 128-query subdivision of the prefill attention (targeting roughly
 four-layer graph, and introduced a large native numerical error despite an
 accurate FP32 authoring check. Keep this probe option out of release assets.
 
-Batching Q/K normalization across heads also did not improve the initial
-four-layer, 1,536-position probe: three-run warm medians were 41.2 ms versus
-38.8 ms for the existing per-head form, with identical relative RMS error
-against the reference. These were matched single-entrypoint exports, not a
-whole-model or placement qualification. `--batch-qk-norm` remains experimental
-and disabled by default.
+Batching Q/K normalization across heads traded a small inference cost for lower
+specialization time in the full-bundle experiment. With all three dense shapes
+and four-layer groups, first observed preparation fell from 13:13 to 8:27;
+the full Moon-speech alignment median changed from 7.28 to 7.54 seconds.
+All 4,448 raw timestamp classes matched the original native export. Larger
+seven-layer groups with the same shapes and normalization were slower to prepare
+and run. The selected replacement uses `--batch-qk-norm`; publishing remains on
+hold pending the user's instruction. See the
+[specialization report](../../Benchmarks/Alignment/qwen-specialization-2026-09-28.md)
+for shape tradeoffs, cache caveats, and device qualification.
 
 The initial short-input W8A16 bundle's independent English qualification spans
 five clips, 272.7 seconds and 792 supplied words. Three-run warm medians sum to
@@ -129,7 +140,8 @@ Weights are shared across all entry points, about 62 MiB per four-layer asset.
 The clean release has 38 files totaling approximately 1.11 GB.
 
 `package.py --source BUNDLE --output RELEASE --readme CARD --license LICENSE`
-packages only runtime files and generates checksums. It excludes private fixtures
+packages only runtime files. Verify uploads against the committed Hugging Face
+checksums as described in [the distribution guide](../Distribution/README.md). It excludes private fixtures
 and never publishes automatically. The public bundle is
 [coder543/qwen3-forced-aligner-coreai](https://huggingface.co/coder543/qwen3-forced-aligner-coreai).
 
