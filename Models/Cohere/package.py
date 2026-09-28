@@ -1,6 +1,5 @@
 """Package a portable ANE runtime bundle, excluding CPU/reference sidecars."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -39,14 +38,8 @@ def main():
         "Changes: channels-first encoder, complete Fourier relative-position formulation,\n"
         "W8A16 quantization with selected FP16 projections, cached batched decoder,\n"
         "shared static input shapes. Requires the model-specific host frontend/runtime.\n")
-    entries = []
-    for path in sorted(a.output.rglob('*')):
-        if path.is_file():
-            with path.open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-            entries.append(dict(path=str(path.relative_to(a.output)), bytes=path.stat().st_size, sha256=digest))
-    (a.output/'SHA256.json').write_text(json.dumps(entries, indent=2)+'\n')
-    print(sum(e['bytes'] for e in entries), 'bytes in', len(entries)+1, 'files')
+    payload = [p for p in a.output.rglob("*") if p.is_file()]
+    print(sum(p.stat().st_size for p in payload), "bytes in", len(payload), "files")
 
 
 if __name__ == '__main__':

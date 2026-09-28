@@ -1,6 +1,5 @@
 """Write a public model card and checksum inventory from packaged measurements."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import statistics
@@ -92,17 +91,10 @@ FluidAudio library revision: `5c51c5c93afff0d89594a2a93c3103e790ba648c`. Convert
 
 ## License
 
-Distributed under [{license_name}]({license_url}); see `LICENSE` and `NOTICE`. `SHA256.json` records the size and SHA-256 of every distributed file other than the inventory itself.
+Distributed under [{license_name}]({license_url}); see `LICENSE` and `NOTICE`. Download one Hugging Face snapshot and verify its Hub-provided checksums.
 '''
     (a.bundle/'README.md').write_text(card)
-    inventory = []
-    for file in sorted(a.bundle.rglob('*')):
-        if not file.is_file() or file.name == 'SHA256.json':
-            continue
-        with file.open('rb') as stream:
-            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-        inventory.append(dict(path=str(file.relative_to(a.bundle)), bytes=file.stat().st_size, sha256=digest))
-    (a.bundle/'SHA256.json').write_text(json.dumps(inventory, indent=2)+'\n')
+
 
 
 if __name__ == '__main__':

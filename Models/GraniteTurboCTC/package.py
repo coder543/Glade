@@ -1,6 +1,5 @@
-"""Package only runtime files, attribution and streaming-verifiable checksums."""
+"""Package only runtime files and attribution."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -52,17 +51,10 @@ Split longer recordings into bounded utterances without discarding audio.
 
 Source `.aimodel` assets specialize for the device on first use. They are not
 precompiled `.aimodelc` assets; compilation and execution placement depend on
-the OS/device. SHA256.json records every distributed file except itself.
+the OS/device. Download one Hugging Face snapshot and verify its Hub-provided checksums.
 ''')
-    entries = []
-    for path in sorted(args.output.rglob('*')):
-        if path.is_file():
-            with path.open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-            entries.append(dict(path=str(path.relative_to(args.output)), bytes=path.stat().st_size, sha256=digest))
-    (args.output/'SHA256.json').write_text(json.dumps(entries, indent=2)+'\n')
-    total_bytes = sum(entry['bytes'] for entry in entries) + (args.output/'SHA256.json').stat().st_size
-    print(total_bytes, 'bytes in', len(entries)+1, 'files')
+    payload = [p for p in args.output.rglob("*") if p.is_file()]
+    print(sum(p.stat().st_size for p in payload), "bytes in", len(payload), "files")
 
 
 if __name__ == '__main__':

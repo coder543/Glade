@@ -140,7 +140,7 @@ guaranteed fresh-install times: the underlying ANE cache state is not fully
 observable, and OS/device/application changes can require specialization again.
 
 The download contains portable source assets for on-device specialization.
-`SHA256.json` lists distributed payload checksums.
+Download one Hugging Face snapshot and verify its Hub-provided checksums.
 '''
     (a.bundle/'README.md').write_text(card)
     shutil.copyfile(a.license,a.bundle/'LICENSE')
@@ -149,13 +149,6 @@ The download contains portable source assets for on-device specialization.
     for profile in ['fast','quality']:
         shutil.copyfile(a.license,a.bundle/profile/'LICENSE')
         (a.bundle/profile/'NOTICE').write_text(notice)
-    for directory in [a.bundle/'fast',a.bundle/'quality',a.bundle]:
-        entries=[]
-        for f in sorted(directory.rglob('*')):
-            if not f.is_file() or f==directory/'SHA256.json' or any(part.startswith('.') for part in f.relative_to(directory).parts):continue
-            with f.open('rb') as stream:digest=hashlib.file_digest(stream,'sha256').hexdigest()
-            entries.append(dict(path=str(f.relative_to(directory)),bytes=f.stat().st_size,sha256=digest))
-        (directory/'SHA256.json').write_text(json.dumps(entries,indent=2)+'\n')
-    print('Card and checksums:',a.bundle)
+    print('Card:',a.bundle)
 
 if __name__=='__main__':main()

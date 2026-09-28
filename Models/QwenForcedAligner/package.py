@@ -1,6 +1,5 @@
 """Package qualified runtime assets without fixtures, transcripts or diagnostics."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -27,14 +26,8 @@ def main():
         shutil.copy2(args.source / name, destination)
     shutil.copy2(args.license, args.output / "LICENSE")
     shutil.copy2(args.readme, args.output / "README.md")
-    entries = []
-    for path in sorted(args.output.rglob("*")):
-        if path.is_file():
-            with path.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            entries.append(dict(path=str(path.relative_to(args.output)), bytes=path.stat().st_size, sha256=digest))
-    (args.output / "SHA256.json").write_text(json.dumps(entries, indent=2) + "\n")
-    print(sum(entry["bytes"] for entry in entries), "bytes in", len(entries) + 1, "files")
+    payload = [p for p in args.output.rglob("*") if p.is_file()]
+    print(sum(p.stat().st_size for p in payload), "bytes in", len(payload), "files")
 
 
 if __name__ == "__main__":
