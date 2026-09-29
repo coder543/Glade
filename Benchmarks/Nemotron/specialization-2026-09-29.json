@@ -1,0 +1,770 @@
+{
+  "platform": "M3 MacBook Air, 16 GiB, macOS 27.0.1 (26A434)",
+  "scope": "Fresh process per sample. Public AIModelCache.deleteEntry(for:options:) for each of three assets using ANE preference, then verify missing entry. Sequential specialization and loading every function; no inference in timing. Lower-level compiler caches are not cleared.",
+  "order": [
+    [
+      "single-matched",
+      "dual",
+      "quad",
+      "baseline"
+    ],
+    [
+      "dual",
+      "quad",
+      "baseline",
+      "single-matched"
+    ],
+    [
+      "quad",
+      "baseline",
+      "single-matched",
+      "dual"
+    ]
+  ],
+  "variants": {
+    "baseline": {
+      "preparation_seconds": [
+        24.43807254166677,
+        25.00387583333213,
+        25.2348077500028
+      ],
+      "cached_reload_seconds": [
+        0.02485316666570725,
+        0.025983708332205424,
+        0.02721195833510137
+      ],
+      "assets": {
+        "subsampling.aimodel": {
+          "hash": "140dfa581a0a44280ab4bae24b3114f5876af2e6a46b94105bcccc0796bb9443",
+          "serialized_bytes": 9202909,
+          "preparation_seconds": [
+            0.30876458333295886,
+            0.3974186249979539,
+            0.30279908333250205
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  105
+                ]
+              },
+              "name": "first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  112
+                ]
+              },
+              "name": "subsequent"
+            }
+          ]
+        },
+        "encoder.aimodel": {
+          "hash": "d54a2a3a96b3c19c5380970e52baf9cee96a87deaf8b7b92cbd933b1fa61d818",
+          "serialized_bytes": 586962705,
+          "preparation_seconds": [
+            23.833822791668354,
+            24.29523104166583,
+            24.610036041667627
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  14
+                ],
+                "mask": [
+                  1,
+                  84,
+                  1,
+                  1
+                ]
+              },
+              "name": "main"
+            }
+          ]
+        },
+        "decoder.aimodel": {
+          "hash": "253024a4f07ecde0410515c8495d6672845d16ce81862d56cf24bda83f114e89",
+          "serialized_bytes": 15263995,
+          "preparation_seconds": [
+            0.29548516666545765,
+            0.311226166668348,
+            0.32197262500267243
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ]
+              },
+              "name": "joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "step"
+            }
+          ]
+        }
+      },
+      "median_preparation_seconds": 25.00387583333213,
+      "median_cached_reload_seconds": 0.025983708332205424
+    },
+    "single-matched": {
+      "preparation_seconds": [
+        26.693135000001348,
+        27.01749587499944,
+        26.752882833334297
+      ],
+      "cached_reload_seconds": [
+        0.02561762500408804,
+        0.029088666666211793,
+        0.026446791667694924
+      ],
+      "assets": {
+        "subsampling.aimodel": {
+          "hash": "e19db04fc648a5f03771e7737d551c4b6010f030de26e146c0a31678efca2d74",
+          "serialized_bytes": 9209669,
+          "preparation_seconds": [
+            0.5506923333341547,
+            0.3073862083329004,
+            0.3125169166669366
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  105
+                ]
+              },
+              "name": "first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  112
+                ]
+              },
+              "name": "subsequent"
+            }
+          ]
+        },
+        "encoder.aimodel": {
+          "hash": "c17d2443a2da370f43016e55b7aef308e2dc262e8d9788ee9744ec14ffbab3f4",
+          "serialized_bytes": 588859615,
+          "preparation_seconds": [
+            25.822230041667353,
+            26.39485912500095,
+            26.073962750000646
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  14
+                ],
+                "mask": [
+                  1,
+                  84,
+                  1,
+                  1
+                ]
+              },
+              "name": "main"
+            }
+          ]
+        },
+        "decoder.aimodel": {
+          "hash": "53aae244003c76801037a0ed8a94c6e522775d5df4671ffbf1e5f78b4a512642",
+          "serialized_bytes": 15272357,
+          "preparation_seconds": [
+            0.32021262499984005,
+            0.3152505416655913,
+            0.36640316666671424
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ]
+              },
+              "name": "joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "step"
+            }
+          ]
+        }
+      },
+      "median_preparation_seconds": 26.752882833334297,
+      "median_cached_reload_seconds": 0.026446791667694924
+    },
+    "dual": {
+      "preparation_seconds": [
+        51.350318333330506,
+        52.060533250001754,
+        51.50663358333259
+      ],
+      "cached_reload_seconds": [
+        0.03180087500368245,
+        0.029950416668725666,
+        0.03243158333134488
+      ],
+      "assets": {
+        "subsampling.aimodel": {
+          "hash": "8014046a61af3e20ea369225f47c612f9af36b6effe9beb30d060939ea43c1d0",
+          "serialized_bytes": 9222252,
+          "preparation_seconds": [
+            0.4693752499988477,
+            0.4663363750005374,
+            0.4787040833325591
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  105
+                ]
+              },
+              "name": "first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  9
+                ]
+              },
+              "name": "preview_first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  16
+                ]
+              },
+              "name": "preview_subsequent"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  112
+                ]
+              },
+              "name": "subsequent"
+            }
+          ]
+        },
+        "encoder.aimodel": {
+          "hash": "7916e2b09a2edb582c8ae912c24164760f7d06c2d6de61e9d8276c0ca87bf716",
+          "serialized_bytes": 594313868,
+          "preparation_seconds": [
+            50.37552541666446,
+            51.08288633333359,
+            50.4550865416677
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  14
+                ],
+                "mask": [
+                  1,
+                  84,
+                  1,
+                  1
+                ]
+              },
+              "name": "main"
+            },
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  2
+                ],
+                "mask": [
+                  1,
+                  72,
+                  1,
+                  1
+                ]
+              },
+              "name": "preview"
+            }
+          ]
+        },
+        "decoder.aimodel": {
+          "hash": "161da76c9281102ebc91cc2f5890322d3090702f17b865c62e94c1a2dc9f4a39",
+          "serialized_bytes": 15286382,
+          "preparation_seconds": [
+            0.5054176666671992,
+            0.5113105416676262,
+            0.5728429583323305
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ]
+              },
+              "name": "joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  2
+                ]
+              },
+              "name": "preview_joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  2
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "preview_step"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "step"
+            }
+          ]
+        }
+      },
+      "median_preparation_seconds": 51.50663358333259,
+      "median_cached_reload_seconds": 0.03180087500368245
+    },
+    "quad": {
+      "preparation_seconds": [
+        121.06925262499499,
+        102.31672066666579,
+        102.5656373333295
+      ],
+      "cached_reload_seconds": [
+        0.04137733333118376,
+        0.05003383333678357,
+        0.04614745833168854
+      ],
+      "assets": {
+        "subsampling.aimodel": {
+          "hash": "4e9b2e36777497689f5af5b6a16a506a2c2670e312d277d102da33445772320e",
+          "serialized_bytes": 9246941,
+          "preparation_seconds": [
+            0.8370597083303437,
+            0.8385733750001236,
+            0.8458931666646095
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  105
+                ]
+              },
+              "name": "first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  9
+                ]
+              },
+              "name": "preview_first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  16
+                ]
+              },
+              "name": "preview_subsequent"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  1
+                ]
+              },
+              "name": "q1_first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  8
+                ]
+              },
+              "name": "q1_subsequent"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  49
+                ]
+              },
+              "name": "q7_first"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  56
+                ]
+              },
+              "name": "q7_subsequent"
+            },
+            {
+              "inputs": {
+                "mel": [
+                  1,
+                  1,
+                  128,
+                  112
+                ]
+              },
+              "name": "subsequent"
+            }
+          ]
+        },
+        "encoder.aimodel": {
+          "hash": "05cf4563cc19349d2baa97664d365c6b7eac4420609c9e9368060bda65cef533",
+          "serialized_bytes": 605573575,
+          "preparation_seconds": [
+            119.2964084999985,
+            100.52483645833127,
+            100.7511631666639
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  14
+                ],
+                "mask": [
+                  1,
+                  84,
+                  1,
+                  1
+                ]
+              },
+              "name": "main"
+            },
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  2
+                ],
+                "mask": [
+                  1,
+                  72,
+                  1,
+                  1
+                ]
+              },
+              "name": "preview"
+            },
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  1
+                ],
+                "mask": [
+                  1,
+                  71,
+                  1,
+                  1
+                ]
+              },
+              "name": "q1"
+            },
+            {
+              "inputs": {
+                "hidden": [
+                  1,
+                  1024,
+                  1,
+                  7
+                ],
+                "mask": [
+                  1,
+                  77,
+                  1,
+                  1
+                ]
+              },
+              "name": "q7"
+            }
+          ]
+        },
+        "decoder.aimodel": {
+          "hash": "f26fe2bd0801f9f3343239e8a7e9979d0ec28d0bcc28855bb346be98f0250c17",
+          "serialized_bytes": 15314484,
+          "preparation_seconds": [
+            0.935784416666138,
+            0.9533108333343989,
+            0.9685810000009951
+          ],
+          "placement": "fullyNeuralEngine",
+          "functions": [
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ]
+              },
+              "name": "joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  2
+                ]
+              },
+              "name": "preview_joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  2
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "preview_step"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  1
+                ]
+              },
+              "name": "q1_joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  1
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "q1_step"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  7
+                ]
+              },
+              "name": "q7_joint"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  7
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "q7_step"
+            },
+            {
+              "inputs": {
+                "encoder": [
+                  1,
+                  640,
+                  1,
+                  14
+                ],
+                "hidden": [
+                  1,
+                  1280,
+                  1,
+                  1
+                ]
+              },
+              "name": "step"
+            }
+          ]
+        }
+      },
+      "median_preparation_seconds": 102.5656373333295,
+      "median_cached_reload_seconds": 0.04614745833168854
+    }
+  }
+}

@@ -123,10 +123,10 @@ class Attention(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, source, fused_qkv=False, history=70):
+    def __init__(self, source, fused_qkv=False, history=70, query=14):
         super().__init__()
         self.ff1 = FeedForward(source.feed_forward1, source.norm_feed_forward1)
-        self.attention = Attention(source.self_attn, source.norm_self_att, history=history, fused_qkv=fused_qkv)
+        self.attention = Attention(source.self_attn, source.norm_self_att, query=query, history=history, fused_qkv=fused_qkv)
         self.norm_in, self.norm_conv = Norm(source.norm_conv), Norm(source.conv.norm)
         self.up, self.depth, self.down = [conv(c) for c in
             (source.conv.pointwise_conv1, source.conv.depthwise_conv, source.conv.pointwise_conv2)]
@@ -146,10 +146,10 @@ class Block(nn.Module):
 
 
 class Encoder(nn.Module):
-    def __init__(self, model, fused_qkv=False, cache_history=None):
+    def __init__(self, model, fused_qkv=False, cache_history=None, query=14):
         super().__init__()
         history = cache_history or model.encoder.config.sliding_window-1
-        self.blocks = nn.ModuleList([Block(layer, fused_qkv=fused_qkv, history=history) for layer in model.encoder.layers])
+        self.blocks = nn.ModuleList([Block(layer, fused_qkv=fused_qkv, history=history, query=query) for layer in model.encoder.layers])
         self.project = linear(model.encoder_projector)
         self.has_prompt = hasattr(model, 'prompt_projector')
         if self.has_prompt:

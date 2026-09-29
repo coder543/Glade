@@ -19,7 +19,7 @@ extension DeviceBenchmark {
         let stages = Mutex<[String: [Double]]>([:])
         let callback: @Sendable (String, Double) -> Void = { name, seconds in
             stages.withLock { $0[name, default: []].append(seconds) }
-            if name.hasPrefix("prepare_") {
+            if name.contains("prepare_") {
                 print("Prepared", name, "in", seconds, "seconds")
                 onPreparationStage("Completed \(name) in \(String(format: "%.2f", seconds)) s")
             }
@@ -27,17 +27,24 @@ extension DeviceBenchmark {
         let isDiarization = metadata["format"] as? String == "nemotron3-diarization-coreai-v1"
         let diarizer: NemotronDiarizer?
         let asr: NemotronStreamingTranscriber?
+        let dual: NemotronDualPreviewTranscriber?
+        let useDual = ProcessInfo.processInfo.arguments.contains("--dual-preview")
         if isDiarization {
             diarizer = try NemotronDiarizer(bundle: NemotronDiarizationModelBundle(directory: modelDirectory), stageTiming: callback)
-            asr = nil
+            asr = nil; dual = nil
+        } else if useDual {
+            dual = try NemotronDualPreviewTranscriber(bundle: NemotronModelBundle(directory: modelDirectory),
+                                                      language: "en", stageTiming: callback)
+            asr = nil; diarizer = nil
         } else {
             asr = try NemotronStreamingTranscriber(bundle: NemotronModelBundle(directory: modelDirectory),
                                                    language: "en", stageTiming: callback)
-            diarizer = nil
+            diarizer = nil; dual = nil
         }
         let start = ProcessInfo.processInfo.systemUptime
         if let diarizer { try await diarizer.prepare() }
         if let asr { try await asr.prepare() }
+        if let dual { try await dual.prepare() }
         let preparation = ProcessInfo.processInfo.systemUptime-start
         print("Prepared model in", preparation, "seconds")
         let loadMemory = state.withLock { ["peak_client_footprint_bytes": $0.peak, "minimum_available_app_bytes": $0.minimumAvailable] }
@@ -55,6 +62,18 @@ extension DeviceBenchmark {
         func transcribe(_ name: String, phase: String) async throws -> [String: Any] {
             if let diarizer { try await diarizer.reset() }
             if let asr { try await asr.reset() }
+            if let dual { try await dual.reset() }
+            let qualityHistory = Mutex<(count: Int, hashes: [String])>((0, []))
+            let recordQuality: @Sendable (NemotronStreamingUpdate) -> Void = { update in
+                qualityHistory.withLock { history in
+                    guard update.encoderUpdates > history.count else { return }
+                    history.count = update.encoderUpdates
+                    var hash = SHA256()
+                    update.tokenIDs.withUnsafeBytes { hash.update(data: $0) }
+                    update.tokenFrames.withUnsafeBytes { hash.update(data: $0) }
+                    history.hashes.append(hash.finalize().map { String(format: "%02x", $0) }.joined())
+                }
+            }
             stages.withLock { $0.removeAll() }
             state.withLock { $0.phase = phase; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
             let thermal = ProcessInfo.processInfo.thermalState.rawValue
@@ -68,14 +87,22 @@ extension DeviceBenchmark {
                     probabilities.append(contentsOf: update.probabilities)
                 }
             }
-            while let pcm = try reader.read() {
+            while let pcm = try reader.read(seconds: 0.16) {
                 if let diarizer { try consume(try await diarizer.process(pcm: pcm)) }
-                if let asr { _ = try await asr.process(pcm: pcm) }
+                if let asr { recordQuality(try await asr.process(pcm: pcm)) }
+                if let dual {
+                    _ = try await dual.process(pcm: pcm, onUpdate: { recordQuality($0.quality) })
+                }
                 samples += pcm.count
             }
             var final: NemotronStreamingUpdate?
             if let diarizer { try consume(try await diarizer.finish()) }
             if let asr { final = try await asr.finish() }
+            var previewUpdates = 0
+            if let dual {
+                let result = try await dual.finish()
+                final = result.quality; previewUpdates = result.previewEncoderUpdates
+            }
             let end = ProcessInfo.processInfo.systemUptime
             signposter.endInterval("Stateful recording", interval)
             var result: [String: Any] = ["seconds": end-begin, "consumed_samples": samples,
@@ -89,6 +116,8 @@ extension DeviceBenchmark {
                     guard expectedTokens == nil || expectedTokens == final.tokenIDs else { throw GraniteError.invalidBundle("unstable streaming tokens") }
                     expectedTokens = final.tokenIDs
                 }
+                result["quality_partial_hashes"] = qualityHistory.withLock { $0.hashes }
+                result["preview_encoder_updates"] = previewUpdates
                 result["text"] = final.text; result["token_ids"] = final.tokenIDs
                 result["token_frames"] = final.tokenFrames; result["encoder_updates"] = final.encoderUpdates
             } else {
@@ -115,7 +144,7 @@ extension DeviceBenchmark {
         let warmup = try await transcribe(option("--warmup") ?? audio, phase: "Warmup")
         try await waitForTrace(state: state)
         var report: [String: Any] = ["model": modelDirectory.lastPathComponent, "bundle_metadata": metadata,
-            "host_build_configuration": hostBuildConfiguration, "backend": "Core AI, ANE preferred",
+            "dual_preview": useDual, "host_build_configuration": hostBuildConfiguration, "backend": "Core AI, ANE preferred",
             "os": ProcessInfo.processInfo.operatingSystemVersionString, "device_architecture": AIModel.deviceArchitectureName,
             "physical_memory_bytes": ProcessInfo.processInfo.physicalMemory,
             "low_power_mode": ProcessInfo.processInfo.isLowPowerModeEnabled, "verified_model_files": verifiedFiles,
@@ -132,6 +161,7 @@ extension DeviceBenchmark {
             print("Run", index+1, row["seconds"]!, row["text"]!)
         }
         if let asr { try await asr.unload() }
+        if let dual { try await dual.unload() }
         report["complete"] = true
         try write(report, to: output)
         return "Complete. Preparation: \(preparation) s. Runs: \(runs.map { $0["seconds"]! })"

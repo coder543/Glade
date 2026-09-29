@@ -232,6 +232,9 @@ enum DeviceBenchmark {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
+        if let source = option("--install-nemotron-preview") {
+            return try installNemotronPreview(source: source)
+        }
         if option("--cache-probe") != nil {
             return try await runCacheProbe(progress: progress)
         }
@@ -618,5 +621,65 @@ enum DeviceBenchmark {
             }
         }
         return result == KERN_SUCCESS ? info : nil
+    }
+}
+
+// Explicit deployment aid: replaces one validated Nemotron English directory.
+// It cannot receive a destination path or replace the App Group root.
+extension DeviceBenchmark {
+    static func installNemotronPreview(source name: String) throws -> String {
+        guard !name.isEmpty, !name.contains("/"), name != ".", name != "..",
+              let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+            throw GraniteError.invalidBundle("Invalid preview installation source or unavailable group")
+        }
+        let source = URL.documentsDirectory.appendingPathComponent(name)
+        let bundle = try NemotronModelBundle(directory: source)
+        guard bundle.repository == "nvidia/nemotron-speech-streaming-en-0.6b",
+              bundle.supportsLowLatencyPreview, bundle.usesANEDecoder else {
+            throw GraniteError.invalidBundle("Expected qualified dual-mode English bundle")
+        }
+        let client = SHA256.hash(data: Data("zeropascals.Lexeme".utf8)).map { String(format: "%02x", $0) }.joined()
+        let parent = group.appendingPathComponent("Library/Application Support/SharedModels/v1/Clients/\(client)/SpeechModels/NemotronCoreAI")
+        let target = parent.appendingPathComponent("nemotronEnglish")
+        let staging = parent.appendingPathComponent(".nemotron-preview-\(UUID().uuidString)")
+        let manager = FileManager.default
+        try manager.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: staging) }
+        try manager.copyItem(at: source, to: staging)
+        _ = try NemotronModelBundle(directory: staging)
+        func hashes(_ original: URL) throws -> [String: String] {
+            let directory = original.resolvingSymlinksInPath().standardizedFileURL
+            guard let files = manager.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey]) else {
+                throw GraniteError.invalidBundle("Cannot enumerate staged bundle")
+            }
+            var result: [String: String] = [:]
+            for case let file as URL in files {
+                guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                let handle = try FileHandle(forReadingFrom: file)
+                defer { try? handle.close() }
+                var hash = SHA256()
+                while true {
+                    let data = try autoreleasepool { try handle.read(upToCount: 1_048_576) ?? Data() }
+                    if data.isEmpty { break }
+                    hash.update(data: data)
+                }
+                result[String(file.resolvingSymlinksInPath().standardizedFileURL.path.dropFirst(directory.path.count + 1))] = hash.finalize().map { String(format: "%02x", $0) }.joined()
+            }
+            return result
+        }
+        let verified = try hashes(source)
+        let copied = try hashes(staging)
+        guard !verified.isEmpty, copied == verified else {
+            try write(["source": verified, "staged": copied], to: URL.documentsDirectory.appendingPathComponent("preview-install-mismatch.json"))
+            throw GraniteError.invalidBundle("Staged model hash mismatch; existing weights preserved")
+        }
+        if manager.fileExists(atPath: target.path) {
+            _ = try manager.replaceItemAt(target, withItemAt: staging)
+        } else { try manager.moveItem(at: staging, to: target) }
+        try write(["complete": true, "installed_relative_path": "NemotronCoreAI/nemotronEnglish",
+                   "verified_files": verified, "scope": "Only the Nemotron English model directory was replaced."],
+                  to: URL.documentsDirectory.appendingPathComponent(option("--output") ?? "preview-install.json"))
+        print("Installed verified dual-mode Nemotron English; other models preserved.")
+        return "Nemotron English updated. Other models preserved."
     }
 }

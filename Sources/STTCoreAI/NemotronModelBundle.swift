@@ -1,5 +1,27 @@
 import Foundation
 
+public enum NemotronStreamingMode: Sendable {
+    case quality
+    case lowLatency
+}
+
+struct NemotronStreamingGeometry: Decodable, Sendable {
+    let query_positions: Int
+    let chunk_milliseconds: Int
+    let first_mel_frames: Int
+    let subsequent_mel_frames: Int
+    let encoder_function: String
+    let first_function: String
+    let subsequent_function: String
+    let decoder_step_function: String
+    let decoder_joint_function: String
+
+    static let quality = Self(query_positions: 14, chunk_milliseconds: 1120,
+        first_mel_frames: 105, subsequent_mel_frames: 112, encoder_function: "main",
+        first_function: "first", subsequent_function: "subsequent",
+        decoder_step_function: "step", decoder_joint_function: "joint")
+}
+
 /// Experimental streaming bundle. Family names are shared; checkpoint identity
 /// and its separately qualified configuration live in the bundle metadata.
 public struct NemotronModelBundle: Sendable {
@@ -18,6 +40,18 @@ public struct NemotronModelBundle: Sendable {
     let vocabularySize: Int
     let maximumSymbols: Int
     let fusedSubsampling: Bool
+    let preview: NemotronStreamingGeometry?
+    public var supportsLowLatencyPreview: Bool { preview != nil }
+    public var lowLatencyChunkMilliseconds: Int? { preview?.chunk_milliseconds }
+
+    func geometry(for mode: NemotronStreamingMode) throws -> NemotronStreamingGeometry {
+        switch mode {
+        case .quality: return .quality
+        case .lowLatency:
+            guard let preview else { throw GraniteError.invalidBundle("Nemotron bundle has no low-latency entrypoints") }
+            return preview
+        }
+    }
 
     public init(directory: URL) throws {
         struct Metadata: Decodable {
@@ -33,6 +67,7 @@ public struct NemotronModelBundle: Sendable {
             let decoder_joint_batch_size: Int?
             let supported_locales: [String]?
             let decoder_backend: String?
+            let preview: NemotronStreamingGeometry?
         }
         let metadata = try JSONDecoder().decode(Metadata.self,
             from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
@@ -63,6 +98,19 @@ public struct NemotronModelBundle: Sendable {
             throw GraniteError.invalidBundle("unsupported Nemotron decoder backend")
         }
         usesANEDecoder = metadata.decoder_backend == "ane"
+        preview = metadata.preview
+        if let preview {
+            let names = [preview.encoder_function, preview.first_function, preview.subsequent_function,
+                preview.decoder_step_function, preview.decoder_joint_function]
+            guard !multilingual, !fusedSubsampling, usesANEDecoder,
+                  preview.query_positions == 2, preview.chunk_milliseconds == 160,
+                  preview.first_mel_frames == 9, preview.subsequent_mel_frames == 16,
+                  names.allSatisfy({ !$0.isEmpty && $0.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }) }),
+                  Set(names).count == names.count,
+                  Set(names).isDisjoint(with: ["main", "first", "subsequent", "step", "joint"]) else {
+                throw GraniteError.invalidBundle("unqualified Nemotron preview configuration")
+            }
+        }
         decoderJointBatchSize = metadata.decoder_joint_batch_size ?? 1
         guard (1...14).contains(decoderJointBatchSize) else {
             throw GraniteError.invalidBundle("invalid Nemotron decoder scheduling")

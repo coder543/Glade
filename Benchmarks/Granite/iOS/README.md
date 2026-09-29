@@ -146,10 +146,11 @@ report clean timing runs separately. Export and analyze the relevant tables with
 the parent directory's `analyze_signposts.py`, using process name
 `GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
 remove local diagnostic intermediates after analysis.
-If Xcode cannot resolve the remote app PID, `--trace-all-processes` records the
-device and stops the trace when the benchmark exits. Filter signposts and GPU
-activity by `--process-name GraniteBenchmark` during analysis; ANE intervals
-have temporal attribution only. Review trace data-loss warnings and confirm
+Phone traces always record device-wide, then stop when the benchmark exits.
+The harness does not attach Instruments to a remote PID: wireless PID lookup
+repeatedly failed even while CoreDevice held a live foreground console. No
+manual retry flag is needed. Analysis filters signposts and GPU activity by
+`--process-name GraniteBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
 that the recording and expected model scopes are complete. The driver rejects
 a disconnected trace even when xctrace exits with status zero, exports the
 hardware/signpost tables, and requires a complete timed recording scope matching
@@ -211,3 +212,15 @@ pass. A separate `--trace` run checks the complete recording scope and expected
 counts for subsampling, audio, text/prefill and timestamp-head graph calls.
 Preparation is sequential, reports each asset, and retains the normal public
 cache. These alignment measurements do not include speech recognition.
+
+Nemotron `--dual-preview` runs the bundle's six 160 ms provisional updates per
+1.12 s quality update. Both quality-only and dual controls use 160 ms file reads
+and record a digest of every authoritative token/frame history. Compare those
+digests and final tokens/timestamps, not just final text. Trace validation checks
+quality and preview encoder scopes separately plus all subsampling calls.
+
+`--install-nemotron-preview SOURCE_DIRECTORY` is an explicit deployment action
+for a qualified English dual bundle in Documents. It validates the source,
+stages a copy, verifies every copied file, and atomically replaces only
+`SpeechModels/NemotronCoreAI/nemotronEnglish`. It cannot accept a destination or
+replace the App Group root. Other installed model directories remain untouched.

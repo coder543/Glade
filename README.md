@@ -33,6 +33,14 @@ comparison path. These streaming workloads are measured separately from the
 offline recognizers below. See [accuracy, placement and cadence results](Benchmarks/Nemotron/README.md).
 The CLI recognizes the bundle; the Swift API is `NemotronStreamingTranscriber`.
 
+For interactive clients, `NemotronLiveTranscriber` enables 160 ms speculative
+word previews when the installed English bundle supports them, corrected by
+the independent 1.12 s quality stream. Pass `lowLatencyPreview: false` to load
+and run only the quality stream. Single-mode bundles work with either setting.
+Speculative sentence punctuation waits for quality confirmation to avoid
+blinking at each correction. Final text always comes from quality; use
+`policy: .catchUp` when replaying buffered audio to skip speculative work.
+
 | Streaming bundle (1.12s updates) | 20s JFK | 18:15 JFK | Long RTFx |
 | --- | ---: | ---: | ---: |
 | [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai), ANE decoder | 0.265 s | 14.676 s | 74.6× |
@@ -383,6 +391,13 @@ These are different preparation/cache states, separate from warm inference.
 Later experiments also encountered cached assets whose underlying ANE programs
 were missing. The runtime retries through the public cache API, but rebuilding
 can take many minutes. Stable cache retention remains an unresolved startup issue.
+
+`STTModelCache.placement(for:options:)` reads compiler metadata only after a
+successful load with those options in the current process. Before that it returns
+unknown. Starting another load or deleting its cache entry invalidates that
+evidence; neither reports nor warnings are persisted. `loadedAssets(in:)` lists
+this session's successfully loaded assets for clients displaying placement checks.
+Compiler metadata describes placement intent, not measured hardware occupancy.
 
 ## Published model assets
 

@@ -1,12 +1,15 @@
 #if canImport(CoreAI)
 import CoreAI
 import Foundation
+import Synchronization
 
 /// Cache used by every STTCoreAI runtime, including preparation and recovery.
 /// Set `STTCoreAIModelCacheAppGroup` in the host app's Info.plist to share
 /// specializations with other entitled apps using the same model files.
 /// Hosts without that key (including the CLI) retain their app-local cache.
 public enum STTModelCache {
+    private struct LoadKey: Hashable, Sendable { let url: URL; let options: SpecializationOptions }
+    private static let evidence = Mutex(ModelLoadEvidence<LoadKey>())
     public static let appGroupInfoKey = "STTCoreAIModelCacheAppGroup"
 
     private static let configuredCache = Result {
@@ -20,25 +23,46 @@ public enum STTModelCache {
 
     public static func load(contentsOf url: URL, options: SpecializationOptions = .default) async throws -> AIModel {
         try Task.checkCancellation()
-        return try await AIModel.specialize(contentsOf: url.resolvingSymlinksInPath(),
+        let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
+        let generation = evidence.withLock { $0.begin(key) }
+        let model = try await AIModel.specialize(contentsOf: key.url,
             options: options, cache: shared(), cachePolicy: .default)
+        try Task.checkCancellation()
+        evidence.withLock { $0.complete(key, generation: generation, bookmark: model.bookmarkData) }
+        return model
     }
 
-    /// Inspect an existing specialization without creating one or running inference.
+    /// Inspect only a specialization successfully loaded in this process, using
+    /// its current compiler manifest. No placement result is persisted. A fresh
+    /// app launch, failed reload or cache invalidation yields unknown, not an old warning.
     public static func placement(for url: URL, options: SpecializationOptions = .init(preferredComputeUnitKind: .neuralEngine)) -> STTModelPlacement {
         do {
-            guard let model = try shared().model(for: url.resolvingSymlinksInPath(), options: options) else {
+            let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
+            guard let bookmark = evidence.withLock({ $0.bookmark(for: key) }) else {
+                return .unknown("No successful load in the current process")
+            }
+            guard let model = try shared().model(for: key.url, options: options), model.bookmarkData == bookmark else {
                 return .unknown("No cached specialization")
             }
             return STTModelPlacement.inspect(model)
         } catch { return .unknown("Cached specialization could not be inspected: \(error.localizedDescription)") }
     }
 
+    /// Assets loaded in this process, not all entries left behind on disk.
+    public static func loadedAssets(in directory: URL) -> [URL] {
+        let prefix = directory.resolvingSymlinksInPath().path + "/"
+        return evidence.withLock { Array(Set($0.keys.filter { $0.url.path.hasPrefix(prefix) }.map(\.url))).sorted { $0.path < $1.path } }
+    }
+
     public static func deleteEntry(for url: URL, options: SpecializationOptions) throws {
+        let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
+        evidence.withLock { $0.remove { $0 == key } }
         try shared().deleteEntry(for: url.resolvingSymlinksInPath(), options: options)
     }
 
     public static func deleteEntries(for url: URL) throws {
+        let url = url.resolvingSymlinksInPath()
+        evidence.withLock { $0.remove { $0.url == url } }
         try shared().deleteEntries(for: url.resolvingSymlinksInPath())
     }
 

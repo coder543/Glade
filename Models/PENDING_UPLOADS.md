@@ -1,7 +1,7 @@
 # Pending model uploads
 
-No queued uploads remain as of September 28, 2026. The user authorized publication
-of the queued files after the earlier publishing hold.
+No queued uploads remain as of September 29, 2026. The user authorized publication
+of the qualified dual-mode Nemotron English bundle after the earlier hold.
 
 The subsequently published checksum-manifest cleanup removed root and profile
 `SHA256.json` files from all ten Core AI repositories and updated their model
@@ -10,6 +10,13 @@ record provenance; clients now verify against Hugging Face snapshot metadata.
 All updated cards were checked against their new uploaded commits.
 
 ## Published
+
+- Nemotron English: shared-weight 160 ms preview and 1.12 s quality entrypoints,
+  qualified on M3 and iPhone 15 Pro Max. Updated current-bundle performance,
+  preparation, placement and accuracy documentation. Published at
+  [a8c91d5](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai/commit/a8c91d5fc16d70f4590f4ae7946dae410a680323).
+  All 17 payload/card files verified against Hub checksums. Local evaluation
+  receipts, authoring qualification JSON and quad-shape experiments were excluded.
 
 - Qwen3 ForcedAligner: selected W8A16 export with batched Q/K normalization,
   four layers per text asset, dense shapes 512/1024/1536, 512-position prefill and

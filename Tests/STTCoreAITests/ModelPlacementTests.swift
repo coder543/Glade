@@ -44,3 +44,20 @@ private func placementManifest(flags: [Any], regionHash: String?, version: Strin
         #expect(report.functions.count == 2)
     }
 }
+
+@Test func loadEvidenceIsNeverRestoredAcrossSessionsAndLateLoadsCannotRestoreWarnings() {
+    var session = ModelLoadEvidence<String>()
+    let first = session.begin("encoder")
+    session.complete("encoder", generation: first, bookmark: Data([1]))
+    #expect(session.bookmark(for: "encoder") == Data([1]))
+    #expect(ModelLoadEvidence<String>().bookmark(for: "encoder") == nil)
+    let second = session.begin("encoder")
+    #expect(session.bookmark(for: "encoder") == nil)
+    session.complete("encoder", generation: first, bookmark: Data([1]))
+    #expect(session.bookmark(for: "encoder") == nil)
+    session.complete("encoder", generation: second, bookmark: Data([2]))
+    #expect(session.bookmark(for: "encoder") == Data([2]))
+    session.remove { $0 == "encoder" }
+    session.complete("encoder", generation: second, bookmark: Data([2]))
+    #expect(session.keys.isEmpty)
+}

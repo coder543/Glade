@@ -1,6 +1,27 @@
 import Foundation
 import Testing
 @testable import STTCoreAI
+#if canImport(CoreAI)
+import CoreAI
+
+@Test(arguments: [1,2]) func nemotronCheckpointCopiesLogicalStateWithoutAliasingPaddedOutputs(lastStride: Int) {
+    var array = NDArray(shape: [2,3,1,2], scalarType: .float16, strides: [128,32,16,lastStride])
+    let expected = (0..<12).map(Float16.init)
+    do {
+        var view = array.mutableView(as: Float16.self)
+        expected.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
+    }
+    let checkpoint = NemotronStateCopy.elements(array)
+    do {
+        var view = array.mutableView(as: Float16.self)
+        [Float16](repeating: 99, count: 12).withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
+    }
+    #expect(checkpoint == expected)
+    #expect(NemotronStateCopy.elements(array) == Array(repeating: 99, count: 12))
+    NemotronStateCopy.overwrite(checkpoint, in: &array)
+    #expect(NemotronStateCopy.elements(array) == expected)
+}
+#endif
 
 @Test func nemotronBundleKeepsCheckpointIdentityAndRejectsUnqualifiedConfigurations() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -27,6 +48,22 @@ import Testing
     #expect(ane.modelNames.contains("decoder"))
     #expect(ane.modelFiles.contains("embeddings.f16"))
     #expect(!ane.modelFiles.contains("decoder.f32"))
+    #expect(!ane.supportsLowLatencyPreview)
+    #expect(throws: GraniteError.self) { try ane.geometry(for: .lowLatency) }
+    var preview: [String: Any] = ["query_positions":2, "chunk_milliseconds":160,
+        "first_mel_frames":9, "subsequent_mel_frames":16, "encoder_function":"preview",
+        "first_function":"preview_first", "subsequent_function":"preview_subsequent",
+        "decoder_step_function":"preview_step", "decoder_joint_function":"preview_joint"]
+    metadata["preview"] = preview
+    try save(metadata)
+    let dual = try NemotronModelBundle(directory: directory)
+    #expect(dual.supportsLowLatencyPreview)
+    #expect(try dual.geometry(for: .lowLatency).query_positions == 2)
+    preview["query_positions"] = 3
+    metadata["preview"] = preview
+    try save(metadata)
+    #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+    metadata.removeValue(forKey: "preview")
     metadata["decoder_backend"] = "unsupported"
     try save(metadata)
     #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
@@ -49,6 +86,27 @@ import Testing
     metadata["prompt_dictionary"] = ["auto":101, "invalid":128]
     try save(metadata)
     #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+}
+
+@Test func nemotronPreviewRunsSixTimesThenQualitySupersedesEvenSilence() {
+    var cadence = NemotronPreviewCadence()
+    for qualityUpdates in 0..<12 {
+        for _ in 0..<6 { #expect(cadence.advance(qualityUpdates: qualityUpdates, policy: .live) == .preview) }
+        #expect(cadence.advance(qualityUpdates: qualityUpdates+1, policy: .live) == .rebase)
+    }
+}
+
+@Test func nemotronCatchUpSkipsPreviewAndWaitsForFreshQualityBoundary() {
+    var cadence = NemotronPreviewCadence()
+    #expect(cadence.advance(qualityUpdates: 0, policy: .live) == .preview)
+    for update in 1...100 { #expect(cadence.advance(qualityUpdates: update, policy: .catchUp) == .qualityOnly) }
+    // Neither leftover replay audio nor an empty live delivery runs preview.
+    #expect(cadence.advance(qualityUpdates: 100, policy: .live) == .qualityOnly)
+    #expect(cadence.advance(qualityUpdates: 100, policy: .live) == .qualityOnly)
+    #expect(cadence.advance(qualityUpdates: 101, policy: .live) == .rebase)
+    #expect(cadence.advance(qualityUpdates: 101, policy: .live) == .preview)
+    #expect(cadence.advance(qualityUpdates: 101, policy: .catchUp) == .qualityOnly)
+    #expect(cadence.advance(qualityUpdates: 101, policy: .live) == .qualityOnly)
 }
 
 @Test func nemotronContinuousFrontendIsIndependentOfInputBoundaries() throws {

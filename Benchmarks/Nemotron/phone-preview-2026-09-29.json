@@ -1,0 +1,229 @@
+{
+  "device": "iPhone 15 Pro Max / A17 Pro",
+  "date": "2026-09-29",
+  "runtime": "Release; public Core AI; ANE preferred; app-private cache",
+  "measurements": {
+    "quality-short": {
+      "load_seconds": 55.293256916667815,
+      "run_seconds": [
+        0.3612103333325649,
+        0.3586351666654082,
+        0.3583384583325824
+      ],
+      "median_seconds": 0.3586351666654082,
+      "peak_client_footprint_bytes": 788826192,
+      "uninterrupted_foreground": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "dual-short": {
+      "load_seconds": 0.18952441666806408,
+      "run_seconds": [
+        1.9893234166665934,
+        1.995540500000061,
+        1.9897612083332206
+      ],
+      "median_seconds": 1.9897612083332206,
+      "peak_client_footprint_bytes": 758990688,
+      "uninterrupted_foreground": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "quality-full": {
+      "load_seconds": 0.14025395833414223,
+      "run_seconds": [
+        21.0700053749988
+      ],
+      "median_seconds": 21.0700053749988,
+      "peak_client_footprint_bytes": 725288656,
+      "uninterrupted_foreground": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "dual-full": {
+      "load_seconds": 0.13782837500002643,
+      "run_seconds": [
+        117.54478583333366
+      ],
+      "median_seconds": 117.54478583333366,
+      "peak_client_footprint_bytes": 756598504,
+      "uninterrupted_foreground": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "comparisons": {
+    "short": [
+      {
+        "token_ids": true,
+        "token_frames": true,
+        "quality_partial_hashes": true,
+        "consumed_samples": true,
+        "text": true
+      },
+      {
+        "token_ids": true,
+        "token_frames": true,
+        "quality_partial_hashes": true,
+        "consumed_samples": true,
+        "text": true
+      },
+      {
+        "token_ids": true,
+        "token_frames": true,
+        "quality_partial_hashes": true,
+        "consumed_samples": true,
+        "text": true
+      }
+    ],
+    "full": [
+      {
+        "token_ids": true,
+        "token_frames": true,
+        "quality_partial_hashes": true,
+        "consumed_samples": true,
+        "text": true
+      }
+    ]
+  },
+  "placement": {
+    "calls": 523,
+    "ane_predictions": 400,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "Nemotron subsampling": {
+        "calls": 126,
+        "calls_with_ane": 126,
+        "ane_predictions": 126,
+        "gpu_intervals": 0,
+        "interval_ms": 104.76375100000006,
+        "ane_ms": 33.93737499999999,
+        "gpu_ms": 0.0
+      },
+      "Nemotron preview encoder": {
+        "calls": 108,
+        "calls_with_ane": 108,
+        "ane_predictions": 108,
+        "gpu_intervals": 0,
+        "interval_ms": 1467.8501190000002,
+        "ane_ms": 1416.3261620000005,
+        "gpu_ms": 0.0
+      },
+      "Nemotron decoder step": {
+        "calls": 147,
+        "calls_with_ane": 147,
+        "ane_predictions": 147,
+        "gpu_intervals": 0,
+        "interval_ms": 111.97137399999998,
+        "ane_ms": 49.79883200000004,
+        "gpu_ms": 0.0
+      },
+      "Nemotron decoder joint": {
+        "calls": 124,
+        "calls_with_ane": 1,
+        "ane_predictions": 1,
+        "gpu_intervals": 0,
+        "interval_ms": 44.152288999999996,
+        "ane_ms": 0.001541,
+        "gpu_ms": 0.0
+      },
+      "Nemotron encoder": {
+        "calls": 18,
+        "calls_with_ane": 18,
+        "ane_predictions": 18,
+        "gpu_intervals": 0,
+        "interval_ms": 251.49291599999998,
+        "ane_ms": 242.03658199999998,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 0,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": {
+      "name": "Stateful recording",
+      "stage": "Stateful recording",
+      "start": 1857075458,
+      "end": 3899532916,
+      "process": "GraniteBenchmark (2153)"
+    },
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 1.980230449,
+    "frontend_calls": 0,
+    "frontend_seconds": 0.0,
+    "ane_prediction_seconds": 1.742100492,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0,
+    "wall_seconds": 2.042457458,
+    "outside_graph_seconds": 0.06222700899999989,
+    "outside_frontend_and_graph_seconds": 0.06222700899999989,
+    "prediction_interval_coverage": 0.8529433429207808
+  },
+  "bundle_sha256": {
+    "LICENSE": "2d098d73b874ffa94d2cfab360c82f6f0cfed513793d826ec9c2de0141ec2d78",
+    "NOTICE": "db7af0f55516741a64748df6cb208bc0e00eaa9e12334e258ba6fdd29c2a0425",
+    "decoder.aimodel/main.hash": "975b417ee2dc0359c43ee3ac4f1a01d5c69c76deebc32f78b3ef8842840dcbec",
+    "decoder.aimodel/main.mlirb": "161da76c9281102ebc91cc2f5890322d3090702f17b865c62e94c1a2dc9f4a39",
+    "decoder.aimodel/metadata.json": "12cc5ecfa9e9b8313f72ebdb6cdf8005976d4a226fc02c6a02d55ad3b41d9efb",
+    "embeddings.f16": "77d74809220380b3e0647d72b64d9de92ab754555633ba45d4078cc2a8094dd9",
+    "encoder.aimodel/main.hash": "cdbdda7c8ea28ac18fae1258797d011766d35f31ac8afa6891b029f216956368",
+    "encoder.aimodel/main.mlirb": "7916e2b09a2edb582c8ae912c24164760f7d06c2d6de61e9d8276c0ca87bf716",
+    "encoder.aimodel/metadata.json": "cc9cb0a82d99f3b7e6acdaff5f5a246ea6c9248bc15063bacc05929f10de2383",
+    "mel-filter.f32": "bce5ec5f194a5913f6508cee5a85512e7bad2352db8fc28f5c6ff75af8b09137",
+    "metadata.json": "75590b344fbe3839e83d2e9be5347700a8402f3934c62d482c7aef525e57f213",
+    "preview-qualification.json": "7cf29da111217f20900df5928e06531a9144876e70c5d09694fb5c6a7de90cbc",
+    "subsampling.aimodel/main.hash": "c11773cb77490df8dbea21666e74b768d18d3a8149bb1bec9e256508fa4cadf2",
+    "subsampling.aimodel/main.mlirb": "8014046a61af3e20ea369225f47c612f9af36b6effe9beb30d060939ea43c1d0",
+    "subsampling.aimodel/metadata.json": "b1765162e4fe53e9e500398a9fe96ce91229c8c8306822cba009da9990ca97c9",
+    "vocabulary.json": "17be9d11b0289365354434d9cf516a172390250e98757a3505fb3793d76d7ba6",
+    "window.f32": "c427e2029118cf789649e5a4d439b6115d0dd0cbf95dcd22f65e3c848add8c5b"
+  },
+  "publication": {
+    "repository": "coder543/nemotron-speech-streaming-en-0.6b-coreai",
+    "revision": "a8c91d5fc16d70f4590f4ae7946dae410a680323",
+    "verified_published_files": 17,
+    "excluded_local_files": [
+      ".hf-local-evaluation.json",
+      "preview-qualification.json"
+    ]
+  },
+  "shared_installation": {
+    "verified_files": 18,
+    "all_file_hashes_match_local": true,
+    "unrelated_entries_changed": 0,
+    "unrelated_entries_checked": 251
+  }
+}

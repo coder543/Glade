@@ -15,12 +15,13 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     public let wordTimings: [STTWordTiming]?
 }
 
-/// Experimental 1.12-second streaming implementation. Encoder and subsampling
+/// Streaming implementation with bundle-defined quality and optional preview entrypoints. Encoder and subsampling
 /// prefer ANE; decoder placement comes from the separately qualified bundle.
 /// ANE predictor/joint graphs and an Accelerate CPU comparison are supported. Call reset
 /// between recordings, never between updates of one recording.
 public actor NemotronStreamingTranscriber {
     public let bundle: NemotronModelBundle
+    private let geometry: NemotronStreamingGeometry
     private var features: NemotronFeatures
     private var decoder: NemotronCPUDecoder?
     private let aneDecoder: NemotronANEDecoder?
@@ -42,6 +43,7 @@ public actor NemotronStreamingTranscriber {
     private var subsamplingCaches: [NDArray] = []
     private var pendingMel: [Float] = []
     private var updates = 0
+    private var positionsProcessed = 0
     private var ended = false
     private var failed = false
     private var busy = false
@@ -51,6 +53,7 @@ public actor NemotronStreamingTranscriber {
 
     public init(bundle: NemotronModelBundle,
                 language: String = "auto",
+                mode: NemotronStreamingMode = .quality,
                 wordTimings: STTWordTimingPolicy = .notRequested,
                 decoderJointBatchSize: Int? = nil,
                 reuseOutputs: Bool = true,
@@ -60,6 +63,7 @@ public actor NemotronStreamingTranscriber {
             throw GraniteError.invalidBundle("high-quality forced alignment requires non-streaming audio")
         }
         self.bundle = bundle
+        geometry = try bundle.geometry(for: mode)
         wordTimingPolicy = wordTimings
         self.reuseOutputs = reuseOutputs
         let pieces = try JSONDecoder().decode([String].self, from: Data(contentsOf: bundle.directory.appendingPathComponent("vocabulary.json")))
@@ -81,7 +85,7 @@ public actor NemotronStreamingTranscriber {
         features = try NemotronFeatures(directory: bundle.directory)
         if bundle.usesANEDecoder {
             guard decoderJointBatchSize == nil else { throw GraniteError.invalidBundle("CPU batch override requires a CPU decoder bundle") }
-            aneDecoder = try NemotronANEDecoder(bundle: bundle, reuseOutputs: reuseOutputs)
+            aneDecoder = try NemotronANEDecoder(bundle: bundle, geometry: geometry, reuseOutputs: reuseOutputs)
             decoder = nil
         } else {
             aneDecoder = nil
@@ -106,11 +110,11 @@ public actor NemotronStreamingTranscriber {
             let asset = try CoreAIModelAsset.required(in: bundle.directory, named: name)
             let functions = try await CoreAIModelAsset.loadFunctions(asset: asset,
                 options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine),
-                names: name == "encoder" && !bundle.fusedSubsampling ? ["main"] : ["first", "subsequent"], onRetry: { _ in })
-            if name == "encoder" && !bundle.fusedSubsampling { encoder = functions["main"] }
+                names: name == "encoder" && !bundle.fusedSubsampling ? [geometry.encoder_function] : [geometry.first_function, geometry.subsequent_function], onRetry: { _ in })
+            if name == "encoder" && !bundle.fusedSubsampling { encoder = functions[geometry.encoder_function] }
             else {
-                firstFunction = functions["first"]
-                nextFunction = functions["subsequent"]
+                firstFunction = functions[geometry.first_function]
+                nextFunction = functions[geometry.subsequent_function]
                 if bundle.fusedSubsampling { encoder = firstFunction }
             }
             timing?("prepare_\(name)", ProcessInfo.processInfo.systemUptime-start)
@@ -135,7 +139,7 @@ public actor NemotronStreamingTranscriber {
     }
 
     private func resetState() async {
-        features.reset(); decoder?.reset(); await aneDecoder?.reset(); updates = 0; ended = false; failed = false
+        features.reset(); decoder?.reset(); await aneDecoder?.reset(); updates = 0; positionsProcessed = 0; ended = false; failed = false
         pendingMel.removeAll(keepingCapacity: true)
         if reuseOutputs, let encoder {
             keys = Self.outputBuffer(encoder, "next_keys", zeroed: true)
@@ -162,7 +166,7 @@ public actor NemotronStreamingTranscriber {
         keys = nil; values = nil; convolutions = nil; subsamplingCaches.removeAll()
         spareKeys = nil; spareValues = nil; spareConvolutions = nil; encodedBuffer = nil
         pendingMel.removeAll(); features.reset(); decoder?.reset(); await aneDecoder?.unload()
-        updates = 0; ended = false; failed = false
+        updates = 0; positionsProcessed = 0; ended = false; failed = false
     }
 
     public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
@@ -209,6 +213,47 @@ public actor NemotronStreamingTranscriber {
         return await snapshot()
     }
 
+    struct State: Sendable {
+        let features: NemotronFeatures
+        let decoder: NemotronCPUDecoder?
+        let aneDecoder: NemotronANEDecoder.State?
+        let keys: [Float16], values: [Float16], convolutions: [Float16]
+        let subsampling: [[Float16]]
+        let pendingMel: [Float]
+        let positionsProcessed: Int
+    }
+
+    func checkpoint() async throws -> State {
+        guard !busy, !ended, !failed, let keys, let values, let convolutions else {
+            throw GraniteError.invalidBundle("cannot fork an inactive or busy Nemotron stream")
+        }
+        busy = true; defer { busy = false }
+        return State(features: features, decoder: decoder, aneDecoder: await aneDecoder?.checkpoint(),
+            keys: NemotronStateCopy.elements(keys), values: NemotronStateCopy.elements(values),
+            convolutions: NemotronStateCopy.elements(convolutions),
+            subsampling: subsamplingCaches.map(NemotronStateCopy.elements), pendingMel: pendingMel,
+            positionsProcessed: positionsProcessed)
+    }
+
+    func restore(_ state: State) async throws {
+        guard !busy else { throw GraniteError.invalidBundle("cannot restore a busy Nemotron stream") }
+        busy = true; defer { busy = false }
+        try await prepareFunctions()
+        features = state.features; decoder = state.decoder
+        if let saved = state.aneDecoder { await aneDecoder?.restore(saved) }
+        NemotronStateCopy.overwrite(state.keys, in: &keys)
+        NemotronStateCopy.overwrite(state.values, in: &values)
+        NemotronStateCopy.overwrite(state.convolutions, in: &convolutions)
+        subsamplingCaches = state.subsampling.enumerated().map { index, values in
+            guard case .ndArray(let d) = firstFunction!.descriptor.inputDescriptor(of: "cache\(index)") else {
+                preconditionFailure("Missing subsampling cache descriptor")
+            }
+            return Self.tensor(d.shape, values: values)
+        }
+        pendingMel = state.pendingMel; positionsProcessed = state.positionsProcessed
+        updates = 0; ended = false; failed = false
+    }
+
     private func snapshot() async -> NemotronStreamingUpdate {
         if let aneDecoder {
             let output = await aneDecoder.snapshot()
@@ -229,13 +274,13 @@ public actor NemotronStreamingTranscriber {
     }
 
     private func drain(final: Bool) async throws {
-        while pendingMel.count >= (updates == 0 ? 105 : 112)*128 || (final && !pendingMel.isEmpty) {
-            let frames = updates == 0 ? 105 : 112, count = min(frames*128, pendingMel.count)
+        while pendingMel.count >= (positionsProcessed == 0 ? geometry.first_mel_frames : geometry.subsequent_mel_frames)*128 || (final && !pendingMel.isEmpty) {
+            let frames = positionsProcessed == 0 ? geometry.first_mel_frames : geometry.subsequent_mel_frames, count = min(frames*128, pendingMel.count)
             var mel = [Float16](repeating: 0, count: frames*128)
             for t in 0..<(count/128) { for c in 0..<128 { mel[c*frames+t] = Float16(pendingMel[t*128+c]) } }
             pendingMel.removeFirst(count)
             var start = ProcessInfo.processInfo.systemUptime
-            let prefix = updates == 0 ? firstFunction! : nextFunction!
+            let prefix = positionsProcessed == 0 ? firstFunction! : nextFunction!
             var graphInputs = ["mel": Self.tensor([1,1,128,frames], values: mel),
                 "cache0": subsamplingCaches[0], "cache1": subsamplingCaches[1], "cache2": subsamplingCaches[2]]
             if !bundle.fusedSubsampling {
@@ -249,14 +294,15 @@ public actor NemotronStreamingTranscriber {
                 graphInputs = ["hidden": hidden]
             }
             let history = bundle.cacheHistoryPositions
-            var mask = [Float16](repeating: 0, count: history+14)
-            for i in 0..<(history-min(bundle.historyPositions,updates*14)) { mask[i] = -40000 }
+            var mask = [Float16](repeating: 0, count: history+geometry.query_positions)
+            for i in 0..<(history-min(bundle.historyPositions,positionsProcessed)) { mask[i] = -40000 }
             graphInputs["keys"] = keys!; graphInputs["values"] = values!
             graphInputs["convolutions"] = convolutions!
-            graphInputs["mask"] = Self.tensor([1,history+14,1,1], values: mask)
+            graphInputs["mask"] = Self.tensor([1,history+geometry.query_positions,1,1], values: mask)
             if let prompt { graphInputs["prompt"] = prompt }
             let function = bundle.fusedSubsampling ? prefix : encoder!
-            let encoderInterval = signposter.beginInterval("Nemotron encoder", id: signposter.makeSignpostID())
+            let encoderName: StaticString = geometry.query_positions == 2 ? "Nemotron preview encoder" : "Nemotron encoder"
+            let encoderInterval = signposter.beginInterval(encoderName, id: signposter.makeSignpostID())
             start = ProcessInfo.processInfo.systemUptime
             let output: NDArray
             if reuseOutputs {
@@ -289,13 +335,14 @@ public actor NemotronStreamingTranscriber {
             }
             let activations = Self.floats(output)
             timing?("encoder", ProcessInfo.processInfo.systemUptime-start)
-            signposter.endInterval("Nemotron encoder", encoderInterval)
+            signposter.endInterval(encoderName, encoderInterval)
             try diagnostic?("encoded", activations)
             start = ProcessInfo.processInfo.systemUptime
             if let aneDecoder { try await aneDecoder.decode(activations) }
-            else { try decoder!.decode(activations) }
+            else { try decoder!.decode(activations, frames: geometry.query_positions) }
             timing?("decoder", ProcessInfo.processInfo.systemUptime-start)
             updates += 1
+            positionsProcessed += geometry.query_positions
         }
     }
 

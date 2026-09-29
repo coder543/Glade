@@ -7,6 +7,7 @@ import os
 /// runs in the ANE-preferred graph. State never resets between audio updates.
 actor NemotronANEDecoder {
     private let bundle: NemotronModelBundle
+    private let geometry: NemotronStreamingGeometry
     private let embeddings: [Float16]
     private let vocabulary: [String]
     private var step: InferenceFunction?
@@ -27,8 +28,9 @@ actor NemotronANEDecoder {
     private var tokenFrames: [Int] = []
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Nemotron")
 
-    init(bundle: NemotronModelBundle, reuseOutputs: Bool) throws {
+    init(bundle: NemotronModelBundle, geometry: NemotronStreamingGeometry, reuseOutputs: Bool) throws {
         self.bundle = bundle
+        self.geometry = geometry
         self.reuseOutputs = reuseOutputs
         let data = try Data(contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"))
         guard data.count == bundle.vocabularySize*640*2 else { throw GraniteError.invalidBundle("invalid Nemotron embeddings") }
@@ -48,8 +50,8 @@ actor NemotronANEDecoder {
         let asset = try CoreAIModelAsset.required(in: bundle.directory, named: "decoder")
         let functions = try await CoreAIModelAsset.loadFunctions(asset: asset,
             options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine),
-            names: ["step", "joint"], onRetry: { _ in })
-        step = functions["step"]; joint = functions["joint"]
+            names: [geometry.decoder_step_function, geometry.decoder_joint_function], onRetry: { _ in })
+        step = functions[geometry.decoder_step_function]; joint = functions[geometry.decoder_joint_function]
         reset()
         return ProcessInfo.processInfo.systemUptime-start
     }
@@ -82,21 +84,42 @@ actor NemotronANEDecoder {
             .trimmingCharacters(in: .whitespaces), tokenIDs, tokenFrames)
     }
 
+    struct State: Sendable {
+        let hidden: [Float16], cell: [Float16], prediction: [Float16]
+        let previous: Int, initial: Bool, framesProcessed: Int
+        let tokenIDs: [Int], tokenFrames: [Int]
+    }
+
+    func checkpoint() -> State {
+        State(hidden: NemotronStateCopy.elements(hidden), cell: NemotronStateCopy.elements(cell),
+            prediction: NemotronStateCopy.elements(prediction), previous: previous, initial: initial,
+            framesProcessed: framesProcessed, tokenIDs: tokenIDs, tokenFrames: tokenFrames)
+    }
+
+    func restore(_ state: State) {
+        NemotronStateCopy.overwrite(state.hidden, in: &hidden)
+        NemotronStateCopy.overwrite(state.cell, in: &cell)
+        NemotronStateCopy.overwrite(state.prediction, in: &prediction)
+        previous = state.previous; initial = state.initial; framesProcessed = state.framesProcessed
+        tokenIDs = state.tokenIDs; tokenFrames = state.tokenFrames
+    }
+
     func decode(_ encoded: [Float]) async throws {
-        guard let step, let joint, encoded.count == 640*14, encoded.allSatisfy(\.isFinite) else {
+        let positions = geometry.query_positions
+        guard let step, let joint, encoded.count == 640*positions, encoded.allSatisfy(\.isFinite) else {
             throw GraniteError.invalidBundle("Nemotron ANE decoder is not prepared or has invalid input")
         }
         var decisions: [Int] = [], firstDecision = 0, decisionEnd = 0
-        for frame in 0..<14 {
+        for frame in 0..<positions {
             for _ in 0..<bundle.maximumSymbols {
                 try Task.checkCancellation()
                 let needsPredictor = initial || previous != bundle.blankID
                 if needsPredictor || frame >= decisionEnd {
                     // Speculative decisions are valid only while the predictor
                     // is unchanged. A nonblank invalidates the remainder.
-                    var features = [Float16](repeating: 0, count: 640*14)
-                    for c in 0..<640 { for t in frame..<14 { features[c*14+t-frame] = Float16(encoded[c*14+t]) } }
-                    var inputs = ["encoder": Self.tensor(channels: 640, positions: 14, values: features)]
+                    var features = [Float16](repeating: 0, count: 640*positions)
+                    for c in 0..<640 { for t in frame..<positions { features[c*positions+t-frame] = Float16(encoded[c*positions+t]) } }
+                    var inputs = ["encoder": Self.tensor(channels: 640, positions: positions, values: features)]
                     if needsPredictor {
                         inputs["embedding"] = Self.tensor(channels: 640, positions: 1,
                             values: Array(embeddings[previous*640..<(previous+1)*640]))
@@ -135,21 +158,21 @@ actor NemotronANEDecoder {
                             hidden = h; cell = c; prediction = p; initial = false
                         }
                     }
-                    decisions = try Self.decisions(token, count: 14-frame, vocabularySize: bundle.vocabularySize)
+                    decisions = try Self.decisions(token, count: positions-frame, vocabularySize: bundle.vocabularySize, positions: positions)
                     signposter.endInterval(name, interval)
-                    firstDecision = frame; decisionEnd = 14
+                    firstDecision = frame; decisionEnd = positions
                 }
                 previous = decisions[frame-firstDecision]
                 if previous == bundle.blankID { break }
                 tokenIDs.append(previous); tokenFrames.append(framesProcessed+frame)
             }
         }
-        framesProcessed += 14
+        framesProcessed += positions
     }
 
-    private static func decisions(_ token: NDArray, count: Int, vocabularySize: Int) throws -> [Int] {
+    private static func decisions(_ token: NDArray, count: Int, vocabularySize: Int, positions: Int) throws -> [Int] {
         try token.view(as: Float16.self).withUnsafePointer { p, shape, s in
-            guard shape[0] == 1, shape[1] == 2, shape[2] == 1, shape[3] == 14 else {
+            guard shape[0] == 1, shape[1] == 2, shape[2] == 1, shape[3] == positions else {
                 throw GraniteError.invalidBundle("invalid Nemotron token output shape")
             }
             return try (0..<count).map { t in

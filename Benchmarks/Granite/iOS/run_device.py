@@ -52,10 +52,28 @@ class RecordingStarted:
         self.library.notify_cancel(self.token)
 
 
+def phone_trace_command(device, template, options, output, notification):
+    """Wireless-safe capture; process attribution happens during analysis."""
+    return ['xcrun', 'xctrace', 'record', '--device', device,
+            '--template', template, '--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
+            *(['--instrument', 'GPU'] if template == 'Logging' else []),
+            '--instrument', 'os_signpost', '--recording-options', str(options), '--all-processes',
+            '--output', str(output), '--time-limit', '180s', '--notify-tracing-started', notification]
+
+
+def nemotron_expected_calls(timings, dual):
+    if dual:
+        return {'Nemotron encoder': len(timings['quality_encoder']),
+                'Nemotron preview encoder': len(timings['preview_encoder']),
+                'Nemotron subsampling': sum(len(timings[mode+'_subsampling']) for mode in ('quality', 'preview'))}
+    return {f'Nemotron {stage}': len(timings[stage]) for stage in ('encoder', 'subsampling')}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
     p.add_argument('--model', default='granite-w8a16', help='Relative to app Documents')
+    p.add_argument('--dual-preview', action='store_true', help='Nemotron six 160ms previews per 1.12s quality update')
     p.add_argument('--native', action='store_true', help='Benchmark Lexeme transcribe.cpp; --model is a GGUF file')
     p.add_argument('--audio', required=True, help='Relative to app Documents')
     alignment = p.add_mutually_exclusive_group()
@@ -78,8 +96,7 @@ def main():
     p.add_argument('--reference', type=Path, help='Mac JSON with runs[].segments and token_ids')
     p.add_argument('--output', type=Path, required=True, help='New directory for logs and reports')
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
-    p.add_argument('--trace-all-processes', action='store_true',
-        help='Device-wide trace when xctrace cannot resolve the remote app PID; filter by app during analysis')
+    p.add_argument('--trace-all-processes', action='store_true', help=argparse.SUPPRESS)  # Accepted for older scripts; now always the policy.
     p.add_argument('--trace-template', choices=['Logging', 'Core AI'], default='Logging',
         help='Placement uses hardware events and runtime signposts; Core AI additionally collects CPU sampling')
     args = p.parse_args()
@@ -104,6 +121,8 @@ def main():
     if args.text or args.segments:
         command += ['--text', args.text] if args.text else ['--segments', args.segments]
         command += ['--language', args.language]
+    if args.dual_preview:
+        command += ['--dual-preview']
     if args.native:
         command += ['--native']
     if args.verify_bundle:
@@ -161,14 +180,12 @@ def main():
                     options.write_text(json.dumps({'os_signpost': {
                         'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI', 'STTCoreAI'],
                         'recordAllProcessesInSingleProcessMode': False}}))
-                    target_options = ['--all-processes'] if args.trace_all_processes else ['--attach', match[1]]
+                    # Remote PID attachment repeatedly fails to resolve an alive wireless
+                    # target. Capture device-wide from the outset, with app-scoped
+                    # signpost/GPU analysis and mandatory complete-call validation.
                     notification = RecordingStarted()
-                    tracer = subprocess.Popen(['xcrun', 'xctrace', 'record', '--device', args.device,
-                        '--template', args.trace_template, '--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
-                        *(['--instrument', 'GPU'] if args.trace_template == 'Logging' else []),
-                        '--instrument', 'os_signpost', '--recording-options', str(options), *target_options,
-                        '--output', str(args.trace), '--time-limit', '180s',
-                        '--notify-tracing-started', notification.name], stdout=trace_log, stderr=subprocess.STDOUT)
+                    tracer = subprocess.Popen(phone_trace_command(args.device, args.trace_template,
+                        options, args.trace, notification.name), stdout=trace_log, stderr=subprocess.STDOUT)
                     try:
                         ready_seconds = notification.wait(tracer, args.output/'trace.log')
                     finally:
@@ -180,11 +197,11 @@ def main():
                         '--source', str(marker), '--destination', 'Documents/'+remote+'.trace-ready'],
                         stdout=trace_log, stderr=subprocess.STDOUT, check=True, timeout=30)
                     (args.output/'trace-start.json').write_text(json.dumps(dict(
-                        notification=notification.name, ready_seconds=ready_seconds,
+                        notification=notification.name, ready_seconds=ready_seconds, capture='device-wide', target_pid=int(match[1]),
                         synchronization='xctrace Darwin recording-start notification, then device marker'), indent=2)+'\n')
             target.wait()
             if tracer:
-                if args.trace_all_processes and tracer.poll() is None:
+                if tracer.poll() is None:
                     tracer.send_signal(signal.SIGINT)
                 tracer.wait(timeout=210)
     finally:
@@ -278,7 +295,7 @@ def main():
         if format_name == 'nemotron3-diarization-coreai-v1':
             expected['Diarization update'] = len(timed['stage_timings']['encoder'])
         elif format_name == 'nemotron-rnnt-streaming-coreai-v1':
-            expected = {f'Nemotron {stage}': len(timed['stage_timings'][stage]) for stage in ('encoder', 'subsampling')}
+            expected = nemotron_expected_calls(timed['stage_timings'], args.dual_preview)
         elif format_name == 'parakeet-tdt-coreai-v1':
             expected['encoder'] = len(timed['segments'])
             if not report['bundle_metadata'].get('fused_subsampling', False):
