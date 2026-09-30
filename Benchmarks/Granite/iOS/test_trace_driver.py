@@ -1,14 +1,15 @@
 """Model-free regressions for wireless placement capture and dual scopes."""
 import unittest
-from run_device import phone_trace_command, nemotron_expected_calls
+from run_device import phone_trace_command, nemotron_expected_calls, APP
 
 class PhoneTraceTests(unittest.TestCase):
-    def test_default_capture_does_not_depend_on_remote_pid_discovery(self):
+    def test_capture_owns_app_launch_and_preserves_model_arguments(self):
         for template in ['Logging', 'Core AI']:
-            command = phone_trace_command('device', template, 'options.json', 'run.trace', 'ready')
-            self.assertIn('--all-processes', command)
+            arguments = ['--run-granite-benchmark','--model','qualified','--output','unique.json']
+            command = phone_trace_command('device', template, 'options.json', 'run.trace', 'ready', arguments)
+            self.assertNotIn('--all-processes', command)
             self.assertNotIn('--attach', command)
-            self.assertNotIn('--launch', command)
+            self.assertEqual(command[command.index('--launch')+1:],['--',APP,*arguments])
             self.assertIn('--notify-tracing-started', command)
             self.assertEqual(command[command.index('--device') + 1], 'device')
 

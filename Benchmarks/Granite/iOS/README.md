@@ -130,14 +130,15 @@ timing comparisons; the harness preserves their outputs and elapsed times.
 installed Debug app without a debugger does not enable Release optimization.
 
 For a separate placement run, add `--trace /tmp/granite-phone.trace --runs 1`.
-The prepared app waits at an explicit gate. The driver registers for Xcode's
-`--notify-tracing-started` Darwin notification before starting Instruments, then
-releases the app by copying a unique marker into its Documents directory. There
-is no fixed sleep used as a substitute for recording readiness. The placement
-driver first records `xctrace list devices` while the prepared app is foregrounded;
-this captures Instruments' discovery state separately from CoreDevice's. A device
-listed by `devicectl` is not sufficient proof that Instruments can record it.
-The placement
+The driver first completes a preparation-only launch through CoreDevice, saving
+its report and progress under `preflight/`. Instruments then launches the app
+itself through `xctrace --launch`, with the same model and unique output file.
+This avoids wireless process-discovery failures encountered when attaching to
+a CoreDevice-launched app, including a PID that CoreDevice confirmed alive.
+Device-wide CLI recording also disconnected before starting, while an
+Instruments-owned launch recorded normally. The recording-start Darwin
+notification confirms startup; complete runtime scopes and graph counts verify
+coverage. No sleep or stale PID substitutes for that validation. The placement
 profile uses the Logging template with Neural Engine, GPU, Metal Performance
 Overview and runtime signposts. It avoids the CPU sampling included implicitly
 by the Core AI template; `--trace-template "Core AI"` retains that diagnostic
@@ -146,10 +147,8 @@ report clean timing runs separately. Export and analyze the relevant tables with
 the parent directory's `analyze_signposts.py`, using process name
 `GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
 remove local diagnostic intermediates after analysis.
-Phone traces always record device-wide, then stop when the benchmark exits.
-The harness does not attach Instruments to a remote PID: wireless PID lookup
-repeatedly failed even while CoreDevice held a live foreground console. No
-manual retry flag is needed. Analysis filters signposts and GPU activity by
+Phone traces launch a new benchmark process, then stop when it exits.
+Analysis filters signposts and GPU activity by
 `--process-name GraniteBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
 that the recording and expected model scopes are complete. The driver rejects
 a disconnected trace even when xctrace exits with status zero, exports the
@@ -167,6 +166,15 @@ as timed out. This limit excludes later warmup, tracing and transcription.
 
 The same harness recognizes Parakeet TDT V2/V3 fast and quality, Cohere,
 Nemotron streaming ASR, and Nemotron 3 Diarization from `metadata.json`.
+It also recognizes experimental `qwen3-asr-coreai-v1` bundles. Qwen uses the
+bundle's audio capacity and independent decoder lanes through the public batch
+recording adapter. Its ASR benchmark does not invoke forced alignment. Graph
+timings distinguish prefill from decode and each cache capacity. The memory
+sampler reports the peak simultaneous client footprint plus neural allocations
+attributed outside that footprint; neural allocations already included in the
+client footprint must not be added again. These ledgers differ between macOS
+and iOS. Source audio and weights should be copied into a new benchmark-only
+Documents subdirectory, preserving every installed shared model.
 Parakeet scheduling and shape selection use the bundle's `runtime.json` through
 its public factory. Streaming ASR and diarization retain their state throughout
 one recording, reset between repetitions, and use their fixed published cadence.
@@ -175,6 +183,8 @@ processing time; they do not use real-time pauses. Diarization writes raw speake
 probabilities after timing so source-agreement checks can be performed off device.
 
 The wrapper retrieves that optional `.probabilities.f32` file beside `result.json`.
+The retained batch wrapper also forwards model-native chunk planning, so Ultra
+uses the same speech-head boundaries as the ordinary recording API.
 It checks repeated token/probability stability; source accuracy and ANE placement
 remain separate explicit checks. Trace both short and long audio for bundles with
 multiple input shapes. Keep preparation outside traces, retain foreground and

@@ -71,6 +71,27 @@ import Darwin
                 await vad.unload()
             }
             while let chunk = chunker.next(final: true) { chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample)) }
+        } else if chunkPolicy == "learned" {
+            let chunker = try ParakeetUltraChunker(bundle:bundle,maximumSeconds:chunkSeconds)
+            let preparationStart = ProcessInfo.processInfo.systemUptime
+            try await chunker.prepare()
+            vadPreparationSeconds = ProcessInfo.processInfo.systemUptime-preparationStart
+            while let pcm = try reader.read() {
+                let start = ProcessInfo.processInfo.systemUptime
+                let planned = try await chunker.append(pcm)
+                vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime-start
+                chunks += planned.map { Chunk(samples:$0.samples,startSample:$0.startSample) }
+            }
+            let start = ProcessInfo.processInfo.systemUptime
+            chunks += try await chunker.append([],final:true).map { Chunk(samples:$0.samples,startSample:$0.startSample) }
+            vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime-start
+            if let path = option("--vad-probabilities") {
+                let source = try STTAudioFileReader(url:URL(fileURLWithPath:audio))
+                var block: [Float] = []
+                while let pcm = try source.read(), block.count < 120*16000 { block += pcm }
+                let values = try await chunker.probabilities(Array(block.prefix(120*16000)))
+                try values.withUnsafeBytes { try Data($0).write(to:URL(fileURLWithPath:path)) }
+            }
         } else if chunkPolicy == "fixed" {
             let capacity = Int((chunkSeconds * 16000).rounded())
             var pending: [Float] = [], start: Int64 = 0
@@ -82,7 +103,7 @@ import Darwin
                 }
             }
             if !pending.isEmpty { chunks.append(Chunk(samples: pending, startSample: start)) }
-        } else { throw GraniteError.invalidBundle("chunk policy must be fixed, quiet or silero") }
+        } else { throw GraniteError.invalidBundle("chunk policy must be fixed, quiet, silero or learned") }
         let planningSeconds = ProcessInfo.processInfo.systemUptime-planningStart
         if let path = option("--chunks") {
             let text = chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n"

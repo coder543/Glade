@@ -1,10 +1,43 @@
-# Specialized Parakeet V2/V3 bundles
+# Specialized Parakeet V2/V3 and Ultra bundles
 
 The short- and long-chunk experiments use **separate exported bundles**. They
 share checkpoint loading and model components where the mathematics is the
 same. Each quality bundle shares its learned weights across multiple input
 shapes. Sources are NVIDIA Parakeet TDT 0.6B V2/V3 at the revisions pinned in
 `reference.py`; V3's larger vocabulary is independently qualified.
+
+## Parakeet Ultra
+
+Ultra uses its own strict safetensors loader and tokenizer adapter. Every
+published encoder, predictor and joint parameter is loaded from Moondream's
+post-trained checkpoint; no V3 weights are substituted. Its stride-only
+subsampling masks differ from the NVIDIA reference and are preserved in both
+authoring and Swift. The 8,193-way TDT vocabulary and duration decisions are
+qualified independently before native tests.
+
+The model's small convolutional speech head runs on CPU over the existing ANE
+subsampling output. It analyzes globally normalized, bounded 120-second blocks
+and selects the last suitable pause before a 30-second cap. Subsampling tiles
+include an aligned halo. Every audio sample is retained, including silence.
+The bundle carries this policy and its head weights; apps do not derive cuts
+from the model's display name. `qualify_ultra_vad.py` compares native head
+probabilities against FP32, and `qualify_ultra_languages.py` checks public
+multilingual samples and native timing bounds.
+
+On the M3 Moon speech, fixed 15-second cuts scored 3.92% Whisper-normalized WER;
+the learned cuts scored 2.43%, matching the source error counts under each
+frozen plan. The learned transcription pass took 2.48 seconds, plus 0.32 seconds
+of VAD analysis. Preparation is separate. These are conversion checks on one
+recording, not a general comparison of model quality. Ultra's model license is
+CC-BY-4.0 and its distribution remains separate from NVIDIA V3.
+
+The sanitized native-VAD bundle passed full-recording qualification on iPhone
+15 Pro Max: 3.447-second median including file reads/VAD, 1.14 GB peak footprint,
+65.88-second initial preparation and identical Mac tokens/boundaries in all
+three runs. A complete Instruments-owned launch captured 278 ANE prediction
+intervals and zero app GPU intervals. The 20-second phone median was 0.218 s.
+The distribution's [model card](../Distribution/parakeet-ultra-card.md) records
+measurement scope, cache caveats and source accuracy.
 
 ## Short chunks
 

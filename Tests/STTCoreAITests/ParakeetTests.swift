@@ -124,6 +124,13 @@ import Testing
     metadata["vocabulary_size"] = 8193
     try write()
     #expect(try ParakeetModelBundle(directory: directory).vocabularySize == 8193)
+    metadata["repository"] = "moondream/parakeet-ultra"
+    metadata["subsampling_valid_mask"] = true
+    try write()
+    let ultra = try ParakeetModelBundle(directory: directory)
+    #expect(ultra.repository == "moondream/parakeet-ultra")
+    #expect(ultra.subsamplingValidMask)
+    metadata.removeValue(forKey: "subsampling_valid_mask")
     metadata["blank_id"] = 1024
     try write()
     #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }

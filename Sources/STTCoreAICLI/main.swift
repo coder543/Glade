@@ -8,9 +8,9 @@ import STTCoreAI
                     [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--language en] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes using Granite, Parakeet, Cohere or Nemotron bundles and Core AI.
+    Transcribes using Granite, Parakeet/Ultra, Cohere, Qwen3-ASR or Nemotron bundles and Core AI.
     Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
-    --language sets Cohere's language hint (default en).
+    --language sets a language hint (Cohere defaults to en; Qwen detects it when omitted).
     --vad selects boundaries using Silero; all audio is retained.
     --word-timings notRequested|requested|highQuality controls extra alignment work.
     --aligner QWEN_BUNDLE supplies Qwen for requested or high-quality offline timings.
@@ -152,6 +152,9 @@ import STTCoreAI
         } else if metadata?["format"] as? String == "cohere-transcribe-coreai-v1" {
             guard compute == .ane else { throw GraniteError.invalidBundle("Cohere uses ANE encoder and decoder scheduling") }
             runtime = try CohereModelBundle(directory: directory).makeTranscriber(language: options["--language"] ?? "en")
+        } else if metadata?["format"] as? String == "qwen3-asr-coreai-v1" {
+            guard compute == .ane else { throw GraniteError.invalidBundle("Qwen3-ASR CLI currently uses its ANE scheduling profile") }
+            runtime = try QwenASRModelBundle(directory: directory).makeTranscriber(language: options["--language"])
         } else {
             runtime = try GraniteModelBundle(directory: directory).makeTranscriber(computePolicy: compute)
         }

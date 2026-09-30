@@ -8,9 +8,13 @@ private actor BatchRuntime: STTBatchTranscribing {
     let maximumChunkSeconds: Double
     let recordingBatchSize: Int
     let recordingFixedChunks: Bool
-    init(seconds: Double = 1, batch: Int = 3, fixed: Bool = false) {
+    let customChunks: Bool
+    init(seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false) {
         maximumAudioSeconds = seconds; maximumChunkSeconds = seconds
-        recordingBatchSize = batch; recordingFixedChunks = fixed
+        recordingBatchSize = batch; recordingFixedChunks = fixed; self.customChunks = customChunks
+    }
+    func makeRecordingChunker(maximumSeconds: Double) -> (any STTModelChunking)? {
+        customChunks ? TestModelChunker() : nil
     }
     var batchSizes: [Int] = []
     var sampleCount = 0
@@ -28,6 +32,37 @@ private actor BatchRuntime: STTBatchTranscribing {
                 wordTimings: [.init(text: "chunk", startSeconds: 0, endSeconds: min(0.04, Double($0.count)/16000))])
         }
     }
+}
+
+private actor TestModelChunker: STTModelChunking {
+    private var pending: [Float] = []
+    private var cursor: Int64 = 0
+    func append(_ samples: [Float], final: Bool) -> [GraniteAudioChunk] {
+        pending += samples
+        var chunks: [GraniteAudioChunk] = []
+        while pending.count >= 8000 || (final && !pending.isEmpty) {
+            let count = min(8000,pending.count)
+            chunks.append(.init(samples:Array(pending.prefix(count)),startSample:cursor))
+            pending.removeFirst(count); cursor += Int64(count)
+        }
+        return chunks
+    }
+}
+
+@Test func recordingHonorsModelChunkPlanAndFlushesItsTail() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".wav")
+    defer { try? FileManager.default.removeItem(at:url) }
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate:16000,channels:1))
+    let buffer = try #require(AVAudioPCMBuffer(pcmFormat:format,frameCapacity:20000))
+    buffer.frameLength = 20000
+    buffer.floatChannelData![0].initialize(repeating:0.1,count:20000)
+    do { let file = try AVAudioFile(forWriting:url,settings:format.settings); try file.write(from:buffer) }
+    let runtime = BatchRuntime(batch:2,customChunks:true), segments = BatchSegments()
+    try await STTRecordingTranscriber(runtime:runtime).transcribe(fileURL:url) { await segments.append($0) }
+    #expect(await segments.values.map(\.sampleCount) == [8000,8000,4000])
+    #expect(await segments.values.map(\.startSample) == [0,8000,16000])
+    #expect(await runtime.sampleCount == 20000)
+    #expect(await runtime.batchSizes == [2,1])
 }
 
 private actor BatchSegments {

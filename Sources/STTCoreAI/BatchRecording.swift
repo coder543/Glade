@@ -5,9 +5,17 @@ protocol STTBatchTranscribing: GraniteTranscribing {
     var recordingFixedChunks: Bool { get async }
     var recordingBatchSize: Int { get async }
     func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
+    func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
-extension STTBatchTranscribing { var recordingFixedChunks: Bool { false } }
+extension STTBatchTranscribing {
+    var recordingFixedChunks: Bool { false }
+    func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? { nil }
+}
+
+protocol STTModelChunking: Sendable {
+    func append(_ samples: [Float], final: Bool) async throws -> [GraniteAudioChunk]
+}
 
 enum STTBatchRecording {
     static func transcribe(fileURL: URL, runtime: any STTBatchTranscribing,
@@ -19,6 +27,7 @@ enum STTBatchRecording {
         guard (1...128).contains(batchSize) else { throw GraniteError.invalidBundle("invalid recording batch size") }
         let reader = try STTAudioFileReader(url: fileURL)
         var chunker = try GraniteChunker(maximumSeconds: maximum, fixedLength: await runtime.recordingFixedChunks)
+        let modelChunker = try await (vad == nil ? runtime.makeRecordingChunker(maximumSeconds:maximum) : nil)
         var pending: [GraniteAudioChunk] = []
         var completed = 0
         let duration = max(reader.duration, 0.001)
@@ -44,6 +53,13 @@ enum STTBatchRecording {
         }
         while let samples = try reader.read() {
             try Task.checkCancellation()
+            if let modelChunker {
+                for chunk in try await modelChunker.append(samples,final:false) {
+                    pending.append(chunk)
+                    if pending.count == batchSize { try await flush() }
+                }
+                continue
+            }
             chunker.append(samples)
             if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
             while let chunk = chunker.next() {
@@ -52,6 +68,12 @@ enum STTBatchRecording {
             }
         }
         if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+        if let modelChunker {
+            for chunk in try await modelChunker.append([],final:true) {
+                pending.append(chunk)
+                if pending.count == batchSize { try await flush() }
+            }
+        }
         while let chunk = chunker.next(final: true) {
             pending.append(chunk)
             if pending.count == batchSize { try await flush() }

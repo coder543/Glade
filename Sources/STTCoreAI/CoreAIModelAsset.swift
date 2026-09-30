@@ -37,15 +37,18 @@ enum CoreAIModelAsset {
     /// An OS purge can remove the ANE program beneath a cached specialization.
     /// Retry once through the public cache API, preserving graph and placement.
     static func loadFunctions(asset: URL, options: SpecializationOptions, names: [String]? = nil,
+                              onLoad: (@Sendable (String) -> Void)? = nil,
                               onRetry: @Sendable (String) async -> Void) async throws -> [String: InferenceFunction] {
         func load() async throws -> [String: InferenceFunction] {
             do {
                 let model = try await STTModelCache.load(contentsOf: asset, options: options)
+                onLoad?("specialized")
                 var result: [String: InferenceFunction] = [:]
                 for name in names ?? Array(model.functionNames) {
                     try Task.checkCancellation()
                     guard let function = try model.loadFunction(named: name) else { throw GraniteError.missingOutput(name) }
                     result[name] = function
+                    onLoad?("loaded_" + name)
                 }
                 return result
             } catch {

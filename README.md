@@ -3,7 +3,8 @@
 Swift speech transcription for macOS 27 and iOS 27, using Apple's Core AI
 runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
 **Granite Speech 5.0 470M TurboCTC**, **Parakeet TDT V2/V3**, and
-**Cohere Transcribe**, each with its own specialized graph/runtime.
+**Cohere Transcribe**, **Parakeet Ultra**, and **Qwen3-ASR 1.7B**, each with its
+own specialized graph/runtime.
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
@@ -25,6 +26,13 @@ caches while continuing to share downloaded weights. See the
 
 Qwen3 ForcedAligner supplies optional word alignment, and Silero supplies public
 CPU voice activity detection without another speech-runtime dependency.
+
+Parakeet Ultra retains Moondream's native speech head to choose pauses within
+30-second chunks and returns TDT word timings. Qwen3-ASR uses 30-second chunks,
+up to eight independent decoder lanes and compact 512/1,024-position caches.
+Its audio encoder and autoregressive text stages prefer the ANE. Both bundles
+carry their runtime configuration and have a single published variant; the
+four-minute Qwen experiments remain separate from the distribution.
 
 **Nemotron English and Nemotron 3.5 Multilingual** support persistent
 1.12-second live updates. Their specialized bundles can place both the encoder
@@ -80,6 +88,8 @@ is **20 seconds**. Larger RTFx means faster.
 | Parakeet V3 fast, fixed 15s chunks | 0.129 s | 1.942 s | 563.9× |
 | Parakeet V3 quality, fixed 240s chunks, 45s/240s shapes | 0.189 s | 7.973 s | 137.4× |
 | Cohere Transcribe, quiet chunks ≤35s | 0.411 s | 11.949 s | 91.7× |
+| Parakeet Ultra, native VAD cuts ≤30s² | 0.192 s | 2.462 s | 444.9× |
+| Qwen3-ASR 1.7B, fixed 30s chunks³ | 1.645 s | 38.354 s | 28.6× |
 
 The quality bundles select the smallest available shape that fits each chunk.
 These policies use different contexts and decoder placements;
@@ -87,6 +97,9 @@ the table compares useful transcription workloads rather than isolating model
 architecture. It is one recording on one Mac, not an accuracy ranking.
 ¹ The Granite 4.1 row reuses the earlier paired test at fair thermal state;
 its CPU Silero planning is included. The newer rows use normal thermal state.
+² Ultra's full-recording VAD adds 0.325 s, for about 2.79 s including planning.
+³ Qwen's full row is one final-package verification pass; its prior three-run
+median was 39.37 s with identical tokens. Word alignment is excluded.
 See [release evidence](Benchmarks/RELEASES.md) and the individual model benchmarks.
 
 Device specialization is a separate startup cost. These observed preparation
@@ -306,7 +319,7 @@ decoder alignments, with frame-level precision, not a forced-alignment pass.
 `.notRequested` avoids an extra model pass, `.requested` keeps native timings
 or uses Qwen3 ForcedAligner when they are unavailable, and `.highQuality` prefers
 Qwen. Native timings may still be returned with `.notRequested`.
-Granite 4.1 NAR and Cohere use Qwen for requested word timings. Supply its bundle
+Granite 4.1 NAR, Cohere and Qwen3-ASR use Qwen3 ForcedAligner for requested word timings. Supply its bundle
 through `STTForcedAlignment`; missing alignment assets fail clearly when needed.
 Outside Qwen's qualified language coverage, both timing requests retain native
 timings when available and otherwise attempt Qwen alignment on a best-effort

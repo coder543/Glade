@@ -1,6 +1,6 @@
 import Foundation
 
-/// Specialized offline Parakeet TDT V2/V3 bundle, independent of Granite graphs.
+/// Specialized offline Parakeet TDT bundle, including the post-trained Ultra weights.
 public struct ParakeetModelBundle: Sendable {
     public let directory: URL
     public let frameBuckets: [Int]
@@ -15,7 +15,11 @@ public struct ParakeetModelBundle: Sendable {
     public let encoderBatchLayout: String
     /// Magnitude restored after the subsampling graph, before encoder input.
     public let subsamplingOutputScale: Float16
-    public var maximumAudioSeconds: Double { Double(frameBuckets.last! * 8 - 1) / 100 }
+    public let subsamplingValidMask: Bool
+    public let nativeVAD: ParakeetUltraVADConfiguration?
+    public var maximumAudioSeconds: Double {
+        min(Double(frameBuckets.last! * 8 - 1) / 100, repository == "moondream/parakeet-ultra" ? 30 : .infinity)
+    }
     public var modelNames: [String] {
         (fusedSubsampling ? [] : ["subsampling"]) + ["encoder"]
             + (runtimePolicy?.decoder == "ane" ? ["decoder", "decoder_batch"] : [])
@@ -36,10 +40,12 @@ public struct ParakeetModelBundle: Sendable {
             let encoder_batch_size: Int?
             let encoder_batch_layout: String?
             let subsampling_output_scale: Int?
+            let subsampling_valid_mask: Bool?
+            let vad: ParakeetUltraVADConfiguration?
         }
         let m = try JSONDecoder().decode(Metadata.self,
             from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
-        guard m.format == "parakeet-tdt-coreai-v1", ["nvidia/parakeet-tdt-0.6b-v2": 1025, "nvidia/parakeet-tdt-0.6b-v3": 8193][m.repository] == m.vocabulary_size,
+        guard m.format == "parakeet-tdt-coreai-v1", ["nvidia/parakeet-tdt-0.6b-v2": 1025, "nvidia/parakeet-tdt-0.6b-v3": 8193, "moondream/parakeet-ultra": 8193][m.repository] == m.vocabulary_size,
               !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
               m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 4096 && $0 % 32 == 0 }),
               ["w8a16", "fp16"].contains(m.precision), m.blank_id == m.vocabulary_size-1, m.durations == [0, 1, 2, 3, 4], m.maximum_symbols_per_frame == 10 else {
@@ -87,6 +93,20 @@ public struct ParakeetModelBundle: Sendable {
         encoderBatchSize = batchSize
         encoderBatchLayout = batchLayout
         subsamplingOutputScale = Float16(outputScale)
+        subsamplingValidMask = m.subsampling_valid_mask ?? false
+        nativeVAD = m.vad
+        if policy?.chunkPolicy == "learned", nativeVAD == nil {
+            throw GraniteError.invalidBundle("learned chunking requires the checkpoint's speech head")
+        }
+        if let vad = m.vad {
+            guard m.repository == "moondream/parakeet-ultra", !fused, batchSize == 1, subsamplingValidMask,
+                  vad.blockSeconds == 120, vad.hiddenSize == 128, vad.contextKernel == 5,
+                  vad.threshold == 0.5, vad.minimumSpeechSeconds == 0.1, vad.minimumGapSeconds == 0.1,
+                  vad.minimumPauseSeconds == 0.2, vad.minimumSegmentSeconds == 1, vad.maximumSegmentSeconds == 30,
+                  ["vad.f32","vad.json"].allSatisfy({ FileManager.default.fileExists(atPath:directory.appendingPathComponent($0).path) }) else {
+                throw GraniteError.invalidBundle("unsupported Parakeet Ultra speech head")
+            }
+        }
     }
 
     public func makeTranscriber(preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
@@ -101,6 +121,16 @@ public struct ParakeetModelBundle: Sendable {
         #else
         throw GraniteError.unsupportedPlatform
         #endif
+    }
+}
+
+public struct ParakeetUltraVADConfiguration: Decodable, Sendable {
+    let blockSeconds, hiddenSize, contextKernel: Int
+    let threshold, minimumSpeechSeconds, minimumGapSeconds, minimumPauseSeconds, minimumSegmentSeconds, maximumSegmentSeconds: Double
+    enum CodingKeys: String, CodingKey {
+        case blockSeconds = "block_seconds", hiddenSize = "hidden_size", contextKernel = "context_kernel"
+        case threshold, minimumSpeechSeconds = "minimum_speech_seconds", minimumGapSeconds = "minimum_gap_seconds"
+        case minimumPauseSeconds = "minimum_pause_seconds", minimumSegmentSeconds = "minimum_segment_seconds", maximumSegmentSeconds = "maximum_segment_seconds"
     }
 }
 
@@ -123,7 +153,7 @@ public struct ParakeetRuntimePolicy: Decodable, Sendable {
     }
 
     func validate(maximumAudioSeconds: Double) throws {
-        guard ["fast", "quality"].contains(profile), ["fixed", "quiet"].contains(chunkPolicy),
+        guard ["fast", "quality"].contains(profile), ["fixed", "quiet", "learned"].contains(chunkPolicy),
               chunkSeconds.isFinite, chunkSeconds >= 1, chunkSeconds <= maximumAudioSeconds,
               (1...4).contains(encoderConcurrency), ["cpu", "ane"].contains(decoder),
               (1...(decoder == "cpu" ? 32 : 128)).contains(decoderBatchSize),

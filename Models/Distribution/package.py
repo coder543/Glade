@@ -16,6 +16,7 @@ def main():
     p.add_argument('--profile', choices=['fast', 'quality'])
     p.add_argument('--chunk-seconds', type=float,
         help='Parakeet recording chunk limit, saved in runtime.json')
+    p.add_argument('--chunk-policy', choices=['fixed', 'learned'], default='fixed')
     a = p.parse_args()
     m = json.loads((a.source/'metadata.json').read_text())
     kind = m['format']
@@ -24,7 +25,11 @@ def main():
         chunk_seconds = a.chunk_seconds if a.chunk_seconds is not None else (15 if a.profile == 'fast' else 300)
         if not 1 <= chunk_seconds <= (max(m['frame_buckets'])*8-1)/100:
             p.error('chunk length must fit the exported encoder capacity')
+        if a.chunk_policy == 'learned' and (not m.get('vad') or chunk_seconds > 30):
+            p.error('learned cuts require Ultra VAD and at most 30-second chunks')
         names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']
+        if m.get('vad'): names += ['vad.f32','vad.json']
+        if m.get('repository') == 'moondream/parakeet-ultra': names += ['LICENSE','NOTICE']
         assets = ['encoder', 'subsampling'] + (['decoder', 'decoder_batch'] if a.profile == 'fast' else [])
     elif kind == 'cohere-transcribe-coreai-v1':
         names = ['metadata.json', 'decoder-graph.json', 'embeddings.json', 'embeddings.f32', 'vocabulary.json', 'prompts.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
@@ -41,6 +46,15 @@ def main():
     elif kind == 'nemotron3-diarization-coreai-v1':
         names = ['metadata.json', 'silence.f32', 'mel-filter.f32', 'window.f32']
         assets = ['embedding', 'encoder']
+    elif kind == 'qwen3-asr-coreai-v1':
+        names = ['metadata.json', 'embeddings.f16', 'tokenizer.json', 'prompts.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
+        text_assets = [f'text_{i}' for i in range(len(m['text_stage_boundaries'])-1)]
+        decoders = m.get('text_decoder_assets', text_assets)
+        assert len(decoders) == len(text_assets) and len(set(decoders)) == len(decoders)
+        for name, text in zip(decoders, text_assets):
+            assert name and name.isascii() and all(c.isalnum() or c == '_' for c in name)
+            assert name not in ['subsampling','audio','head'] and (name not in text_assets or name == text)
+        assets = list(dict.fromkeys(['subsampling', 'audio'] + text_assets + decoders + ['head']))
     else:
         raise ValueError(kind)
     a.output.mkdir(parents=True, exist_ok=False)
@@ -61,7 +75,7 @@ def main():
         del asset, program, result, raw
         gc.collect()
     if a.profile:
-        policy = dict(profile=a.profile, chunk_policy='fixed', chunk_seconds=chunk_seconds,
+        policy = dict(profile=a.profile, chunk_policy=a.chunk_policy, chunk_seconds=chunk_seconds,
             encoder_concurrency=4, decoder='ane' if a.profile=='fast' else 'cpu',
             decoder_batch_size=128 if a.profile=='fast' else 4,
             decoder_reuse_outputs=a.profile=='fast', decoder_cache_features=a.profile=='fast')

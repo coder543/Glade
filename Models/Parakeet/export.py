@@ -63,6 +63,8 @@ def main():
     torch.set_num_threads(2)
     a.output.mkdir(parents=True, exist_ok=True)
     model, state = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
+    if identity(model)[0] == 'moondream/parakeet-ultra' and (a.fuse_subsampling or a.encoder_batch > 1):
+        p.error('Ultra speech-head qualification currently requires separate scalar subsampling')
     pcm, sr = sf.read(a.audio, dtype='float32')
     assert sr == 16000 and pcm.ndim == 1
     pcm = pcm[:min(len(pcm), (a.frames[0]*8-1)*160)]
@@ -86,6 +88,18 @@ def main():
         wide_spatial_projections=a.wide_spatial_projections,
         fused_qkv=a.fused_qkv, split_glu=a.split_glu, native_layer_norm=a.native_layer_norm,
         bounded_norm_variance=a.bounded_norm_variance, accurate_silu=a.accurate_silu)
+    if getattr(model, 'mask_subsampling_strides_only', False):
+        metadata['subsampling_valid_mask'] = True
+        metadata['vad'] = dict(block_seconds=120,hidden_size=128,context_kernel=5,
+            threshold=.5,minimum_speech_seconds=.1,minimum_gap_seconds=.1,
+            minimum_pause_seconds=.2,minimum_segment_seconds=1,maximum_segment_seconds=30)
+        offset, layout = 0, {}
+        with (a.output/'vad.f32').open('wb') as f:
+            for name, tensor in model.vad_weights.items():
+                value=tensor.float().contiguous().numpy()
+                layout[name]=dict(offset=offset,count=value.size,shape=list(value.shape))
+                f.write(value.tobytes()); offset+=value.size
+        (a.output/'vad.json').write_text(json.dumps(layout,indent=2)+'\n')
     (a.output/'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
     (a.output/'vocabulary.json').write_text(json.dumps([
         ' ⁇ ' if sp.is_unknown(i) else '' if sp.is_control(i) else sp.id_to_piece(i)
@@ -119,7 +133,8 @@ def main():
         for capacity in a.frames:
             x = torch.zeros(1, 1, 128, capacity*8)
             x[..., :mel.shape[1]] = mel.transpose(1, 2).unsqueeze(1)
-            masks = [((torch.arange(capacity*8//divisor) < (mel.shape[1]+divisor-1)//divisor)
+            mask_frames = int(mask.sum()) if metadata.get('subsampling_valid_mask') else mel.shape[1]
+            masks = [((torch.arange(capacity*8//divisor) < (mask_frames+divisor-1)//divisor)
                 .float()[None,None,:,None]) for divisor in [2,4,8]]
             subs = Subsampling(model).eval()
             h = subs(x, *masks)
@@ -131,7 +146,8 @@ def main():
                     lane_mel, lane_expected = fixture['mel'], fixture['expected']
                     lane_x = torch.zeros(1, 1, 128, capacity*8)
                     lane_x[..., :lane_mel.shape[1]] = lane_mel.transpose(1, 2).unsqueeze(1)
-                    lane_masks = [((torch.arange(capacity*8//divisor) < (lane_mel.shape[1]+divisor-1)//divisor)
+                    lane_mask_frames = fixture['samples']//160 if metadata.get('subsampling_valid_mask') else lane_mel.shape[1]
+                    lane_masks = [((torch.arange(capacity*8//divisor) < (lane_mask_frames+divisor-1)//divisor)
                         .float()[None,None,:,None]) for divisor in [2,4,8]]
                     lane_valid = torch.zeros(1, 1, 1, capacity)
                     lane_valid[..., :lane_expected.shape[1]] = 1

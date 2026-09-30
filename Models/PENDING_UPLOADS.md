@@ -1,7 +1,16 @@
 # Pending model uploads
 
-No queued uploads remain as of September 29, 2026. The user authorized publication
-of the qualified dual-mode Nemotron English bundle after the earlier hold.
+No qualified assets are waiting for upload. The September 30 publications are
+listed below. Each new model has one variant and no Fast/Quality app suffix.
+
+Qwen's experimental four-minute/five-lane shared-block runtime has Mac
+full-recording token parity and traced ANE placement at context 4,096, with
+110.17-second inference and 5.42 GB peak combined memory. The larger-cache
+transition and iPhone quality qualification remain deferred. These experimental
+quality assets are not part of the published bundle.
+
+The earlier queue was cleared on September 29, 2026. The user authorized
+publication of the qualified dual-mode Nemotron English bundle after the hold.
 
 The subsequently published checksum-manifest cleanup removed root and profile
 `SHA256.json` files from all ten Core AI repositories and updated their model
@@ -10,6 +19,18 @@ record provenance; clients now verify against Hugging Face snapshot metadata.
 All updated cards were checked against their new uploaded commits.
 
 ## Published
+
+- Parakeet Ultra: native VAD, up-to-30-second chunks and batched ANE decoding.
+  Full phone token/boundary parity, 3.447-second median, 65.88-second initial
+  preparation; complete trace with 278 ANE intervals and no app GPU intervals.
+  Published at [9ddf123](https://huggingface.co/coder543/parakeet-ultra-coreai/commit/9ddf123d4fc05f81901e53252fb6d5119d79b6dc).
+  All 25 repository files verified against Hub hashes, including its generated
+  `.gitattributes` file.
+- Qwen3-ASR 1.7B: the phone-qualified 30-second/eight-lane compact-cache runtime,
+  with an additional final-package Mac regression preserving every token.
+  Published at [2cca592](https://huggingface.co/coder543/qwen3-asr-1.7b-coreai/commit/2cca59264acf1f2ae6395bbfd63e9973d7bb390b).
+  All 31 repository files verified against Hub hashes. Both repositories were
+  added to the STT Core AI collection without changing its description.
 
 - Nemotron English: shared-weight 160 ms preview and 1.12 s quality entrypoints,
   qualified on M3 and iPhone 15 Pro Max. Updated current-bundle performance,

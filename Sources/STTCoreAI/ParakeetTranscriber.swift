@@ -124,6 +124,11 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
 
     /// Independent chunk computations with decoder weights reused across a bounded
     /// batch. Chunk context, ordering and state resets are unchanged.
+    func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
+        guard bundle.nativeVAD != nil, bundle.runtimePolicy?.chunkPolicy != "fixed" else { return nil }
+        return try ParakeetUltraChunker(bundle:bundle,maximumSeconds:maximumSeconds)
+    }
+
     public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
         let maximumBatch = decoderPlacement == .cpu ? 32 : 128
         guard !busy, (1...maximumBatch).contains(pcm.count) else {
@@ -287,9 +292,10 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         } else { lengths = Self.array([Float16(physicalFrames)], shape: [1, 1]) }
         var subsamplingInputs = ["mel": melArray]
         if subsamplingUsesMasks {
+            let maskFrames = bundle.subsamplingValidMask ? pcm.count/160 : physicalFrames
             for (i, divisor) in [2, 4, 8].enumerated() {
                 var mask = [Float16](repeating: 0, count: capacity*8/divisor)
-                for t in 0..<((physicalFrames+divisor-1)/divisor) { mask[t] = 1 }
+                for t in 0..<((maskFrames+divisor-1)/divisor) { mask[t] = 1 }
                 subsamplingInputs["mask\(i+1)"] = Self.array(mask, shape: [1, 1, mask.count, 1])
             }
         } else { subsamplingInputs["lengths"] = lengths }

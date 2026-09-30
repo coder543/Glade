@@ -231,6 +231,7 @@ class Subsampling(nn.Module):
         super().__init__()
         self.layers = copy.deepcopy(model.encoder.subsampling.layers)
         self.project = linear(model.encoder.subsampling.linear)
+        self.strides_only = getattr(model, 'mask_subsampling_strides_only', False)
 
     def forward(self, mel, mask1, mask2, mask3):
         # mel [1,1,128,T], time is the contiguous spatial dimension.
@@ -241,7 +242,8 @@ class Subsampling(nn.Module):
             if isinstance(layer, nn.Conv2d):
                 if layer.stride[0] == 2:
                     index += 1
-                x = x*masks[index]
+                if not self.strides_only or layer.stride[0] == 2:
+                    x = x*masks[index]
         x = x.permute(0, 1, 3, 2).reshape(1, 4096, 1, -1)
         return self.project(x)
 

@@ -122,6 +122,9 @@ private actor BatchBenchmarkRuntime: STTBatchTranscribing {
     var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
     var recordingBatchSize: Int { get async { await base.recordingBatchSize } }
     var recordingFixedChunks: Bool { get async { await base.recordingFixedChunks } }
+    func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
+        try await base.makeRecordingChunker(maximumSeconds: maximumSeconds)
+    }
     func prepare() async throws { try await recorder.prepare() }
     func unload() {} // The recorder releases the underlying model after all runs.
     func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
@@ -167,6 +170,8 @@ enum DeviceBenchmark {
     struct SampleState: Sendable {
         var phase = "starting"
         var peak: UInt64 = 0
+        var peakCombined: UInt64 = 0
+        var peakNeural: UInt64 = 0
         var minimumAvailable = UInt64.max
     }
     static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "DeviceBenchmark")
@@ -258,9 +263,13 @@ enum DeviceBenchmark {
         let sampler = Task.detached {
             var lastHeartbeat = 0.0
             while !Task.isCancelled {
-                let memory = footprint(), available = UInt64(os_proc_available_memory())
+                let snapshot = memorySnapshot()
+                let memory = snapshot["client_footprint_bytes", default: 0], available = UInt64(os_proc_available_memory())
+                let neural = snapshot["neural_nofootprint_total_bytes", default: 0]
                 let phase = state.withLock { value in
                     value.peak = max(value.peak, memory)
+                    value.peakNeural = max(value.peakNeural, neural)
+                    value.peakCombined = max(value.peakCombined, memory + neural)
                     value.minimumAvailable = min(value.minimumAvailable, available)
                     return value.phase
                 }
@@ -318,8 +327,9 @@ enum DeviceBenchmark {
         let isTurboCTC = format == "granite-turboctc-coreai-v1"
         let parakeetBundle = format == "parakeet-tdt-coreai-v1" ? try ParakeetModelBundle(directory: modelDirectory) : nil
         let cohereBundle = format == "cohere-transcribe-coreai-v1" ? try CohereModelBundle(directory: modelDirectory) : nil
+        let qwenASRBundle = format == "qwen3-asr-coreai-v1" ? try QwenASRModelBundle(directory: modelDirectory) : nil
         let turboBundle = isTurboCTC ? try TurboCTCModelBundle(directory: modelDirectory) : nil
-        let bundle = isTurboCTC || isNative || parakeetBundle != nil || cohereBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
+        let bundle = isTurboCTC || isNative || parakeetBundle != nil || cohereBundle != nil || qwenASRBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
         let preparationEvents = Mutex<[GranitePreparationProgress]>([])
         let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
             let label: String
@@ -362,6 +372,10 @@ enum DeviceBenchmark {
             base = try parakeetBundle.makeTranscriber(preparationProgress: preparationProgress)
         } else if let cohereBundle {
             base = try cohereBundle.makeTranscriber(language: "en", preparationProgress: preparationProgress)
+        } else if let qwenASRBundle {
+            base = try QwenASRTranscriber(bundle: qwenASRBundle, language: option("--language"),
+                preparationProgress: preparationProgress,
+                stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
         } else if let bundle {
             base = try bundle.makeTranscriber(retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
         } else { throw GraniteError.invalidBundle("missing model metadata") }
@@ -378,11 +392,18 @@ enum DeviceBenchmark {
         try await runtime.prepare()
         try await vad?.prepare()
         let preparation = ProcessInfo.processInfo.systemUptime - preparationStart
+        var cachedPlacement: [String: STTModelPlacement] = [:]
+        for asset in STTModelCache.loadedAssets(in: modelDirectory) {
+            cachedPlacement[asset.lastPathComponent] = STTModelCache.placement(for: asset)
+        }
+        let placementJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(cachedPlacement))
+        print("Cached placement", cachedPlacement.mapValues { $0.status.rawValue })
         let loadLifecycle = lifecycleReport(from: preparationStart, to: preparationStart + preparation)
         let loadMemory = state.withLock { ["peak_client_footprint_bytes": $0.peak, "minimum_available_app_bytes": $0.minimumAvailable] }
         print("Prepared model in", preparation, "seconds")
         let loadSnapshot = memorySnapshot()
         try write(["load_seconds": preparation, "load_memory": loadMemory, "load_instant_memory": loadSnapshot,
+                   "cached_placement_evidence": placementJSON,
                    "load_lifecycle": loadLifecycle,
                    "preparation_assets": try JSONSerialization.jsonObject(with: JSONEncoder().encode(preparationEvents.withLock { $0 }))],
                   to: output.appendingPathExtension("preparation.json"))
@@ -392,13 +413,20 @@ enum DeviceBenchmark {
         }
         if ProcessInfo.processInfo.arguments.contains("--prepare-only") {
             try write(["complete": true, "prepare_only": true, "load_seconds": preparation,
+                       "cached_placement_evidence": placementJSON,
                        "before_settle": loadSnapshot, "after_settle": memorySnapshot(), "load_lifecycle": loadLifecycle], to: output)
             await runtime.release()
             return "Preparation complete."
         }
         await progress("Prepared. Running warmup and timed passes…")
         func transcribe(_ name: String, phase: String) async throws -> [String: Any] {
-            state.withLock { $0.phase = phase; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
+            let initialMemory = memorySnapshot()
+            state.withLock {
+                $0.phase = phase; $0.peak = initialMemory["client_footprint_bytes", default: 0]
+                $0.peakNeural = initialMemory["neural_nofootprint_total_bytes", default: 0]
+                $0.peakCombined = $0.peak + $0.peakNeural
+                $0.minimumAvailable = UInt64(os_proc_available_memory())
+            }
             await runtime.reset()
             stageTimings.withLock { $0.removeAll(keepingCapacity: true) }
             let url = root.appendingPathComponent(name)
@@ -417,7 +445,9 @@ enum DeviceBenchmark {
             let seconds = end - start
             signposter.endInterval("Granite recording", scope)
             let segments = try await runtime.result(expectedSamples: file.length)
-            let memory = state.withLock { ["peak_client_footprint_bytes": $0.peak, "minimum_available_app_bytes": $0.minimumAvailable] }
+            let memory = state.withLock { ["peak_client_footprint_bytes": $0.peak,
+                "peak_neural_nofootprint_total_bytes": $0.peakNeural, "peak_combined_attributed_bytes": $0.peakCombined,
+                "minimum_available_app_bytes": $0.minimumAvailable] }
             return ["seconds": seconds, "segments": segments.map(\.json), "consumed_samples": file.length,
                     "text": segments.map { $0.transcript.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: " "),
                     "memory": memory, "memory_at_end": memorySnapshot(), "lifecycle": lifecycleReport(from: start, to: end),
@@ -443,12 +473,13 @@ enum DeviceBenchmark {
             "verified_model_files": verifiedFiles, "audio": audioName, "audio_seconds": Double(source.length) / 16000,
             "load_seconds": preparation, "load_memory": loadMemory, "load_lifecycle": loadLifecycle,
             "load_instant_memory": loadSnapshot,
+            "cached_placement_evidence": placementJSON,
             "warmup": warmup, "vad": option("--vad") ?? "none",
             "preparation_assets": try JSONSerialization.jsonObject(with: JSONEncoder().encode(preparationEvents.withLock { $0 })),
             "encoder_tile_buckets": bundle?.tiles?.encoderBuckets ?? [], "editor_position_buckets": bundle?.editorPositionBuckets ?? [],
             "turboctc_frame_buckets": turboBundle?.frameBuckets ?? [],
             "complete": false,
-            "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Placement requires a separate trace.",
+            "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
             "invalidated_asset_cache": option("--invalidate-asset-cache") as Any? ?? NSNull()]
         for index in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
             let result = try await transcribe(audioName, phase: "Run \(index + 1)")
