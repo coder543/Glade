@@ -130,6 +130,63 @@ import Testing
     let ultra = try ParakeetModelBundle(directory: directory)
     #expect(ultra.repository == "moondream/parakeet-ultra")
     #expect(ultra.subsamplingValidMask)
+    metadata["repository"] = "FermionResearch/Phonon-2"
+    metadata["precision"] = "lut4a16"
+    try write()
+    let phonon = try ParakeetModelBundle(directory: directory)
+    #expect(phonon.vocabularySize == 8193)
+    #expect(phonon.subsamplingValidMask)
+    metadata["decoder_storage"] = "phonon-int6-v1"
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    for name in ["decoder.i6", "decoder-packed.json"] {
+        try Data().write(to: directory.appendingPathComponent(name))
+    }
+    #expect(try ParakeetModelBundle(directory: directory).decoderStorage == "phonon-int6-v1")
+    metadata["encoder_stage_boundaries"] = [0, 4, 24]
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    for name in ["encoder_0.aimodel", "encoder_1.aimodel"] {
+        try Data().write(to: directory.appendingPathComponent(name))
+    }
+    let stagedPhonon = try ParakeetModelBundle(directory: directory)
+    #expect(stagedPhonon.encoderAssetNames == ["encoder_0", "encoder_1"])
+    #expect(stagedPhonon.modelNames == ["subsampling", "encoder_0", "encoder_1"])
+    metadata["encoder_weight_storage"] = "phonon-five-value-v1"
+    metadata["decoder_graph_layout"] = "batched-only"
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    for name in ["encoder.fv", "encoder-packed.json", "decoder_batch.aimodel"] {
+        try Data().write(to: directory.appendingPathComponent(name))
+    }
+    let policy: [String: Any] = ["profile":"fast", "chunk_policy":"fixed", "chunk_seconds":15,
+        "encoder_concurrency":4, "decoder":"ane", "decoder_batch_size":128,
+        "decoder_reuse_outputs":true, "decoder_cache_features":true]
+    try JSONSerialization.data(withJSONObject: policy).write(to: directory.appendingPathComponent("runtime.json"))
+    let external = try ParakeetModelBundle(directory: directory)
+    #expect(external.externalEncoderWeights)
+    #expect(external.batchedDecoderOnly)
+    #expect(external.modelNames == ["subsampling", "encoder_0", "encoder_1", "decoder_batch"])
+    metadata["decoder_graph_layout"] = "invalid"
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata.removeValue(forKey: "encoder_weight_storage")
+    metadata.removeValue(forKey: "decoder_graph_layout")
+    try FileManager.default.removeItem(at: directory.appendingPathComponent("runtime.json"))
+    for boundaries in [[0, 4, 4, 24], [0, 24, 4], [1, 24], [0, 23], []] {
+        metadata["encoder_stage_boundaries"] = boundaries
+        try write()
+        #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    }
+    metadata.removeValue(forKey: "encoder_stage_boundaries")
+    metadata.removeValue(forKey: "decoder_storage")
+    metadata["subsampling_valid_mask"] = false
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
+    try write()
+    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    metadata["precision"] = "w8a16"
     metadata.removeValue(forKey: "subsampling_valid_mask")
     metadata["blank_id"] = 1024
     try write()

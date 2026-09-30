@@ -1,0 +1,265 @@
+{
+  "status": "Experimental Mac LUT4/two-row baseline; not published. See iphone15pro-2026-09-30.json for phone qualification.",
+  "date": "2026-09-30",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "source_repository": "FermionResearch/Phonon-2",
+  "source_revision": "9c7fef3584499a88fe8d394427f45851bbb8b446",
+  "authoring": "Core AI Torch 0.4.2, PyTorch 2.9.0",
+  "reference": "Independent Transformers FP32 reconstruction; publisher fermion-research 0.2.4 MLX with default tdt16,dense16",
+  "design": {
+    "encoder_frames": [
+      448
+    ],
+    "encoder_layer_boundaries": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "palette_bits": 4,
+    "palette_rows": 2,
+    "activations": "FP16",
+    "decoder_storage": "original INT6 plus FP32 small biases; derived embedding projection computed at load",
+    "chunk_policy": "publisher pause search, 25-35 seconds targeting 30",
+    "encoder_concurrency": 4,
+    "decoder": "ANE batched; maximum 128 independent chunks"
+  },
+  "qualification": {
+    "short": {
+      "audio": "jfk_rice_16k_20s.wav",
+      "audio_seconds": 20.0,
+      "variants": {
+        "Core AI": {
+          "seconds": 0.3301038333302131,
+          "scores": {
+            "benchmark": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            },
+            "whisper": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            }
+          },
+          "rtfx": 60.58699712218543
+        },
+        "FP32 source, same cuts": {
+          "scores": {
+            "benchmark": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            },
+            "whisper": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            }
+          }
+        },
+        "MLX default cuts": {
+          "seconds": 0.23091549999662675,
+          "scores": {
+            "benchmark": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            },
+            "whisper": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            }
+          },
+          "rtfx": 86.61176924152845
+        }
+      },
+      "native_vs_fp32_different_token_chunks": [],
+      "native_vs_fp32_normalized_word_edits": {
+        "benchmark": 0,
+        "whisper": 0
+      },
+      "native_vs_scalar_different_token_chunks": [],
+      "validation": "Complete contiguous audio; repeatable native tokens; finite, ordered word/token times within each chunk. Timing validation checks structure, not ground-truth alignment accuracy.",
+      "normalization": "Word Levenshtein; benchmark removes punctuation except apostrophes; Whisper EnglishTextNormalizer uses an empty spelling mapping.",
+      "native_run_seconds": [
+        0.29017412499524653,
+        0.3301038333302131,
+        0.35018949999357574
+      ],
+      "planning_seconds": 0.0028803750028600916,
+      "cached_preparation_seconds": 0.34891674999380484,
+      "host_initialization_seconds": 0.12087495833111461,
+      "peak_client_plus_ane_bytes": 1096057960,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "full": {
+      "audio": "jfk_rice_16k.wav",
+      "audio_seconds": 1095.320125,
+      "variants": {
+        "Core AI": {
+          "seconds": 4.470292166661238,
+          "scores": {
+            "benchmark": {
+              "errors": 122,
+              "reference_words": 2219,
+              "wer": 0.05497972059486255
+            },
+            "whisper": {
+              "errors": 65,
+              "reference_words": 2220,
+              "wer": 0.02927927927927928
+            }
+          },
+          "rtfx": 245.02204423431908
+        },
+        "FP32 source, same cuts": {
+          "scores": {
+            "benchmark": {
+              "errors": 122,
+              "reference_words": 2219,
+              "wer": 0.05497972059486255
+            },
+            "whisper": {
+              "errors": 65,
+              "reference_words": 2220,
+              "wer": 0.02927927927927928
+            }
+          }
+        },
+        "MLX default cuts": {
+          "seconds": 12.66787370799284,
+          "scores": {
+            "benchmark": {
+              "errors": 124,
+              "reference_words": 2219,
+              "wer": 0.0558810274898603
+            },
+            "whisper": {
+              "errors": 67,
+              "reference_words": 2220,
+              "wer": 0.03018018018018018
+            }
+          },
+          "rtfx": 86.46440201790959
+        }
+      },
+      "native_vs_fp32_different_token_chunks": [
+        16,
+        20
+      ],
+      "native_vs_fp32_normalized_word_edits": {
+        "benchmark": 0,
+        "whisper": 0
+      },
+      "native_vs_scalar_different_token_chunks": [],
+      "validation": "Complete contiguous audio; repeatable native tokens; finite, ordered word/token times within each chunk. Timing validation checks structure, not ground-truth alignment accuracy.",
+      "normalization": "Word Levenshtein; benchmark removes punctuation except apostrophes; Whisper EnglishTextNormalizer uses an empty spelling mapping.",
+      "native_run_seconds": [
+        4.492756624997128,
+        4.470292166661238,
+        4.466325791669078
+      ],
+      "planning_seconds": 0.05673012499755714,
+      "cached_preparation_seconds": 0.6615578333294252,
+      "host_initialization_seconds": 0.2654048749973299,
+      "peak_client_plus_ane_bytes": 900973816,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "placement": {
+    "ane_predictions": 493,
+    "ane_prediction_seconds": 4.349736388,
+    "gpu_intervals_for_target": 0,
+    "phases": {
+      "Parakeet encoder": {
+        "host_scopes": 259,
+        "unique_contained_ane_predictions": 259,
+        "ane_prediction_seconds": 4.264279882,
+        "span_seconds": 4.296553
+      },
+      "Parakeet decoder": {
+        "host_scopes": 1,
+        "unique_contained_ane_predictions": 234,
+        "ane_prediction_seconds": 0.085456506,
+        "span_seconds": 0.198906042
+      }
+    },
+    "predictions_outside_model_scopes": 0,
+    "encoder_scope_counts": {
+      "subsampling": 37,
+      "encoder_0": 37,
+      "encoder_1": 37,
+      "encoder_2": 37,
+      "encoder_3": 37,
+      "encoder_4": 37,
+      "encoder_5": 37
+    },
+    "qualification": "Warmed full-file run; CPU frontend and host TDT control remain outside ANE. Hardware intervals counted once per phase despite four concurrent encoders. Core AI ODIE table empty, so stage placement also checked against cached compiler metadata. Placement is not ALU occupancy."
+  },
+  "preparation": {
+    "observed_new_encoder_and_subsampling_seconds": 179.102745,
+    "scope": "Decoder specializations reused; not a complete clean-install measurement."
+  },
+  "size": {
+    "raw_bytes": 439817289,
+    "publisher_download_bytes": 163515201,
+    "codecs": {
+      "zstd3": {
+        "bytes": 276106310,
+        "encode_seconds": 1.465092083948548,
+        "decode_seconds": 0.4040981240104884
+      },
+      "zstd19": {
+        "bytes": 254761266,
+        "encode_seconds": 173.5215786229819,
+        "decode_seconds": 0.6201485829951707
+      },
+      "lzfse": {
+        "bytes": 278780326,
+        "encode_seconds": 5.007066210004268,
+        "decode_seconds": 0.40608579000399914
+      },
+      "lzraven": {
+        "bytes": 232813403,
+        "encode_seconds": 170.94121333501243,
+        "decode_seconds": 2.1049442939838627
+      }
+    },
+    "scope": "Each file compressed independently; small metadata stays plain. Every decoded file hash matches. These are size/decompression experiments, not an implemented download format."
+  },
+  "timing_scope": "Native frontend, encoder, decoder and transcript construction; excludes preparation, file I/O and chunk planning. Publisher runtime includes planning. Three-run medians.",
+  "memory_scope": "Public client-plus-ANE no-footprint ledgers sampled every 20 ms; excludes unattributed system/compiler memory."
+}

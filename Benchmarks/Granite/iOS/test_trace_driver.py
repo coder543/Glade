@@ -1,6 +1,6 @@
 """Model-free regressions for wireless placement capture and dual scopes."""
 import unittest
-from run_device import phone_trace_command, nemotron_expected_calls, APP
+from run_device import phone_trace_command, nemotron_expected_calls, parakeet_expected_calls, APP
 
 class PhoneTraceTests(unittest.TestCase):
     def test_capture_owns_app_launch_and_preserves_model_arguments(self):
@@ -20,6 +20,12 @@ class PhoneTraceTests(unittest.TestCase):
             'Nemotron encoder': 18, 'Nemotron preview encoder': 108, 'Nemotron subsampling': 126})
         self.assertEqual(nemotron_expected_calls({'encoder': [0], 'subsampling': [0]}, False),
                          {'Nemotron encoder': 1, 'Nemotron subsampling': 1})
+
+    def test_each_phonon_encoder_section_must_be_captured(self):
+        self.assertEqual(parakeet_expected_calls({'encoder_stage_boundaries': [0, 4, 8, 12, 16, 20, 24]}, 37),
+                         {**{f'encoder_{i}': 37 for i in range(6)}, 'subsampling': 37})
+        self.assertEqual(parakeet_expected_calls({}, 2), {'encoder': 2, 'subsampling': 2})
+        self.assertEqual(parakeet_expected_calls({'fused_subsampling': True}, 2), {'encoder': 2})
 
 if __name__ == '__main__':
     unittest.main()

@@ -13,6 +13,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
     private let encoderConcurrency: Int
     private var graphDecoder: ParakeetGraphDecoder?
     private var functions: [String: InferenceFunction] = [:]
+    private var encoderWeights: [String: [String: NDArray]] = [:]
     private var busy = false
     private var lengthsAreFloat32 = false
     private var subsamplingUsesMasks = false
@@ -40,7 +41,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         }
         self.encoderConcurrency = encoderConcurrency
         features = try ParakeetFeatures(directory: bundle.directory)
-        decoder = try ParakeetCPUDecoder(directory: bundle.directory)
+        decoder = try ParakeetCPUDecoder(directory: bundle.directory, storage: bundle.decoderStorage)
         guard decoder.vocabularySize == bundle.vocabularySize else {
             throw GraniteError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
         }
@@ -51,14 +52,19 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         diagnostic = diagnosticOutput
     }
 
-    public func unload() { functions.removeAll(); graphDecoder = nil }
+    public func unload() { functions.removeAll(); encoderWeights.removeAll(); graphDecoder = nil }
 
     public func prepare() async throws {
+        if bundle.externalEncoderWeights && encoderWeights.isEmpty {
+            let start = ProcessInfo.processInfo.systemUptime
+            encoderWeights = try PhononEncoderWeights.load(directory: bundle.directory, stages: bundle.encoderAssetNames)
+            timing?("prepare_encoder_weights", ProcessInfo.processInfo.systemUptime-start)
+        }
         if decoderPlacement != .cpu && graphDecoder == nil {
             graphDecoder = try await ParakeetGraphDecoder(directory: bundle.directory, placement: decoderPlacement,
-                weights: decoder, options: decoderOptions, stageTiming: timing)
+                weights: decoder, options: decoderOptions, stageTiming: timing, batchedOnly: bundle.batchedDecoderOnly)
         }
-        let stages = bundle.fusedSubsampling ? ["encoder"] : ["subsampling", "encoder"]
+        let stages = (bundle.fusedSubsampling ? [] : ["subsampling"]) + bundle.encoderAssetNames
         for (index, name) in stages.enumerated() {
             if bundle.frameBuckets.allSatisfy({ functions["\(name)/\($0)"] != nil }) { continue }
             try Task.checkCancellation()
@@ -125,6 +131,9 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
     /// Independent chunk computations with decoder weights reused across a bounded
     /// batch. Chunk context, ordering and state resets are unchanged.
     func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
+        if bundle.runtimePolicy?.chunkPolicy == "phonon" {
+            return try PhononChunker(bundle:bundle,maximumSeconds:maximumSeconds)
+        }
         guard bundle.nativeVAD != nil, bundle.runtimePolicy?.chunkPolicy != "fixed" else { return nil }
         return try ParakeetUltraChunker(bundle:bundle,maximumSeconds:maximumSeconds)
     }
@@ -196,6 +205,10 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
     }
 
     private func encode(pcm: [Float]) async throws -> Encoded {
+        if let threshold = bundle.phononChunking?.silencePeakThreshold,
+           !pcm.contains(where: { !$0.isFinite || abs($0) >= threshold }) {
+            return Encoded(values: [],frames: 0,capacity: 0,samples: pcm.count)
+        }
         if bundle.encoderBatchSize > 1 { return try await encodeGroup(pcm: [pcm])[0] }
         let input = try await encoderInput(pcm: pcm)
         if input.frames == 0 { return Encoded(values: [], frames: 0, capacity: 0, samples: pcm.count) }
@@ -204,8 +217,8 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         else {
             var mask = [Float16](repeating: 0, count: input.capacity)
             for t in 0..<input.frames { mask[t] = 1 }
-            hidden = try await run("encoder", input.capacity,
-                ["hidden": input.hidden, "valid": Self.array(mask, shape: [1, 1, 1, input.capacity])])
+            hidden = try await runEncoder(input.hidden, capacity: input.capacity,
+                valid: Self.array(mask, shape: [1, 1, 1, input.capacity]))
         }
         let encoded = Self.read(hidden)
         try diagnostic?("encoder", encoded)
@@ -241,8 +254,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
         for (lane, input) in inputs.enumerated() { for t in 0..<input.frames { mask[lane*capacity+t] = 1 } }
         var maskShape = shape
         maskShape[1] = 1
-        let hidden = try await run("encoder", capacity,
-            ["hidden": packed, "valid": Self.array(mask, shape: maskShape)])
+        let hidden = try await runEncoder(packed, capacity: capacity, valid: Self.array(mask, shape: maskShape))
         return try hidden.view(as: Float16.self).withUnsafePointer { source, _, strides in
             try inputs.enumerated().map { lane, input in
                 var values = [Float](repeating: 0, count: 640*capacity)
@@ -253,6 +265,17 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
                 return Encoded(values: values, frames: input.frames, capacity: capacity, samples: input.samples)
             }
         }
+    }
+
+    private func runEncoder(_ input: NDArray, capacity: Int, valid: NDArray) async throws -> NDArray {
+        var hidden = input
+        for name in bundle.encoderAssetNames {
+            var inputs = encoderWeights[name] ?? [:]
+            inputs["hidden"] = hidden
+            inputs["valid"] = valid
+            hidden = try await run(name, capacity, inputs)
+        }
+        return hidden
     }
 
     private func encoderInput(pcm: [Float]) async throws -> EncoderInput {

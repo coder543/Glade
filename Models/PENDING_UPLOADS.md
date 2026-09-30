@@ -1,7 +1,9 @@
 # Pending model uploads
 
 No qualified assets are waiting for upload. The September 30 publications are
-listed below. Each new model has one variant and no Fast/Quality app suffix.
+listed below. Qwen3-ASR and Parakeet Ultra each have one variant and no
+Fast/Quality app suffix. Phonon-2 is a separate experimental distribution with
+three storage designs.
 
 Qwen's experimental four-minute/five-lane shared-block runtime has Mac
 full-recording token parity and traced ANE placement at context 4,096, with
@@ -20,6 +22,17 @@ All updated cards were checked against their new uploaded commits.
 
 ## Published
 
+- Phonon-2: experimental LUT6, LUT4 and size-focused external-weight bundles,
+  with lossless AppleArchive downloads. LUT6 is recommended for speed; LUT6
+  and LUT4 are Mac/iPhone-qualified, while the size-focused design has Mac
+  qualification only. Source locations were stripped with graph summaries
+  unchanged. The final packages reproduced every full-speech chunk boundary,
+  token, transcript and timing value from their qualified source variants;
+  every archive extracted byte-for-byte. Published at
+  [57106e7](https://huggingface.co/coder543/phonon-2-coreai-experimental/commit/57106e71fab76e7aae8e39ad883a9087e9a00d5f).
+  All 114 repository files were verified against Hub hashes, including its
+  generated `.gitattributes`, and the repository was added to STT Core AI.
+  See the [publication checks](../Benchmarks/Phonon/publication-2026-09-30.json).
 - Parakeet Ultra: native VAD, up-to-30-second chunks and batched ANE decoding.
   Full phone token/boundary parity, 3.447-second median, 65.88-second initial
   preparation; complete trace with 278 ANE intervals and no app GPU intervals.

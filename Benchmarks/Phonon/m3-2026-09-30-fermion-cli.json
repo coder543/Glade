@@ -1,0 +1,128 @@
+{
+  "date": "2026-09-30",
+  "runtime_version": "fermion-research 0.2.4",
+  "command": "fermion speech bench CHECKPOINT --audio jfk_rice_16k.wav --runs 3 --json",
+  "source_revision": "9c7fef3584499a88fe8d394427f45851bbb8b446",
+  "median_full_seconds": 12.5369,
+  "full_rtfx": 87.36770054798235,
+  "method": "Unmodified publisher CLI with defaults tdt16,dense16, same verified local upstream container; one full-file warmup then three timed passes. CLI reports decode time separately from model loading and excludes WAV reading.",
+  "confirmation": {
+    "brand": "fermion",
+    "version": "0.2.4",
+    "model": "five-value",
+    "model_dir": "CHECKPOINT (verified unpacked upstream Phonon-2)",
+    "engine": "mlx",
+    "runtime": "mlx-audio parakeet graph; five-value encoder linears as 2-bit planes",
+    "levers": [
+      "tdt16",
+      "dense16"
+    ],
+    "levers_error": null,
+    "machine": "Apple M3 \u00b7 8 cores (4P + 4E) \u00b7 16.00 GiB RAM \u00b7 macOS 27.0.1",
+    "load_s": 9.44,
+    "files": 1,
+    "runs": 3,
+    "audio_s": 3286.0,
+    "decode_s": 37.54,
+    "ms_per_audio_s": 11.42,
+    "x_realtime": 87.5,
+    "peak_rss_gb": 3.09,
+    "peak_mlx_gb": 1.76,
+    "rows": [
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 12.4519,
+        "ms_per_audio_s": 11.37,
+        "words": 2244
+      },
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 12.5511,
+        "ms_per_audio_s": 11.46,
+        "words": 2244
+      },
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 12.5369,
+        "ms_per_audio_s": 11.45,
+        "words": 2244
+      }
+    ]
+  },
+  "initial_two_file_run": {
+    "brand": "fermion",
+    "version": "0.2.4",
+    "model": "five-value",
+    "model_dir": "CHECKPOINT (verified unpacked upstream Phonon-2)",
+    "engine": "mlx",
+    "runtime": "mlx-audio parakeet graph; five-value encoder linears as 2-bit planes",
+    "levers": [
+      "tdt16",
+      "dense16"
+    ],
+    "levers_error": null,
+    "machine": "Apple M3 \u00b7 8 cores (4P + 4E) \u00b7 16.00 GiB RAM \u00b7 macOS 27.0.1",
+    "load_s": 9.71,
+    "files": 2,
+    "runs": 3,
+    "audio_s": 3346.0,
+    "decode_s": 85.005,
+    "ms_per_audio_s": 25.41,
+    "x_realtime": 39.4,
+    "peak_rss_gb": 2.9,
+    "peak_mlx_gb": 1.76,
+    "rows": [
+      {
+        "file": "jfk_rice_16k_20s.wav",
+        "audio_s": 20.0,
+        "decode_s": 1.503,
+        "ms_per_audio_s": 75.15,
+        "words": 23
+      },
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 48.0543,
+        "ms_per_audio_s": 43.87,
+        "words": 2244
+      },
+      {
+        "file": "jfk_rice_16k_20s.wav",
+        "audio_s": 20.0,
+        "decode_s": 1.3958,
+        "ms_per_audio_s": 69.79,
+        "words": 23
+      },
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 21.0919,
+        "ms_per_audio_s": 19.26,
+        "words": 2244
+      },
+      {
+        "file": "jfk_rice_16k_20s.wav",
+        "audio_s": 20.0,
+        "decode_s": 0.442,
+        "ms_per_audio_s": 22.1,
+        "words": 23
+      },
+      {
+        "file": "jfk_rice_16k.wav",
+        "audio_s": 1095.32,
+        "decode_s": 12.5179,
+        "ms_per_audio_s": 11.43,
+        "words": 2244
+      }
+    ]
+  },
+  "initial_run_note": "First combined short/full invocation was variable despite its warmup: full passes 48.0543, 21.0919, 12.5179 seconds. Cause not established. A subsequent full-only invocation was stable; do not use the initial run as a steady-state speed estimate.",
+  "aliases_verified_in_installed_package": {
+    "phonon transcribe FILE": "fermion transcribe phonon-2 FILE",
+    "phonon bench --audio FILE": "fermion speech bench phonon-2 --audio FILE"
+  },
+  "prior_api_full_median_seconds": 12.66787370799284
+}

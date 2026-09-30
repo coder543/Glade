@@ -14,15 +14,20 @@ enum MemoryMetrics {
         }
         guard status == KERN_SUCCESS else { return ["task_info_error": UInt64(status)] }
         let neural = UInt64(max(0, info.ledger_tag_neural_nofootprint_total))
+        let graphics = UInt64(max(0, info.ledger_tag_graphics_nofootprint))
+            + UInt64(max(0, info.ledger_tag_graphics_nofootprint_compressed))
         return [
             "client_footprint": info.phys_footprint,
             "resident": info.resident_size,
             "compressed": info.compressed,
             "neural_footprint": UInt64(max(0, info.ledger_tag_neural_footprint)),
             "neural_nofootprint_total": neural,
+            "graphics_footprint": UInt64(max(0, info.ledger_tag_graphics_footprint)),
+            "graphics_nofootprint_total": graphics,
             // Sum simultaneous, nonoverlapping current ledgers, not unrelated
             // lifetime peaks. This still excludes unattributed system memory.
-            "client_plus_neural_nofootprint": info.phys_footprint + neural
+            "client_plus_neural_nofootprint": info.phys_footprint + neural,
+            "client_plus_accelerator_nofootprint": info.phys_footprint + neural + graphics
         ]
     }
 }

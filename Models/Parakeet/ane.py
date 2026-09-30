@@ -265,6 +265,12 @@ class SpeechEncoder(nn.Module):
 def compress(module, inputs, precision):
     if precision == 'fp16':
         return module.half().eval()
+    if precision == 'lut4a16':
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from Phonon.compression import palettize
+        return palettize(module, inputs)
     from coreai_opt.quantization import Quantizer, QuantizerConfig, ModuleQuantizerConfig
     config = QuantizerConfig(global_config=None)
     config.set_module_type(nn.Conv2d, ModuleQuantizerConfig.presets.w8(axis=0))

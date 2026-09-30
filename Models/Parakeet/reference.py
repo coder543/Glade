@@ -79,6 +79,11 @@ def load_ultra(directory):
 
 def load(directory, *, memory_map=True):
     directory = Path(directory)
+    if (directory/'model.fermion').exists():
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from Phonon.reference import load as load_phonon
+        return load_phonon(directory)
     if (directory/'model.safetensors').exists():
         return load_ultra(directory)
     state = torch.load(directory/'model_weights.ckpt', map_location='cpu', weights_only=True, mmap=memory_map)
@@ -143,7 +148,10 @@ def encode(model, mel, valid):
     lengths = valid.sum(-1)
     for layer in model.encoder.subsampling.layers:
         x = layer(x)
-        if getattr(model, 'mask_subsampling_strides_only', False) and isinstance(layer, torch.nn.Conv2d) and layer.stride != (1, 1):
+        masks_layer = getattr(model, 'mask_subsampling_all', False) or (
+            getattr(model, 'mask_subsampling_strides_only', False) and
+            isinstance(layer, torch.nn.Conv2d) and layer.stride != (1, 1))
+        if masks_layer and isinstance(layer, torch.nn.Conv2d):
             lengths = (lengths + 2*layer.padding[0] - layer.kernel_size[0])//layer.stride[0]+1
             mask = torch.arange(x.shape[2])[None] < lengths[:, None]
             x = x*mask[:, None, :, None]
@@ -210,6 +218,8 @@ def decode(model, encoded, return_durations=False):
 
 
 def vocabulary(directory):
+    if (Path(directory)/'model.fermion').exists():
+        return MetaspaceVocabulary(Path(directory)/'base')
     if (Path(directory)/'tokenizer.json').exists():
         return MetaspaceVocabulary(directory)
     import sentencepiece as spm

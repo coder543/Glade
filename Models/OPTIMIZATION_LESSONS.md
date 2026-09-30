@@ -580,3 +580,71 @@ they do not establish a general conclusion about VAD. See the
   one 80 ms class. Human-boundary error, source agreement, placement, preparation
   time and alignment-only latency are separate measurements. See the
   [aggregate report](../Benchmarks/Alignment/qwen-coreai-2026-09-27.json).
+
+## Phonon-2: preserve trained quantization and the publisher's chunk policy
+
+- **Few unique weights do not imply ordinary integer quantization.** Phonon's
+  encoder rows contain `{0, ±lo, ±hi}` with varying `hi/lo` ratios. Another affine
+  INT8 pass would change the trained values. Grouped palettes preserve them;
+  verify every reconstructed FP16 weight instead of relying on a compression
+  setting's name. Core AI Torch 0.4.2's packing helper lacks 3-bit support.
+  An exact adapter can export a small 3-bit control, but its cached plan had no
+  ANE regions. The qualified palette designs use 4- or 6-bit indices instead.
+- **Palette grouping changes runtime cost.** On a real 1,024→4,096 projection,
+  per-row LUT4 took 0.624 ms, two-row LUT4 took 0.368 ms and dense FP16 took
+  0.269 ms. Eight-row LUT6 reached 0.251 ms but cost more bytes. These are
+  isolated public-runtime measurements, not proof of full-model throughput.
+  A subsequent 448-position, four-layer test measured 18.85 ms for two-row
+  LUT4, 12.35 ms for dense FP16 and 9.89 ms for eight-row LUT6, all with the
+  same numerical error. The complete LUT6 candidate then reduced the long-file
+  pass from 4.47 to 2.46 seconds with identical tokens and timestamps. Fewer
+  stored bits alone did not produce the fastest runtime.
+- **Graph boundaries can make specialization practical without cutting context.**
+  The monolithic 192-frame/per-row-palette encoder did not finish preparing in
+  40.5 minutes. Six four-layer sections with two-row palettes prepared in
+  59.4 seconds; the 448-frame version took 179.1 seconds. Those controls changed
+  both partitioning and palette grouping, so the individual causes remain
+  unresolved. Each section retains the whole chunk's attention context.
+- **Do not trade chunk policy for an attractive speed number.** Fixed 15-second
+  cuts gave 3.05-second whole-recording inference but 9.28% WER. The publisher's
+  pause policy gave 4.47 seconds and 2.93% WER, matching the normalized FP32
+  transcript. Its 50 ms RMS grid must remain globally anchored when a cut falls
+  halfway through a block; fragmented audio delivery must preserve that grid.
+- **Compare download bytes to download bytes.** The publisher's 163.5 MB is a
+  compressed archive. An avoidable 83.9 MB derived embedding projection helped
+  inflate the first Core AI bundle. Storing original decoder INT6 codes and
+  deriving that projection once at load reduced its host sidecar from 126.2 MB
+  to 13.2 MB. Outer lossless compression changes delivery size without altering
+  neural computation. See [Phonon's qualification and size tests](Phonon/README.md).
+- **The palette tradeoff carried over to A17 Pro.** On iPhone 15 Pro Max,
+  LUT4/two-row and LUT6/eight-row took 5.35 and 3.08 seconds for the full Moon
+  speech, with identical tokens and 493 ANE predictions apiece, zero GPU
+  intervals. LUT6 also prepared much faster (73 versus 243 seconds observed;
+  unchanged small-asset caches reused). Preserve both storage designs and
+  measure on each target instead of choosing the narrowest indices by size.
+- **Weights need not be graph constants.** Public Core AI tensor inputs let a
+  compact source representation coexist with ordinary ANE matmuls. Keeping all
+  264 original encoder records byte-for-byte and expanding to persistent FP16
+  tensors reduced the complete Phonon bundle to 218.5 MB raw, 177.2 MB in the
+  lossless LZRAVEN test. Full speech took 5.33 seconds with the same text and
+  token IDs, 493 ANE predictions and no GPU intervals. The cost was about 2.2 GB
+  of working memory versus 0.9 GB for LUT4. This changes storage and placement of
+  the weights, not their trained values or chunk context. Native timing can
+  still differ: eight word intervals shifted by at most 160 ms on the full
+  reference after changing the relative-attention representation.
+- **Compilation, size and runtime have different optima.** The external-weight
+  bundle's six new encoder sections prepared in about 7.4 seconds apiece,
+  49.7 seconds total including expansion and reused common assets. Cached
+  preparation is dominated by 3.3 seconds of weight reconstruction and hash
+  checking. Exact vector palettes and three-bit indices produced small control
+  assets without ANE regions. A row-local index assignment kept LUT6 section
+  speed and reduced its compressed size by 6%; that remains a section result,
+  not a phone-qualified alternative.
+- **MLX active memory omits reusable GPU buffers.** The publisher CLI reported
+  1.76 GB peak MLX tensors and 3.09 GB peak RSS on the full reference. Public
+  Metal counters instead showed 10.53 GB allocated, including about 9.24 GB
+  cached for reuse; total attributed footprint peaked at 12.09 GB across the
+  CLI run. Clearing that allocator cache after timing reduced footprint to
+  2.30 GB while 1.296 GB of active tensors stayed loaded. Report active tensors,
+  retained cache, and nonoverlapping process/accelerator attribution separately.
+  Neither RSS alone nor RSS plus Metal allocation size is a valid total.

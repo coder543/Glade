@@ -73,6 +73,15 @@ def nemotron_expected_calls(timings, dual):
     return {f'Nemotron {stage}': len(timings[stage]) for stage in ('encoder', 'subsampling')}
 
 
+def parakeet_expected_calls(metadata, segments):
+    boundaries = metadata.get('encoder_stage_boundaries')
+    names = [f'encoder_{i}' for i in range(len(boundaries)-1)] if boundaries else ['encoder']
+    expected = {name: segments for name in names}
+    if not metadata.get('fused_subsampling', False):
+        expected['subsampling'] = segments
+    return expected
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
@@ -312,9 +321,7 @@ def main():
         elif format_name == 'nemotron-rnnt-streaming-coreai-v1':
             expected = nemotron_expected_calls(timed['stage_timings'], args.dual_preview)
         elif format_name == 'parakeet-tdt-coreai-v1':
-            expected['encoder'] = len(timed['segments'])
-            if not report['bundle_metadata'].get('fused_subsampling', False):
-                expected['subsampling'] = len(timed['segments'])
+            expected = parakeet_expected_calls(report['bundle_metadata'], len(timed['segments']))
         elif format_name == 'qwen3-forced-aligner-coreai-v1':
             from compare_alignment import expected_graph_calls
             expected = expected_graph_calls(report['bundle_metadata'], timed)

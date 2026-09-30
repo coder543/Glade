@@ -1,0 +1,35 @@
+{
+  "scope": "First four encoder layers, 448-position shape, identical 35-second inputs; requested ANE. Each timed prediction is validated. Preparation excludes source conversion. All compressed files round-trip byte-exactly.",
+  "rows": [
+    {
+      "variant": "layers4-group2",
+      "median_ms": 18.84529167728033,
+      "preparation_seconds": 30.132232416668558,
+      "native_relative_rms": 0.010376678209329368,
+      "raw_bytes": 58789748,
+      "lzraven_bytes": 33059628,
+      "thermal_start": 0,
+      "thermal_end": 0
+    },
+    {
+      "variant": "layers4-fp16",
+      "median_ms": 12.350250006420538,
+      "preparation_seconds": 7.6848197916697245,
+      "native_relative_rms": 0.010376678209329368,
+      "raw_bytes": 202357658,
+      "lzraven_bytes": 36745840,
+      "thermal_start": 0,
+      "thermal_end": 0
+    },
+    {
+      "variant": "layers4-group8",
+      "median_ms": 9.891083333059214,
+      "preparation_seconds": 10.588977249994059,
+      "native_relative_rms": 0.010376678209329368,
+      "raw_bytes": 82907003,
+      "lzraven_bytes": 40281040,
+      "thermal_start": 0,
+      "thermal_end": 0
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "date": "2026-09-30",
+  "repository": "coder543/phonon-2-coreai-experimental",
+  "description": "Publication packages with stripped compiler source-location metadata and lossless AppleArchive delivery.",
+  "validation": {
+    "graph_signatures_and_operation_counts_preserved": true,
+    "source_locations_removed": true,
+    "archive_extraction_compared_every_filename_and_file_hash": true,
+    "inference": "One full Moon-speech regression per final package, compared to its qualified unstripped variant. These checks do not replace the three-run benchmark medians."
+  },
+  "archives": [
+    {
+      "variant": "lut6",
+      "raw_bytes": 583351387,
+      "archive_bytes": 283154492,
+      "files_verified": 36,
+      "archive_seconds": 67.41723099999945,
+      "archive_sha256": "5658a2b472a0d394e70f89261d6126e4abdcdb447d28b767ca2f1976bdc1fb24"
+    },
+    {
+      "variant": "lut4",
+      "raw_bytes": 438647867,
+      "archive_bytes": 234980888,
+      "files_verified": 36,
+      "archive_seconds": 53.62542487500468,
+      "archive_sha256": "4b35446bfebb76358e41f235afcfc1e28e3d4b84d20a903d322e30824f20a14d"
+    },
+    {
+      "variant": "size",
+      "raw_bytes": 217173611,
+      "archive_bytes": 178621848,
+      "files_verified": 35,
+      "archive_seconds": 11.674915333991521,
+      "archive_sha256": "53e12d63150b9b04ddef1b0fd9405c025a57b9aff6d5929443ec23289b478a53"
+    }
+  ],
+  "full_recording_regressions": [
+    {
+      "variant": "lut6",
+      "full_recording_chunk_token_text_and_timing_parity": true,
+      "all_intermediates_finite": true,
+      "preparation_seconds": 6.2573790833266685,
+      "verification_pass_seconds": 2.550816249990021,
+      "wall_seconds": 19.94728308400954
+    },
+    {
+      "variant": "lut4",
+      "full_recording_chunk_token_text_and_timing_parity": true,
+      "all_intermediates_finite": true,
+      "preparation_seconds": 4.94830925000133,
+      "verification_pass_seconds": 4.754939333332004,
+      "wall_seconds": 24.641054499996244
+    },
+    {
+      "variant": "size",
+      "full_recording_chunk_token_text_and_timing_parity": true,
+      "all_intermediates_finite": true,
+      "preparation_seconds": 8.222195750000537,
+      "verification_pass_seconds": 6.253897875008988,
+      "wall_seconds": 32.588206166998134
+    }
+  ],
+  "revision": "57106e71fab76e7aae8e39ad883a9087e9a00d5f",
+  "hub_files_verified": 114,
+  "collection": "coder543/stt-core-ai-6ab9c1c4380cbd8c03fd58f0"
+}

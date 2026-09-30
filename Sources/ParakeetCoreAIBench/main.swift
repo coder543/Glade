@@ -45,7 +45,13 @@ import Darwin
         var vadPreparationSeconds = 0.0
         var vadAnalysisSeconds = 0.0
         var chunks: [Chunk] = []
-        if chunkPolicy == "quiet" || chunkPolicy == "silero" {
+        if chunkPolicy == "phonon" {
+            let chunker = try PhononChunker(bundle:bundle,maximumSeconds:chunkSeconds)
+            while let samples = try reader.read() {
+                chunks += try await chunker.append(samples).map { Chunk(samples:$0.samples,startSample:$0.startSample) }
+            }
+            chunks += try await chunker.append([],final:true).map { Chunk(samples:$0.samples,startSample:$0.startSample) }
+        } else if chunkPolicy == "quiet" || chunkPolicy == "silero" {
             let vad: SileroVAD?
             if chunkPolicy == "silero" {
                 guard let path = option("--vad") else { throw GraniteError.invalidBundle("silero chunking requires --vad") }
@@ -103,7 +109,7 @@ import Darwin
                 }
             }
             if !pending.isEmpty { chunks.append(Chunk(samples: pending, startSample: start)) }
-        } else { throw GraniteError.invalidBundle("chunk policy must be fixed, quiet, silero or learned") }
+        } else { throw GraniteError.invalidBundle("chunk policy must be fixed, quiet, silero, learned or phonon") }
         let planningSeconds = ProcessInfo.processInfo.systemUptime-planningStart
         if let path = option("--chunks") {
             let text = chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n"
@@ -150,11 +156,13 @@ import Darwin
         if args.contains("--decoder-cache-features") { decoderOptions.insert(.cachedFeatures) }
         if args.contains("--decoder-profile") { decoderOptions.insert(.profileTiming) }
         let encoderConcurrency = Int(option("--encoder-concurrency") ?? "1") ?? 1
+        let initializationStart = ProcessInfo.processInfo.systemUptime
         let runtime = try ParakeetTranscriber(bundle: bundle, decoderPlacement: placement,
             decoderOptions: decoderOptions,
             encoderConcurrency: encoderConcurrency, preparationProgress: { p in
             print("Prepare \(p.asset) \(p.phase.rawValue) \(p.completedAssets)/\(p.totalAssets) \(p.seconds)s")
         }, stageTiming: timing, diagnosticOutput: observer)
+        let initializationSeconds = ProcessInfo.processInfo.systemUptime-initializationStart
         if let delay = option("--preparation-trace-delay").flatMap(Double.init) {
             print("Trace ready pid \(getpid())")
             try await Task.sleep(for: .seconds(delay))
@@ -218,6 +226,18 @@ import Darwin
             print("Run \(index + 1): \(seconds)s, \(duration / seconds)x, memory \(peak.withLock { $0 })")
             if chunks.count == 1 { print(text) }
         }
+        var compilerPlacement: [String: STTModelPlacement] = [:]
+        let usedAssets = (bundle.fusedSubsampling ? [] : ["subsampling"]) + bundle.encoderAssetNames
+            + (placement == .cpu ? [] : (bundle.batchedDecoderOnly ? ["decoder_batch"] : ["decoder", "decoder_batch"]))
+        for name in usedAssets {
+            guard let asset = ["aimodelc", "aimodel"].map({ bundle.directory.appendingPathComponent("\(name).\($0)") })
+                .first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
+                throw GraniteError.invalidBundle("missing Core AI asset \(name)")
+            }
+            let device: ComputeUnitKind = name.hasPrefix("decoder") && placement == .gpu ? .gpu : .neuralEngine
+            compilerPlacement[asset.lastPathComponent] = STTModelCache.placement(for: asset.resolvingSymlinksInPath(),
+                options: SpecializationOptions(preferredComputeUnitKind: device))
+        }
         await runtime.unload()
         memoryPhases["unloaded"] = MemoryMetrics.snapshot()
         let report: [String: Any] = ["backend": "Core AI, ANE preferred", "model": model, "audio": audio,
@@ -225,6 +245,8 @@ import Darwin
             "encoder_concurrency": encoderConcurrency,
             "encoder_batch_size": bundle.encoderBatchSize,
             "encoder_batch_layout": bundle.encoderBatchLayout,
+            "external_encoder_weights": bundle.externalEncoderWeights,
+            "batched_decoder_only": bundle.batchedDecoderOnly,
             "decoder_options": decoderOptions.rawValue, "fused_subsampling": bundle.fusedSubsampling,
             "chunk_policy": chunkPolicy, "chunk_seconds": chunkSeconds, "chunk_overlap_seconds": 0,
             "boundary_search_seconds": boundarySearchSeconds as Any? ?? NSNull(),
@@ -232,14 +254,16 @@ import Darwin
             "planning_seconds": planningSeconds, "vad_preparation_seconds": vadPreparationSeconds,
             "vad_analysis_seconds": vadAnalysisSeconds,
             "repository": bundle.repository, "revision": bundle.revision, "preparation_seconds": preparation,
+            "host_initialization_seconds": initializationSeconds,
             "preparation_stage_seconds": preparationStages,
+            "compiler_placement": try JSONSerialization.jsonObject(with: JSONEncoder().encode(compilerPlacement)),
             "public_cache_invalidated": args.contains("--respecialize"),
-            "preparation_scope": "runtime.prepare(): Core AI model initialization and function loading; host sidecar reads, audio I/O, chunk planning, warmup and inference excluded",
+            "preparation_scope": "runtime.prepare(): Core AI model initialization and function loading, plus external encoder weight expansion when configured; host decoder initialization, audio I/O, chunk planning, warmup and inference excluded",
             "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
             "diagnostics": diagnostics != nil, "validates_intermediates": validatesIntermediates,
             "frame_buckets": bundle.frameBuckets,
             "memory_phases_bytes": memoryPhases,
-            "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+            "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural/accelerator no-footprint sums simultaneous nonoverlapping attribution; accelerator includes neural and graphics. Excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
             "separate_decoding_text": independentTexts.joined(separator: " "), "separate_decoding_token_ids": expected,
             "chunks": chunks.map { ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)] }, "runs": runs]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: output))

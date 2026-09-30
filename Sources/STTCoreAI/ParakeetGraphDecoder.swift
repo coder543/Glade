@@ -16,8 +16,8 @@ public struct ParakeetDecoderOptions: OptionSet, Sendable {
 /// Experimental placement of a fused recurrent step and joint decision.
 /// Predictor state stays in NDArrays; the host reads only token and duration.
 struct ParakeetGraphDecoder {
-    let step: InferenceFunction
-    let joint: InferenceFunction
+    let step: InferenceFunction?
+    let joint: InferenceFunction?
     let batches: [Int: InferenceFunction]
     private let embeddingGates: [Float16]
     private let options: ParakeetDecoderOptions
@@ -25,22 +25,29 @@ struct ParakeetGraphDecoder {
 
     init(directory: URL, placement: ParakeetDecoderPlacement, weights: ParakeetCPUDecoder,
          options: ParakeetDecoderOptions = [],
-         stageTiming: (@Sendable (String, Double) -> Void)? = nil) async throws {
+         stageTiming: (@Sendable (String, Double) -> Void)? = nil,
+         batchedOnly: Bool = false) async throws {
         self.options = options
         self.timing = stageTiming
         embeddingGates = weights.halfEmbeddingGates()
         let specialization = SpecializationOptions(preferredComputeUnitKind: placement == .gpu ? .gpu : .neuralEngine)
-        let scalar = try await CoreAIModelAsset.loadFunctions(
-            asset: CoreAIModelAsset.required(in: directory, named: "decoder"), options: specialization,
-            names: ["step", "joint"], onRetry: { _ in })
-        self.step = scalar["step"]!
-        self.joint = scalar["joint"]!
+        if batchedOnly {
+            self.step = nil
+            self.joint = nil
+        } else {
+            let scalar = try await CoreAIModelAsset.loadFunctions(
+                asset: CoreAIModelAsset.required(in: directory, named: "decoder"), options: specialization,
+                names: ["step", "joint"], onRetry: { _ in })
+            self.step = scalar["step"]!
+            self.joint = scalar["joint"]!
+        }
         var batches: [Int: InferenceFunction] = [:]
         if let batchURL = CoreAIModelAsset.existing(in: directory, named: "decoder_batch") {
             let loaded = try await CoreAIModelAsset.loadFunctions(asset: batchURL, options: specialization,
                 onRetry: { _ in })
             for size in [16, 32, 64, 128] { batches[size] = loaded["batch_\(size)"] }
         }
+        if batchedOnly && batches[16] == nil { throw GraniteError.invalidBundle("missing single-utterance batched decoder") }
         self.batches = batches
     }
 
@@ -200,6 +207,9 @@ struct ParakeetGraphDecoder {
 
     func decode(encoded: [Float], frames: Int, capacity: Int, weights: ParakeetCPUDecoder) async throws
         -> (text: String, tokens: [Int], times: [Int], durations: [Int]) {
+        guard let step, let joint else {
+            return try await decodeBatch([(encoded: encoded, frames: frames, capacity: capacity)], weights: weights)[0]
+        }
         var hidden = Self.array([Float](repeating: 0, count: 1280))
         var cell = Self.array([Float](repeating: 0, count: 1280))
         var prediction: NDArray?

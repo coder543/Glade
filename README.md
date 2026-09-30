@@ -34,6 +34,21 @@ Its audio encoder and autoregressive text stages prefer the ANE. Both bundles
 carry their runtime configuration and have a single published variant; the
 four-minute Qwen experiments remain separate from the distribution.
 
+[Phonon-2](Models/Phonon/README.md) is an experimental Parakeet-derived TDT
+implementation with lossless palette storage and the publisher's pause policy.
+The current Mac candidate transcribes the full Moon speech in 2.46 seconds
+versus 12.67 seconds through the publisher's MLX runtime, with comparable
+reference accuracy. On iPhone 15 Pro Max, the compact and faster bundles take
+5.35 and 3.08 seconds end to end, respectively, with matching transcripts and
+verified ANE execution. A separate size-focused design preserves the original
+packed encoder weights and supplies them as ANE tensor inputs: 217.2 MB raw,
+a 178.6 MB lossless archive, and 5.33 seconds for the full speech on
+M3 with the same transcript. It uses more working memory (about 2.2 GB) and has
+Mac qualification only. Bundle size and first-use preparation are measured
+separately. All three designs are available in the
+[experimental Phonon-2 repository](https://huggingface.co/coder543/phonon-2-coreai-experimental),
+including lossless download archives. LUT6 is recommended for speed.
+
 **Nemotron English and Nemotron 3.5 Multilingual** support persistent
 1.12-second live updates. Their specialized bundles can place both the encoder
 and recurrent predictor/vocabulary head on the ANE; a CPU decoder remains a

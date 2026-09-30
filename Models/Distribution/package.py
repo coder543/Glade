@@ -16,7 +16,7 @@ def main():
     p.add_argument('--profile', choices=['fast', 'quality'])
     p.add_argument('--chunk-seconds', type=float,
         help='Parakeet recording chunk limit, saved in runtime.json')
-    p.add_argument('--chunk-policy', choices=['fixed', 'learned'], default='fixed')
+    p.add_argument('--chunk-policy', choices=['fixed', 'learned', 'phonon'], default='fixed')
     a = p.parse_args()
     m = json.loads((a.source/'metadata.json').read_text())
     kind = m['format']
@@ -27,10 +27,20 @@ def main():
             p.error('chunk length must fit the exported encoder capacity')
         if a.chunk_policy == 'learned' and (not m.get('vad') or chunk_seconds > 30):
             p.error('learned cuts require Ultra VAD and at most 30-second chunks')
+        if a.chunk_policy == 'phonon' and (m.get('repository') != 'FermionResearch/Phonon-2'
+                or m.get('phonon_chunking',{}).get('maximum_seconds') != chunk_seconds):
+            p.error('Phonon cuts require the matching checkpoint pause policy')
         names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']
+        if m.get('decoder_storage') == 'phonon-int6-v1':
+            names = [n for n in names if n not in ('decoder.json','decoder.f32')] + ['decoder.i6','decoder-packed.json']
+        if m.get('encoder_weight_storage') == 'phonon-five-value-v1':
+            names += ['encoder.fv','encoder-packed.json']
         if m.get('vad'): names += ['vad.f32','vad.json']
         if m.get('repository') == 'moondream/parakeet-ultra': names += ['LICENSE','NOTICE']
-        assets = ['encoder', 'subsampling'] + (['decoder', 'decoder_batch'] if a.profile == 'fast' else [])
+        if m.get('repository') == 'FermionResearch/Phonon-2': names += ['LICENSE','NOTICE']
+        encoders = [f'encoder_{i}' for i in range(len(m['encoder_stage_boundaries'])-1)] if 'encoder_stage_boundaries' in m else ['encoder']
+        decoders = ['decoder_batch'] if m.get('decoder_graph_layout') == 'batched-only' else ['decoder', 'decoder_batch']
+        assets = encoders + ([] if m.get('fused_subsampling',False) else ['subsampling']) + (decoders if a.profile == 'fast' else [])
     elif kind == 'cohere-transcribe-coreai-v1':
         names = ['metadata.json', 'decoder-graph.json', 'embeddings.json', 'embeddings.f32', 'vocabulary.json', 'prompts.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
         assets = ['subsampling', 'decoder_cross', 'decoder_step']+[f'encoder_{i}' for i in range(len(m['stage_boundaries'])-1)]

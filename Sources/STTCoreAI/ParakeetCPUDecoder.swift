@@ -5,7 +5,7 @@ import Foundation
 /// Small sequential prediction/joint network. The encoder remains on ANE.
 /// The first input projection is precomputed for every vocabulary embedding.
 struct ParakeetCPUDecoder: Sendable {
-    private struct Tensor: Decodable { let offset: Int; let count: Int; let shape: [Int] }
+    struct Tensor: Decodable { let offset: Int; let count: Int; let shape: [Int] }
     private let weights: [Float]
     private let layout: [String: Tensor]
     private let vocabulary: [String]
@@ -13,10 +13,17 @@ struct ParakeetCPUDecoder: Sendable {
     var vocabularySize: Int { vocabulary.count+1 }
     private var outputSize: Int { vocabulary.count+6 }
 
-    init(directory: URL) throws {
-        weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
-        layout = try JSONDecoder().decode([String: Tensor].self,
-            from: Data(contentsOf: directory.appendingPathComponent("decoder.json")))
+    init(directory: URL, storage: String = "float32") throws {
+        if storage == "phonon-int6-v1" {
+            let expanded = try PhononDecoderWeights.load(directory: directory)
+            weights = expanded.0
+            layout = expanded.1
+        } else {
+            guard storage == "float32" else { throw GraniteError.invalidBundle("unsupported decoder storage") }
+            weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
+            layout = try JSONDecoder().decode([String: Tensor].self,
+                from: Data(contentsOf: directory.appendingPathComponent("decoder.json")))
+        }
         vocabulary = try JSONDecoder().decode([String].self,
             from: Data(contentsOf: directory.appendingPathComponent("vocabulary.json")))
         let vocabularySize = vocabulary.count+1

@@ -8,7 +8,7 @@ import STTCoreAI
                     [--compute ane|hybrid|hybrid-attention]
                     [--chunk-seconds 60] [--language en] [--output FILE] [--json] AUDIO_FILE
 
-    Transcribes using Granite, Parakeet/Ultra, Cohere, Qwen3-ASR or Nemotron bundles and Core AI.
+    Transcribes using Granite, Parakeet/Ultra/Phonon, Cohere, Qwen3-ASR or Nemotron bundles and Core AI.
     Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
     --language sets a language hint (Cohere defaults to en; Qwen detects it when omitted).
     --vad selects boundaries using Silero; all audio is retained.

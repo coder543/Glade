@@ -12,7 +12,7 @@ from reference import load, features, encode, decode, vocabulary, identity
 from ane import Subsampling, Encoder, SpeechEncoder, compress
 
 
-@torch.inference_mode()
+@torch.no_grad()
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
@@ -21,7 +21,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--audio', type=Path, required=True)
     p.add_argument('--frames', type=int, nargs='+', default=[192])
-    p.add_argument('--precision', choices=['fp16', 'w8a16'], default='w8a16')
+    p.add_argument('--precision', choices=['fp16', 'w8a16', 'lut4a16'], default='w8a16')
     p.add_argument('--only-stage', choices=['subsampling', 'encoder'])
     p.add_argument('--query-tile', type=int, default=0)
     p.add_argument('--relative-attention', choices=['sinusoidal', 'gather', 'fourier'], default='fourier',
@@ -63,6 +63,8 @@ def main():
     torch.set_num_threads(2)
     a.output.mkdir(parents=True, exist_ok=True)
     model, state = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
+    if a.precision == 'lut4a16' and identity(model)[0] != 'FermionResearch/Phonon-2':
+        p.error('lossless five-value palettization requires the Phonon-2 checkpoint')
     if identity(model)[0] == 'moondream/parakeet-ultra' and (a.fuse_subsampling or a.encoder_batch > 1):
         p.error('Ultra speech-head qualification currently requires separate scalar subsampling')
     pcm, sr = sf.read(a.audio, dtype='float32')
@@ -88,8 +90,9 @@ def main():
         wide_spatial_projections=a.wide_spatial_projections,
         fused_qkv=a.fused_qkv, split_glu=a.split_glu, native_layer_norm=a.native_layer_norm,
         bounded_norm_variance=a.bounded_norm_variance, accurate_silu=a.accurate_silu)
-    if getattr(model, 'mask_subsampling_strides_only', False):
+    if getattr(model, 'mask_subsampling_strides_only', False) or getattr(model, 'mask_subsampling_all', False):
         metadata['subsampling_valid_mask'] = True
+    if hasattr(model, 'vad_weights'):
         metadata['vad'] = dict(block_seconds=120,hidden_size=128,context_kernel=5,
             threshold=.5,minimum_speech_seconds=.1,minimum_gap_seconds=.1,
             minimum_pause_seconds=.2,minimum_segment_seconds=1,maximum_segment_seconds=30)
@@ -108,22 +111,26 @@ def main():
     state['preprocessor.featurizer.window'].numpy().tofile(a.output/'window.f32')
     mel.numpy().tofile(a.output/'reference-features.f32')
     expected.numpy().tofile(a.output/'reference-encoder.f32')
-    decoder = model.decoder
-    lstm = decoder.lstm
-    cpu = {'embedding_gates': torch.nn.functional.linear(decoder.embedding.weight,
-        lstm.weight_ih_l0, lstm.bias_ih_l0+lstm.bias_hh_l0),
-        'hh0': lstm.weight_hh_l0, 'ih1': lstm.weight_ih_l1, 'hh1': lstm.weight_hh_l1,
-        'bias1': lstm.bias_ih_l1+lstm.bias_hh_l1,
-        'project': decoder.decoder_projector.weight, 'project_bias': decoder.decoder_projector.bias,
-        'head': model.joint.head.weight, 'head_bias': model.joint.head.bias}
-    layout, offset = {}, 0
-    with (a.output/'decoder.f32').open('wb') as f:
-        for name, tensor in cpu.items():
-            value = tensor.detach().float().contiguous().numpy()
-            layout[name] = dict(offset=offset, count=value.size, shape=list(value.shape))
-            f.write(value.tobytes())
-            offset += value.size
-    (a.output/'decoder.json').write_text(json.dumps(layout, indent=2)+'\n')
+    if identity(model)[0] == 'FermionResearch/Phonon-2':
+        from Phonon.compact_decoder import write_decoder
+        write_decoder(a.checkpoint, a.output)
+    else:
+        decoder = model.decoder
+        lstm = decoder.lstm
+        cpu = {'embedding_gates': torch.nn.functional.linear(decoder.embedding.weight,
+            lstm.weight_ih_l0, lstm.bias_ih_l0+lstm.bias_hh_l0),
+            'hh0': lstm.weight_hh_l0, 'ih1': lstm.weight_ih_l1, 'hh1': lstm.weight_hh_l1,
+            'bias1': lstm.bias_ih_l1+lstm.bias_hh_l1,
+            'project': decoder.decoder_projector.weight, 'project_bias': decoder.decoder_projector.bias,
+            'head': model.joint.head.weight, 'head_bias': model.joint.head.bias}
+        layout, offset = {}, 0
+        with (a.output/'decoder.f32').open('wb') as f:
+            for name, tensor in cpu.items():
+                value = tensor.detach().float().contiguous().numpy()
+                layout[name] = dict(offset=offset, count=value.size, shape=list(value.shape))
+                f.write(value.tobytes())
+                offset += value.size
+        (a.output/'decoder.json').write_text(json.dumps(layout, indent=2)+'\n')
     report = dict(fixture_samples=len(pcm), input_frames=mel.shape[1], encoder_frames=expected.shape[1],
         text=sp.decode(ids), token_ids=ids, token_frames=times, stages=[])
     for name in (['encoder'] if a.fuse_subsampling else ['subsampling', 'encoder']):

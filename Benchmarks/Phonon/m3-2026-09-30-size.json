@@ -1,0 +1,517 @@
+{
+  "status": "Experimental size-focused bundle; Mac qualified; not published or phone-qualified.",
+  "date": "2026-09-30",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "source_repository": "FermionResearch/Phonon-2",
+  "source_revision": "9c7fef3584499a88fe8d394427f45851bbb8b446",
+  "authoring": "Core AI Torch 0.4.2; PyTorch 2.9.0",
+  "design": {
+    "encoder_frames": [
+      448
+    ],
+    "encoder_layer_boundaries": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "encoder_storage": "Original five-value records, expanded to FP16 tensor inputs at load; no additional quantization",
+    "relative_attention": "Original sinusoidal basis",
+    "chunk_policy": "Publisher pause search, 25-35 seconds targeting 30; same 37 cuts as the source",
+    "decoder": "Same ANE batched decoder; batch16 with one active lane replaces redundant scalar graph",
+    "cpu_decoder_storage": "Original INT6 compact sidecar retained",
+    "encoder_concurrency": 4,
+    "maximum_decoder_batch": 128
+  },
+  "qualification": {
+    "short": {
+      "audio": "jfk_rice_16k_20s.wav",
+      "audio_seconds": 20.0,
+      "variants": {
+        "Core AI": {
+          "seconds": 0.3646250416786643,
+          "scores": {
+            "benchmark": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            },
+            "whisper": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            }
+          },
+          "rtfx": 54.850867916048244
+        },
+        "FP32 source, same cuts": {
+          "scores": {
+            "benchmark": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            },
+            "whisper": {
+              "errors": 2,
+              "reference_words": 25,
+              "wer": 0.08
+            }
+          }
+        }
+      },
+      "native_vs_fp32_different_token_chunks": [],
+      "native_vs_fp32_normalized_word_edits": {
+        "benchmark": 0,
+        "whisper": 0
+      },
+      "native_vs_scalar_different_token_chunks": [],
+      "validation": "Complete contiguous audio; repeatable native tokens; finite, ordered word/token times within each chunk. Timing validation checks structure, not ground-truth alignment accuracy.",
+      "normalization": "Word Levenshtein; benchmark removes punctuation except apostrophes; Whisper EnglishTextNormalizer uses an empty spelling mapping.",
+      "native_run_seconds": [
+        0.36755458333936986,
+        0.3524359166622162,
+        0.3646250416786643
+      ],
+      "planning_seconds": 0.002601999993203208,
+      "cached_preparation_seconds": 3.5903648333332967,
+      "host_initialization_seconds": 0.12900366667599883,
+      "peak_client_plus_ane_bytes": 2020263832,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "comparison_to_prior_bundles": {
+        "lut4": {
+          "text": true,
+          "token_ids": true,
+          "word_timings": true,
+          "token_timings": true,
+          "word_timings_comparison": {
+            "total": 23,
+            "different": 0,
+            "maximum_boundary_difference_seconds": 0
+          },
+          "token_timings_comparison": {
+            "total": 76,
+            "different": 0,
+            "maximum_boundary_difference_seconds": 0
+          }
+        },
+        "lut6": {
+          "text": true,
+          "token_ids": true,
+          "word_timings": true,
+          "token_timings": true,
+          "word_timings_comparison": {
+            "total": 23,
+            "different": 0,
+            "maximum_boundary_difference_seconds": 0
+          },
+          "token_timings_comparison": {
+            "total": 76,
+            "different": 0,
+            "maximum_boundary_difference_seconds": 0
+          }
+        }
+      }
+    },
+    "full": {
+      "audio": "jfk_rice_16k.wav",
+      "audio_seconds": 1095.320125,
+      "variants": {
+        "Core AI": {
+          "seconds": 5.33462966667139,
+          "scores": {
+            "benchmark": {
+              "errors": 122,
+              "reference_words": 2219,
+              "wer": 0.05497972059486255
+            },
+            "whisper": {
+              "errors": 65,
+              "reference_words": 2220,
+              "wer": 0.02927927927927928
+            }
+          },
+          "rtfx": 205.32261720867288
+        },
+        "FP32 source, same cuts": {
+          "scores": {
+            "benchmark": {
+              "errors": 122,
+              "reference_words": 2219,
+              "wer": 0.05497972059486255
+            },
+            "whisper": {
+              "errors": 65,
+              "reference_words": 2220,
+              "wer": 0.02927927927927928
+            }
+          }
+        }
+      },
+      "native_vs_fp32_different_token_chunks": [
+        16,
+        20
+      ],
+      "native_vs_fp32_normalized_word_edits": {
+        "benchmark": 0,
+        "whisper": 0
+      },
+      "native_vs_scalar_different_token_chunks": [],
+      "validation": "Complete contiguous audio; repeatable native tokens; finite, ordered word/token times within each chunk. Timing validation checks structure, not ground-truth alignment accuracy.",
+      "normalization": "Word Levenshtein; benchmark removes punctuation except apostrophes; Whisper EnglishTextNormalizer uses an empty spelling mapping.",
+      "native_run_seconds": [
+        5.365849708337919,
+        5.326759499992477,
+        5.33462966667139
+      ],
+      "planning_seconds": 0.0431994999962626,
+      "cached_preparation_seconds": 3.555775791668566,
+      "host_initialization_seconds": 0.12250370833498891,
+      "peak_client_plus_ane_bytes": 2175600608,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "comparison_to_prior_bundles": {
+        "lut4": {
+          "text": true,
+          "token_ids": true,
+          "word_timings": false,
+          "token_timings": false,
+          "word_timings_comparison": {
+            "total": 2244,
+            "different": 8,
+            "maximum_boundary_difference_seconds": 0.16000000000000014
+          },
+          "token_timings_comparison": {
+            "total": 4112,
+            "different": 11,
+            "maximum_boundary_difference_seconds": 0.16000000000000014
+          }
+        },
+        "lut6": {
+          "text": true,
+          "token_ids": true,
+          "word_timings": false,
+          "token_timings": false,
+          "word_timings_comparison": {
+            "total": 2244,
+            "different": 8,
+            "maximum_boundary_difference_seconds": 0.16000000000000014
+          },
+          "token_timings_comparison": {
+            "total": 4112,
+            "different": 11,
+            "maximum_boundary_difference_seconds": 0.16000000000000014
+          }
+        }
+      }
+    }
+  },
+  "size": {
+    "raw_bytes": 218480890,
+    "lossless_per_file": {
+      "lzraven": {
+        "bytes": 177230645,
+        "encode_seconds": 41.629898126004264,
+        "decode_seconds": 1.368036042971653
+      },
+      "zstd3": {
+        "bytes": 185876847,
+        "encode_seconds": 0.434917791018961,
+        "decode_seconds": 0.19216633299947716
+      }
+    },
+    "compression_scope": "Each file compressed independently; small metadata stays plain. Every decoded file hash matches. These are size/decompression experiments, not an implemented download format.",
+    "publisher_download_bytes": 163515201,
+    "publisher_unpacked_container_bytes": 177438361,
+    "components": {
+      "packed_encoder_bytes": 159426261,
+      "encoder_graph_bytes": 15483863,
+      "decoder_sidecar_bytes": 13220934,
+      "decoder_batch_graph_bytes": 21247739
+    },
+    "verified_archive": {
+      "bytes": 179031204,
+      "archive_seconds": 14.241608708995045,
+      "format": "AppleArchive LZRAVEN; 4 MiB blocks; two codec threads; extended attributes, ACLs and owner/time metadata excluded",
+      "extract_seconds_including_network_storage_io": 9.119800667001982,
+      "all_file_hashes_match": true,
+      "files_verified": 35,
+      "sha256": "fb2a316b9651893d3a58d0a1a6b593160af8bebfb4a310532c8979b00775ea7d"
+    },
+    "archive_larger_than_publisher_fraction": 0.09489027873316802
+  },
+  "weight_integrity": {
+    "original_packed_records_byte_identical": 264,
+    "expanded_encoder_fp16_bytes": 1207959552,
+    "reconstructed_tensors_sha256_checked": true,
+    "remaining_precision": "Same original INT6 reconstruction and FP16 rounding as prior qualified bundles; no new lossy weight compression",
+    "authoring_relative_rms": 4.67459176434204e-06
+  },
+  "preparation": {
+    "first_observed_seconds": 49.71343258333218,
+    "new_encoder_sections_seconds": [
+      7.446502166669234,
+      7.428586166672176,
+      7.469851250003558,
+      7.426467583325575,
+      7.373718416667543,
+      7.427989333329606
+    ],
+    "cached_full_seconds": 3.555775791668566,
+    "cached_encoder_weight_expansion_seconds": 3.3118067083269125,
+    "scope": "First preparation includes external weight expansion and reused common subsampling/decoder specializations. Its predictions completed, but an obsolete scalar-asset requirement in benchmark reporting failed afterward. Clean final inference runs were repeated after fixing that reporter. This is not a clean-install repeated preparation estimate."
+  },
+  "placement": {
+    "ane_predictions": 493,
+    "target_gpu_intervals": 0,
+    "encoder_phase_predictions": 259,
+    "decoder_phase_predictions": 234,
+    "ane_interval_seconds": 4.197608531,
+    "all_259_encoder_stage_calls_have_ane": true,
+    "encoder_cached_plans": {
+      "encoder_0.aimodel": "fullyNeuralEngine",
+      "encoder_1.aimodel": "fullyNeuralEngine",
+      "encoder_2.aimodel": "fullyNeuralEngine",
+      "encoder_3.aimodel": "fullyNeuralEngine",
+      "encoder_4.aimodel": "fullyNeuralEngine",
+      "encoder_5.aimodel": "fullyNeuralEngine"
+    },
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements."
+  },
+  "memory": {
+    "scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+    "sampled_full_peak_bytes": 2175600608,
+    "phases": {
+      "audio_loaded": {
+        "client_footprint": 82461416,
+        "client_plus_neural_nofootprint": 82461416,
+        "compressed": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 0,
+        "resident": 91455488
+      },
+      "prepared": {
+        "client_footprint": 1726400456,
+        "client_plus_neural_nofootprint": 1794508744,
+        "compressed": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 68108288,
+        "resident": 1737342976
+      },
+      "unloaded": {
+        "client_footprint": 590202056,
+        "client_plus_neural_nofootprint": 632816840,
+        "compressed": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 42614784,
+        "resident": 598343680
+      },
+      "warmed": {
+        "client_footprint": 2007189472,
+        "client_plus_neural_nofootprint": 2168752096,
+        "compressed": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 161562624,
+        "resident": 1746567168
+      }
+    },
+    "accelerator_ledger_confirmation": {
+      "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural/accelerator no-footprint sums simultaneous nonoverlapping attribution; accelerator includes neural and graphics. Excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
+      "timed_pass_sampled_peak_bytes": {
+        "client_footprint": 2014152696,
+        "client_plus_accelerator_nofootprint": 2175715320,
+        "client_plus_neural_nofootprint": 2175715320,
+        "compressed": 0,
+        "graphics_footprint": 0,
+        "graphics_nofootprint_total": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 161562624,
+        "resident": 1806696448
+      },
+      "end_memory_bytes": {
+        "client_footprint": 1823049768,
+        "client_plus_accelerator_nofootprint": 1984612392,
+        "client_plus_neural_nofootprint": 1984612392,
+        "compressed": 0,
+        "graphics_footprint": 0,
+        "graphics_nofootprint_total": 0,
+        "neural_footprint": 0,
+        "neural_nofootprint_total": 161562624,
+        "resident": 1806696448
+      },
+      "memory_phases": {
+        "audio_loaded": {
+          "client_footprint": 82494184,
+          "client_plus_accelerator_nofootprint": 82494184,
+          "client_plus_neural_nofootprint": 82494184,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 0,
+          "resident": 91504640
+        },
+        "prepared": {
+          "client_footprint": 1726564296,
+          "client_plus_accelerator_nofootprint": 1794672584,
+          "client_plus_neural_nofootprint": 1794672584,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 68108288,
+          "resident": 1737506816
+        },
+        "unloaded": {
+          "client_footprint": 597083336,
+          "client_plus_accelerator_nofootprint": 639698120,
+          "client_plus_neural_nofootprint": 639698120,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 42614784,
+          "resident": 595279872
+        },
+        "warmed": {
+          "client_footprint": 2007287800,
+          "client_plus_accelerator_nofootprint": 2168850424,
+          "client_plus_neural_nofootprint": 2168850424,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 161562624,
+          "resident": 1746649088
+        }
+      },
+      "inference_seconds": 5.72896987501008,
+      "preparation_seconds": 5.157022833329393,
+      "thermal_states": [
+        0,
+        0
+      ],
+      "token_ids_and_text_match_qualified_bundle": true
+    }
+  },
+  "controls": [
+    {
+      "load_seconds": 7.434274125000229,
+      "median_seconds": 0.024005666666198522,
+      "dense_tflops": 0,
+      "worst_relative_rms_error": 0.010377150311344658,
+      "successful_validated_calls": 209,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "layers4-external"
+    },
+    {
+      "load_seconds": 88.5467202916625,
+      "median_seconds": 0.03375137499824632,
+      "dense_tflops": 0,
+      "worst_relative_rms_error": 0.010376678209329368,
+      "successful_validated_calls": 152,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "layers4-group1"
+    },
+    {
+      "load_seconds": 1.2137634583341423,
+      "median_seconds": 0.051996750000398606,
+      "dense_tflops": 0,
+      "worst_relative_rms_error": 0.0008949938395747396,
+      "successful_validated_calls": 99,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "layers4-group2-sinusoidal-relgroup2"
+    },
+    {
+      "load_seconds": 10.768020458330284,
+      "median_seconds": 0.009894166665617377,
+      "dense_tflops": 0,
+      "worst_relative_rms_error": 0.010376678209329368,
+      "successful_validated_calls": 500,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "layers4-group8-row-local"
+    },
+    {
+      "load_seconds": 0.17391212499933317,
+      "median_seconds": 0.0005964583397144452,
+      "dense_tflops": 6.300685452397548,
+      "worst_relative_rms_error": 0.00020747528780735468,
+      "successful_validated_calls": 6204,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "operators/dynamic-weight"
+    },
+    {
+      "load_seconds": 0.1735237916582264,
+      "median_seconds": 0.000990833344985731,
+      "dense_tflops": 1.6255132552318319,
+      "worst_relative_rms_error": 0.00020755992030578854,
+      "successful_validated_calls": 3755,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "operators/lut3-group1"
+    },
+    {
+      "load_seconds": 0.17308295833936427,
+      "median_seconds": 0.0011355416645528749,
+      "dense_tflops": 1.4183651611182289,
+      "worst_relative_rms_error": 0.00020755992030578854,
+      "successful_validated_calls": 3211,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "operators/lut6-group4-vector2"
+    },
+    {
+      "load_seconds": 0.11757033332833089,
+      "median_seconds": 0.00029999999969732016,
+      "dense_tflops": 0.39146837372829857,
+      "worst_relative_rms_error": 0.0002060689924697837,
+      "successful_validated_calls": 12816,
+      "thermal_start": 0,
+      "thermal_end": 0,
+      "name": "operators/relative-transpose"
+    }
+  ],
+  "controls_note": "Section/operator probes; not full-model or phone qualification. Rejected exact LUT3, vector LUT6, and constant-transpose controls had no ANE regions in cached plans; sinusoidal palette control also logged an internal ANE conversion failure. Row-local LUT6 retains full ANE placement and about 6% compression gain in a section, but is not a complete qualified bundle.",
+  "validation": [
+    "Nine selected model-free Swift tests passed",
+    "Release benchmark built without warnings",
+    "Short/full independent FP32 comparison, repeatability and bounded timings passed",
+    "Full hardware trace with intermediate finite checks",
+    "Original packed records and reconstructed weight hashes checked",
+    "Lossless decompression hashes checked for every file"
+  ],
+  "memory_comparison_report": "m3-2026-09-30-memory.json"
+}

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Specialized offline Parakeet TDT bundle, including the post-trained Ultra weights.
+/// Specialized offline Parakeet TDT bundle, including Ultra and Phonon-2 weights.
 public struct ParakeetModelBundle: Sendable {
     public let directory: URL
     public let frameBuckets: [Int]
@@ -17,12 +17,17 @@ public struct ParakeetModelBundle: Sendable {
     public let subsamplingOutputScale: Float16
     public let subsamplingValidMask: Bool
     public let nativeVAD: ParakeetUltraVADConfiguration?
+    public let decoderStorage: String
+    public let externalEncoderWeights: Bool
+    public let batchedDecoderOnly: Bool
+    public let encoderAssetNames: [String]
+    public let phononChunking: PhononChunkingConfiguration?
     public var maximumAudioSeconds: Double {
         min(Double(frameBuckets.last! * 8 - 1) / 100, repository == "moondream/parakeet-ultra" ? 30 : .infinity)
     }
     public var modelNames: [String] {
-        (fusedSubsampling ? [] : ["subsampling"]) + ["encoder"]
-            + (runtimePolicy?.decoder == "ane" ? ["decoder", "decoder_batch"] : [])
+        (fusedSubsampling ? [] : ["subsampling"]) + encoderAssetNames
+            + (runtimePolicy?.decoder == "ane" ? (batchedDecoderOnly ? ["decoder_batch"] : ["decoder", "decoder_batch"]) : [])
     }
 
     public init(directory: URL) throws {
@@ -42,14 +47,23 @@ public struct ParakeetModelBundle: Sendable {
             let subsampling_output_scale: Int?
             let subsampling_valid_mask: Bool?
             let vad: ParakeetUltraVADConfiguration?
+            let decoder_storage: String?
+            let encoder_weight_storage: String?
+            let decoder_graph_layout: String?
+            let encoder_stage_boundaries: [Int]?
+            let phonon_chunking: PhononChunkingConfiguration?
         }
         let m = try JSONDecoder().decode(Metadata.self,
             from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
-        guard m.format == "parakeet-tdt-coreai-v1", ["nvidia/parakeet-tdt-0.6b-v2": 1025, "nvidia/parakeet-tdt-0.6b-v3": 8193, "moondream/parakeet-ultra": 8193][m.repository] == m.vocabulary_size,
+        guard m.format == "parakeet-tdt-coreai-v1", ["nvidia/parakeet-tdt-0.6b-v2": 1025, "nvidia/parakeet-tdt-0.6b-v3": 8193, "moondream/parakeet-ultra": 8193, "FermionResearch/Phonon-2": 8193][m.repository] == m.vocabulary_size,
               !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
               m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 4096 && $0 % 32 == 0 }),
-              ["w8a16", "fp16"].contains(m.precision), m.blank_id == m.vocabulary_size-1, m.durations == [0, 1, 2, 3, 4], m.maximum_symbols_per_frame == 10 else {
+              ["w8a16", "fp16", "lut4a16", "lut6a16"].contains(m.precision), m.blank_id == m.vocabulary_size-1, m.durations == [0, 1, 2, 3, 4], m.maximum_symbols_per_frame == 10 else {
             throw GraniteError.invalidBundle("unsupported Parakeet configuration")
+        }
+        guard !m.precision.hasPrefix("lut") || m.repository == "FermionResearch/Phonon-2",
+              m.repository != "FermionResearch/Phonon-2" || m.subsampling_valid_mask == true else {
+            throw GraniteError.invalidBundle("unsupported Phonon-2 compression or subsampling mask")
         }
         let fused = m.fused_subsampling ?? false
         let batchSize = m.encoder_batch_size ?? 1
@@ -61,10 +75,35 @@ public struct ParakeetModelBundle: Sendable {
         guard [1, 2, 4, 8, 16].contains(batchSize), ["height", "batch"].contains(batchLayout), !fused || batchSize == 1 else {
             throw GraniteError.invalidBundle("unsupported Parakeet encoder batch")
         }
-        for name in ["encoder"] + (fused ? [] : ["subsampling"]) {
+        let encoderNames: [String]
+        if let boundaries = m.encoder_stage_boundaries {
+            guard !fused, boundaries.first == 0, boundaries.last == 24,
+                  boundaries.count >= 2, boundaries.count <= 25,
+                  boundaries.allSatisfy({ (0...24).contains($0) }),
+                  boundaries == Array(Set(boundaries)).sorted() else {
+                throw GraniteError.invalidBundle("unsupported Parakeet encoder stages")
+            }
+            encoderNames = (0..<boundaries.count-1).map { "encoder_\($0)" }
+        } else { encoderNames = ["encoder"] }
+        for name in encoderNames + (fused ? [] : ["subsampling"]) {
             _ = try CoreAIModelAsset.required(in: directory, named: name)
         }
-        let assets = ["decoder.f32", "decoder.json", "vocabulary.json", "mel-filter.f32", "window.f32"]
+        let storage = m.decoder_storage ?? "float32"
+        guard m.decoder_graph_layout == nil || m.decoder_graph_layout == "batched-only" else {
+            throw GraniteError.invalidBundle("unsupported Parakeet decoder graph layout")
+        }
+        if let encoderStorage = m.encoder_weight_storage {
+            guard encoderStorage == "phonon-five-value-v1", m.repository == "FermionResearch/Phonon-2",
+                  batchSize == 1, !fused, m.encoder_stage_boundaries != nil,
+                  ["encoder.fv","encoder-packed.json"].allSatisfy({ FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path) }) else {
+                throw GraniteError.invalidBundle("unsupported external encoder weights")
+            }
+        }
+        guard storage == "float32" || (storage == "phonon-int6-v1" && m.repository == "FermionResearch/Phonon-2") else {
+            throw GraniteError.invalidBundle("unsupported Parakeet decoder storage")
+        }
+        let decoderAssets = storage == "float32" ? ["decoder.f32", "decoder.json"] : ["decoder.i6", "decoder-packed.json"]
+        let assets = decoderAssets + ["vocabulary.json", "mel-filter.f32", "window.f32"]
         for name in assets {
             guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path) else {
                 throw GraniteError.invalidBundle("missing \(name)")
@@ -76,7 +115,9 @@ public struct ParakeetModelBundle: Sendable {
             let loaded = try JSONDecoder().decode(ParakeetRuntimePolicy.self, from: Data(contentsOf: policyURL))
             try loaded.validate(maximumAudioSeconds: Double(m.frame_buckets.last! * 8 - 1)/100)
             if loaded.decoder == "ane" {
-                _ = try CoreAIModelAsset.required(in: directory, named: "decoder")
+                if m.decoder_graph_layout != "batched-only" {
+                    _ = try CoreAIModelAsset.required(in: directory, named: "decoder")
+                }
                 _ = try CoreAIModelAsset.required(in: directory, named: "decoder_batch")
             }
             policy = loaded
@@ -86,6 +127,10 @@ public struct ParakeetModelBundle: Sendable {
         self.directory = directory
         frameBuckets = m.frame_buckets
         precision = m.precision
+        decoderStorage = storage
+        externalEncoderWeights = m.encoder_weight_storage != nil
+        batchedDecoderOnly = m.decoder_graph_layout == "batched-only"
+        encoderAssetNames = encoderNames
         repository = m.repository
         revision = m.revision
         vocabularySize = m.vocabulary_size
@@ -95,6 +140,16 @@ public struct ParakeetModelBundle: Sendable {
         subsamplingOutputScale = Float16(outputScale)
         subsamplingValidMask = m.subsampling_valid_mask ?? false
         nativeVAD = m.vad
+        phononChunking = m.phonon_chunking
+        if let configuration = phononChunking {
+            guard repository == "FermionResearch/Phonon-2", encoderBatchSize == 1 else {
+                throw GraniteError.invalidBundle("Phonon pause policy requires Phonon weights")
+            }
+            try configuration.validate(capacity: maximumAudioSeconds)
+        }
+        if policy?.chunkPolicy == "phonon", phononChunking == nil || policy?.chunkSeconds != phononChunking?.maximumSeconds {
+            throw GraniteError.invalidBundle("missing or inconsistent Phonon pause policy")
+        }
         if policy?.chunkPolicy == "learned", nativeVAD == nil {
             throw GraniteError.invalidBundle("learned chunking requires the checkpoint's speech head")
         }
@@ -153,7 +208,7 @@ public struct ParakeetRuntimePolicy: Decodable, Sendable {
     }
 
     func validate(maximumAudioSeconds: Double) throws {
-        guard ["fast", "quality"].contains(profile), ["fixed", "quiet", "learned"].contains(chunkPolicy),
+        guard ["fast", "quality"].contains(profile), ["fixed", "quiet", "learned", "phonon"].contains(chunkPolicy),
               chunkSeconds.isFinite, chunkSeconds >= 1, chunkSeconds <= maximumAudioSeconds,
               (1...4).contains(encoderConcurrency), ["cpu", "ane"].contains(decoder),
               (1...(decoder == "cpu" ? 32 : 128)).contains(decoderBatchSize),
