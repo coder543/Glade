@@ -52,6 +52,7 @@ license: other
 license_name: {license_name}
 license_link: {license_url}
 base_model: {metadata['repository']}
+base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 language: {json.dumps(languages)}
 tags: [core-ai, apple-neural-engine, streaming, quantized]

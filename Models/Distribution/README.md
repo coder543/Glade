@@ -5,6 +5,14 @@ Hugging Face records SHA-256 for LFS/Xet files and Git blob SHA-1 for ordinary
 Git files. Clients resolve one snapshot and let SwiftModelHub verify each file
 against that snapshot's Hub metadata, including reused downloads.
 
+For a quantized or reduced-precision conversion with a `base_model` entry, set
+`base_model_relation: quantized` explicitly in the model card's YAML. The Hub
+otherwise infers the relationship and can display these conversions as
+fine-tunes. Keep the actual precision and conversion details in the card text;
+this metadata does not imply additional training or further quantization of
+an already-quantized source. See the
+[Hub base-model metadata documentation](https://huggingface.co/docs/hub/model-cards#specifying-a-base-model).
+
 After an authorized upload, verify the local staging directory against the
 exact commit returned by the uploader:
 

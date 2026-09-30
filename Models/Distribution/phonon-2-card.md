@@ -1,6 +1,7 @@
 ---
 license: cc-by-4.0
 base_model: FermionResearch/Phonon-2
+base_model_relation: quantized
 language:
 - en
 pipeline_tag: automatic-speech-recognition

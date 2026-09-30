@@ -64,6 +64,7 @@ a global token ID.''' if metadata['vocabulary_size'] > 2048 else
     card=f'''---
 license: cc-by-4.0
 base_model: {source}
+base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 

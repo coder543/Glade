@@ -1,6 +1,7 @@
 ---
 license: apache-2.0
 base_model: Qwen/Qwen3-ASR-1.7B
+base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 

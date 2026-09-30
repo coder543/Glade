@@ -1,6 +1,7 @@
 ---
 license: cc-by-4.0
 base_model: moondream/parakeet-ultra
+base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 

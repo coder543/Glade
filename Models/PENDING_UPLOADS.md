@@ -5,6 +5,12 @@ listed below. Qwen3-ASR and Parakeet Ultra each have one variant and no
 Fast/Quality app suffix. Phonon-2 is a separate experimental distribution with
 three storage designs.
 
+The 12 published cards with upstream model links now explicitly declare
+`base_model_relation: quantized`. These README-only updates identify the
+quantized/reduced-precision conversions correctly in the Hub's model tree.
+Each uploaded README hash and resulting `base_model:quantized:` tag was
+verified. Silero has no Hub base-model relationship and was unchanged.
+
 Qwen's experimental four-minute/five-lane shared-block runtime has Mac
 full-recording token parity and traced ANE placement at context 4,096, with
 110.17-second inference and 5.42 GB peak combined memory. The larger-cache

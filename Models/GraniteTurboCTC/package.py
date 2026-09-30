@@ -28,6 +28,7 @@ def main():
 license: apache-2.0
 language: en
 base_model: {metadata['repository']}
+base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 
