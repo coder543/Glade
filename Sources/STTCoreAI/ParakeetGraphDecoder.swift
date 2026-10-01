@@ -87,16 +87,17 @@ struct ParakeetGraphDecoder {
                 }
             }
         }
-        var hidden = array([Float16](repeating: 0, count: 1280*batch), 1280)
-        var cell = array([Float16](repeating: 0, count: 1280*batch), 1280)
+        let stateChannels = weights.layerCount * 640
+        var hidden = array([Float16](repeating: 0, count: stateChannels*batch), stateChannels)
+        var cell = array([Float16](repeating: 0, count: stateChannels*batch), stateChannels)
         var prediction = array([Float16](repeating: 0, count: 640*batch), 640)
         var feature = array([Float16](repeating: 0, count: 640*batch), 640)
         var gates = array([Float16](repeating: 0, count: 2560*batch), 2560)
         var update = array([Float16](repeating: 0, count: batch), 1)
         // These are separate allocations, never aliases of the recurrent inputs.
         // A completed run writes the next state, then swaps the two allocations.
-        var nextHidden = array([Float16](repeating: 0, count: 1280*batch), 1280)
-        var nextCell = array([Float16](repeating: 0, count: 1280*batch), 1280)
+        var nextHidden = array([Float16](repeating: 0, count: stateChannels*batch), stateChannels)
+        var nextCell = array([Float16](repeating: 0, count: stateChannels*batch), stateChannels)
         var nextPrediction = array([Float16](repeating: 0, count: 640*batch), 640)
         let tokenChannels = weights.vocabularySize > 2048 ? 2 : 1
         var tokenOutput = array([Float16](repeating: 0, count: batch*tokenChannels), tokenChannels)
@@ -210,8 +211,8 @@ struct ParakeetGraphDecoder {
         guard let step, let joint else {
             return try await decodeBatch([(encoded: encoded, frames: frames, capacity: capacity)], weights: weights)[0]
         }
-        var hidden = Self.array([Float](repeating: 0, count: 1280))
-        var cell = Self.array([Float](repeating: 0, count: 1280))
+        var hidden = Self.array([Float](repeating: 0, count: weights.layerCount*640))
+        var cell = Self.array([Float](repeating: 0, count: weights.layerCount*640))
         var prediction: NDArray?
         var previous = weights.blankID, frame = 0, atFrame = 0
         var tokens: [Int] = [], times: [Int] = [], tokenDurations: [Int] = []

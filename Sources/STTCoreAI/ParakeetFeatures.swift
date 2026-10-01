@@ -2,16 +2,19 @@ import Accelerate
 import STTAccelerate
 import Foundation
 
-/// V2's own frontend: preemphasis, symmetric Hann, zero-padded STFT, Slaney
+/// Parakeet's checkpoint-specific 80/128-bin frontend: preemphasis, symmetric Hann, zero-padded STFT, Slaney
 /// mel filters from the checkpoint, and per-feature sample standard deviation.
 public struct ParakeetFeatures: Sendable {
     private let filters: [Float]
     private let window: [Float]
+    public let melBins: Int
 
-    public init(directory: URL) throws {
+    public init(directory: URL, melBins: Int = 128) throws {
+        guard [80, 128].contains(melBins) else { throw GraniteError.invalidBundle("unsupported Parakeet mel bins") }
+        self.melBins = melBins
         filters = try Self.floats(directory.appendingPathComponent("mel-filter.f32"))
         window = try Self.floats(directory.appendingPathComponent("window.f32"))
-        guard filters.count == 128 * 257, window.count == 400 else {
+        guard filters.count == melBins * 257, window.count == 400 else {
             throw GraniteError.invalidBundle("invalid Parakeet frontend weights")
         }
     }
@@ -44,8 +47,8 @@ public struct ParakeetFeatures: Sendable {
         var split = DSPSplitComplex(realp: real, imagp: imaginary)
         var frame = [Float](repeating: 0, count: 2*fftElements)
         var power = [Float](repeating: 0, count: 64*powerPitch)
-        var mel = [Float](repeating: 0, count: 64 * 128)
-        var result = [Float](repeating: 0, count: frames * 128)
+        var mel = [Float](repeating: 0, count: 64 * melBins)
+        var result = [Float](repeating: 0, count: frames * melBins)
         for first in stride(from: 0, to: valid, by: 64) {
             let count = min(64, valid-first)
             for offset in 0..<count {
@@ -84,28 +87,28 @@ public struct ParakeetFeatures: Sendable {
                     output[base+256] = 0.25 * imaginary[0] * imaginary[0]
                 }
             }
-            stt_sgemm(false, true, Int32(count), 128, 257,
-                        1, power, Int32(powerPitch), filters, 257, 0, &mel, 128)
+            stt_sgemm(false, true, Int32(count), Int32(melBins), 257,
+                        1, power, Int32(powerPitch), filters, 257, 0, &mel, Int32(melBins))
             mel.withUnsafeMutableBufferPointer { input in
                 result.withUnsafeMutableBufferPointer { output in
                     var floor: Float = 0x1p-24
-                    var length = Int32(count*128)
+                    var length = Int32(count*melBins)
                     vDSP_vsadd(input.baseAddress!, 1, &floor, input.baseAddress!, 1, vDSP_Length(length))
-                    vvlogf(output.baseAddress! + first*128, input.baseAddress!, &length)
+                    vvlogf(output.baseAddress! + first*melBins, input.baseAddress!, &length)
                 }
             }
         }
         // Walk contiguous rows while retaining the original Double accumulation
         // order within each channel and its sample (valid - 1) standard deviation.
-        var means = [Double](repeating: 0, count: 128)
-        var variances = [Double](repeating: 0, count: 128)
+        var means = [Double](repeating: 0, count: melBins)
+        var variances = [Double](repeating: 0, count: melBins)
         for t in 0..<valid {
-            for channel in 0..<128 { means[channel] += Double(result[t*128+channel]) }
+            for channel in 0..<melBins { means[channel] += Double(result[t*melBins+channel]) }
         }
-        for channel in 0..<128 { means[channel] /= Double(valid) }
+        for channel in 0..<melBins { means[channel] /= Double(valid) }
         for t in 0..<valid {
-            for channel in 0..<128 {
-                let delta = Double(result[t*128+channel])-means[channel]
+            for channel in 0..<melBins {
+                let delta = Double(result[t*melBins+channel])-means[channel]
                 variances[channel] += delta*delta
             }
         }
@@ -113,9 +116,9 @@ public struct ParakeetFeatures: Sendable {
         let denominators = variances.map { Float(sqrt($0/Double(valid-1)))+1e-5 }
         result.withUnsafeMutableBufferPointer { output in
             for t in 0..<valid {
-                let row = output.baseAddress! + t*128
-                vDSP_vsub(offsets, 1, row, 1, row, 1, 128)
-                vDSP_vdiv(denominators, 1, row, 1, row, 1, 128)
+                let row = output.baseAddress! + t*melBins
+                vDSP_vsub(offsets, 1, row, 1, row, 1, vDSP_Length(melBins))
+                vDSP_vdiv(denominators, 1, row, 1, row, 1, vDSP_Length(melBins))
             }
         }
         return result

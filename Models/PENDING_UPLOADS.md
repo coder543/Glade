@@ -1,7 +1,13 @@
 # Pending model uploads
 
-No qualified assets are waiting for upload. The September 30 publications are
-listed below. Qwen3-ASR and Parakeet Ultra each have one variant and no
+Parakeet TDT–CTC 110M is published with 15-second Fast and 120-second Quality
+Core AI profiles, both offering native TDT/CTC decoding and word timings, plus
+one portable 15-second Core ML source bundle. Both Core AI profiles are
+Mac/iPhone-qualified; Core ML is qualified on Mac, iPhone and Apple Watch Ultra 4.
+There are no pending 110M uploads. See the [exporter](Parakeet110M/README.md)
+and [publication receipt](../Benchmarks/Parakeet110M/publication-2026-10-01.json).
+
+The September 30 publications are listed below. Qwen3-ASR and Parakeet Ultra each have one variant and no
 Fast/Quality app suffix. Phonon-2 is a separate experimental distribution with
 three storage designs.
 
@@ -27,6 +33,15 @@ record provenance; clients now verify against Hugging Face snapshot metadata.
 All updated cards were checked against their new uploaded commits.
 
 ## Published
+
+- Parakeet TDT–CTC 110M: Fast (144.7 MB), Quality (149.7 MB), and portable
+  Core ML (141.3 MB), licensed CC-BY-4.0. Both Core AI packages preserve their
+  qualified Mac tokens after compiler source-location metadata stripping.
+  Quality phone qualification is stable across three passes in each mode,
+  with complete ANE tracing and no app GPU intervals. Published at
+  [8daffb5](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai/commit/8daffb505da4116bcb517dfb1adddcca49660a60).
+  File verification uses the Hub's recorded hashes; no checksum manifest is
+  distributed. See the [publication checks](../Benchmarks/Parakeet110M/publication-2026-10-01.json).
 
 - Phonon-2: experimental LUT6, LUT4 and size-focused external-weight bundles,
   with lossless AppleArchive downloads. LUT6 is recommended for speed; LUT6

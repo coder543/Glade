@@ -1,0 +1,113 @@
+{
+  "date": "2026-10-01",
+  "device": "iPhone 15 Pro Max",
+  "os": "iOS 27.0.1 (24A446)",
+  "build": "Release",
+  "compute_policy": "Core AI SpecializationOptions.cpuOnly for both acoustic graphs; host CPU TDT decoding; no recurrent decoder loaded in CTC mode",
+  "bundle": "Same W8A16 192-frame bundle as the ANE measurements",
+  "scope": "Prepared runtime, bounded file reading, 15-second chunking, frontend, inference, decoding and transcript delivery. Three repetitions after one warmup. No real-time pauses.",
+  "memory_scope": "50 ms sampled app footprint, excluding external driver/compiler allocations.",
+  "profiles": {
+    "tdt": {
+      "short": {
+        "audio_seconds": 20,
+        "preparation_seconds": 0.047324166662292555,
+        "seconds": [
+          0.09282954166701529,
+          0.08670720833470114,
+          0.08890441666881088
+        ],
+        "median_seconds": 0.08890441666881088,
+        "median_rtfx": 224.96070217191274,
+        "peak_app_footprint_bytes": 145475520,
+        "repeated_tokens_and_boundaries_identical": true,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "preparation_seconds": 0.047109166662266944,
+        "seconds": [
+          1.99233066666784,
+          2.0459346666684723,
+          2.1169722083286615
+        ],
+        "median_seconds": 2.0459346666684723,
+        "median_rtfx": 535.3641750367232,
+        "peak_app_footprint_bytes": 230836304,
+        "repeated_tokens_and_boundaries_identical": true,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "accuracy": {
+          "reference_words": 2220,
+          "errors": 92,
+          "wer": 0.04144144144144144,
+          "ane_errors": 92,
+          "normalized_word_edits_vs_ane": 0,
+          "different_token_chunks_vs_ane": [
+            11,
+            55,
+            59,
+            61
+          ],
+          "source_fp32_errors": 92
+        }
+      }
+    },
+    "ctc": {
+      "short": {
+        "audio_seconds": 20,
+        "preparation_seconds": 3.3274488749957527,
+        "seconds": [
+          0.051512125006411225,
+          0.0513719166701776,
+          0.05186570833029691
+        ],
+        "median_seconds": 0.051512125006411225,
+        "median_rtfx": 388.2581042329508,
+        "peak_app_footprint_bytes": 89180264,
+        "repeated_tokens_and_boundaries_identical": true,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "preparation_seconds": 0.04088933332968736,
+        "seconds": [
+          1.632915583330032,
+          1.7000383749982575,
+          1.7373236249986803
+        ],
+        "median_seconds": 1.7000383749982575,
+        "median_rtfx": 644.2914119518758,
+        "peak_app_footprint_bytes": 193841160,
+        "repeated_tokens_and_boundaries_identical": true,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "accuracy": {
+          "reference_words": 2220,
+          "errors": 100,
+          "wer": 0.04504504504504504,
+          "ane_errors": 100,
+          "normalized_word_edits_vs_ane": 8,
+          "different_token_chunks_vs_ane": [
+            2,
+            8,
+            10,
+            17,
+            21,
+            50,
+            52,
+            68,
+            71
+          ],
+          "source_fp32_errors": 96
+        }
+      }
+    }
+  }
+}

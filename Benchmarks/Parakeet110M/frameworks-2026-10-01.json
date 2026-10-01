@@ -1,0 +1,698 @@
+{
+  "date": "2026-10-01",
+  "audio": "JFK — We choose to go to the Moon",
+  "audio_seconds": 1095.32,
+  "chunk_seconds": 15,
+  "timing_scope": "Median of three prepared complete recording passes after a separate 20-second warmup. Includes bounded file reads, chunking, frontend, predictions, decoding, native timing construction and ordered delivery; excludes model preparation and report serialization.",
+  "memory_scope": "50 ms samples of client physical footprint plus attributed neural no-footprint allocations. Clean file-backed pages and unattributed system allocations are excluded; neural footprint already included in client footprint is not added twice.",
+  "source_revision": "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "coreml_policy": "Same source ML packages on all devices; CPU+ANE acoustic graphs, four concurrent public async prediction requests, one model instance per stage, bounded queue of eight audio chunks, serial actor-isolated CPU frontend and TDT decoder overlapping acoustic work.",
+  "coreai_policy": "Qualified Core AI bundle, four concurrent acoustic requests, automatic TDT policy using the batched ANE decoder on the full recording. Core AI and Core ML compressors/backends are qualified separately.",
+  "devices": {
+    "watch": {
+      "coreml": {
+        "available": true,
+        "modes": {
+          "ctc": {
+            "seconds": [
+              4.232796875000531,
+              4.168750208333222,
+              4.163144541666952
+            ],
+            "median_seconds": 4.168750208333222,
+            "rtfx": 262.74544414066446,
+            "load_seconds": 0.8523199166666018,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 101,
+              "reference_words": 2220,
+              "rate": 0.045495495495495496
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 13976984,
+              "peak_combined_attributed_bytes": 180454808,
+              "peak_neural_nofootprint_total_bytes": 166477824
+            },
+            "report_sha256": "e2e4aab5e23b5a68e2b7e17190b1565cb2bffa85dc277344e5187a58dfbe5af6",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          },
+          "tdt": {
+            "seconds": [
+              4.834488416666318,
+              4.489559083333006,
+              4.447088416666702
+            ],
+            "median_seconds": 4.489559083333006,
+            "rtfx": 243.9705335577953,
+            "load_seconds": 0.9291126666666969,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 92,
+              "reference_words": 2220,
+              "rate": 0.04144144144144144
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 34620848,
+              "peak_combined_attributed_bytes": 201098672,
+              "peak_neural_nofootprint_total_bytes": 166477824
+            },
+            "report_sha256": "b559faaeec1f5169fa9daec3f79c32bacf3152bec93db768173fcd132097c3b8",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          }
+        }
+      },
+      "coreai": {
+        "available": false,
+        "reason": "Core AI advertises CPU only; ANE specialization fails and CPU/default compiler controls trap on this Watch. See watch-2026-10-01.json."
+      },
+      "model": "Apple Watch Ultra 4",
+      "os": "watchOS 27.0.1 (24R365)",
+      "model_identifier": "Watch8,1"
+    },
+    "iphone": {
+      "coreml": {
+        "available": true,
+        "modes": {
+          "ctc": {
+            "seconds": [
+              0.7953125833300874,
+              0.8660650000019814,
+              0.8624655416642781
+            ],
+            "median_seconds": 0.8624655416642781,
+            "rtfx": 1269.9871149476746,
+            "load_seconds": 18.422621874997276,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 100,
+              "reference_words": 2220,
+              "rate": 0.04504504504504504
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 202065688,
+              "peak_combined_attributed_bytes": 202065688,
+              "peak_neural_nofootprint_total_bytes": 0
+            },
+            "report_sha256": "9268a39c41c8b06d485656ae330dc1f8b0611e278e4901350e1fb7d031c416f4",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          },
+          "tdt": {
+            "seconds": [
+              0.9192444999935105,
+              0.9216032916665426,
+              0.8836325833326555
+            ],
+            "median_seconds": 0.9192444999935105,
+            "rtfx": 1191.543843893254,
+            "load_seconds": 0.2659605416629347,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 92,
+              "reference_words": 2220,
+              "rate": 0.04144144144144144
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 236685056,
+              "peak_combined_attributed_bytes": 236685056,
+              "peak_neural_nofootprint_total_bytes": 0
+            },
+            "report_sha256": "fdb6792a884cbd66a92dba259b5e211aedde84f0a947dfb2a30736881b9ef1c3",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          }
+        }
+      },
+      "coreai": {
+        "available": true,
+        "modes": {
+          "ctc": {
+            "seconds": [
+              0.6998786249969271,
+              0.7011938333307626,
+              0.6998012916665175
+            ],
+            "median_seconds": 0.6998786249969271,
+            "rtfx": 1565.0143980391015,
+            "load_seconds": 0.05391020833485527,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 100,
+              "reference_words": 2220,
+              "rate": 0.04504504504504504
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 280954624,
+              "peak_combined_attributed_bytes": 280954624,
+              "peak_neural_nofootprint_total_bytes": 0
+            },
+            "report_sha256": "f089f9e7ed26c29ced15b387bc0f77b3bc09a7364ec7aecbbca47281e25128f4",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          },
+          "tdt": {
+            "seconds": [
+              0.8485854999962612,
+              0.8445688749998226,
+              0.8517956666619284
+            ],
+            "median_seconds": 0.8485854999962612,
+            "rtfx": 1290.75988807825,
+            "load_seconds": 19.185664083335723,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 92,
+              "reference_words": 2220,
+              "rate": 0.04144144144144144
+            },
+            "sampled_memory": {
+              "peak_client_footprint_bytes": 322914216,
+              "peak_combined_attributed_bytes": 322914216,
+              "peak_neural_nofootprint_total_bytes": 0
+            },
+            "report_sha256": "115618213e004c798467060093f3cf3ddc90f43e696390e39ce268863bb48554",
+            "uninterrupted_foreground": true,
+            "thermal_states": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "low_power_mode": false
+          }
+        }
+      },
+      "model": "iPhone 15 Pro Max",
+      "os": "iOS 27.0.1 (24A446)"
+    },
+    "mac": {
+      "coreml": {
+        "available": true,
+        "modes": {
+          "ctc": {
+            "seconds": [
+              0.6232613333559129,
+              0.63426225000876,
+              0.6398958333302289
+            ],
+            "median_seconds": 0.63426225000876,
+            "rtfx": 1726.9199372733788,
+            "load_seconds": 33.06593204167439,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 100,
+              "reference_words": 2220,
+              "rate": 0.04504504504504504
+            },
+            "sampled_memory": {
+              "client_footprint_bytes": 63701808,
+              "combined_attributed_bytes": 226755376,
+              "neural_nofootprint_total_bytes": 163053568
+            },
+            "report_sha256": "75b0a9f730879c273de500f3e10f286a91d1aaf0c58e8a41aeb43a391130fa06",
+            "thermal_state_recorded": false
+          },
+          "tdt": {
+            "seconds": [
+              0.6582573333289474,
+              0.6567668750067241,
+              0.6559273749880958
+            ],
+            "median_seconds": 0.6567668750067241,
+            "rtfx": 1667.7456898062737,
+            "load_seconds": 0.15941424999618903,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 92,
+              "reference_words": 2220,
+              "rate": 0.04144144144144144
+            },
+            "sampled_memory": {
+              "client_footprint_bytes": 64357144,
+              "combined_attributed_bytes": 227410712,
+              "neural_nofootprint_total_bytes": 163053568
+            },
+            "report_sha256": "46ab1bc77d2d8e848f02e530e6b388cf3b0adf8401b0931c18b48d8462fbcfe2",
+            "thermal_state_recorded": false
+          }
+        }
+      },
+      "coreai": {
+        "available": true,
+        "modes": {
+          "ctc": {
+            "seconds": [
+              0.6084065833420027,
+              0.6059434166818392,
+              0.6075409583281726
+            ],
+            "median_seconds": 0.6075409583281726,
+            "rtfx": 1802.8745387209697,
+            "load_seconds": 16.880363583331928,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 100,
+              "reference_words": 2220,
+              "rate": 0.04504504504504504
+            },
+            "sampled_memory": {
+              "client_footprint_bytes": 157172600,
+              "combined_attributed_bytes": 279462776,
+              "neural_nofootprint_total_bytes": 122290176
+            },
+            "report_sha256": "3bf263340614c8e54a7a2b34e352fd0f015e204dbd7dd197629626edd305eab7",
+            "thermal_state_recorded": false
+          },
+          "tdt": {
+            "seconds": [
+              0.6901346250087954,
+              0.692842374992324,
+              0.7140736249857582
+            ],
+            "median_seconds": 0.692842374992324,
+            "rtfx": 1580.9081033938419,
+            "load_seconds": 1.0583639999968,
+            "repeated_tokens_text_and_boundaries_identical": true,
+            "consumed_samples": 17525122,
+            "chunks": 74,
+            "wer": {
+              "errors": 92,
+              "reference_words": 2220,
+              "rate": 0.04144144144144144
+            },
+            "sampled_memory": {
+              "client_footprint_bytes": 289194920,
+              "combined_attributed_bytes": 422478760,
+              "neural_nofootprint_total_bytes": 133283840
+            },
+            "report_sha256": "7763700cd7e240f13aa7f786109726822963e448b738c35b5d2345d969f18974",
+            "thermal_state_recorded": false
+          }
+        }
+      },
+      "model": "M3 MacBook Air, 16 GB",
+      "os": "macOS 27.0.1 (26A434)"
+    }
+  },
+  "watch_concurrency_sweep": {
+    "ctc": {
+      "1": {
+        "seconds": [
+          6.051001416666622,
+          5.840347833332999,
+          6.033867958333758
+        ],
+        "median_seconds": 6.033867958333758,
+        "rtfx": 181.52868650153073,
+        "load_seconds": 58.350732249999965,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 101,
+          "reference_words": 2220,
+          "rate": 0.045495495495495496
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 13321648,
+          "peak_combined_attributed_bytes": 179799472,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "6eec8c86396755f3c3daa48152892494941a5b791391dcd8b25e7b6c805abb2f",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      },
+      "2": {
+        "seconds": [
+          4.273968541666363,
+          4.244896791667088,
+          4.255162583333004
+        ],
+        "median_seconds": 4.255162583333004,
+        "rtfx": 257.40970022866964,
+        "load_seconds": 0.9370499166670925,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 101,
+          "reference_words": 2220,
+          "rate": 0.045495495495495496
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 13157760,
+          "peak_combined_attributed_bytes": 179635584,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "bd787dc846571070d23ca8543635b2e63b65b5d4c180bc8342a628985e6a1223",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      },
+      "4": {
+        "seconds": [
+          4.232796875000531,
+          4.168750208333222,
+          4.163144541666952
+        ],
+        "median_seconds": 4.168750208333222,
+        "rtfx": 262.74544414066446,
+        "load_seconds": 0.8523199166666018,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 101,
+          "reference_words": 2220,
+          "rate": 0.045495495495495496
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 13976984,
+          "peak_combined_attributed_bytes": 180454808,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "e2e4aab5e23b5a68e2b7e17190b1565cb2bffa85dc277344e5187a58dfbe5af6",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      }
+    },
+    "tdt": {
+      "1": {
+        "seconds": [
+          10.53361708333341,
+          10.161715291666042,
+          10.297402833332853
+        ],
+        "median_seconds": 10.297402833332853,
+        "rtfx": 106.36858077013669,
+        "load_seconds": 0.8749223333334157,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 92,
+          "reference_words": 2220,
+          "rate": 0.04144144144144144
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 32884120,
+          "peak_combined_attributed_bytes": 199361944,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "00452b36235dd1590f8e7ef85dc27cd0fe7eb6e71908871612f464d9eeb6f76b",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      },
+      "2": {
+        "seconds": [
+          7.30108566666695,
+          6.928409333333548,
+          6.877727791666985
+        ],
+        "median_seconds": 6.928409333333548,
+        "rtfx": 158.09113929372813,
+        "load_seconds": 0.9142157500000394,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 92,
+          "reference_words": 2220,
+          "rate": 0.04144144144144144
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 34211248,
+          "peak_combined_attributed_bytes": 200689072,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "33f1bae90d2b1e5302220a09a7df1cf38926936dd2b3fbff0cb5d1572f913d9f",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      },
+      "4": {
+        "seconds": [
+          4.834488416666318,
+          4.489559083333006,
+          4.447088416666702
+        ],
+        "median_seconds": 4.489559083333006,
+        "rtfx": 243.9705335577953,
+        "load_seconds": 0.9291126666666969,
+        "repeated_tokens_text_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "wer": {
+          "errors": 92,
+          "reference_words": 2220,
+          "rate": 0.04144144144144144
+        },
+        "sampled_memory": {
+          "peak_client_footprint_bytes": 34620848,
+          "peak_combined_attributed_bytes": 201098672,
+          "peak_neural_nofootprint_total_bytes": 166477824
+        },
+        "report_sha256": "b559faaeec1f5169fa9daec3f79c32bacf3152bec93db768173fcd132097c3b8",
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "low_power_mode": false
+      }
+    }
+  },
+  "cross_device_coreml_checks": {
+    "ctc": {
+      "mac_iphone_exact_tokens_text_and_boundaries": true,
+      "watch_different_token_chunks": [
+        17
+      ],
+      "watch_normalized_word_edits": 1
+    },
+    "tdt": {
+      "mac_iphone_exact_tokens_text_and_boundaries": true,
+      "watch_different_token_chunks": [
+        35
+      ],
+      "watch_normalized_word_edits": 0
+    }
+  },
+  "iphone_coreml_execution_trace": {
+    "complete_recording": true,
+    "acoustic_calls": 148,
+    "ane_predictions": 148,
+    "target_gpu_intervals": 0,
+    "traced_seconds": 0.933864084,
+    "ane_prediction_union_seconds": 0.81799233,
+    "note": "One TDT recording; both modes use identical acoustic graphs. Concurrent call scopes overlap, so per-stage hardware counts are not additive. Hardware intervals are not ALU utilization.",
+    "analysis_correction": "Initial capture succeeded. Reanalysis uses the launched process name from trace metadata and recognizes Core ML graph-name ANE prediction labels; no recapture was needed."
+  },
+  "source_coreml_files": {
+    "encoder": {
+      "Data/com.apple.CoreML/model.mlmodel": {
+        "bytes": 1801101,
+        "sha256": "1d70ac81a1e87a4453a1c92a0620c897b8bcd31ca7c097882f0cd9016f4fae8d"
+      },
+      "Data/com.apple.CoreML/weights/weight.bin": {
+        "bytes": 116552064,
+        "sha256": "03e66cb0ca882821528b0a843edb698686d618159c9e433408a3f568b40f0d4d"
+      },
+      "Manifest.json": {
+        "bytes": 617,
+        "sha256": "ef61dd5aa44c3057f43d38ace68c02b9ec0f64eab598d3ac4cd4206fd1cdf8ba"
+      }
+    },
+    "subsampling": {
+      "Data/com.apple.CoreML/model.mlmodel": {
+        "bytes": 10672,
+        "sha256": "40231f95263774af4c4b443036033240d804d5eaeff1083a0266e2be9da47c21"
+      },
+      "Data/com.apple.CoreML/weights/weight.bin": {
+        "bytes": 1457088,
+        "sha256": "bb60e351288d8218875a6849a6dfeedbcfca04015b8fa05a578776f355296fe2"
+      },
+      "Manifest.json": {
+        "bytes": 617,
+        "sha256": "0b56201f1c0a51509789031844c4a46ef5e5441dbab03697147c87c24f4abc27"
+      }
+    }
+  },
+  "raw_archive": "/Volumes/aiscratch/sttcoreai-diagnostics/2026-10-01-parakeet110m/coreml-concurrency"
+}

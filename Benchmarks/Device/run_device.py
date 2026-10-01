@@ -1,4 +1,4 @@
-"""Explicit physical-device Granite benchmark; app and inputs must be installed.
+"""Explicit physical-device STT benchmark; app and inputs must be installed.
 
 Runs one app process, retrieves its report, optionally records Instruments, and
 compares every segment/token against a saved Mac benchmark. No model downloads,
@@ -17,7 +17,8 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-APP = 'zeropascals.GraniteBenchmark'
+APP = 'zeropascals.STTCoreAIBenchmark'
+WATCH_APP = 'zeropascals.STTCoreAIBenchmark.watch'
 
 
 class RecordingStarted:
@@ -53,7 +54,7 @@ class RecordingStarted:
         self.library.notify_cancel(self.token)
 
 
-def phone_trace_command(device, template, options, output, notification, app_arguments):
+def device_trace_command(device, template, options, output, notification, app_arguments, app_identifier=APP):
     """Instruments owns the launch, avoiding its broken remote attach lookup."""
     return ['xcrun', 'xctrace', 'record', '--device', device,
             '--template', template,
@@ -62,7 +63,7 @@ def phone_trace_command(device, template, options, output, notification, app_arg
             '--instrument', 'os_signpost', '--recording-options', str(options),
             '--output', str(output), '--time-limit', '180s', '--notify-tracing-started', notification,
             '--target-stdout', '-', '--env', 'STTCOREAI_BENCHMARK=1',
-            '--launch', '--', APP, *app_arguments]
+            '--launch', '--', app_identifier, *app_arguments]
 
 
 def nemotron_expected_calls(timings, dual):
@@ -85,7 +86,13 @@ def parakeet_expected_calls(metadata, segments):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
-    p.add_argument('--model', default='granite-w8a16', help='Relative to app Documents')
+    p.add_argument('--platform', choices=['iphone','watch'], default='iphone')
+    p.add_argument('--model', required=True, help='Relative to app Documents')
+    p.add_argument('--decoding', choices=['tdt','ctc'], help='Parakeet hybrid decoding head')
+    p.add_argument('--cpu-only', action='store_true', help='Parakeet hybrid CPU-only encoder and decoder control')
+    p.add_argument('--coreml-hybrid', help='Experimental Core ML graph directory, relative to Documents')
+    p.add_argument('--coreml-concurrency', type=int, choices=range(1,5),
+        help='Bounded concurrent async Core ML acoustic requests (default: 1)')
     p.add_argument('--dual-preview', action='store_true', help='Nemotron six 160ms previews per 1.12s quality update')
     p.add_argument('--native', action='store_true', help='Benchmark Lexeme transcribe.cpp; --model is a GGUF file')
     p.add_argument('--audio', required=True, help='Relative to app Documents')
@@ -113,9 +120,14 @@ def main():
     p.add_argument('--trace-template', default='Logging',
         help='Instruments template name or path; placement requires Neural Engine, GPU and runtime signposts')
     args = p.parse_args()
+    app_identifier = WATCH_APP if args.platform == 'watch' else APP
     assert args.runs > 0
     if args.trace and args.prepare_only:
         p.error('--trace requires an inference run; preparation is captured separately')
+    if args.coreml_hybrid and args.trace and args.platform == 'watch':
+        p.error('Use run_compute_probe.py for Watch Core ML tracing; its hardware interval table omits predictions')
+    if args.coreml_concurrency is not None and not args.coreml_hybrid:
+        p.error('--coreml-concurrency requires --coreml-hybrid')
     if args.preparation_timeout is not None and args.preparation_timeout <= 0:
         p.error('--preparation-timeout must be positive')
     if args.native and (args.verify_bundle or args.two_pass):
@@ -129,10 +141,18 @@ def main():
     remote = f'benchmark-{uuid.uuid4().hex}.json'
     command = ['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', args.device,
                '--terminate-existing', '--console', '--environment-variables', '{"STTCOREAI_BENCHMARK":"1"}',
-               APP, '--', '--run-granite-benchmark', '--model', args.model, '--audio', args.audio,
+               app_identifier, '--', '--run-benchmark', '--model', args.model, '--audio', args.audio,
                '--warmup', args.warmup, '--runs', str(args.runs), '--output', remote, '--exit-after-run']
     if args.vad:
         command += ['--vad', args.vad]
+    if args.decoding:
+        command += ['--decoding', args.decoding]
+    if args.cpu_only:
+        command += ['--cpu-only']
+    if args.coreml_hybrid:
+        command += ['--coreml-hybrid', args.coreml_hybrid]
+    if args.coreml_concurrency is not None:
+        command += ['--coreml-concurrency', str(args.coreml_concurrency)]
     if args.text or args.segments:
         command += ['--text', args.text] if args.text else ['--segments', args.segments]
         command += ['--language', args.language]
@@ -160,10 +180,10 @@ def main():
         # hardware trace. The traced relaunch loads the same model cache.
         preflight = [sys.executable, str(Path(__file__).resolve()), '--prepare-only',
                      '--output', str(args.output/'preflight')]
-        for name in ['device','model','audio','warmup','vad','text','segments','language','preparation_timeout']:
+        for name in ['device','platform','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency']:
             value = getattr(args,name)
             if value is not None: preflight += ['--'+name.replace('_','-'),str(value)]
-        for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes']:
+        for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes','cpu_only']:
             if getattr(args,name): preflight += ['--'+name.replace('_','-')]
         if args.invalidate_asset_cache:
             preflight += ['--invalidate-asset-cache',args.invalidate_asset_cache]
@@ -175,8 +195,8 @@ def main():
             'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI','STTCoreAI'],
             'recordAllProcessesInSingleProcessMode': False}}))
         notification = RecordingStarted()
-        command = phone_trace_command(args.device,args.trace_template,options,args.trace,
-            notification.name,command[command.index(APP)+2:])
+        command = device_trace_command(args.device,args.trace_template,options,args.trace,
+            notification.name,command[command.index(app_identifier)+2:],app_identifier)
     (args.output/'invocation.json').write_text(json.dumps(dict(command=command, remote_report=remote), indent=2)+'\n')
     tracer = None
     target = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -202,7 +222,7 @@ def main():
                         preparation_timer.cancel()
                     if float(line.split()[3]) > args.preparation_timeout:
                         stop_preparation()
-                if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Two-pass:', 'Verified ', 'Idle timer', 'Scene phase:', 'Granite benchmark failed')):
+                if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Two-pass:', 'Verified ', 'Idle timer', 'Scene phase:', 'STT benchmark failed')):
                     print(line.strip()[:240], flush=True)
                 if args.trace:
                     trace_log.write(line); trace_log.flush()
@@ -235,7 +255,7 @@ def main():
         for suffix in ['', '.error.json', '.progress.json', '.preparation.json', '.stages.json', '.probabilities.f32']:
             name = 'result.json'+suffix
             copy = subprocess.run(['xcrun', 'devicectl', 'device', 'copy', 'from', '--device', args.device,
-                '--domain-type', 'appDataContainer', '--domain-identifier', APP,
+                '--domain-type', 'appDataContainer', '--domain-identifier', app_identifier,
                 '--source', 'Documents/'+remote+suffix, '--destination', str(args.output/name)],
                 stdout=log, stderr=subprocess.STDOUT)
             copied[name] = copy.returncode == 0
@@ -296,6 +316,8 @@ def main():
         traced_process = ET.parse(toc).find('.//target/process')
         assert traced_process is not None and traced_process.get('type') == 'launched'
         assert traced_process.get('return-exit-status') == '0', 'traced app did not exit successfully'
+        process_name = traced_process.get('name')
+        assert process_name, 'trace did not identify the launched process'
         selectors = {'ane': '@schema="ane-hw-intervals"', 'gpu': '@schema="metal-gpu-intervals"',
             'signposts': '@schema="os-signpost" and contains(@dynamic-tracing-enabled-subsystems,"STTCoreAI")'}
         for name, selector in selectors.items():
@@ -303,9 +325,9 @@ def main():
                 '--xpath', f'/trace-toc/run[@number="1"]/data/table[{selector}]',
                 '--output', str(args.output/(name+'.xml'))], check=True, stdout=subprocess.DEVNULL)
         placement_file = args.output/'placement.json'
-        subprocess.run(['python3', str(Path(__file__).resolve().parent.parent/'analyze_signposts.py'),
+        subprocess.run(['python3', str(Path(__file__).resolve().parent.parent/'Granite'/'analyze_signposts.py'),
             '--signposts', str(args.output/'signposts.xml'), '--ane', str(args.output/'ane.xml'),
-            '--gpu', str(args.output/'gpu.xml'), '--process-name', 'GraniteBenchmark',
+            '--gpu', str(args.output/'gpu.xml'), '--process-name', process_name,
             '--output', str(placement_file)], check=True)
         placement = json.loads(placement_file.read_text())
         assert placement['recording'] is not None, 'trace missed the complete timed recording scope'
@@ -322,6 +344,10 @@ def main():
             expected = nemotron_expected_calls(timed['stage_timings'], args.dual_preview)
         elif format_name == 'parakeet-tdt-coreai-v1':
             expected = parakeet_expected_calls(report['bundle_metadata'], len(timed['segments']))
+        elif format_name == 'parakeet-hybrid-coreai-v1':
+            expected = {stage:len(timed['stage_timings'][stage]) for stage in ['subsampling','encoder']}
+            if not args.coreml_hybrid:
+                expected['Parakeet 110M decoder'] = len(timed['stage_timings']['decoder'])
         elif format_name == 'qwen3-forced-aligner-coreai-v1':
             from compare_alignment import expected_graph_calls
             expected = expected_graph_calls(report['bundle_metadata'], timed)

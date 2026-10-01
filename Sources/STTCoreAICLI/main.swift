@@ -5,11 +5,12 @@ import STTCoreAI
 @main struct STTCoreAICLI {
     static let usage = """
     Usage: sttcoreai --model BUNDLE [--vad SILERO_BUNDLE]
-                    [--compute ane|hybrid|hybrid-attention]
+                    [--compute ane|hybrid|hybrid-attention] [--decoding tdt|ctc]
                     [--chunk-seconds 60] [--language en] [--output FILE] [--json] AUDIO_FILE
 
     Transcribes using Granite, Parakeet/Ultra/Phonon, Cohere, Qwen3-ASR or Nemotron bundles and Core AI.
     Default: prefer ANE, chunks bounded by model capacity, transcript on stdout.
+    --decoding selects the Parakeet 110M head (default: tdt).
     --language sets a language hint (Cohere defaults to en; Qwen detects it when omitted).
     --vad selects boundaries using Silero; all audio is retained.
     --word-timings notRequested|requested|highQuality controls extra alignment work.
@@ -38,7 +39,7 @@ import STTCoreAI
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         var options: [String: String] = [:], audio: String?, json = false
         var index = 0
-        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output", "--language", "--transcript", "--words", "--word-timings", "--aligner"]
+        let flags: Set<String> = ["--model", "--vad", "--compute", "--chunk-seconds", "--output", "--language", "--transcript", "--words", "--word-timings", "--aligner", "--decoding"]
         while index < args.count {
             let arg = args[index]
             if arg == "--json" { json = true }
@@ -64,6 +65,9 @@ import STTCoreAI
         }
         let directory = URL(fileURLWithPath: model)
         let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String: Any]
+        if options["--decoding"] != nil, metadata?["format"] as? String != "parakeet-hybrid-coreai-v1" {
+            throw GraniteError.invalidBundle("--decoding requires a hybrid Parakeet bundle")
+        }
         if metadata?["format"] as? String == "qwen3-forced-aligner-coreai-v1" {
             #if canImport(CoreAI)
             guard json, compute == .ane, options["--vad"] == nil, options["--chunk-seconds"] == nil,
@@ -146,6 +150,12 @@ import STTCoreAI
         if metadata?["format"] as? String == "granite-turboctc-coreai-v1" {
             guard compute == .ane else { throw GraniteError.invalidBundle("TurboCTC currently supports ANE scheduling only") }
             runtime = try TurboCTCModelBundle(directory: directory).makeTranscriber()
+        } else if metadata?["format"] as? String == "parakeet-hybrid-coreai-v1" {
+            let bundle = try ParakeetHybridModelBundle(directory: directory)
+            guard compute == .ane, let mode = ParakeetDecodingMode(rawValue: options["--decoding"] ?? bundle.defaultDecodingMode.rawValue) else {
+                throw GraniteError.invalidBundle("Parakeet 110M requires ANE scheduling and tdt or ctc decoding")
+            }
+            runtime = try bundle.makeTranscriber(mode: mode)
         } else if metadata?["format"] as? String == "parakeet-tdt-coreai-v1" {
             guard compute == .ane else { throw GraniteError.invalidBundle("Parakeet uses its bundle scheduling profile") }
             runtime = try ParakeetModelBundle(directory: directory).makeTranscriber()

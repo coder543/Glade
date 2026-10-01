@@ -1,10 +1,12 @@
-# Physical iPhone benchmark
+# Physical device benchmark
 
-This opt-in SwiftUI app runs the public STTCoreAI recording API on an installed
-model. It is separate from Lexeme and routine unit tests. Its only UIKit use is
-`ScreenSleepService`, which disables automatic screen lock for preparation and
-testing and restores the idle timer afterward. Keep the app in the foreground;
-this does not override manual locking or grant background inference time.
+STT Core AI Benchmark is a disposable SwiftUI test app for iPhone and Apple Watch.
+It runs the public STTCoreAI recording API on an installed model, separately from
+Lexeme and routine unit tests. On iOS, its only UIKit use is `ScreenSleepService`,
+which disables automatic screen lock for preparation and testing and restores
+the idle timer afterward. Keep the app in the foreground; this does not override
+manual locking or grant background inference time. watchOS has no equivalent
+general-purpose idle timer override, so keep the Watch app active during tests.
 
 The harness also detects `granite-turboctc-coreai-v1` bundles and constructs the
 specialized `TurboCTCTranscriber`. Pass `--model` with that bundle's Documents
@@ -27,7 +29,7 @@ The standalone harness uses `@testable import STTCoreAI` to exercise our own
 internal two-pass stage boundary; build with `ENABLE_TESTABILITY=YES` even in
 Release. This does not enable private Apple APIs or change Lexeme's build.
 
-The harness also joins `group.zeropascals.Models` for explicit cache diagnostics.
+The iPhone target also joins `group.zeropascals.Models` for explicit cache diagnostics.
 It normally uses Core AI's app-private cache. `--group-model RELATIVE_PATH` reads
 an installed bundle directly from the group instead of copying weights into
 Documents. For a single graph, use `--cache-probe shared` or `--cache-probe
@@ -45,13 +47,13 @@ the reported application allowance to 6 GiB; availability varies by device.
 It does not reserve memory or prevent an OS termination.
 
 ```sh
-GRANITE_DEVICE='your-connected-device-UDID'
-xcodebuild -project Benchmarks/Granite/iOS/GraniteBenchmark.xcodeproj \
-  -scheme GraniteBenchmark -configuration Release -destination "id=$GRANITE_DEVICE" \
-  -derivedDataPath /tmp/granite-iphone-build -allowProvisioningUpdates \
+STT_DEVICE='your-connected-device-UDID'
+xcodebuild -project Benchmarks/Device/STTCoreAIBenchmark.xcodeproj \
+  -scheme STTCoreAIBenchmark -configuration Release -destination "id=$STT_DEVICE" \
+  -derivedDataPath /tmp/sttcoreai-iphone-build -allowProvisioningUpdates \
   -collect-test-diagnostics never ENABLE_TESTABILITY=YES build
-xcrun devicectl device install app --device "$GRANITE_DEVICE" \
-  /tmp/granite-iphone-build/Build/Products/Release-iphoneos/GraniteBenchmark.app
+xcrun devicectl device install app --device "$STT_DEVICE" \
+  /tmp/sttcoreai-iphone-build/Build/Products/Release-iphoneos/STTCoreAIBenchmark.app
 ```
 
 Copy the verified source bundle and mono 16-kHz benchmark audio into the app's
@@ -59,17 +61,93 @@ Documents directory. Model weights and audio are not bundled into the executable
 or committed to Git. These commands preserve other contents of the container:
 
 ```sh
-xcrun devicectl device copy to --device "$GRANITE_DEVICE" \
+xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/verified-release --destination Documents/granite-w8a16 \
-  --domain-type appDataContainer --domain-identifier zeropascals.GraniteBenchmark
-xcrun devicectl device copy to --device "$GRANITE_DEVICE" \
+  --domain-type appDataContainer --domain-identifier zeropascals.STTCoreAIBenchmark
+xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/jfk_rice_16k.wav --source /path/to/jfk_rice_16k_20s.wav \
   --destination Documents --domain-type appDataContainer \
-  --domain-identifier zeropascals.GraniteBenchmark
-python3 Benchmarks/Granite/iOS/run_device.py --device "$GRANITE_DEVICE" \
-  --audio jfk_rice_16k_20s.wav --verify-bundle --runs 3 \
+  --domain-identifier zeropascals.STTCoreAIBenchmark
+python3 Benchmarks/Device/run_device.py --device "$STT_DEVICE" \
+  --model granite-w8a16 --audio jfk_rice_16k_20s.wav --verify-bundle --runs 3 \
   --reference /path/to/mac-short-result.json --output /path/to/new-short-results
 ```
+
+For Apple Watch, use the standalone `STTCoreAIBenchmarkWatch` scheme and the
+Watch's device UDID. This target links STTCoreAI only; it has no transcribe.cpp,
+App Group or increased-memory entitlement. The whole library builds against
+the public watchOS 27 SDK.
+
+```sh
+STT_WATCH='your-connected-watch-UDID'
+xcodebuild -project Benchmarks/Device/STTCoreAIBenchmark.xcodeproj \
+  -scheme STTCoreAIBenchmarkWatch -configuration Release -destination "id=$STT_WATCH" \
+  -derivedDataPath /tmp/sttcoreai-watch-build -allowProvisioningUpdates \
+  -allowProvisioningDeviceRegistration -collect-test-diagnostics never \
+  ENABLE_TESTABILITY=YES build
+xcrun devicectl device install app --device "$STT_WATCH" \
+  /tmp/sttcoreai-watch-build/Build/Products/Release-watchos/STTCoreAIBenchmark.app
+```
+
+Copy inputs as above, using the Watch bundle identifier
+`zeropascals.STTCoreAIBenchmark.watch`, then run:
+
+```sh
+python3 Benchmarks/Device/run_device.py --platform watch --device "$STT_WATCH" \
+  --model parakeet110m --decoding ctc --audio jfk_rice_16k_20s.wav \
+  --verify-bundle --runs 3 --reference /path/to/mac-ctc-short-result.json \
+  --output /path/to/new-watch-results
+```
+
+`parakeet-hybrid-coreai-v1` supports `--decoding tdt` and `--decoding ctc` with
+the same weights. Foreground, thermal and memory evidence is retained on both
+platforms. An interrupted Watch run is not a clean performance measurement.
+For a strict CPU control, add `--cpu-only`: both acoustic graphs use
+`SpecializationOptions.cpuOnly`, and TDT uses its CPU decoder. The report names
+this policy explicitly. Other model families reject this benchmark option.
+
+`--probe-asset PATH --probe-compute-unit default|cpu|gpu|neuralEngine` runs a
+single-asset diagnostic directly in the app. It records public Core AI and
+Core ML device discovery, specialization/loading errors, and memory. The asset
+is relative to Documents; no shared storage or cache invalidation is involved.
+`export_compute_probe.py` creates deterministic convolution controls as `.aimodel`
+and precompiled `.mlmodelc` packages. Only the Core ML control performs inference
+and checks every output against 1.125. `--depth` generates a fused convolution/ReLU
+chain. `run_compute_probe.py` runs matched CPU-only and CPU+ANE controls and can
+capture Instruments with `--trace`. Every call is validated, with prediction time
+recorded separately from loading and output checks. The first call is retained
+but excluded from warm medians. Its compute plan is scheduling evidence, not a
+hardware execution trace. These assets and reports stay outside Git.
+
+`Models/Parakeet110M/export_watch_probe.py` exports an experimental Core ML encoder
+and real-speech reference tensors for diagnosing watchOS Core AI failures. Pass
+`--fixtures DIRECTORY --skip-plan` to the control driver: the latter avoids loading
+a second copy to query its compute plan. This probe measures the encoder only, without
+frontend/subsampling or TDT decoding. Numerical error and CTC frame IDs are
+recorded for every call. Export the subsampling graph with `--stage subsampling`
+to exercise the complete pipeline: `run_device.py --coreml-hybrid DIRECTORY`
+uses those precompiled Core ML graphs alongside the original hybrid bundle
+for frontend constants, vocabulary and CPU decoder weights. Add `--cpu-only`
+for the matched control. `--coreml-concurrency 1|2|3|4` selects the maximum
+number of in-flight acoustic requests (default one). One loaded instance of
+each graph serves concurrent calls through Core ML's public async prediction
+API, with separate request buffers. The recording queue holds at most eight
+15-second chunks; results are returned in audio order. Frontend extraction and
+TDT decoding remain actor-isolated on the CPU, and can overlap other chunks'
+accelerator work. The report records concurrency, queue size and API choice.
+This is an experimental benchmark backend; it does not replace the shipping
+Core AI runtime or its qualified artifacts.
+
+The `STTHybridBenchmarkCLI` macOS command-line target reuses that Core ML runtime
+and the public bounded recording API for matched cross-device measurements.
+Build it with `ENABLE_TESTABILITY=YES`, then pass `--model BUNDLE --audio WAV
+--warmup SHORT_WAV --runs 3 --decoding ctc|tdt --output REPORT.json`. Add
+`--coreml-hybrid COMPILED_GRAPHS --coreml-concurrency 4` for Core ML; omit those
+options for the normal Core AI runtime. Compile the same source `.mlpackage`
+files separately for `macos` and `ios` with `coremlcompiler`. The iPhone Core ML
+path supports the normal `--trace` option; it validates both acoustic call counts.
+Watch tracing continues to use `run_compute_probe.py` because its hardware table
+does not expose complete inference intervals.
 
 Use `--audio jfk_rice_16k.wav --vad granite-w8a16/silero` for the complete
 recording with CPU Silero. `--reference` compares every successful segment's
@@ -144,12 +222,12 @@ Overview and runtime signposts. It avoids the CPU sampling included implicitly
 by the Core AI template; `--trace-template "Core AI"` retains that diagnostic
 option. All capture uses public Xcode tools. Traced timings are diagnostic;
 report clean timing runs separately. Export and analyze the relevant tables with
-the parent directory's `analyze_signposts.py`, using process name
-`GraniteBenchmark`. Keep traces outside Git, archive with verified hashes, and
+`Benchmarks/Granite/analyze_signposts.py`, using process name
+`STTCoreAIBenchmark`. Keep traces outside Git, archive with verified hashes, and
 remove local diagnostic intermediates after analysis.
-Phone traces launch a new benchmark process, then stop when it exits.
+Device traces launch a new benchmark process, then stop when it exits.
 Analysis filters signposts and GPU activity by
-`--process-name GraniteBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
+`--process-name STTCoreAIBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
 that the recording and expected model scopes are complete. The driver rejects
 a disconnected trace even when xctrace exits with status zero, exports the
 hardware/signpost tables, and requires a complete timed recording scope matching

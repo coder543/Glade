@@ -1,0 +1,236 @@
+{
+  "date": "2026-10-01",
+  "device": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "repository": "nvidia/parakeet-tdt_ctc-110m",
+  "revision": "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "bundle": "parakeet110m-w8-192",
+  "runtime_bundle_bytes": 145526675,
+  "precision": "W8A16 encoder with selected FP16 matrices; FP16 graph decoder; FP32 CPU decoder",
+  "chunk_seconds": 15,
+  "encoder_positions": 192,
+  "encoder_concurrency": 4,
+  "tdt_policy": "CPU for at most two chunks; otherwise independent batched ANE decoding",
+  "runs": {
+    "tdt": {
+      "20s": {
+        "audio_seconds": 20,
+        "chunks": 2,
+        "seconds": [
+          0.06563058332540095,
+          0.0664847083389759,
+          0.07596250000642613
+        ],
+        "median_seconds": 0.0664847083389759,
+        "rtfx": 300.82105343726425,
+        "cached_preparation_seconds": 0.03405558335362002,
+        "sampled_peak_bytes": {
+          "client_footprint": 76628736,
+          "client_plus_accelerator_nofootprint": 209912576,
+          "client_plus_neural_nofootprint": 209912576,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 133283840,
+          "resident": 83689472
+        },
+        "repeat_tokens_identical": true,
+        "cli_tokens_match": true
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "chunks": 74,
+        "seconds": [
+          0.6772599166724831,
+          0.656930958328303,
+          0.6671706666820683
+        ],
+        "median_seconds": 0.6671706666820683,
+        "rtfx": 1641.7390327533103,
+        "cached_preparation_seconds": 0.030349124979693443,
+        "sampled_peak_bytes": {
+          "client_footprint": 432260152,
+          "client_plus_accelerator_nofootprint": 565543992,
+          "client_plus_neural_nofootprint": 565543992,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 133283840,
+          "resident": 380518400
+        },
+        "repeat_tokens_identical": true,
+        "cli_tokens_match": true
+      }
+    },
+    "ctc": {
+      "20s": {
+        "audio_seconds": 20,
+        "chunks": 2,
+        "seconds": [
+          0.01755012501962483,
+          0.01683883334044367,
+          0.01696687497314997
+        ],
+        "median_seconds": 0.01696687497314997,
+        "rtfx": 1178.7674531491475,
+        "cached_preparation_seconds": 0.03489283335511573,
+        "sampled_peak_bytes": {
+          "client_footprint": 17302248,
+          "client_plus_accelerator_nofootprint": 139592424,
+          "client_plus_neural_nofootprint": 139592424,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 122290176,
+          "resident": 24379392
+        },
+        "repeat_tokens_identical": true,
+        "cli_tokens_match": true
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "chunks": 74,
+        "seconds": [
+          0.5769067500077654,
+          0.5774475833168253,
+          0.5753170833340846
+        ],
+        "median_seconds": 0.5769067500077654,
+        "rtfx": 1898.6086139315523,
+        "cached_preparation_seconds": 0.01560858334414661,
+        "sampled_peak_bytes": {
+          "client_footprint": 357893056,
+          "client_plus_accelerator_nofootprint": 480183232,
+          "client_plus_neural_nofootprint": 480183232,
+          "compressed": 0,
+          "graphics_footprint": 0,
+          "graphics_nofootprint_total": 0,
+          "neural_footprint": 0,
+          "neural_nofootprint_total": 122290176,
+          "resident": 289521664
+        },
+        "repeat_tokens_identical": true,
+        "cli_tokens_match": true
+      }
+    }
+  },
+  "placement": {
+    "tdt": {
+      "encoder_calls": 148,
+      "encoder_chunks": 74,
+      "ane_predictions": 282,
+      "target_gpu_intervals": 0,
+      "complete_runtime_scopes": true,
+      "ane_seconds": 0.5630807959999999
+    },
+    "ctc": {
+      "encoder_calls": 148,
+      "encoder_chunks": 74,
+      "ane_predictions": 148,
+      "target_gpu_intervals": 0,
+      "complete_runtime_scopes": true,
+      "ane_seconds": 0.560229954
+    }
+  },
+  "scope": "Prepared runtime; frontend, encoder, decoder and native timings included; audio reading and chunk planning excluded.",
+  "memory_scope": "10 ms samples of simultaneous client plus attributed accelerator no-footprint memory; excludes unattributed driver/compiler memory.",
+  "placement_note": "Separate timed captures after warmup contain all 148 acoustic call scopes and the decoder scope. Concurrent acoustic scopes overlap; per-scope contained hardware durations are not additive. Hardware activity does not measure ALU, bandwidth or energy utilization. Core AI operation table was empty; public runtime signposts and hardware intervals were used.",
+  "accuracy": {
+    "full": {
+      "tdt": {
+        "source_score": {
+          "errors": 92,
+          "reference_words": 2220,
+          "wer": 0.04144144144144144
+        },
+        "native_score": {
+          "errors": 92,
+          "reference_words": 2220,
+          "wer": 0.04144144144144144
+        },
+        "different_token_chunks": [
+          11,
+          12,
+          42
+        ],
+        "normalized_word_edits": 2
+      },
+      "ctc": {
+        "source_score": {
+          "errors": 96,
+          "reference_words": 2220,
+          "wer": 0.043243243243243246
+        },
+        "native_score": {
+          "errors": 100,
+          "reference_words": 2220,
+          "wer": 0.04504504504504504
+        },
+        "different_token_chunks": [
+          1,
+          3,
+          8,
+          11,
+          28,
+          45,
+          46,
+          49,
+          50,
+          52,
+          65,
+          68
+        ],
+        "normalized_word_edits": 7
+      }
+    },
+    "20s": {
+      "tdt": {
+        "source_score": {
+          "errors": 3,
+          "reference_words": 25,
+          "wer": 0.12
+        },
+        "native_score": {
+          "errors": 3,
+          "reference_words": 25,
+          "wer": 0.12
+        },
+        "different_token_chunks": [],
+        "normalized_word_edits": 0
+      },
+      "ctc": {
+        "source_score": {
+          "errors": 5,
+          "reference_words": 25,
+          "wer": 0.2
+        },
+        "native_score": {
+          "errors": 2,
+          "reference_words": 25,
+          "wer": 0.08
+        },
+        "different_token_chunks": [
+          0
+        ],
+        "normalized_word_edits": 3
+      }
+    }
+  },
+  "accuracy_reference": "Independent Transformers FP32 modules strictly mapped from the original NeMo checkpoint; original CTC head; deterministic frontend; exact native chunk cuts.",
+  "timing_qualification": "Finite ordered native boundaries within chunks; not human-annotated boundary accuracy.",
+  "first_preparation_stages_seconds": {
+    "encoder": 15.818699583323905,
+    "subsampling": 1.0719760000065435,
+    "decoder_batch": 0.5644295416714158
+  },
+  "preparation_note": "First observed acoustic and decoder specializations, recorded in separate processes. Sum about 17.5 seconds, not one isolated fresh-install measurement. Subsequent complete TDT preparation was about 0.03 seconds.",
+  "concurrency_regression": {
+    "implicit_output_failure": "Intermittent all-zero CTC IDs when concurrent requests left the other encoder head unread.",
+    "fix": "Explicit per-request outputViews buffers for both encoder heads.",
+    "successful_full_recording_repetitions": 50,
+    "identical_chunks": 3700
+  }
+}

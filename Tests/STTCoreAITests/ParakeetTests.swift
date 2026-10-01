@@ -21,14 +21,14 @@ import Testing
     #expect(silence.allSatisfy { $0 == 0 })
 }
 
-@Test func parakeetFrontendMatchesIndependentDFTAcrossBatchBoundary() throws {
+@Test(arguments: [80, 128]) func parakeetFrontendMatchesIndependentDFTAcrossBatchBoundary(melBins: Int) throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     let bins = [0, 5, 37, 256]
     let window = (0..<400).map { Float(0.5-0.5*cos(2 * .pi * Double($0)/399)) }
-    var filters = [Float](repeating: 0, count: 128*257)
-    for channel in 0..<128 {
+    var filters = [Float](repeating: 0, count: melBins*257)
+    for channel in 0..<melBins {
         for (index, bin) in bins.enumerated() {
             filters[channel*257+bin] = Float(1 + (channel*7 + index*13)%23)/23
         }
@@ -42,10 +42,10 @@ import Testing
         let amplitude: Double = 0.3+Double(i%1531)/1531.0
         return Float((fundamental+harmonic)*amplitude)
     }
-    let frontend = try ParakeetFeatures(directory: directory)
+    let frontend = try ParakeetFeatures(directory: directory, melBins: melBins)
     let actual = try frontend.extract(pcm)
     let frames = pcm.count/160
-    var expected = [Float](repeating: 0, count: (frames+1)*128)
+    var expected = [Float](repeating: 0, count: (frames+1)*melBins)
     // Direct DFT of four selected bins is independent of Accelerate's packed
     // real FFT, including the special DC/Nyquist representation. The waveform
     // covers both edges, a complete 64-frame batch, and a partial final batch.
@@ -65,29 +65,29 @@ import Testing
             }
             powers[index] = Float(real*real+imaginary*imaginary)
         }
-        for channel in 0..<128 {
+        for channel in 0..<melBins {
             var value: Float = 0
             for index in bins.indices { value += powers[index]*filters[channel*257+bins[index]] }
-            expected[t*128+channel] = log(value+Float(0x1p-24))
+            expected[t*melBins+channel] = log(value+Float(0x1p-24))
         }
     }
-    for channel in 0..<128 {
+    for channel in 0..<melBins {
         var sum: Double = 0
-        for t in 0..<frames { sum += Double(expected[t*128+channel]) }
+        for t in 0..<frames { sum += Double(expected[t*melBins+channel]) }
         let mean: Double = sum/Double(frames)
         var squaredDeviations: Double = 0
         for t in 0..<frames {
-            let delta: Double = Double(expected[t*128+channel])-mean
+            let delta: Double = Double(expected[t*melBins+channel])-mean
             squaredDeviations += delta*delta
         }
         let variance: Double = squaredDeviations/Double(frames-1)
         let denominator = Float(sqrt(variance))+1e-5
-        for t in 0..<frames { expected[t*128+channel] = (expected[t*128+channel]-Float(mean))/denominator }
+        for t in 0..<frames { expected[t*melBins+channel] = (expected[t*melBins+channel]-Float(mean))/denominator }
     }
     #expect(actual.count == expected.count)
     let maximumError = zip(actual, expected).map { abs($0-$1) }.max()!
     #expect(maximumError < 0.0005)
-    #expect(actual.suffix(128).allSatisfy { $0 == 0 })
+    #expect(actual.suffix(melBins).allSatisfy { $0 == 0 })
 
 }
 

@@ -1,0 +1,501 @@
+{
+  "date": "2026-10-01",
+  "device": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "repository": "nvidia/parakeet-tdt_ctc-110m",
+  "revision": "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "audio": "JFK: We choose to go to the Moon",
+  "audio_seconds": 1095.32,
+  "scope": "Prepared runtime; frontend, encoder, decoder and native timings included; audio reading and chunk planning excluded.",
+  "runs": 5,
+  "intermediate_validation_during_timing": false,
+  "memory_scope": "10 ms samples of simultaneous client plus attributed accelerator no-footprint memory; excludes unattributed driver/compiler memory.",
+  "encoder_concurrency": 4,
+  "full_attention_preserved": true,
+  "default_bundle_unchanged": true,
+  "preparation_note": "First observed preparation of each new acoustic bundle, not controlled cache-cleared cold starts. Decoder was measured separately.",
+  "stages_note": "Acoustic requests overlap; summed per-call encoder and subsampling durations are not additive wall times. encoder_pipeline and decoder are disjoint wall stages.",
+  "rows": [
+    {
+      "chunk_seconds": 15,
+      "encoder_positions": 192,
+      "bundle": "parakeet110m-w8-192",
+      "relative_attention": "full-fourier",
+      "runtime_bundle_bytes": 145526675,
+      "authoring_relative_rms": 5.988154043734539e-06,
+      "modes": {
+        "ctc": {
+          "chunks": 74,
+          "seconds": [
+            0.5717646666744258,
+            0.5711407499911729,
+            0.577135041647125,
+            0.571944249997614,
+            0.5622371250065044
+          ],
+          "median_seconds": 0.5717646666744258,
+          "rtfx": 1915.6834775586037,
+          "peak_client_plus_accelerator_nofootprint_bytes": 481051584,
+          "cached_preparation_seconds": 0.06743691666633822,
+          "median_stage_seconds": {
+            "decoder": 0.0046982500061858445,
+            "encoder": 1.2106591664778534,
+            "encoder_pipeline": 0.5668755833175965,
+            "frontend": 0.08870658348314464,
+            "subsampling": 0.8890657500596717
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 96,
+              "reference_words": 2220,
+              "wer": 0.043243243243243246
+            },
+            "native_score": {
+              "errors": 100,
+              "reference_words": 2220,
+              "wer": 0.04504504504504504
+            },
+            "different_token_chunks": [
+              1,
+              3,
+              8,
+              11,
+              28,
+              45,
+              46,
+              49,
+              50,
+              52,
+              65,
+              68
+            ],
+            "normalized_word_edits": 7
+          }
+        },
+        "tdt": {
+          "chunks": 74,
+          "seconds": [
+            0.6555897499783896,
+            0.6603085416427348,
+            0.6609813333197962,
+            0.6647041249962058,
+            0.6607015833433252
+          ],
+          "median_seconds": 0.6607015833433252,
+          "rtfx": 1657.81368262717,
+          "peak_client_plus_accelerator_nofootprint_bytes": 563610608,
+          "cached_preparation_seconds": 0.034189333324320614,
+          "median_stage_seconds": {
+            "decoder": 0.0850827916583512,
+            "encoder": 1.2806687916163355,
+            "encoder_pipeline": 0.5764737916761078,
+            "frontend": 0.08321166664245538,
+            "subsampling": 0.8260660414525773
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 92,
+              "reference_words": 2220,
+              "wer": 0.04144144144144144
+            },
+            "native_score": {
+              "errors": 92,
+              "reference_words": 2220,
+              "wer": 0.04144144144144144
+            },
+            "different_token_chunks": [
+              11,
+              12,
+              42
+            ],
+            "normalized_word_edits": 2
+          }
+        }
+      }
+    },
+    {
+      "chunk_seconds": 30,
+      "encoder_positions": 384,
+      "bundle": "parakeet110m-w8-384-sinusoidal",
+      "relative_attention": "sinusoidal",
+      "runtime_bundle_bytes": 148247813,
+      "authoring_relative_rms": 2.4609828415123047e-06,
+      "modes": {
+        "ctc": {
+          "chunks": 37,
+          "seconds": [
+            0.5971272916649468,
+            0.6124993750127032,
+            0.6132597499818075,
+            0.618194125010632,
+            0.6224176666582935
+          ],
+          "median_seconds": 0.6132597499818075,
+          "rtfx": 1786.0623088870464,
+          "peak_client_plus_accelerator_nofootprint_bytes": 504087488,
+          "cached_preparation_seconds": 0.057764750003116205,
+          "median_stage_seconds": {
+            "decoder": 0.007760958338622004,
+            "encoder": 1.2218315833015367,
+            "encoder_pipeline": 0.6063839166599791,
+            "frontend": 0.08533816668204963,
+            "subsampling": 0.9863772916432936
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 99,
+              "reference_words": 2220,
+              "wer": 0.0445945945945946
+            },
+            "native_score": {
+              "errors": 97,
+              "reference_words": 2220,
+              "wer": 0.04369369369369369
+            },
+            "different_token_chunks": [
+              7,
+              8,
+              13,
+              23,
+              25,
+              26,
+              33
+            ],
+            "normalized_word_edits": 6
+          }
+        },
+        "tdt": {
+          "chunks": 37,
+          "seconds": [
+            0.6950970416655764,
+            0.721721499983687,
+            0.7398823333205655,
+            0.7087118749914225,
+            0.7438352083263453
+          ],
+          "median_seconds": 0.721721499983687,
+          "rtfx": 1517.649294117963,
+          "peak_client_plus_accelerator_nofootprint_bytes": 592692304,
+          "cached_preparation_seconds": 0.6050627916411031,
+          "median_stage_seconds": {
+            "decoder": 0.1153478333435487,
+            "encoder": 1.2663150832813699,
+            "encoder_pipeline": 0.6063619583437685,
+            "frontend": 0.08287087493226863,
+            "subsampling": 0.9262267081940081
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 88,
+              "reference_words": 2220,
+              "wer": 0.03963963963963964
+            },
+            "native_score": {
+              "errors": 87,
+              "reference_words": 2220,
+              "wer": 0.03918918918918919
+            },
+            "different_token_chunks": [
+              0,
+              1,
+              35
+            ],
+            "normalized_word_edits": 2
+          }
+        }
+      },
+      "first_observed_acoustic_preparation_seconds": 22.705796541675227,
+      "diagnostic_runs": {
+        "finite_intermediates": true,
+        "repetitions": 3,
+        "stable_tokens": true,
+        "batch_matches_separate_chunks": true
+      }
+    },
+    {
+      "chunk_seconds": 60,
+      "encoder_positions": 768,
+      "bundle": "parakeet110m-w8-768-sinusoidal",
+      "relative_attention": "sinusoidal",
+      "runtime_bundle_bytes": 149034246,
+      "authoring_relative_rms": 3.325710395074566e-06,
+      "modes": {
+        "ctc": {
+          "chunks": 19,
+          "seconds": [
+            0.731829166674288,
+            0.7397922083328012,
+            0.7424115416943096,
+            0.7359940833412111,
+            0.7363976250053383
+          ],
+          "median_seconds": 0.7363976250053383,
+          "rtfx": 1487.4031200087857,
+          "peak_client_plus_accelerator_nofootprint_bytes": 491373528,
+          "cached_preparation_seconds": 0.054109874996356666,
+          "median_stage_seconds": {
+            "decoder": 0.007863375009037554,
+            "encoder": 1.501637874986045,
+            "encoder_pipeline": 0.7277585416741204,
+            "frontend": 0.08754137504729442,
+            "subsampling": 1.0690199167001992
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 84,
+              "reference_words": 2220,
+              "wer": 0.03783783783783784
+            },
+            "native_score": {
+              "errors": 84,
+              "reference_words": 2220,
+              "wer": 0.03783783783783784
+            },
+            "different_token_chunks": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              16,
+              17
+            ],
+            "normalized_word_edits": 1
+          }
+        },
+        "tdt": {
+          "chunks": 19,
+          "seconds": [
+            0.8806374999985565,
+            0.906283499993151,
+            0.9594112083432265,
+            0.9469719166518189,
+            0.9061352499993518
+          ],
+          "median_seconds": 0.906283499993151,
+          "rtfx": 1208.5844275089169,
+          "peak_client_plus_accelerator_nofootprint_bytes": 605881496,
+          "cached_preparation_seconds": 0.6070160416711587,
+          "median_stage_seconds": {
+            "decoder": 0.16328191666980274,
+            "encoder": 1.5346042083401699,
+            "encoder_pipeline": 0.7425256249844097,
+            "frontend": 0.0874468749971129,
+            "subsampling": 1.0402355833211914
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 75,
+              "reference_words": 2220,
+              "wer": 0.033783783783783786
+            },
+            "native_score": {
+              "errors": 77,
+              "reference_words": 2220,
+              "wer": 0.034684684684684684
+            },
+            "different_token_chunks": [
+              13,
+              15,
+              16
+            ],
+            "normalized_word_edits": 2
+          }
+        }
+      },
+      "first_observed_acoustic_preparation_seconds": 56.03511104165227,
+      "diagnostic_runs": {
+        "finite_intermediates": true,
+        "repetitions": 3,
+        "stable_tokens": true,
+        "batch_matches_separate_chunks": true
+      }
+    },
+    {
+      "chunk_seconds": 120,
+      "encoder_positions": 1504,
+      "bundle": "parakeet110m-w8-1504-sinusoidal",
+      "relative_attention": "sinusoidal",
+      "runtime_bundle_bytes": 150541569,
+      "authoring_relative_rms": 5.714348844776396e-06,
+      "modes": {
+        "ctc": {
+          "chunks": 10,
+          "seconds": [
+            1.119626291678287,
+            1.0996452500112355,
+            1.103954749996774,
+            1.1048897500149906,
+            1.1185995416890364
+          ],
+          "median_seconds": 1.1048897500149906,
+          "rtfx": 991.3388417126137,
+          "peak_client_plus_accelerator_nofootprint_bytes": 512427016,
+          "cached_preparation_seconds": 0.018513166665798053,
+          "median_stage_seconds": {
+            "decoder": 0.007753666694043204,
+            "encoder": 2.138170624995837,
+            "encoder_pipeline": 1.0971080000163056,
+            "frontend": 0.09950154161197133,
+            "subsampling": 1.4399140833120327
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 74,
+              "reference_words": 2220,
+              "wer": 0.03333333333333333
+            },
+            "native_score": {
+              "errors": 68,
+              "reference_words": 2220,
+              "wer": 0.03063063063063063
+            },
+            "different_token_chunks": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "normalized_word_edits": 17
+          }
+        },
+        "tdt": {
+          "chunks": 10,
+          "seconds": [
+            2.3488387083343696,
+            2.3844710833218414,
+            2.2790089166664984,
+            2.369404041673988,
+            2.276488750008866
+          ],
+          "median_seconds": 2.3488387083343696,
+          "rtfx": 466.32411204459567,
+          "peak_client_plus_accelerator_nofootprint_bytes": 997983336,
+          "cached_preparation_seconds": 0.6027742916776333,
+          "median_stage_seconds": {
+            "decoder": 1.2429179166792892,
+            "encoder": 2.245294499938609,
+            "encoder_pipeline": 1.104768499993952,
+            "frontend": 0.10177912501967512,
+            "subsampling": 1.2799151666695252
+          },
+          "repeat_tokens_identical": true,
+          "accuracy": {
+            "source_score": {
+              "errors": 67,
+              "reference_words": 2220,
+              "wer": 0.03018018018018018
+            },
+            "native_score": {
+              "errors": 65,
+              "reference_words": 2220,
+              "wer": 0.02927927927927928
+            },
+            "different_token_chunks": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "normalized_word_edits": 12
+          }
+        }
+      },
+      "first_observed_acoustic_preparation_seconds": 56.942446208326146,
+      "diagnostic_runs": {
+        "finite_intermediates": true,
+        "repetitions": 3,
+        "stable_tokens": true,
+        "batch_matches_separate_chunks": true
+      }
+    }
+  ],
+  "baseline_after_sweep": {
+    "ctc": {
+      "seconds": [
+        0.5754446666687727,
+        0.5900932916847523,
+        0.5676902916748077,
+        0.5786972916685045,
+        0.5690287500037812
+      ],
+      "median_seconds": 0.5754446666687727
+    },
+    "tdt": {
+      "seconds": [
+        0.6596819166734349,
+        0.6769797083397862,
+        0.6465220833197236,
+        0.6545653750072233,
+        0.6818792083358858
+      ],
+      "median_seconds": 0.6596819166734349
+    }
+  },
+  "placement_120s": {
+    "calls": 51,
+    "ane_predictions": 40,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 20,
+        "calls_with_ane": 20,
+        "ane_predictions": 37,
+        "gpu_intervals": 0,
+        "interval_ms": 1456.156461,
+        "ane_ms": 891.3987479999998,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 20,
+        "calls_with_ane": 20,
+        "ane_predictions": 35,
+        "gpu_intervals": 0,
+        "interval_ms": 3291.3655870000002,
+        "ane_ms": 2979.763003,
+        "gpu_ms": 0.0
+      },
+      "Parakeet 110M decoder": {
+        "calls": 11,
+        "calls_with_ane": 0,
+        "ane_predictions": 0,
+        "gpu_intervals": 0,
+        "interval_ms": 10.625373,
+        "ane_ms": 0.0,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 17,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": null,
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 2.247286377,
+    "frontend_calls": 0,
+    "frontend_seconds": 0.0,
+    "ane_prediction_seconds": 2.176256168,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0
+  },
+  "placement_note": "120-second CTC capture includes separate-chunk warmup and one complete timed batch: 40 acoustic scopes, 40 ANE predictions, zero target GPU intervals. Overlapping scopes make per-stage containment ambiguous. Runtime table uses untraced runs.",
+  "accuracy_note": "Each longer shape compared against the independent FP32 source with identical cuts. Native word/tokens boundaries checked finite, ordered and within chunks. One public speech does not establish broad WER or human-annotated boundary accuracy.",
+  "raw_receipts": "Uncommitted diagnostic archive: 2026-10-01-parakeet110m/raw/shape-sweep/"
+}

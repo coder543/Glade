@@ -1,0 +1,205 @@
+{
+  "date": "2026-10-01",
+  "device_model": "Watch8,1",
+  "os": "watchOS 27.0.1 (24R365)",
+  "build": "Release",
+  "status": "Core AI specialization fails; experimental public Core ML backend completes full-recording CTC/TDT CPU and CPU+ANE comparisons",
+  "coreai_available_compute_units": [
+    "cpu"
+  ],
+  "physical_memory_bytes": 3039576064,
+  "subsampling_ane_probe": {
+    "seconds": 0.08855762500002129,
+    "success": false,
+    "error": "CoreAIDelegates.AIModelError: The operation couldn’t be completed. (CoreAIDelegates.AIModelError error 1.)\n- CoreAIDelegates.AIModelError.failedToSpecialize\n",
+    "app_footprint_bytes": 7865752
+  },
+  "subsampling_cpu_probe": {
+    "success": false,
+    "termination": "EXC_BREAKPOINT / SIGTRAP inside libODIECompiler via libsystem_c",
+    "crash_reason": "sigaction on fatal signals is not supported"
+  },
+  "small_coreml_control": {
+    "shape": [
+      1,
+      32,
+      1,
+      256
+    ],
+    "operation": "1x1 dense FP16 convolution",
+    "output_correct": true,
+    "elapsed_seconds": 0.7332109583333022,
+    "preferred_device": "CPU",
+    "supported_devices": [
+      "CPU",
+      "Neural Engine"
+    ],
+    "qualification": "Core ML compute plan only; not hardware execution proof"
+  },
+  "aot_control": {
+    "command": "coreai-build compile conv.aimodel --platform watchOS --preferred-compute none --output output-directory",
+    "exit_code": 0,
+    "generated_files": 0
+  },
+  "remaining": "Larger Core AI encoder-shape experiments; Watch Core ML runtime remains experimental and benchmark-only.",
+  "device_architecture": "m12",
+  "minimal_coreai_control": {
+    "shape": [
+      1,
+      32,
+      1,
+      256
+    ],
+    "preference": "default",
+    "success": false,
+    "termination": "EXC_BREAKPOINT / SIGTRAP in libODIECompiler via libsystem_c",
+    "crash_reason": "sigaction on fatal signals is not supported"
+  },
+  "aot_explicit_architecture": {
+    "architecture": "m12",
+    "preferred_compute": "neural-engine",
+    "exit_code": 134,
+    "exception": "Unsupported SoC (m12), could not determine default GPU core count."
+  },
+  "larger_coreml_control": {
+    "shape": [
+      1,
+      256,
+      1,
+      1024
+    ],
+    "operation": "1x1 dense FP16 convolution",
+    "output_correct": true,
+    "mlprogram_preferred_device": "Neural Engine",
+    "classic_neuralnetwork_preferred_device": "Neural Engine",
+    "trace_evidence": {
+      "validated_predictions": 20,
+      "ane_client_evaluation_intervals": 20,
+      "ane_driver_request_events": 80,
+      "ane_hardware_prediction_intervals": 0,
+      "qualification": "Public Instruments trace observes ANE driver submissions for all calls; the Watch hardware timeline contains compilation/loading but no prediction intervals."
+    },
+    "untraced_prediction_median_seconds_after_first": {
+      "cpu_only": 0.0006925000002411252,
+      "cpu_and_neural_engine": 0.0019620833336375654
+    },
+    "qualification": "Synthetic single-operation control, not a speech-model benchmark. Both timing runs remained in foreground and validated all 20 outputs."
+  },
+  "coreml_encoder_control": {
+    "input_audio_seconds": 15,
+    "frame_capacity": 192,
+    "warmup_calls": 1,
+    "measured_calls": 5,
+    "scope": "Encoder and projection/CTC heads only; features, subsampling, TDT decoding, file I/O, output validation and loading excluded. One real-speech fixture, not full-recording qualification.",
+    "policies": {
+      "cpu": {
+        "seconds": [
+          0.4314147083341595,
+          0.19692216666589957,
+          0.2023289583330552,
+          0.21562975000051665,
+          0.185418999999456,
+          0.20170479166608857
+        ],
+        "warm_median_seconds": 0.20170479166608857,
+        "load_seconds": 4.806008874999861,
+        "output_relative_rms": [
+          0.03500054481713315,
+          0.03500054481713315,
+          0.03500054481713315,
+          0.03500054481713315,
+          0.03500054481713315,
+          0.03500054481713315
+        ],
+        "ctc_reference_frame_differences": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "memory": {
+          "available_app_bytes": 305510968,
+          "client_footprint_bytes": 9061832,
+          "client_peak_bytes": 58345168,
+          "neural_footprint_bytes": 0,
+          "neural_footprint_compressed_bytes": 0,
+          "neural_nofootprint_bytes": 0,
+          "neural_nofootprint_peak_bytes": 0,
+          "neural_nofootprint_total_bytes": 0
+        },
+        "lifecycle": {
+          "events": [],
+          "initial_state": "active",
+          "uninterrupted_foreground": true
+        }
+      },
+      "ane": {
+        "seconds": [
+          0.05907683333316527,
+          0.054578291666985024,
+          0.052044333333469694,
+          0.05496237499937706,
+          0.054674250000061875,
+          0.05438179166685586
+        ],
+        "warm_median_seconds": 0.054578291666985024,
+        "load_seconds": 55.17417041666704,
+        "output_relative_rms": [
+          0.03192540935489171,
+          0.03192540935489171,
+          0.03192540935489171,
+          0.03192540935489171,
+          0.03192540935489171,
+          0.03192540935489171
+        ],
+        "ctc_reference_frame_differences": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "memory": {
+          "available_app_bytes": 305134136,
+          "client_footprint_bytes": 9438664,
+          "client_peak_bytes": 56706576,
+          "neural_footprint_bytes": 0,
+          "neural_footprint_compressed_bytes": 0,
+          "neural_nofootprint_bytes": 157810688,
+          "neural_nofootprint_peak_bytes": 157810688,
+          "neural_nofootprint_total_bytes": 157810688
+        },
+        "lifecycle": {
+          "events": [],
+          "initial_state": "active",
+          "uninterrupted_foreground": true
+        }
+      }
+    },
+    "ane_trace": {
+      "encoder_calls": 3,
+      "ane_client_evaluations": 3,
+      "ane_driver_request_events": 12,
+      "qualification": "Instruments records matching ANE evaluation/driver submissions for every prediction. Watch hardware timeline does not expose prediction intervals."
+    }
+  },
+  "fused_coreml_control": {
+    "shape": [
+      1,
+      512,
+      1,
+      192
+    ],
+    "depth": 32,
+    "operation": "Dense 1x1 convolutions with ReLU between layers",
+    "warm_median_seconds": {
+      "cpu": 0.009725208333293267,
+      "ane": 0.0061711250000371365
+    }
+  },
+  "full_recording_receipt": "watch-coreml-2026-10-01.json",
+  "device_name": "Apple Watch Ultra 4"
+}

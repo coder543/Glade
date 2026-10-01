@@ -9,11 +9,14 @@ struct ParakeetCPUDecoder: Sendable {
     private let weights: [Float]
     private let layout: [String: Tensor]
     private let vocabulary: [String]
+    let layerCount: Int
     var blankID: Int { vocabulary.count }
     var vocabularySize: Int { vocabulary.count+1 }
     private var outputSize: Int { vocabulary.count+6 }
 
-    init(directory: URL, storage: String = "float32") throws {
+    init(directory: URL, storage: String = "float32", layerCount: Int = 2) throws {
+        guard [1, 2].contains(layerCount) else { throw GraniteError.invalidBundle("unsupported predictor layer count") }
+        self.layerCount = layerCount
         if storage == "phonon-int6-v1" {
             let expanded = try PhononDecoderWeights.load(directory: directory)
             weights = expanded.0
@@ -28,9 +31,12 @@ struct ParakeetCPUDecoder: Sendable {
             from: Data(contentsOf: directory.appendingPathComponent("vocabulary.json")))
         let vocabularySize = vocabulary.count+1
         let outputSize = vocabularySize+5
-        let sizes = ["embedding_gates":vocabularySize*2560, "hh0":2560*640, "ih1":2560*640,
+        var sizes = ["embedding_gates":vocabularySize*2560, "hh0":2560*640, "ih1":2560*640,
             "hh1":2560*640, "bias1":2560, "project":640*640, "project_bias":640,
             "head":outputSize*640, "head_bias":outputSize]
+        if layerCount == 1 {
+            for name in ["ih1", "hh1", "bias1"] { sizes.removeValue(forKey: name) }
+        }
         for (name, count) in sizes {
             guard let tensor = layout[name], tensor.count == count, tensor.offset >= 0,
                   tensor.offset <= weights.count-count else {
@@ -127,13 +133,15 @@ struct ParakeetCPUDecoder: Sendable {
                         for i in 0..<2560 { gates0[b*2560+i] += embedding[i] }
                     }
                     lstm(&gates0, &h0, &c0)
-                    multiply("ih1", h0, &gates1)
-                    multiply("hh1", h1, &gates1, add: true)
-                    for b in 0..<batch where predict[b] {
-                        for i in 0..<2560 { gates1[b*2560+i] += tensor("bias1")[i] }
+                    if layerCount == 2 {
+                        multiply("ih1", h0, &gates1)
+                        multiply("hh1", h1, &gates1, add: true)
+                        for b in 0..<batch where predict[b] {
+                            for i in 0..<2560 { gates1[b*2560+i] += tensor("bias1")[i] }
+                        }
+                        lstm(&gates1, &h1, &c1)
                     }
-                    lstm(&gates1, &h1, &c1)
-                    multiply("project", h1, &projected)
+                    multiply("project", layerCount == 2 ? h1 : h0, &projected)
                     for b in 0..<batch where predict[b] {
                         for i in 0..<640 { prediction[b*640+i] = projected[b*640+i]+tensor("project_bias")[i] }
                     }
@@ -206,11 +214,13 @@ struct ParakeetCPUDecoder: Sendable {
                     let embedding = tensor("embedding_gates")+previous*2560
                     vDSP_vadd(gates0, 1, embedding, 1, &gates0, 1, 2560)
                     lstm(&gates0, &h0, &c0)
-                    multiply("ih1", h0, &gates1)
-                    multiply("hh1", h1, &gates1, add: true)
-                    vDSP_vadd(gates1, 1, tensor("bias1"), 1, &gates1, 1, 2560)
-                    lstm(&gates1, &h1, &c1)
-                    multiply("project", h1, &prediction)
+                    if layerCount == 2 {
+                        multiply("ih1", h0, &gates1)
+                        multiply("hh1", h1, &gates1, add: true)
+                        vDSP_vadd(gates1, 1, tensor("bias1"), 1, &gates1, 1, 2560)
+                        lstm(&gates1, &h1, &c1)
+                    }
+                    multiply("project", layerCount == 2 ? h1 : h0, &prediction)
                     vDSP_vadd(prediction, 1, tensor("project_bias"), 1, &prediction, 1, 640)
                     initial = false
                 }

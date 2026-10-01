@@ -6,18 +6,18 @@ import Foundation
 import Observation
 import os
 // Access our library's experimental stage boundary in this benchmark only.
-// Apple runtime calls still use public Core AI APIs exclusively.
+// Apple runtime calls use public APIs exclusively.
 @testable import STTCoreAI
 import SwiftUI
 import Synchronization
 
 @MainActor @Observable private final class BenchmarkDisplay {
-    var text = "Waiting for --run-granite-benchmark."
+    var text = "Waiting for --run-benchmark."
     func update(_ value: String) { text = value }
 }
 
 /// Explicit hardware benchmark, separate from Lexeme and routine XCTest runs.
-@main struct GraniteBenchmarkApp: App {
+@main struct STTCoreAIBenchmarkApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var display = BenchmarkDisplay()
     @State private var hasStarted = false
@@ -26,13 +26,16 @@ import Synchronization
         WindowGroup {
             ScrollView {
                 Text(display.text).font(.system(.body, design: .monospaced))
-                    .textSelection(.enabled).padding()
+                    #if os(iOS)
+                    .textSelection(.enabled)
+                    #endif
+                    .padding()
             }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 DeviceBenchmark.recordLifecycle(phase)
             }
             .task {
-                guard !hasStarted, ProcessInfo.processInfo.arguments.contains("--run-granite-benchmark") else { return }
+                guard !hasStarted, ProcessInfo.processInfo.arguments.contains("--run-benchmark") else { return }
                 hasStarted = true
                 display.text = "Preparing speech model…"
                 let screenSleep = ScreenSleepService()
@@ -50,7 +53,7 @@ import Synchronization
                     let diagnostics = CoreAIModelAsset.diagnosticDescription(error)
                     let output = DeviceBenchmark.option("--output") ?? "benchmark-result.json"
                     try? DeviceBenchmark.write(["error": display.text, "diagnostics": diagnostics], to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
-                    print("Granite benchmark failed: \(display.text)")
+                    print("STT benchmark failed: \(display.text)")
                     print(diagnostics)
                     exitCode = 1
                 }
@@ -243,6 +246,9 @@ enum DeviceBenchmark {
         if option("--cache-probe") != nil {
             return try await runCacheProbe(progress: progress)
         }
+        if option("--probe-asset") != nil {
+            return try await runComputeProbe(progress: progress)
+        }
         guard let modelName = option("--group-model") ?? option("--model"), let audioName = option("--audio") else {
             throw GraniteError.invalidBundle("Pass --model and --audio relative to Documents.")
         }
@@ -326,22 +332,41 @@ enum DeviceBenchmark {
         }
         let isTurboCTC = format == "granite-turboctc-coreai-v1"
         let parakeetBundle = format == "parakeet-tdt-coreai-v1" ? try ParakeetModelBundle(directory: modelDirectory) : nil
+        let hybridBundle = format == "parakeet-hybrid-coreai-v1" ? try ParakeetHybridModelBundle(directory: modelDirectory) : nil
+        let coreMLHybrid = option("--coreml-hybrid")
+        guard let coreMLConcurrency = Int(option("--coreml-concurrency") ?? "1"),
+              (1...4).contains(coreMLConcurrency),
+              coreMLHybrid != nil || option("--coreml-concurrency") == nil else {
+            throw GraniteError.invalidBundle("--coreml-concurrency requires --coreml-hybrid and a value from 1 through 4")
+        }
+        if let coreMLHybrid {
+            guard hybridBundle != nil, !coreMLHybrid.split(separator: "/", omittingEmptySubsequences: false)
+                .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else {
+                throw GraniteError.invalidBundle("--coreml-hybrid needs a relative diagnostic directory and Parakeet hybrid bundle")
+            }
+        }
+        let cpuOnly = ProcessInfo.processInfo.arguments.contains("--cpu-only")
+        if cpuOnly && hybridBundle == nil {
+            throw GraniteError.invalidBundle("--cpu-only currently requires a Parakeet hybrid bundle")
+        }
         let cohereBundle = format == "cohere-transcribe-coreai-v1" ? try CohereModelBundle(directory: modelDirectory) : nil
         let qwenASRBundle = format == "qwen3-asr-coreai-v1" ? try QwenASRModelBundle(directory: modelDirectory) : nil
         let turboBundle = isTurboCTC ? try TurboCTCModelBundle(directory: modelDirectory) : nil
-        let bundle = isTurboCTC || isNative || parakeetBundle != nil || cohereBundle != nil || qwenASRBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
+        let bundle = isTurboCTC || isNative || parakeetBundle != nil || hybridBundle != nil || cohereBundle != nil || qwenASRBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
         let preparationEvents = Mutex<[GranitePreparationProgress]>([])
         let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
             let label: String
+            let suffix = coreMLHybrid == nil ? "aimodel" : "mlmodelc"
             if event.phase != .starting { preparationEvents.withLock { $0.append(event) } }
             if event.phase == .ready {
-                label = "Prepared \(event.completedAssets)/\(event.totalAssets): \(event.asset).aimodel — \(String(format: "%.2f", event.seconds)) s, \(event.functionCount) functions"
+                label = "Prepared \(event.completedAssets)/\(event.totalAssets): \(event.asset).\(suffix) — \(String(format: "%.2f", event.seconds)) s, \(event.functionCount) functions"
                 print(label)
             } else if event.phase == .retrying {
-                label = "Retrying \(event.asset).aimodel after \(String(format: "%.2f", event.seconds)) s: \(event.detail ?? "load failure")"
+                label = "Retrying \(event.asset).\(suffix) after \(String(format: "%.2f", event.seconds)) s: \(event.detail ?? "load failure")"
                 print(label)
             } else {
-                label = "Preparing \(event.asset).aimodel — \(event.completedAssets)/\(event.totalAssets) ready"
+                label = "Preparing \(event.asset).\(suffix) — \(event.completedAssets)/\(event.totalAssets) ready"
+                print(label)
             }
             state.withLock { $0.phase = label }
             if event.phase != .starting {
@@ -364,12 +389,33 @@ enum DeviceBenchmark {
         }
         let base: any GraniteTranscribing
         if isNative {
+            #if os(iOS)
             base = NativeBenchmarkRuntime(url: modelDirectory)
+            #else
+            throw GraniteError.invalidBundle("transcribe.cpp comparison is available only on iOS")
+            #endif
         } else if let turboBundle {
             base = try TurboCTCTranscriber(bundle: turboBundle, preparationProgress: preparationProgress,
                 stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
         } else if let parakeetBundle {
             base = try parakeetBundle.makeTranscriber(preparationProgress: preparationProgress)
+        } else if let hybridBundle {
+            guard let mode = ParakeetDecodingMode(rawValue: option("--decoding") ?? hybridBundle.defaultDecodingMode.rawValue) else {
+                throw GraniteError.invalidBundle("Parakeet 110M decoding must be tdt or ctc")
+            }
+            if let coreMLHybrid {
+                base = try CoreMLHybridBenchmark(bundle: hybridBundle,
+                    directory: root.appendingPathComponent(coreMLHybrid), mode: mode, cpuOnly: cpuOnly,
+                    concurrency: coreMLConcurrency,
+                    progress: preparationProgress,
+                    timing: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
+            } else {
+                base = try ParakeetHybridTranscriber(bundle: hybridBundle, mode: mode,
+                decoderPlacement: cpuOnly ? .cpu : nil,
+                encoderSpecialization: cpuOnly ? .cpuOnly : .init(preferredComputeUnitKind: .neuralEngine),
+                preparationProgress: preparationProgress,
+                stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
+            }
         } else if let cohereBundle {
             base = try cohereBundle.makeTranscriber(language: "en", preparationProgress: preparationProgress)
         } else if let qwenASRBundle {
@@ -393,8 +439,9 @@ enum DeviceBenchmark {
         try await vad?.prepare()
         let preparation = ProcessInfo.processInfo.systemUptime - preparationStart
         var cachedPlacement: [String: STTModelPlacement] = [:]
-        for asset in STTModelCache.loadedAssets(in: modelDirectory) {
-            cachedPlacement[asset.lastPathComponent] = STTModelCache.placement(for: asset)
+        for asset in coreMLHybrid == nil ? STTModelCache.loadedAssets(in: modelDirectory) : [] {
+            cachedPlacement[asset.lastPathComponent] = STTModelCache.placement(for: asset,
+                options: cpuOnly ? .cpuOnly : .init(preferredComputeUnitKind: .neuralEngine))
         }
         let placementJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(cachedPlacement))
         print("Cached placement", cachedPlacement.mapValues { $0.status.rawValue })
@@ -436,14 +483,14 @@ enum DeviceBenchmark {
             }
             let begin = Mutex(0.0)
             let thermal = ProcessInfo.processInfo.thermalState.rawValue
-            let scope = signposter.beginInterval("Granite recording", id: signposter.makeSignpostID(), "\(phase, privacy: .public)")
+            let scope = signposter.beginInterval("STT recording", id: signposter.makeSignpostID(), "\(phase, privacy: .public)")
             try await recording.transcribe(fileURL: url, onPrepared: {
                 begin.withLock { $0 = ProcessInfo.processInfo.systemUptime }
             }, onSegment: { segment in await runtime.append(segment) })
             let end = ProcessInfo.processInfo.systemUptime
             let start = begin.withLock { $0 }
             let seconds = end - start
-            signposter.endInterval("Granite recording", scope)
+            signposter.endInterval("STT recording", scope)
             let segments = try await runtime.result(expectedSamples: file.length)
             let memory = state.withLock { ["peak_client_footprint_bytes": $0.peak,
                 "peak_neural_nofootprint_total_bytes": $0.peakNeural, "peak_combined_attributed_bytes": $0.peakCombined,
@@ -460,8 +507,12 @@ enum DeviceBenchmark {
         let source = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
         var runs: [[String: Any]] = []
         var report: [String: Any] = ["model": modelName,
+            "decoding_mode": option("--decoding") ?? hybridBundle?.defaultDecodingMode.rawValue ?? "model-default",
             "host_build_configuration": hostBuildConfiguration,
-            "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : "Core AI, ANE preferred",
+            "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : (coreMLHybrid != nil
+                ? "Experimental Core ML \(cpuOnly ? "CPU-only" : "CPU+ANE") encoder; CPU decoder; \(coreMLConcurrency) concurrent async requests"
+                : (cpuOnly ? "Core AI CPU-only encoder; CPU decoder" : "Core AI, ANE preferred")),
+            "coreai_available_compute_units": ComputeUnitKind.availableKinds.map { String(describing: $0) }.sorted(),
             "revision": isNative ? "GGUF recorded separately" : metadata?["revision"] as? String ?? "recorded in bundle metadata",
             "weight_precision": isNative ? "Q8_0" : turboBundle?.weightPrecision ?? bundle?.weightPrecision ?? metadata?["precision"] as? String ?? "see bundle metadata",
             "activation_precision": isNative ? "native mixed precision" : turboBundle?.activationPrecision ?? bundle?.activationPrecision ?? "fp16",
@@ -481,6 +532,11 @@ enum DeviceBenchmark {
             "complete": false,
             "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
             "invalidated_asset_cache": option("--invalidate-asset-cache") as Any? ?? NSNull()]
+        if coreMLHybrid != nil {
+            report["coreml_encoder_concurrency"] = coreMLConcurrency
+            report["coreml_recording_batch_size"] = 8
+            report["coreml_prediction_api"] = "async"
+        }
         for index in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
             let result = try await transcribe(audioName, phase: "Run \(index + 1)")
             runs.append(result)

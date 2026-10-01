@@ -1,0 +1,147 @@
+{
+  "date": "2026-10-01",
+  "device": "iPhone 15 Pro Max",
+  "bundle": "parakeet110m-w8-192",
+  "build_configuration": "Release",
+  "runtime_bundle_bytes": 145526675,
+  "modes": {
+    "tdt": {
+      "short": {
+        "audio_seconds": 20,
+        "seconds": [
+          0.08477333332848502,
+          0.06931695833191043,
+          0.059749541665951256
+        ],
+        "median_seconds": 0.06931695833191043,
+        "rtfx": 288.52968279759176,
+        "preparation_seconds": 0.12033366667310474,
+        "samples_tokens_text_and_chunk_boundaries_match_mac": true,
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak_client_footprint_bytes": 219694872
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "seconds": [
+          0.8485854999962612,
+          0.8445688749998226,
+          0.8517956666619284
+        ],
+        "median_seconds": 0.8485854999962612,
+        "rtfx": 1290.75988807825,
+        "preparation_seconds": 19.185664083335723,
+        "samples_tokens_text_and_chunk_boundaries_match_mac": true,
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak_client_footprint_bytes": 322914216
+      },
+      "placement": {
+        "acoustic_calls": 148,
+        "decoder_batch_scopes": 1,
+        "ane_predictions": 282,
+        "target_gpu_intervals": 0,
+        "trace_seconds": 0.871944708,
+        "complete_timed_recording": true
+      }
+    },
+    "ctc": {
+      "short": {
+        "audio_seconds": 20,
+        "seconds": [
+          0.02159816666971892,
+          0.02215533333219355,
+          0.021475041663507
+        ],
+        "median_seconds": 0.02159816666971892,
+        "rtfx": 926.0045218578861,
+        "preparation_seconds": 0.09093762499833247,
+        "samples_tokens_text_and_chunk_boundaries_match_mac": true,
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak_client_footprint_bytes": 147277520
+      },
+      "full": {
+        "audio_seconds": 1095.32,
+        "seconds": [
+          0.6998786249969271,
+          0.7011938333307626,
+          0.6998012916665175
+        ],
+        "median_seconds": 0.6998786249969271,
+        "rtfx": 1565.0143980391015,
+        "preparation_seconds": 0.05391020833485527,
+        "samples_tokens_text_and_chunk_boundaries_match_mac": true,
+        "uninterrupted_foreground": true,
+        "thermal_states": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "peak_client_footprint_bytes": 280954624
+      },
+      "placement": {
+        "acoustic_calls": 148,
+        "decoder_batch_scopes": 1,
+        "ane_predictions": 148,
+        "target_gpu_intervals": 0,
+        "trace_seconds": 0.707628291,
+        "complete_timed_recording": true
+      }
+    }
+  },
+  "os": "Version 27.0.1 (Build 24A446)",
+  "architecture": "h16p",
+  "physical_memory_bytes": 8027406336,
+  "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
+  "revision": "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "low_power_mode": false
+}

@@ -41,6 +41,10 @@ def main():
         encoders = [f'encoder_{i}' for i in range(len(m['encoder_stage_boundaries'])-1)] if 'encoder_stage_boundaries' in m else ['encoder']
         decoders = ['decoder_batch'] if m.get('decoder_graph_layout') == 'batched-only' else ['decoder', 'decoder_batch']
         assets = encoders + ([] if m.get('fused_subsampling',False) else ['subsampling']) + (decoders if a.profile == 'fast' else [])
+    elif kind == 'parakeet-hybrid-coreai-v1':
+        assert a.profile
+        names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']
+        assets = ['subsampling', 'encoder', 'decoder_batch']
     elif kind == 'cohere-transcribe-coreai-v1':
         names = ['metadata.json', 'decoder-graph.json', 'embeddings.json', 'embeddings.f32', 'vocabulary.json', 'prompts.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
         assets = ['subsampling', 'decoder_cross', 'decoder_step']+[f'encoder_{i}' for i in range(len(m['stage_boundaries'])-1)]
@@ -84,7 +88,11 @@ def main():
         print(name, len(raw), 'bytes; signatures and operation statistics unchanged', flush=True)
         del asset, program, result, raw
         gc.collect()
-    if a.profile:
+    if a.profile and kind == 'parakeet-hybrid-coreai-v1':
+        policy = json.loads((a.source/'runtime.json').read_text())
+        policy['profile'] = a.profile
+        (a.output/'runtime.json').write_text(json.dumps(policy, indent=2)+'\n')
+    elif a.profile:
         policy = dict(profile=a.profile, chunk_policy=a.chunk_policy, chunk_seconds=chunk_seconds,
             encoder_concurrency=4, decoder='ane' if a.profile=='fast' else 'cpu',
             decoder_batch_size=128 if a.profile=='fast' else 4,

@@ -5,6 +5,9 @@ runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
 **Granite Speech 5.0 470M TurboCTC**, **Parakeet TDT V2/V3**, and
 **Cohere Transcribe**, **Parakeet Ultra**, and **Qwen3-ASR 1.7B**, each with its
 own specialized graph/runtime.
+The smaller [Parakeet TDT–CTC 110M](Models/Parakeet110M/README.md) offers both
+decoding modes from one shared encoder, selected with the Swift API or the
+CLI's `--decoding tdt|ctc`. Both modes provide native word timings.
 The library prefers the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
@@ -22,7 +25,7 @@ The App Group cache is experimental. On September 28, iPhone tests of identical
 Cohere source graphs failed to specialize with a shared cache but succeeded
 with `.default`. Lexeme and VoiceTyper therefore use app-private specialization
 caches while continuing to share downloaded weights. See the
-[controlled cache comparison](Benchmarks/Granite/iOS/shared-cache-2026-09-28.md).
+[controlled cache comparison](Benchmarks/Device/shared-cache-2026-09-28.md).
 
 Qwen3 ForcedAligner supplies optional word alignment, and Silero supplies public
 CPU voice activity detection without another speech-runtime dependency.
@@ -89,8 +92,8 @@ energy measurements. See [the comparison and source-accuracy checks](Benchmarks/
 ## Measured bundle performance
 
 M3 MacBook Air, 16 GB, macOS 27. Medians after preparation and warmup; timings
-include the frontend, encoder and decoding. File I/O, chunk planning and model
-preparation are excluded. The audio is JFK's **“We choose to go to the Moon”**
+include the frontend, encoder and decoding. File I/O and chunk planning are
+excluded except where noted; model preparation is excluded throughout. The audio is JFK's **“We choose to go to the Moon”**
 speech: the full recording is **18 minutes 15 seconds**, and the short excerpt
 is **20 seconds**. Larger RTFx means faster.
 
@@ -105,6 +108,8 @@ is **20 seconds**. Larger RTFx means faster.
 | Cohere Transcribe, quiet chunks ≤35s | 0.411 s | 11.949 s | 91.7× |
 | Parakeet Ultra, native VAD cuts ≤30s² | 0.192 s | 2.462 s | 444.9× |
 | Qwen3-ASR 1.7B, fixed 30s chunks³ | 1.645 s | 38.354 s | 28.6× |
+| Parakeet 110M TDT, fixed 15s chunks⁴ | 0.073 s | 0.684 s | 1,602× |
+| Parakeet 110M CTC, fixed 15s chunks⁴ | 0.019 s | 0.613 s | 1,787× |
 
 The quality bundles select the smallest available shape that fits each chunk.
 These policies use different contexts and decoder placements;
@@ -115,6 +120,13 @@ its CPU Silero planning is included. The newer rows use normal thermal state.
 ² Ultra's full-recording VAD adds 0.325 s, for about 2.79 s including planning.
 ³ Qwen's full row is one final-package verification pass; its prior three-run
 median was 39.37 s with identical tokens. Word alignment is excluded.
+⁴ Published Fast profile, 144.7 MB, remeasured with bounded file reading and chunk
+planning included. TDT uses CPU
+decoding for at most two chunks and batched ANE decoding for longer recordings.
+The iPhone 15 Pro Max processes the full recording in 0.849 s (TDT) and
+0.700 s (CTC), including file reading. See [110M accuracy and placement](Benchmarks/Parakeet110M/README.md).
+A 120-second Quality profile and portable Core ML bonus are also
+[published](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai).
 See [release evidence](Benchmarks/RELEASES.md) and the individual model benchmarks.
 
 Device specialization is a separate startup cost. These observed preparation
@@ -194,7 +206,7 @@ thermals were recorded, and hot post-compilation runs were excluded.
 ANE placement after an OS compiler-service failure, preserving the encoder cache.
 ² Granite reused underlying caches from related graph tests; this is not a cold
 compilation measurement. All preparation values reflect observed cache histories,
-not guaranteed fresh-install times. See [phone qualification](Benchmarks/Granite/iOS/release-qualification-2026-09-27.json)
+not guaranteed fresh-install times. See [phone qualification](Benchmarks/Device/release-qualification-2026-09-27.json)
 and each linked model card for accuracy checks, preparation scope and limitations.
 
 ## Build and transcribe

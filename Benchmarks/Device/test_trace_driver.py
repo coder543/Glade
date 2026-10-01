@@ -1,17 +1,23 @@
 """Model-free regressions for wireless placement capture and dual scopes."""
 import unittest
-from run_device import phone_trace_command, nemotron_expected_calls, parakeet_expected_calls, APP
+from run_device import device_trace_command, nemotron_expected_calls, parakeet_expected_calls, APP, WATCH_APP
 
-class PhoneTraceTests(unittest.TestCase):
+class DeviceTraceTests(unittest.TestCase):
     def test_capture_owns_app_launch_and_preserves_model_arguments(self):
         for template in ['Logging', 'Core AI']:
-            arguments = ['--run-granite-benchmark','--model','qualified','--output','unique.json']
-            command = phone_trace_command('device', template, 'options.json', 'run.trace', 'ready', arguments)
+            arguments = ['--run-benchmark','--model','qualified','--output','unique.json']
+            command = device_trace_command('device', template, 'options.json', 'run.trace', 'ready', arguments)
             self.assertNotIn('--all-processes', command)
             self.assertNotIn('--attach', command)
             self.assertEqual(command[command.index('--launch')+1:],['--',APP,*arguments])
             self.assertIn('--notify-tracing-started', command)
             self.assertEqual(command[command.index('--device') + 1], 'device')
+
+    def test_watch_capture_uses_the_watch_app_and_preserves_head_selection(self):
+        arguments = ['--run-benchmark','--model','hybrid','--decoding','ctc']
+        command = device_trace_command('watch','Logging','options.json','watch.trace','ready',arguments,WATCH_APP)
+        self.assertEqual(command[command.index('--launch')+1:],['--',WATCH_APP,*arguments])
+        self.assertNotIn(APP, command)
 
     def test_quality_and_preview_encoder_calls_are_both_required(self):
         timings = {'quality_encoder': [0] * 18, 'preview_encoder': [0] * 108,

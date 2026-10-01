@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "STTCoreAI",
-    platforms: [.macOS("27.0"), .iOS("27.0")],
+    platforms: [.macOS("27.0"), .iOS("27.0"), .watchOS("27.0")],
     products: [
         .library(name: "STTCoreAI", targets: ["STTCoreAI"]),
         .executable(name: "sttcoreai", targets: ["STTCoreAICLI"]),

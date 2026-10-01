@@ -25,6 +25,11 @@ import Darwin
             print("parakeet-coreai-bench --model BUNDLE --audio FILE --output JSON [--runs 3] [--diagnostics DIRECTORY] [--validate-intermediates] [--chunks FILE]")
             return
         }
+        let header = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: model).appendingPathComponent("metadata.json"))) as? [String: Any]
+        if header?["format"] as? String == "parakeet-hybrid-coreai-v1" {
+            try await HybridBenchmark.run(model: model, audio: audio, output: output, args: args)
+            return
+        }
         let bundle = try ParakeetModelBundle(directory: URL(fileURLWithPath: model))
         if args.contains("--respecialize") {
             // Clear only this bundle's public cache entries, never the system

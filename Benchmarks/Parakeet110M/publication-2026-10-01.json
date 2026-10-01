@@ -1,0 +1,395 @@
+{
+  "date": "2026-10-01",
+  "repository": "coder543/parakeet-tdt-ctc-110m-coreai",
+  "upstream": "nvidia/parakeet-tdt_ctc-110m",
+  "upstream_revision": "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "profiles": [
+    "fast",
+    "quality",
+    "coreml"
+  ],
+  "license": "cc-by-4.0",
+  "validation": {
+    "coreai_source_locations_stripped": true,
+    "graph_signatures_and_operation_counts_preserved": true,
+    "coreml_source_packages_byte_identical_to_qualified_graphs": true,
+    "weights_not_retrained": true
+  },
+  "timing_scope": "Median of three prepared complete-recording passes after a separate 20-second warmup; bounded audio reading, chunking, frontend, predictions, decoding and native timings included. Preparation and report serialization excluded.",
+  "audio": "JFK \u2014 We choose to go to the Moon",
+  "audio_seconds": 1095.32,
+  "coreai_mac": {
+    "fast": {
+      "ctc": {
+        "seconds": [
+          0.6037448749993928,
+          0.6298141666629817,
+          0.6130745416448917
+        ],
+        "median_seconds": 0.6130745416448917,
+        "rtfx": 1786.601873992734,
+        "short_seconds": [
+          0.01979579165345058,
+          0.018696125014685094,
+          0.01932504164869897
+        ],
+        "short_median_seconds": 0.01932504164869897,
+        "qualified_export_exact_tokens_text_and_chunk_boundaries": true,
+        "consumed_samples": 17525122,
+        "load_seconds": 3.1618866249918938,
+        "source_report_sha256": "4f9e35b82f8a37accfad5393007a0d6ca0d37aabdd7cff1f02736da9e89ab7a6"
+      },
+      "tdt": {
+        "seconds": [
+          0.7395899166876916,
+          0.6777774166548625,
+          0.6838525416678749
+        ],
+        "median_seconds": 0.6838525416678749,
+        "rtfx": 1601.6905082030996,
+        "short_seconds": [
+          0.08623583332519047,
+          0.07328604167560115,
+          0.05824562499765307
+        ],
+        "short_median_seconds": 0.07328604167560115,
+        "qualified_export_exact_tokens_text_and_chunk_boundaries": true,
+        "consumed_samples": 17525122,
+        "load_seconds": 0.2072478333429899,
+        "source_report_sha256": "fc2ac87910e6e41375f441907d668b658871a24502e714d9c8cc83ff8c023438"
+      }
+    },
+    "quality": {
+      "ctc": {
+        "seconds": [
+          1.1867078333161771,
+          1.1629926250025164,
+          1.171646500006318
+        ],
+        "median_seconds": 1.171646500006318,
+        "rtfx": 934.8554576778008,
+        "short_seconds": [
+          0.12334550000377931,
+          0.10833479167195037,
+          0.11528454165090807
+        ],
+        "short_median_seconds": 0.11528454165090807,
+        "qualified_export_exact_tokens_text_and_chunk_boundaries": true,
+        "consumed_samples": 17525122,
+        "load_seconds": 56.7160062083567,
+        "source_report_sha256": "8a8b6c3e0403ad66e6cfa5f8830738d4a3b8a4548553ced982832728dffe04f2"
+      },
+      "tdt": {
+        "seconds": [
+          2.4158578750211746,
+          2.3537792083225213,
+          2.3243441249942407
+        ],
+        "median_seconds": 2.3537792083225213,
+        "rtfx": 465.3453140919733,
+        "short_seconds": [
+          0.1297356666473206,
+          0.12436512499698438,
+          0.1274674583110027
+        ],
+        "short_median_seconds": 0.1274674583110027,
+        "qualified_export_exact_tokens_text_and_chunk_boundaries": true,
+        "consumed_samples": 17525122,
+        "load_seconds": 0.6028486249851994,
+        "source_report_sha256": "cfd8437342fad6537de51c58ea939cc87c68d5550ade0f3ae4817260adf8e048"
+      }
+    }
+  },
+  "quality_iphone": {
+    "ctc": {
+      "seconds": [
+        1.3576139166689245,
+        1.3615553749987157,
+        1.3782300000020768
+      ],
+      "median": 1.3615553749987157,
+      "rtfx": 804.4624149062121,
+      "wer_errors": 74,
+      "reference_words": 2220,
+      "repeat_tokens_stable": true,
+      "mac_phone_word_edits": 15,
+      "differences": [
+        {
+          "tag": "replace",
+          "mac": [
+            "fullyign"
+          ],
+          "iphone": [
+            "fully"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "for",
+            "the",
+            "ey"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "because"
+          ],
+          "iphone": [
+            "be"
+          ]
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "presidency",
+            "in",
+            "the",
+            "last",
+            "wee"
+          ],
+          "iphone": [
+            "presresidency"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "we"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "demand"
+          ],
+          "iphone": [
+            "demands"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "control"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "greatest",
+            "adv"
+          ],
+          "iphone": [
+            "greatestvantage"
+          ]
+        }
+      ],
+      "memory": [
+        {
+          "minimum_available_app_bytes": 6104725688,
+          "peak_client_footprint_bytes": 337725256,
+          "peak_combined_attributed_bytes": 337725256,
+          "peak_neural_nofootprint_total_bytes": 0
+        },
+        {
+          "minimum_available_app_bytes": 6094911672,
+          "peak_client_footprint_bytes": 347539272,
+          "peak_combined_attributed_bytes": 347539272,
+          "peak_neural_nofootprint_total_bytes": 0
+        },
+        {
+          "minimum_available_app_bytes": 6101907640,
+          "peak_client_footprint_bytes": 340543304,
+          "peak_combined_attributed_bytes": 340543304,
+          "peak_neural_nofootprint_total_bytes": 0
+        }
+      ],
+      "load": 0.05588749999878928,
+      "short_median_seconds": 0.12347045833303127
+    },
+    "tdt": {
+      "seconds": [
+        2.875898041667824,
+        2.8386930833294173,
+        2.830966624998837
+      ],
+      "median": 2.8386930833294173,
+      "rtfx": 385.8536632341148,
+      "wer_errors": 67,
+      "reference_words": 2220,
+      "repeat_tokens_stable": true,
+      "mac_phone_word_edits": 12,
+      "differences": [
+        {
+          "tag": "delete",
+          "mac": [
+            "a"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "eyes"
+          ],
+          "iphone": [
+            "world"
+          ]
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "writ"
+          ],
+          "iphone": [
+            "writing"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "in",
+            "the",
+            "last"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "we",
+            "have"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "replace",
+          "mac": [
+            "demand"
+          ],
+          "iphone": [
+            "demands"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "contro"
+          ],
+          "iphone": []
+        },
+        {
+          "tag": "insert",
+          "mac": [],
+          "iphone": [
+            "it"
+          ]
+        },
+        {
+          "tag": "delete",
+          "mac": [
+            "adv"
+          ],
+          "iphone": []
+        }
+      ],
+      "memory": [
+        {
+          "minimum_available_app_bytes": 5729155088,
+          "peak_client_footprint_bytes": 713295856,
+          "peak_combined_attributed_bytes": 713295856,
+          "peak_neural_nofootprint_total_bytes": 0
+        },
+        {
+          "minimum_available_app_bytes": 5704267792,
+          "peak_client_footprint_bytes": 738183152,
+          "peak_combined_attributed_bytes": 738183152,
+          "peak_neural_nofootprint_total_bytes": 0
+        },
+        {
+          "minimum_available_app_bytes": 5704693776,
+          "peak_client_footprint_bytes": 737757168,
+          "peak_combined_attributed_bytes": 737757168,
+          "peak_neural_nofootprint_total_bytes": 0
+        }
+      ],
+      "load": 64.61827349999658,
+      "short_median_seconds": 0.13629054166813148
+    }
+  },
+  "quality_iphone_placement": {
+    "calls": 21,
+    "ane_predictions": 902,
+    "target_gpu_intervals": 0,
+    "per_stage": {
+      "subsampling": {
+        "calls": 10,
+        "calls_with_ane": 10,
+        "ane_predictions": 26,
+        "gpu_intervals": 0,
+        "interval_ms": 1548.4264150000001,
+        "ane_ms": 1006.5840820000001,
+        "gpu_ms": 0.0
+      },
+      "encoder": {
+        "calls": 10,
+        "calls_with_ane": 10,
+        "ane_predictions": 26,
+        "gpu_intervals": 0,
+        "interval_ms": 2565.757293,
+        "ane_ms": 1998.141748,
+        "gpu_ms": 0.0
+      },
+      "Parakeet 110M decoder": {
+        "calls": 1,
+        "calls_with_ane": 1,
+        "ane_predictions": 882,
+        "gpu_intervals": 0,
+        "interval_ms": 1263.960584,
+        "ane_ms": 107.145759,
+        "gpu_ms": 0.0
+      }
+    },
+    "ambiguous_ane_intervals": 17,
+    "ambiguous_gpu_intervals": 0,
+    "note": "Public runtime scopes matched by temporal containment. Concurrent calls can enclose the same hardware event; their per-stage counts are not additive or definitive ownership attribution. Union coverage below counts each interval once. GPU/ANE intervals are not arithmetic utilization, bandwidth or energy measurements.",
+    "recording": {
+      "name": "STT recording",
+      "stage": "Run 1",
+      "start": 2025334875,
+      "end": 4614698000,
+      "process": "STT Core AI Benchmark (5985)"
+    },
+    "shape_loading_seconds": 0.0,
+    "shape_loads": [],
+    "graph_seconds": 2.516544709,
+    "frontend_calls": 0,
+    "frontend_seconds": 0.0,
+    "ane_prediction_seconds": 1.34782705,
+    "target_gpu_seconds": 0.0,
+    "ane_gpu_overlap_seconds": 0.0,
+    "wall_seconds": 2.589363125,
+    "outside_graph_seconds": 0.07281841600000005,
+    "outside_frontend_and_graph_seconds": 0.07281841600000005,
+    "prediction_interval_coverage": 0.5205245401801263
+  },
+  "fast_iphone_evidence": "iphone15pro-2026-10-01.json: equivalent qualified graphs before removal of compiler source-location metadata. Packaged Mac graphs reproduce the qualified tokens exactly.",
+  "coreml_cross_device_evidence": "frameworks-2026-10-01.json: identical source ML packages and CPU+ANE/concurrency4 policy; source packages repackaged byte-for-byte.",
+  "sizes": {
+    "fast": 144688466,
+    "quality": 149701954,
+    "coreml": 141267466
+  },
+  "publication_revision": "8daffb505da4116bcb517dfb1adddcca49660a60",
+  "uploaded_file_verification": {
+    "repo_id": "coder543/parakeet-tdt-ctc-110m-coreai",
+    "repo_type": "model",
+    "checked": 55,
+    "path": "/private/tmp/parakeet110-publication-20261001"
+  },
+  "hub_collection": "coder543/stt-core-ai-6ab9c1c4380cbd8c03fd58f0"
+}

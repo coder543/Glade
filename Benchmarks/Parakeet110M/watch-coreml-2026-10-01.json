@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-01",
+  "device_model": "Watch8,1",
+  "os": "watchOS 27.0.1 (24R365)",
+  "build": "Release",
+  "audio": "JFK — We choose to go to the Moon",
+  "audio_seconds": 1095.32,
+  "backend": "Experimental public Core ML W8A16 encoder/subsampling; CPU TDT decoder in both policies; sequential 15-second chunks",
+  "timing_scope": "Complete recording pass, bounded audio reads, chunking, frontend, model prediction, decoding and native timing construction; excludes model preparation. Three runs after one short-recording warmup.",
+  "memory_scope": "50 ms samples of client physical footprint plus attributed ANE no-footprint allocations. Clean file-backed resident pages and unattributed system allocations are not included. Reported as attributed footprint, not total resident RAM.",
+  "profiles": {
+    "ctc": {
+      "cpu": {
+        "seconds": [
+          16.418937833333985,
+          16.46865499999967,
+          16.3180165833337
+        ],
+        "median_seconds": 16.418937833333985,
+        "median_rtfx": 66.71077849970683,
+        "load_seconds": 4.8592698333341104,
+        "repeated_tokens_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "peak_combined_attributed_bytes": 51414640,
+        "peak_client_footprint_bytes": 51414640,
+        "peak_neural_nofootprint_bytes": 0,
+        "accuracy": {
+          "errors": 100,
+          "reference_words": 2220,
+          "wer": 0.04504504504504504
+        },
+        "median_run_stage_seconds": {
+          "decoder": 0.017024541668433812,
+          "encoder": 13.159924916669297,
+          "frontend": 0.5462300416711514,
+          "subsampling": 2.4910247499983598
+        }
+      },
+      "ane": {
+        "seconds": [
+          6.24198612499913,
+          6.097161333333133,
+          6.079463333332569
+        ],
+        "median_seconds": 6.097161333333133,
+        "median_rtfx": 179.64427462529054,
+        "load_seconds": 0.8815855833336173,
+        "repeated_tokens_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "peak_combined_attributed_bytes": 182404528,
+        "peak_client_footprint_bytes": 15926704,
+        "peak_neural_nofootprint_bytes": 166477824,
+        "accuracy": {
+          "errors": 101,
+          "reference_words": 2220,
+          "wer": 0.045495495495495496
+        },
+        "median_run_stage_seconds": {
+          "decoder": 0.0392593750020751,
+          "encoder": 3.8466019166653496,
+          "frontend": 1.2757618749965332,
+          "subsampling": 0.451299208330056
+        }
+      },
+      "normalized_word_edits_between_policies": 7,
+      "ane_speedup": 2.692882299763298
+    },
+    "tdt": {
+      "cpu": {
+        "seconds": [
+          19.435048375000406,
+          19.387720249999802,
+          19.44575266666652
+        ],
+        "median_seconds": 19.435048375000406,
+        "median_rtfx": 56.35798295253675,
+        "load_seconds": 0.11546254166660219,
+        "repeated_tokens_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "peak_combined_attributed_bytes": 126649992,
+        "peak_client_footprint_bytes": 126649992,
+        "peak_neural_nofootprint_bytes": 0,
+        "accuracy": {
+          "errors": 93,
+          "reference_words": 2220,
+          "wer": 0.041891891891891894
+        },
+        "median_run_stage_seconds": {
+          "decoder": 3.275401666665857,
+          "encoder": 13.128845999995974,
+          "frontend": 0.5434214583337962,
+          "subsampling": 2.3077443333286283
+        }
+      },
+      "ane": {
+        "seconds": [
+          10.737422208333555,
+          10.401262666667208,
+          11.398522749999756
+        ],
+        "median_seconds": 10.737422208333555,
+        "median_rtfx": 102.00959818362152,
+        "load_seconds": 0.9056128333331799,
+        "repeated_tokens_and_boundaries_identical": true,
+        "consumed_samples": 17525122,
+        "chunks": 74,
+        "uninterrupted_foreground": true,
+        "thermal_state": "nominal",
+        "low_power_mode": false,
+        "peak_combined_attributed_bytes": 257934840,
+        "peak_client_footprint_bytes": 91457016,
+        "peak_neural_nofootprint_bytes": 166477824,
+        "accuracy": {
+          "errors": 92,
+          "reference_words": 2220,
+          "wer": 0.04144144144144144
+        },
+        "median_run_stage_seconds": {
+          "decoder": 5.286998416661845,
+          "encoder": 3.8237100416617977,
+          "frontend": 0.8754683333381763,
+          "subsampling": 0.42019037500540435
+        }
+      },
+      "normalized_word_edits_between_policies": 2,
+      "ane_speedup": 1.8100292600878103
+    }
+  },
+  "device_name": "Apple Watch Ultra 4"
+}
