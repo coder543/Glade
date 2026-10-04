@@ -22,11 +22,22 @@ public struct STTTranscriptSegment: Sendable, Codable {
 public enum STTRecordingScheduling: Sendable { case automatic, interleaved, twoPass }
 public enum STTHandoffStorage: Sendable { case memory, disk }
 public struct STTRecordingProgress: Sendable {
-    public enum Phase: Sendable { case planning, encoding, editing, transcribing, aligning }
+    public enum Phase: Sendable { case planning, loading, encoding, editing, transcribing, aligning, finalizing }
     public let phase: Phase
     public let completedChunks: Int
     public let totalChunks: Int?
+    /// Overall recording progress, including any requested alignment pass.
     public let fractionCompleted: Double
+    /// Progress within recognition or word alignment, without reserving a share
+    /// for the other pass. Loading and cleanup are indeterminate work.
+    public let passFractionCompleted: Double
+
+    public init(phase: Phase, completedChunks: Int, totalChunks: Int?, fractionCompleted: Double,
+                passFractionCompleted: Double? = nil) {
+        self.phase = phase; self.completedChunks = completedChunks; self.totalChunks = totalChunks
+        self.fractionCompleted = fractionCompleted
+        self.passFractionCompleted = passFractionCompleted ?? fractionCompleted
+    }
 }
 
 /// A bounded final-transcription session. VAD selects boundaries only; no audio
@@ -69,13 +80,14 @@ public actor STTRecordingTranscriber {
         }
         let progress: @Sendable (STTRecordingProgress) async -> Void = { value in
             await onProgress(.init(phase: value.phase, completedChunks: value.completedChunks,
-                totalChunks: value.totalChunks, fractionCompleted: value.fractionCompleted * (pending == nil ? 1 : 0.8)))
+                totalChunks: value.totalChunks, fractionCompleted: value.fractionCompleted * (pending == nil ? 1 : 0.8),
+                passFractionCompleted: value.passFractionCompleted))
         }
         try await recognize(fileURL: fileURL, onPrepared: onPrepared, onProgress: progress, onSegment: emit)
         if let pending {
             try await pending.finish(fileURL: fileURL, policy: wordTimings, configuration: alignment,
                 onProgress: onProgress, onSegment: onSegment)
-            await onProgress(.init(phase: .aligning, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+            await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
         }
     }
 
@@ -92,6 +104,7 @@ public actor STTRecordingTranscriber {
                 try await GraniteTwoPassRecording.transcribe(fileURL: fileURL, runtime: staged, vad: vad,
                     maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
                     onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+                await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
                 await runtime.unload()
                 await vad?.unload()
                 return
@@ -100,6 +113,7 @@ public actor STTRecordingTranscriber {
                 try await STTBatchRecording.transcribe(fileURL: fileURL, runtime: batched, vad: vad,
                     maximum: min(maximum, await runtime.maximumChunkSeconds),
                     onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+                await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
                 await runtime.unload()
                 await vad?.unload()
                 return
@@ -126,6 +140,7 @@ public actor STTRecordingTranscriber {
                 try await emit(chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
             }
             await onProgress(.init(phase: .transcribing, completedChunks: completed, totalChunks: completed, fractionCompleted: 1))
+            await onProgress(.init(phase: .finalizing, completedChunks: completed, totalChunks: completed, fractionCompleted: 1))
             await runtime.unload()
             await vad?.unload()
         } catch {

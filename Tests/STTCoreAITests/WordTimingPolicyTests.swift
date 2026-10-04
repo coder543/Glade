@@ -24,9 +24,18 @@ private actor TimingAligner: STTForcedAligning {
     var unloads = 0
     var calls = 0
     let qualified: Bool
-    init(runtime: TimingRuntime, qualified: Bool = true) { self.runtime = runtime; self.qualified = qualified }
+    let progress: TimingProgress?
+    init(runtime: TimingRuntime, qualified: Bool = true, progress: TimingProgress? = nil) {
+        self.runtime = runtime; self.qualified = qualified; self.progress = progress
+    }
     func isLanguageQualified(_ language: String) -> Bool { qualified }
-    func prepare() async { #expect(await !runtime.loaded) }
+    func prepare() async {
+        #expect(await !runtime.loaded)
+        if let progress {
+            #expect(await progress.values.last?.phase == .aligning)
+            #expect(await progress.values.last?.passFractionCompleted == 0)
+        }
+    }
     func unload() { unloads += 1 }
     func wordTimings(pcm: [Float], transcript: String, language: String) async -> [STTWordTiming] {
         #expect(await !runtime.loaded)
@@ -53,6 +62,11 @@ private actor TimingSegments {
     func append(_ value: STTTranscriptSegment) { values.append(value) }
 }
 
+private actor TimingProgress {
+    var values: [STTRecordingProgress] = []
+    func append(_ value: STTRecordingProgress) { values.append(value) }
+}
+
 @Test(arguments: STTWordTimingPolicy.allCases, [false, true])
 func requestedTimingsKeepRecognitionSchedulingAndUnloadBeforeAlignment(policy: STTWordTimingPolicy, native: Bool) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("timing-policy-\(UUID()).wav")
@@ -64,16 +78,29 @@ func requestedTimingsKeepRecognitionSchedulingAndUnloadBeforeAlignment(policy: S
     pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: pcm.count) }
     do { let file = try AVAudioFile(forWriting: url, settings: format.settings); try file.write(from: buffer) }
     let runtime = TimingRuntime(native: native), result = TimingSegments()
-    let aligner = TimingAligner(runtime: runtime)
+    let progress = TimingProgress()
+    let aligner = TimingAligner(runtime: runtime, progress: progress)
     let session = try STTRecordingTranscriber(runtime: runtime, wordTimings: policy,
         alignment: STTForcedAlignment { aligner })
-    try await session.transcribe(fileURL: url) { await result.append($0) }
+    try await session.transcribe(fileURL: url, onProgress: { await progress.append($0) }) { await result.append($0) }
     let segments = await result.values
     #expect(segments.count == 3)
     var end: Int64 = 0
     for segment in segments { #expect(segment.startSample == end); end += Int64(segment.sampleCount) }
     #expect(end == Int64(pcm.count))
     let needsAlignment = policy == .highQuality || (policy == .requested && !native)
+    let updates = await progress.values
+    #expect(updates.last?.phase == .finalizing)
+    #expect(updates.last?.fractionCompleted == 1)
+    #expect(zip(updates, updates.dropFirst()).allSatisfy { $0.fractionCompleted <= $1.fractionCompleted })
+    let alignmentUpdates = updates.filter { $0.phase == .aligning }
+    #expect(!alignmentUpdates.isEmpty == needsAlignment)
+    if needsAlignment {
+        #expect(alignmentUpdates.first?.completedChunks == 0)
+        #expect(alignmentUpdates.first?.passFractionCompleted == 0)
+        #expect(alignmentUpdates.last?.passFractionCompleted == 1)
+        #expect(updates.contains { $0.phase == .transcribing && $0.passFractionCompleted == 1 && $0.fractionCompleted == 0.8 })
+    }
     #expect(await aligner.calls == (needsAlignment ? segments.count : 0))
     #expect(await aligner.unloads == (needsAlignment ? 1 : 0))
     #expect(await !runtime.loaded)

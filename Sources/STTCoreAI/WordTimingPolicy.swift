@@ -90,6 +90,8 @@ actor STTRecordingAlignment {
                 for segment in segments { try Task.checkCancellation(); try await onSegment(segment) }
                 return
             }
+            await onProgress(.init(phase: .aligning, completedChunks: 0, totalChunks: segments.count,
+                fractionCompleted: 0.8, passFractionCompleted: 0))
             try await aligner.prepare()
             let reader = try STTAudioFileReader(url: fileURL)
             var buffer: [Float] = [], start: Int64 = 0
@@ -117,8 +119,11 @@ actor STTRecordingAlignment {
                     wordTimings: words, tokenTimings: segment.tokenTimings))
                 buffer.removeFirst(first + segment.sampleCount); start = end
                 await onProgress(.init(phase: .aligning, completedChunks: index + 1, totalChunks: segments.count,
-                    fractionCompleted: 0.8 + 0.2 * Double(index + 1) / Double(segments.count)))
+                    fractionCompleted: 0.8 + 0.2 * Double(index + 1) / Double(segments.count),
+                    passFractionCompleted: Double(index + 1) / Double(segments.count)))
             }
+            await onProgress(.init(phase: .finalizing, completedChunks: segments.count, totalChunks: segments.count,
+                fractionCompleted: 1))
             try await aligner.unload()
         } catch {
             try? await aligner.unload()

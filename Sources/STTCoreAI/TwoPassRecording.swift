@@ -61,6 +61,7 @@ enum GraniteTwoPassRecording {
         let total = chunker.consumedSamples
         guard total > 0 else { await onPrepared(); return }
 
+        await onProgress(.init(phase: .loading, completedChunks: 0, totalChunks: plan.count, fractionCompleted: 0))
         try await runtime.prepare(stage: .acoustic)
         await onPrepared()
         await onProgress(.init(phase: .encoding, completedChunks: 0, totalChunks: plan.count, fractionCompleted: 0))
@@ -88,8 +89,10 @@ enum GraniteTwoPassRecording {
             throw GraniteError.invalidBundle("audio changed between planning and encoding")
         }
         plan.removeAll()
+        await onProgress(.init(phase: .finalizing, completedChunks: index, totalChunks: index, fractionCompleted: 0.5))
         await runtime.unload()
         try Task.checkCancellation()
+        await onProgress(.init(phase: .loading, completedChunks: 0, totalChunks: handoff.records.count, fractionCompleted: 0.5))
         try await runtime.prepare(stage: .editor)
         let count = handoff.records.count
         await onProgress(.init(phase: .editing, completedChunks: 0, totalChunks: count, fractionCompleted: 0.5))
