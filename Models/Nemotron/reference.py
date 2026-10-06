@@ -13,7 +13,8 @@ from torch.nn import functional as F
 from checkpoint import load, prompt_inputs
 
 
-def transcribe(model, processor, repository, revision, audio, language):
+def transcribe(model, processor, repository, revision, audio, language, *, query_positions=14):
+    assert query_positions in [1, 2, 7, 14], 'Use a model-native streaming context'
     source_prompt, _ = prompt_inputs(model, processor, language)
     pcm, sr = sf.read(audio, dtype='float32')
     assert sr == 16000 and pcm.ndim == 1
@@ -21,14 +22,15 @@ def transcribe(model, processor, repository, revision, audio, language):
     def chunks():
         cursor = 0; step = 0
         while cursor < mel.shape[1]:
-            count = 105 if cursor == 0 else 112
+            count = query_positions*8-7 if cursor == 0 else query_positions*8
             value = mel[:, cursor:cursor+count]
             if step % 50 == 0:
-                print('Source streaming update', step, 'of approximately', (mel.shape[1]+111)//112, flush=True)
+                print('Source streaming update', step, 'of approximately',
+                    (mel.shape[1]+query_positions*8-1)//(query_positions*8), flush=True)
             yield F.pad(value, (0, 0, 0, count-value.shape[1]))
             cursor += count; step += 1
     begin = time.perf_counter()
-    output = model.generate(input_features=chunks(), num_lookahead_tokens=13,
+    output = model.generate(input_features=chunks(), num_lookahead_tokens=query_positions-1,
         max_new_tokens=max(10000, mel.shape[1]*2), **source_prompt)
     elapsed = time.perf_counter()-begin
     ids = output.sequences[0].tolist(); durations = output.durations[0].tolist()
@@ -40,7 +42,7 @@ def transcribe(model, processor, repository, revision, audio, language):
     text = processor.batch_decode(output.sequences, skip_special_tokens=True)[0]
     result = dict(repository=repository, revision=revision, language=language,
         backend='Transformers 5.16.0 FP32 CPU streaming generate, SDPA',
-        samples=len(pcm), audio_seconds=len(pcm)/sr, text=text,
+        samples=len(pcm), audio_seconds=len(pcm)/sr, chunk_milliseconds=query_positions*80, text=text,
         token_ids=tokens, token_frames=token_frames, encoder_frames=frame,
         diagnostic_elapsed_seconds=elapsed)
     print('Source complete', elapsed, text[:160], flush=True)

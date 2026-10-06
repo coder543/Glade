@@ -41,8 +41,8 @@ complete streaming qualification of the 80 ms and 560 ms modes.
 The matched exports use the same checkpoint and authoring configuration;
 the additional published single control distinguishes re-export differences
 from shape-count differences. See [compact observations and graph hashes](specialization-2026-09-29.json).
-Original local logs and bundles are under
-`~/sttcoreai-models/experiments/nemotron-preview-2026-09-29/`.
+Raw measurement reports are archived under
+`/Volumes/aiscratch/sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
 
 ```sh
 python3 Benchmarks/Nemotron/measure_specialization.py \

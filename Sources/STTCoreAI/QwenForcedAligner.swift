@@ -15,6 +15,7 @@ public struct QwenAlignmentResult: Sendable, Codable {
 /// A parallel forced-alignment pass over known audio and supplied words.
 /// This model does not recognize, replace or generate the transcript text.
 public actor QwenForcedAligner: STTForcedAligning {
+    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public let bundle: QwenForcedAlignerBundle
     private let frontend: QwenAlignmentFeatures
     private let tokenizer: QwenAlignmentTokenizer

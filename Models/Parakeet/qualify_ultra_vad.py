@@ -8,16 +8,9 @@ from torch import nn
 from reference import load, features, identity
 
 
+
 @torch.inference_mode()
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    for name in ['checkpoint','audio','native','output']:
-        p.add_argument('--'+name,type=Path,required=True)
-    a = p.parse_args(); torch.set_num_threads(2)
-    model,state = load(a.checkpoint)
-    assert identity(model)[0] == 'moondream/parakeet-ultra'
-    pcm,rate = sf.read(a.audio,dtype='float32'); assert rate == 16000
-    pcm = pcm[:120*16000]
+def source_probabilities(model, state, pcm):
     mel,valid = features(pcm,state)
     hidden = mel.unsqueeze(1); lengths = valid.sum(-1)
     for layer in model.encoder.subsampling.layers:
@@ -30,7 +23,20 @@ def main():
         weight,bias = model.vad_weights[name+'.weight'],model.vad_weights[name+'.bias']
         hidden = torch.nn.functional.conv1d(hidden,weight,bias,padding=2 if name=='ctx' else 0)
         if name != 'out': hidden = torch.nn.functional.silu(hidden)
-    source = hidden.sigmoid()[0,0,:int(lengths[0])].numpy()
+    return hidden.sigmoid()[0,0,:int(lengths[0])].numpy()
+
+
+@torch.inference_mode()
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ['checkpoint','audio','native','output']:
+        p.add_argument('--'+name,type=Path,required=True)
+    a = p.parse_args(); torch.set_num_threads(2)
+    model,state = load(a.checkpoint)
+    assert identity(model)[0] == 'moondream/parakeet-ultra'
+    pcm,rate = sf.read(a.audio,dtype='float32'); assert rate == 16000
+    pcm = pcm[:120*16000]
+    source = source_probabilities(model,state,pcm)
     native = np.fromfile(a.native,np.float32)
     assert native.shape == source.shape and np.isfinite(native).all()
     result = dict(repository=identity(model)[0],revision=identity(model)[1],frames=len(source),

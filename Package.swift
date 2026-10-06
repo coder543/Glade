@@ -14,13 +14,20 @@ let package = Package(
         .executable(name: "nemotron-coreai-bench", targets: ["NemotronCoreAIBench"]),
         .executable(name: "diarization-coreai-bench", targets: ["DiarizationCoreAIBench"]),
         .executable(name: "qwen-aligner-coreai-bench", targets: ["QwenAlignerCoreAIBench"]),
-        .executable(name: "qwen-asr-coreai-bench", targets: ["QwenASRCoreAIBench"])
+        .executable(name: "qwen-asr-coreai-bench", targets: ["QwenASRCoreAIBench"]),
+        .executable(name: "mfa-align-bench", targets: ["MFAAlignBench"])
     ],
     targets: [
+        .target(name: "STTMFA", exclude: ["vendor/provenance.json"], publicHeadersPath: "include", cxxSettings: [
+            .headerSearchPath("vendor/kaldi"), .headerSearchPath("vendor/openfst"),
+            .define("HAVE_CLAPACK"), .define("ACCELERATE_NEW_LAPACK"),
+            .define("KALDI_DOUBLEPRECISION", to: "0"), .define("OPENFST_VER", to: "10803"),
+            .define("KALDI_VERSION", to: "\"native-alignment\"")
+        ], linkerSettings: [.linkedFramework("Accelerate")]),
         .target(name: "STTAccelerate", cSettings: [
             .define("ACCELERATE_NEW_LAPACK"), .define("ACCELERATE_LAPACK_ILP64")
         ], linkerSettings: [.linkedFramework("Accelerate")]),
-        .target(name: "STTCoreAI", dependencies: ["STTAccelerate"]),
+        .target(name: "STTCoreAI", dependencies: ["STTAccelerate", "STTMFA"]),
         .executableTarget(name: "STTCoreAICLI", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "GraniteCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["STTCoreAI"]),
@@ -30,6 +37,8 @@ let package = Package(
         .executableTarget(name: "DiarizationCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "QwenAlignerCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "QwenASRCoreAIBench", dependencies: ["STTCoreAI"]),
+        .executableTarget(name: "MFAAlignBench", dependencies: ["STTCoreAI"]),
         .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"], resources: [.process("Fixtures")])
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )

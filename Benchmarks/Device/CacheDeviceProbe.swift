@@ -6,8 +6,8 @@ import Foundation
 import Synchronization
 
 extension DeviceBenchmark {
-    /// Probe an individual Documents asset using public device discovery and
-    /// specialization APIs. No App Group access, cache invalidation or retries.
+    /// Probe a single asset using public device discovery and specialization.
+    /// Shared-group sources are read-only; no existing cache is invalidated.
     static func runComputeProbe(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
         guard let relative = option("--probe-asset"),
               !relative.split(separator: "/", omittingEmptySubsequences: false)
@@ -27,7 +27,29 @@ extension DeviceBenchmark {
         guard (1...1_000).contains(iterations) else {
             throw GraniteError.invalidBundle("--probe-iterations must be between 1 and 1000")
         }
-        let asset = URL.documentsDirectory.appendingPathComponent(relative)
+        let sourceRoot: URL
+        if ProcessInfo.processInfo.arguments.contains("--probe-group-asset") {
+            guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+                throw GraniteError.invalidBundle("benchmark shared model group unavailable")
+            }
+            sourceRoot = group
+        } else { sourceRoot = URL.documentsDirectory }
+        let sourceAsset = sourceRoot.appendingPathComponent(relative)
+        var asset = sourceAsset
+        var staging: URL?
+        if ProcessInfo.processInfo.arguments.contains("--probe-fresh-copy") {
+            let directory = URL.documentsDirectory.appendingPathComponent("PreparationProbe-" + UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            staging = directory
+            asset = directory.appendingPathComponent(sourceAsset.lastPathComponent)
+            do { try FileManager.default.copyItem(at: sourceAsset, to: asset) }
+            catch { try? FileManager.default.removeItem(at: directory); throw error }
+        }
+        defer { if let staging { try? FileManager.default.removeItem(at: staging) } }
+        let strategy = option("--probe-coreml-strategy") ?? "fastPrediction"
+        guard ["default", "fastPrediction"].contains(strategy) else {
+            throw GraniteError.invalidBundle("--probe-coreml-strategy must be default or fastPrediction")
+        }
         struct Fixtures: Decodable {
             struct Output: Decodable { let file: String; let categorical: Bool }
             let inputs: [String: String]
@@ -50,6 +72,7 @@ extension DeviceBenchmark {
             "coreai_available_compute_units": available, "coreml_all_compute_devices": devices,
             "coreml_available_compute_devices": MLModel.availableComputeDevices.map(\.description),
             "physical_memory_bytes": ProcessInfo.processInfo.physicalMemory,
+            "coreml_specialization_strategy": strategy, "fresh_source_path": staging != nil,
             "complete": false, "success": false]
         try write(report, to: output)
         print("Compute probe:", relative, "preference", preference, "Core AI devices", available)
@@ -61,7 +84,7 @@ extension DeviceBenchmark {
             if asset.pathExtension == "mlmodelc" {
                 let config = MLModelConfiguration()
                 config.computeUnits = preference == "cpu" ? .cpuOnly : .cpuAndNeuralEngine
-                config.optimizationHints.specializationStrategy = .fastPrediction
+                config.optimizationHints.specializationStrategy = strategy == "default" ? .default : .fastPrediction
                 // watchOS requires compilation before deployment.
                 let compiled = asset
                 let model = try MLModel(contentsOf: compiled, configuration: config)
@@ -146,7 +169,10 @@ extension DeviceBenchmark {
                                 let error = zip(actual, target).reduce(0.0) { $0 + pow(Double($1.0)-Double($1.1), 2) }
                                 let norm = target.reduce(0.0) { $0 + pow(Double($1), 2) }
                                 let relative = sqrt(error / max(norm, 1e-30))
-                                metrics[name] = ["relative_rms": relative]
+                                let hash = actual.withUnsafeBytes {
+                                    SHA256.hash(data: Data($0)).map { String(format: "%02x", $0) }.joined()
+                                }
+                                metrics[name] = ["relative_rms": relative, "output_sha256": hash]
                                 guard relative < 0.1 else { throw GraniteError.invalidBundle("Encoder fixture numerical mismatch: \(relative)") }
                             }
                         } else {

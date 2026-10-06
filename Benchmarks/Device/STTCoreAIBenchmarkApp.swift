@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAI
+import CoreML
 import CryptoKit
 import Darwin
 import Foundation
@@ -35,9 +36,67 @@ import Synchronization
                 DeviceBenchmark.recordLifecycle(phase)
             }
             .task {
+                if !hasStarted, let source = DeviceBenchmark.option("--install-mfa") {
+                    hasStarted = true
+                    var exitCode: Int32 = 0
+                    do {
+                        display.text = try await Task.detached {
+                            try DeviceBenchmark.installMFA(source: source)
+                        }.value
+                        print(display.text)
+                    } catch {
+                        display.text = error.localizedDescription
+                        print("MFA installation failed: \(error)")
+                        exitCode = 1
+                    }
+                    if ProcessInfo.processInfo.arguments.contains("--exit-after-run") {
+                        try? await Task.sleep(for: .seconds(1))
+                        exit(exitCode)
+                    }
+                    return
+                }
+                #if os(watchOS)
+                if !hasStarted, let policies = DeviceBenchmark.option("--install-watch-policies") {
+                    hasStarted = true
+                    var exitCode: Int32 = 0
+                    do {
+                        let report = try await Task.detached {
+                            let result = try WatchModelSeeder.installPolicies(source: policies, ultra: DeviceBenchmark.option("--install-watch-ultra"))
+                            return try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
+                        }.value
+                        try report.write(to: URL.documentsDirectory.appendingPathComponent("watch-policy-install.json"), options: .atomic)
+                        display.text = "Watch model policies updated; other models preserved."
+                        print(display.text)
+                    } catch {
+                        display.text = error.localizedDescription
+                        print("Watch policy update failed: \(error)")
+                        exitCode = 1
+                    }
+                    if ProcessInfo.processInfo.arguments.contains("--exit-after-run") {
+                        try? await Task.sleep(for: .seconds(1))
+                        exit(exitCode)
+                    }
+                    return
+                }
+                if !hasStarted, ProcessInfo.processInfo.arguments.contains("--seed-watch-models") {
+                    hasStarted = true
+                    do {
+                        let display = display
+                        try await Task.detached {
+                            try await WatchModelSeeder.seed { await display.update($0) }
+                        }.value
+                        display.text = "Watch models installed."
+                        print("Watch models installed in shared storage.")
+                    } catch {
+                        display.text = error.localizedDescription
+                        print("Watch model installation failed: \(error)")
+                    }
+                    return
+                }
+                #endif
                 guard !hasStarted, ProcessInfo.processInfo.arguments.contains("--run-benchmark") else { return }
                 hasStarted = true
-                display.text = "Preparing speech model…"
+                display.text = "Preparing benchmark model…"
                 let screenSleep = ScreenSleepService()
                 screenSleep.setScreenSleepDisabled(true)
                 defer { screenSleep.setScreenSleepDisabled(false) }
@@ -170,6 +229,7 @@ enum DeviceBenchmark {
                 "uninterrupted_foreground": initialState == "active" && during.allSatisfy { $0.state == "active" },
                 "events": during.map { ["state": $0.state, "seconds_from_start": $0.uptime - start] as [String: Any] }]
     }
+    static var isActive: Bool { lifecycle.withLock { $0.last?.state == "active" } }
     struct SampleState: Sendable {
         var phase = "starting"
         var peak: UInt64 = 0
@@ -231,6 +291,9 @@ enum DeviceBenchmark {
     }
     static func run(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
         setbuf(stdout, nil)
+        guard ["default", "fastPrediction"].contains(option("--coreml-strategy") ?? "fastPrediction") else {
+            throw GraniteError.invalidBundle("--coreml-strategy must be default or fastPrediction")
+        }
         // A cached load can finish before SwiftUI's first active-scene event.
         // Keep startup animation out of both warmup and clean timing intervals.
         let foregroundDeadline = ProcessInfo.processInfo.systemUptime + 30
@@ -243,6 +306,15 @@ enum DeviceBenchmark {
         if let source = option("--install-nemotron-preview") {
             return try installNemotronPreview(source: source)
         }
+        #if os(watchOS)
+        if ProcessInfo.processInfo.arguments.contains("--watch-catchup") {
+            return try await WatchCatchupBenchmark.run(progress: progress)
+        }
+        #endif
+        if option("--mfa-model") != nil { return try await runMFA(progress: progress) }
+        #if os(watchOS)
+        if option("--llm-model") != nil { return try await WatchLlamaBenchmark.run(progress: progress) }
+        #endif
         if option("--cache-probe") != nil {
             return try await runCacheProbe(progress: progress)
         }
@@ -253,7 +325,7 @@ enum DeviceBenchmark {
             throw GraniteError.invalidBundle("Pass --model and --audio relative to Documents.")
         }
         let root = URL.documentsDirectory
-        let modelDirectory: URL
+        var modelDirectory: URL
         if option("--group-model") != nil {
             guard !modelName.split(separator: "/", omittingEmptySubsequences: false)
                 .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
@@ -262,6 +334,14 @@ enum DeviceBenchmark {
             }
             modelDirectory = group.appendingPathComponent(modelName)
         } else { modelDirectory = root.appendingPathComponent(modelName) }
+        var freshDirectory: URL?
+        if ProcessInfo.processInfo.arguments.contains("--fresh-coreml-source") {
+            let copy = root.appendingPathComponent("CoreMLPreparation-" + UUID().uuidString)
+            try FileManager.default.copyItem(at: modelDirectory, to: copy)
+            modelDirectory = copy
+            freshDirectory = copy
+        }
+        defer { if let freshDirectory { try? FileManager.default.removeItem(at: freshDirectory) } }
         let output = root.appendingPathComponent(option("--output") ?? "benchmark-result.json")
         let state = Mutex(SampleState())
         let stageTimings = Mutex<[String: [Double]]>([:])
@@ -300,7 +380,13 @@ enum DeviceBenchmark {
             verifiedFiles = try verify(modelDirectory)
             print("Verified", verifiedFiles, "model files; footprint", footprint(), "app headroom", os_proc_available_memory())
         }
-        state.withLock { $0.phase = "Preparing model"; $0.peak = footprint(); $0.minimumAvailable = UInt64(os_proc_available_memory()) }
+        let preparationMemory = memorySnapshot()
+        state.withLock {
+            $0.phase = "Preparing model"; $0.peak = preparationMemory["client_footprint_bytes", default: 0]
+            $0.peakNeural = preparationMemory["neural_nofootprint_total_bytes", default: 0]
+            $0.peakCombined = $0.peak + $0.peakNeural
+            $0.minimumAvailable = UInt64(os_proc_available_memory())
+        }
         let preparationStart = ProcessInfo.processInfo.systemUptime
         if let name = option("--invalidate-asset-cache") {
             guard !name.isEmpty, !name.contains("/"), name.hasSuffix(".aimodel") else {
@@ -323,7 +409,8 @@ enum DeviceBenchmark {
                 onPreparationStage: { label in state.withLock { $0.phase = "Preparing model — \(label)" } },
                 progress: progress)
         }
-        if format == "nemotron-rnnt-streaming-coreai-v1" || format == "nemotron3-diarization-coreai-v1" {
+        if format == "nemotron-rnnt-streaming-coreai-v1" || format == "nemotron3-diarization-coreai-v1"
+            || format == "nemotron3-diarization-coreml-v1" || format == "nemotron-rnnt-streaming-coreml-v1" {
             return try await runStateful(modelDirectory: modelDirectory, metadata: metadata!, output: output,
                 state: state, verifiedFiles: verifiedFiles, onPreparationStage: { label in
                     state.withLock { $0.phase = "Preparing model — \(label)" }
@@ -331,13 +418,15 @@ enum DeviceBenchmark {
                 }, progress: progress)
         }
         let isTurboCTC = format == "granite-turboctc-coreai-v1"
+        let isCoreMLParakeet = format == "parakeet-tdt-coreml-v1"
         let parakeetBundle = format == "parakeet-tdt-coreai-v1" ? try ParakeetModelBundle(directory: modelDirectory) : nil
         let hybridBundle = format == "parakeet-hybrid-coreai-v1" ? try ParakeetHybridModelBundle(directory: modelDirectory) : nil
         let coreMLHybrid = option("--coreml-hybrid")
+        let isCoreMLAcoustic = coreMLHybrid != nil || isCoreMLParakeet
         guard let coreMLConcurrency = Int(option("--coreml-concurrency") ?? "1"),
               (1...4).contains(coreMLConcurrency),
-              coreMLHybrid != nil || option("--coreml-concurrency") == nil else {
-            throw GraniteError.invalidBundle("--coreml-concurrency requires --coreml-hybrid and a value from 1 through 4")
+              isCoreMLAcoustic || option("--coreml-concurrency") == nil else {
+            throw GraniteError.invalidBundle("--coreml-concurrency requires a Core ML acoustic runtime and a value from 1 through 4")
         }
         if let coreMLHybrid {
             guard hybridBundle != nil, !coreMLHybrid.split(separator: "/", omittingEmptySubsequences: false)
@@ -346,17 +435,17 @@ enum DeviceBenchmark {
             }
         }
         let cpuOnly = ProcessInfo.processInfo.arguments.contains("--cpu-only")
-        if cpuOnly && hybridBundle == nil {
-            throw GraniteError.invalidBundle("--cpu-only currently requires a Parakeet hybrid bundle")
+        if cpuOnly && hybridBundle == nil && !isCoreMLParakeet {
+            throw GraniteError.invalidBundle("--cpu-only requires a Parakeet hybrid or experimental Core ML bundle")
         }
         let cohereBundle = format == "cohere-transcribe-coreai-v1" ? try CohereModelBundle(directory: modelDirectory) : nil
         let qwenASRBundle = format == "qwen3-asr-coreai-v1" ? try QwenASRModelBundle(directory: modelDirectory) : nil
         let turboBundle = isTurboCTC ? try TurboCTCModelBundle(directory: modelDirectory) : nil
-        let bundle = isTurboCTC || isNative || parakeetBundle != nil || hybridBundle != nil || cohereBundle != nil || qwenASRBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
+        let bundle = isTurboCTC || isNative || isCoreMLParakeet || parakeetBundle != nil || hybridBundle != nil || cohereBundle != nil || qwenASRBundle != nil ? nil : try GraniteModelBundle(directory: modelDirectory)
         let preparationEvents = Mutex<[GranitePreparationProgress]>([])
         let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
             let label: String
-            let suffix = coreMLHybrid == nil ? "aimodel" : "mlmodelc"
+            let suffix = isCoreMLAcoustic ? "mlmodelc" : "aimodel"
             if event.phase != .starting { preparationEvents.withLock { $0.append(event) } }
             if event.phase == .ready {
                 label = "Prepared \(event.completedAssets)/\(event.totalAssets): \(event.asset).\(suffix) — \(String(format: "%.2f", event.seconds)) s, \(event.functionCount) functions"
@@ -397,6 +486,13 @@ enum DeviceBenchmark {
         } else if let turboBundle {
             base = try TurboCTCTranscriber(bundle: turboBundle, preparationProgress: preparationProgress,
                 stageTiming: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
+        } else if isCoreMLParakeet {
+            guard option("--decoding") == nil || option("--decoding") == "tdt" else {
+                throw GraniteError.invalidBundle("Parakeet V2 Core ML uses the TDT decoding head")
+            }
+            base = try CoreMLParakeetTDTBenchmark(directory: modelDirectory, cpuOnly: cpuOnly,
+                concurrency: coreMLConcurrency, progress: preparationProgress,
+                timing: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } })
         } else if let parakeetBundle {
             base = try parakeetBundle.makeTranscriber(preparationProgress: preparationProgress)
         } else if let hybridBundle {
@@ -439,17 +535,20 @@ enum DeviceBenchmark {
         try await vad?.prepare()
         let preparation = ProcessInfo.processInfo.systemUptime - preparationStart
         var cachedPlacement: [String: STTModelPlacement] = [:]
-        for asset in coreMLHybrid == nil ? STTModelCache.loadedAssets(in: modelDirectory) : [] {
+        for asset in isCoreMLAcoustic ? [] : STTModelCache.loadedAssets(in: modelDirectory) {
             cachedPlacement[asset.lastPathComponent] = STTModelCache.placement(for: asset,
                 options: cpuOnly ? .cpuOnly : .init(preferredComputeUnitKind: .neuralEngine))
         }
         let placementJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(cachedPlacement))
         print("Cached placement", cachedPlacement.mapValues { $0.status.rawValue })
         let loadLifecycle = lifecycleReport(from: preparationStart, to: preparationStart + preparation)
-        let loadMemory = state.withLock { ["peak_client_footprint_bytes": $0.peak, "minimum_available_app_bytes": $0.minimumAvailable] }
+        let loadMemory = state.withLock { ["peak_client_footprint_bytes": $0.peak,
+            "peak_neural_nofootprint_total_bytes": $0.peakNeural, "peak_combined_attributed_bytes": $0.peakCombined,
+            "minimum_available_app_bytes": $0.minimumAvailable] }
         print("Prepared model in", preparation, "seconds")
         let loadSnapshot = memorySnapshot()
         try write(["load_seconds": preparation, "load_memory": loadMemory, "load_instant_memory": loadSnapshot,
+                   "load_scope": isCoreMLAcoustic ? "Loading precompiled .mlmodelc packages; any on-device specialization is included and not independently observed. Source compilation is measured separately." : "Core AI specialization and function loading",
                    "cached_placement_evidence": placementJSON,
                    "load_lifecycle": loadLifecycle,
                    "preparation_assets": try JSONSerialization.jsonObject(with: JSONEncoder().encode(preparationEvents.withLock { $0 }))],
@@ -461,7 +560,7 @@ enum DeviceBenchmark {
         if ProcessInfo.processInfo.arguments.contains("--prepare-only") {
             try write(["complete": true, "prepare_only": true, "load_seconds": preparation,
                        "cached_placement_evidence": placementJSON,
-                       "before_settle": loadSnapshot, "after_settle": memorySnapshot(), "load_lifecycle": loadLifecycle], to: output)
+                       "load_memory": loadMemory, "before_settle": loadSnapshot, "after_settle": memorySnapshot(), "load_lifecycle": loadLifecycle], to: output)
             await runtime.release()
             return "Preparation complete."
         }
@@ -507,9 +606,9 @@ enum DeviceBenchmark {
         let source = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
         var runs: [[String: Any]] = []
         var report: [String: Any] = ["model": modelName,
-            "decoding_mode": option("--decoding") ?? hybridBundle?.defaultDecodingMode.rawValue ?? "model-default",
+            "decoding_mode": option("--decoding") ?? hybridBundle?.defaultDecodingMode.rawValue ?? (isCoreMLParakeet ? "tdt" : "model-default"),
             "host_build_configuration": hostBuildConfiguration,
-            "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : (coreMLHybrid != nil
+            "backend": isNative ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads" : (isCoreMLAcoustic
                 ? "Experimental Core ML \(cpuOnly ? "CPU-only" : "CPU+ANE") encoder; CPU decoder; \(coreMLConcurrency) concurrent async requests"
                 : (cpuOnly ? "Core AI CPU-only encoder; CPU decoder" : "Core AI, ANE preferred")),
             "coreai_available_compute_units": ComputeUnitKind.availableKinds.map { String(describing: $0) }.sorted(),
@@ -532,10 +631,20 @@ enum DeviceBenchmark {
             "complete": false,
             "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
             "invalidated_asset_cache": option("--invalidate-asset-cache") as Any? ?? NSNull()]
-        if coreMLHybrid != nil {
+        if isCoreMLAcoustic {
             report["coreml_encoder_concurrency"] = coreMLConcurrency
-            report["coreml_recording_batch_size"] = 8
+            if let batched = base as? any STTBatchTranscribing {
+                report["coreml_recording_batch_size"] = await batched.recordingBatchSize
+            }
             report["coreml_prediction_api"] = "async"
+            report["coreml_specialization_strategy"] = option("--coreml-strategy") ?? "fastPrediction"
+            report["coreml_fresh_source_path"] = freshDirectory != nil
+            report["coreml_requested_compute_units"] = cpuOnly ? "cpuOnly" : "cpuAndNeuralEngine"
+            report["coreml_load_scope"] = "Loading precompiled .mlmodelc packages; any on-device specialization is included and not independently observed. Source compilation is measured separately."
+            if let policyData = try? Data(contentsOf: modelDirectory.appendingPathComponent("runtime.json")),
+               let policy = try? JSONSerialization.jsonObject(with: policyData) {
+                report["coreml_runtime_policy"] = policy
+            }
         }
         for index in 0..<max(1, Int(option("--runs") ?? "3") ?? 3) {
             let result = try await transcribe(audioName, phase: "Run \(index + 1)")
@@ -768,5 +877,272 @@ extension DeviceBenchmark {
                   to: URL.documentsDirectory.appendingPathComponent(option("--output") ?? "preview-install.json"))
         print("Installed verified dual-mode Nemotron English; other models preserved.")
         return "Nemotron English updated. Other models preserved."
+    }
+}
+
+#if os(watchOS)
+/// Developer-only installation into a dedicated namespace. No existing app's
+/// models or specialization caches are deleted.
+private enum WatchModelSeeder {
+    static func installPolicies(source name: String, ultra: String?) throws -> [String: Any] {
+        func component(_ value: String) throws {
+            guard !value.isEmpty, value != ".", value != "..", !value.contains("/"), !value.contains("\\") else {
+                throw GraniteError.invalidBundle("Invalid developer bundle name")
+            }
+        }
+        try component(name)
+        guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let manager = FileManager.default
+        let root = group.appendingPathComponent("CoreMLWatch/Models", isDirectory: true)
+        let source = URL.documentsDirectory.appendingPathComponent(name, isDirectory: true)
+        if let ultra {
+            try component(ultra)
+            let target = root.appendingPathComponent("parakeet-ultra-watch", isDirectory: true)
+            if !manager.fileExists(atPath: target.path) {
+                let candidate = URL.documentsDirectory.appendingPathComponent(ultra, isDirectory: true)
+                let metadata = try object(candidate.appendingPathComponent("metadata.json"))
+                guard metadata["repository"] as? String == "moondream/parakeet-ultra" else {
+                    throw GraniteError.invalidBundle("Expected qualified Ultra source")
+                }
+                let staging = root.appendingPathComponent(".ultra-install-" + UUID().uuidString)
+                defer { try? manager.removeItem(at: staging) }
+                try manager.copyItem(at: candidate, to: staging)
+                try manager.moveItem(at: staging, to: target)
+            }
+        }
+        let backup = URL.documentsDirectory.appendingPathComponent("watch-policy-backup-" + UUID().uuidString)
+        try manager.createDirectory(at: backup, withIntermediateDirectories: true)
+        var before: [String: Any] = [:], after: [String: Any] = [:]
+        var models = ["nemotron-streaming-watch", "diarization-fast32-watch"]
+        if manager.fileExists(atPath: root.appendingPathComponent("parakeet-ultra-watch").path) { models.append("parakeet-ultra-watch") }
+        for model in models {
+            let target = root.appendingPathComponent(model), incoming = source.appendingPathComponent(model)
+            let runtime = try object(incoming.appendingPathComponent("runtime.json"))
+            let loading = try object(incoming.appendingPathComponent("loading.json"))
+            let original = try object(target.appendingPathComponent("runtime.json"))
+            var expected = original; expected["specialization_strategy"] = "default"
+            guard NSDictionary(dictionary: expected).isEqual(to: runtime),
+                  loading["specialization_strategy"] as? String == "default",
+                  let seconds = loading["cold_load_seconds"] as? [String: Double],
+                  seconds.values.allSatisfy({ $0.isFinite && $0 > 0 }),
+                  let graphs = try object(target.appendingPathComponent("metadata.json"))["graphs"] as? [String],
+                  graphs.allSatisfy({ seconds[URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] != nil }) else {
+                throw GraniteError.invalidBundle("Policy update changes more than the qualified specialization strategy")
+            }
+            before[model] = original
+            for file in ["runtime.json", "loading.json"] {
+                let old = target.appendingPathComponent(file)
+                if manager.fileExists(atPath: old.path) {
+                    try manager.copyItem(at: old, to: backup.appendingPathComponent(model + "-" + file))
+                }
+                try Data(contentsOf: incoming.appendingPathComponent(file)).write(to: old, options: .atomic)
+            }
+            after[model] = runtime
+        }
+        return ["before": before, "after": after, "backup": backup.lastPathComponent,
+                "changed_files_only": ["runtime.json", "loading.json"]]
+    }
+
+    private static func object(_ url: URL) throws -> [String: Any] {
+        guard let value = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any] else {
+            throw GraniteError.invalidBundle("Invalid policy metadata")
+        }
+        return value
+    }
+
+    static func seed(onProgress: @escaping @Sendable (String) async -> Void) async throws {
+        guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let destination = group.appendingPathComponent("CoreMLWatch/Models", isDirectory: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let models = [("watch-nemotron-streaming-20261005", "nemotron-streaming-watch"),
+                      ("watch-diarization-20261005", "diarization-fast32-watch"),
+                      ("watch-parakeet-v2-20261005", "parakeet-v2-watch")]
+        for (sourceName, name) in models {
+            await onProgress("Installing \(name)")
+            let source = URL.documentsDirectory.appendingPathComponent(sourceName, isDirectory: true)
+            let target = destination.appendingPathComponent(name, isDirectory: true)
+            guard FileManager.default.fileExists(atPath: source.appendingPathComponent("metadata.json").path) else {
+                throw CocoaError(.fileReadNoSuchFile)
+            }
+            // This task only seeds new directories. An existing installation
+            // needs an explicit model update rather than broad cache removal.
+            if FileManager.default.fileExists(atPath: target.path) { continue }
+            let staging = destination.appendingPathComponent(".install-" + UUID().uuidString, isDirectory: true)
+            do {
+                try FileManager.default.copyItem(at: source, to: staging)
+                try FileManager.default.moveItem(at: staging, to: target)
+            } catch {
+                try? FileManager.default.removeItem(at: staging)
+                throw error
+            }
+        }
+    }
+}
+#endif
+
+
+extension DeviceBenchmark {
+    /// Developer fixture installation only. Never replaces or clears an
+    /// existing model directory, or touches another model's cache.
+    static func installMFA(source name: String) throws -> String {
+        guard !name.isEmpty, !name.contains("/"), !name.contains("\\"), name != ".", name != "..",
+              let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+            throw GraniteError.invalidBundle("Invalid MFA installation source or unavailable group")
+        }
+        let source = URL.documentsDirectory.appendingPathComponent(name, isDirectory: true)
+        _ = try MFAForcedAlignerBundle(directory: source)
+        #if os(watchOS)
+        let target = group.appendingPathComponent("CoreMLWatch/Models/mfa-english-watch", isDirectory: true)
+        #else
+        let client = SHA256.hash(data: Data("zeropascals.Lexeme".utf8)).map { String(format: "%02x", $0) }.joined()
+        let target = group.appendingPathComponent("Library/Application Support/SharedModels/v1/Clients/\(client)/SpeechModels/MFAEnglish", isDirectory: true)
+        #endif
+        let manager = FileManager.default
+        if manager.fileExists(atPath: target.path) {
+            _ = try MFAForcedAlignerBundle(directory: target)
+            return "English MFA already installed. Existing models preserved."
+        }
+        let parent = target.deletingLastPathComponent()
+        try manager.createDirectory(at: parent, withIntermediateDirectories: true)
+        let staging = parent.appendingPathComponent(".mfa-install-\(UUID().uuidString)", isDirectory: true)
+        defer { try? manager.removeItem(at: staging) }
+        try manager.copyItem(at: source, to: staging)
+        _ = try MFAForcedAlignerBundle(directory: staging)
+        try manager.moveItem(at: staging, to: target)
+        return "English MFA installed. Other models preserved."
+    }
+
+    private struct MFAInput: Decodable {
+        struct Word: Decodable { let text: String; let start: Double; let end: Double }
+        let id: String
+        let audio: String
+        let text: String
+        let gold: [Word]?
+    }
+
+    static func runMFA(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
+        guard let model = option("--mfa-model"), let corpus = option("--mfa-corpus") else {
+            throw GraniteError.invalidBundle("MFA benchmark needs --mfa-model DIR --mfa-corpus JSON")
+        }
+        let directory = URL.documentsDirectory.appendingPathComponent(model)
+        let inputs = try JSONDecoder().decode([MFAInput].self,
+            from: Data(contentsOf: URL.documentsDirectory.appendingPathComponent(corpus)))
+        let output = URL.documentsDirectory.appendingPathComponent(option("--output") ?? "mfa.json")
+        let memory = Mutex<[String: UInt64]>([:])
+        let sampler = Task.detached {
+            while !Task.isCancelled {
+                let snapshot = memorySnapshot()
+                memory.withLock { peak in
+                    for (key,value) in snapshot where key != "available_app_bytes" { peak[key] = max(peak[key,default:0],value) }
+                }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        defer { sampler.cancel() }
+        let begin = ProcessInfo.processInfo.systemUptime
+        let thermalStart = ProcessInfo.processInfo.thermalState.rawValue
+        let bundle = try MFAForcedAlignerBundle(directory: directory)
+        let aligner = MFAForcedAligner(bundle: bundle)
+        await progress("Loading MFA acoustic model and dictionary")
+        let loadStart = ProcessInfo.processInfo.systemUptime
+        try await aligner.prepare()
+        let load = ProcessInfo.processInfo.systemUptime - loadStart
+        let loadMemory = memorySnapshot()
+        if ProcessInfo.processInfo.arguments.contains("--mfa-watch-live") {
+            guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models") else {
+                throw GraniteError.invalidBundle("Watch speech shared storage is unavailable")
+            }
+            let root = group.appendingPathComponent("CoreMLWatch/Models")
+            let streaming = try CoreMLNemotronStreamingTranscriber(directory: root.appendingPathComponent("nemotron-streaming-watch"), wordTimings: .requested)
+            let diarizer = try CoreMLNemotronDiarizer(directory: root.appendingPathComponent("diarization-fast32-watch"))
+            await progress("Loading live speech and speaker models")
+            try await streaming.prepare(); try await diarizer.prepare()
+            var rows: [[String: Any]] = []
+            for input in inputs {
+                try await streaming.reset(); try await diarizer.reset()
+                let liveAligner = try STTLiveWordAligner(aligner: aligner)
+                let reader = try STTAudioFileReader(url: URL.documentsDirectory.appendingPathComponent(input.audio))
+                var pcm: [Float] = []
+                while let part = try reader.read() { pcm += part }
+                var offset = 0, native: [STTWordTiming] = [], words: [STTWordTiming] = []
+                var asrTimes: [Double] = [], alignmentTimes: [Double] = [], diarizationTimes: [Double] = []
+                while offset < pcm.count {
+                    let end = min(pcm.count, offset + 17920), part = Array(pcm[offset..<end])
+                    try await liveAligner.append(pcm: part)
+                    let start = ProcessInfo.processInfo.systemUptime
+                    let update = try await streaming.process(pcm: part)
+                    asrTimes.append(ProcessInfo.processInfo.systemUptime - start)
+                    native = update.wordTimings ?? []
+                    let alignmentStart = ProcessInfo.processInfo.systemUptime
+                    words = try await liveAligner.align(words: native)
+                    alignmentTimes.append(ProcessInfo.processInfo.systemUptime - alignmentStart)
+                    let diarizationStart = ProcessInfo.processInfo.systemUptime
+                    _ = try await diarizer.process(pcm: part)
+                    diarizationTimes.append(ProcessInfo.processInfo.systemUptime - diarizationStart)
+                    offset = end
+                }
+                native = try await streaming.finish().wordTimings ?? []
+                words = try await liveAligner.align(words: native)
+                rows.append(["id": input.id, "audio_seconds": Double(pcm.count)/16000,
+                    "asr_seconds": asrTimes, "alignment_seconds": alignmentTimes, "diarization_seconds": diarizationTimes,
+                    "native": native.map { ["text": $0.text, "start": $0.startSeconds, "end": $0.endSeconds] },
+                    "words": words.map { ["text": $0.text, "start": $0.startSeconds, "end": $0.endSeconds] }])
+                await progress("Live alignment: " + input.id)
+            }
+            try await streaming.unload(); try await diarizer.unload(); await aligner.unload()
+            let report: [String: Any] = ["complete": true, "live": rows, "load_seconds": load,
+                "peak_memory": memory.withLock { $0 }, "lifecycle": lifecycleReport(from: begin, to: ProcessInfo.processInfo.systemUptime)]
+            try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: output, options: .atomic)
+            return "Live MFA complete"
+        }
+        let runs = Int(option("--runs") ?? "3") ?? 3
+        guard (1...10).contains(runs) else { throw GraniteError.invalidBundle("Invalid MFA run count") }
+        var rows: [[String:Any]] = [], live: [[String:Any]] = []
+        for input in inputs {
+            let reader = try STTAudioFileReader(url: URL.documentsDirectory.appendingPathComponent(input.audio))
+            var pcm: [Float] = []
+            while let part = try reader.read() { pcm += part }
+            let duration = Double(pcm.count) / 16000
+            await progress("Aligning " + input.id)
+            var times: [Double] = [], words: [STTWordTiming] = []
+            for _ in 0..<runs {
+                let start = ProcessInfo.processInfo.systemUptime
+                words = try await aligner.wordTimings(pcm: pcm, transcript: input.text)
+                times.append(ProcessInfo.processInfo.systemUptime - start)
+            }
+            rows.append(["id":input.id,"audio_seconds":duration,"seconds":times,
+                "words":words.map { ["text":$0.text,"start":$0.startSeconds,"end":$0.endSeconds] }])
+            if ProcessInfo.processInfo.arguments.contains("--mfa-live-control"), let gold = input.gold {
+                var cutoff = 1.12
+                while cutoff < duration {
+                    let selected = gold.filter { $0.end <= cutoff - 0.1 && $0.start >= max(0,cutoff - 8) }
+                    if let first = selected.first {
+                        let startSample = max(0,Int((first.start - 0.25)*16000))
+                        let endSample = min(pcm.count,Int(cutoff*16000))
+                        let start = ProcessInfo.processInfo.systemUptime
+                        let aligned = try await aligner.wordTimings(pcm: Array(pcm[startSample..<endSample]),
+                            transcript: selected.map(\.text).joined(separator:" "))
+                        live.append(["id":input.id,"cutoff":cutoff,"seconds":ProcessInfo.processInfo.systemUptime-start,
+                            "window_seconds":Double(endSample-startSample)/16000,
+                            "words":aligned.map { ["text":$0.text,"start":Double(startSample)/16000+$0.startSeconds,
+                                "end":Double(startSample)/16000+$0.endSeconds] }])
+                    }
+                    cutoff += 1.12
+                }
+            }
+        }
+        await aligner.unload()
+        let end = ProcessInfo.processInfo.systemUptime
+        let report: [String:Any] = ["complete":true,"backend":"MFA native CPU/Accelerate",
+            "model_version":bundle.version,"load_seconds":load,"load_memory":loadMemory,
+            "peak_memory":memory.withLock { $0 },"lifecycle":lifecycleReport(from:begin,to:end),
+            "thermal_start":thermalStart,"thermal_end":ProcessInfo.processInfo.thermalState.rawValue,
+            "clips":rows,"live_controls":live]
+        try write(report,to:output)
+        return "MFA alignment benchmark complete."
     }
 }

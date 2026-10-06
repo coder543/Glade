@@ -6,7 +6,11 @@ public struct GraniteAudioChunk: Sendable {
     // Keep the original recurrent VAD results for capacity-driven subdivision.
     let speech: [SpeechProbability]
 
-    init(samples: [Float], startSample: Int64, speech: [SpeechProbability] = []) {
+    public init(samples: [Float], startSample: Int64) {
+        self.init(samples: samples, startSample: startSample, speech: [])
+    }
+
+    init(samples: [Float], startSample: Int64, speech: [SpeechProbability]) {
         self.samples = samples; self.startSample = startSample; self.speech = speech
     }
 }

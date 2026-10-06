@@ -12,11 +12,8 @@ public actor ParakeetUltraChunker: STTModelChunking {
     private let features: ParakeetFeatures
     private let weights: [Float]
     private let layout: [String:Tensor]
-    private let maximum: Int
+    private var planner: ParakeetUltraAudioPlanner
     private var function: InferenceFunction?
-    private var incoming: [Float] = [], carry: [Float] = []
-    private var regions: [(start:Int,end:Int)] = []
-    private var consumed: Int64 = 0
     private var busy = false
 
     public init(bundle: ParakeetModelBundle, maximumSeconds: Double = 30) throws {
@@ -24,7 +21,7 @@ public actor ParakeetUltraChunker: STTModelChunking {
             throw GraniteError.invalidBundle("Ultra chunking requires its speech head and at least one second")
         }
         self.bundle = bundle
-        maximum = Int(min(maximumSeconds,30,bundle.maximumAudioSeconds)*16000)
+        planner = try ParakeetUltraAudioPlanner(maximumSeconds: min(maximumSeconds,30,bundle.maximumAudioSeconds))
         features = try ParakeetFeatures(directory:bundle.directory)
         weights = try ParakeetFeatures.floats(bundle.directory.appendingPathComponent("vad.f32"))
         layout = try JSONDecoder().decode([String:Tensor].self,from:Data(contentsOf:bundle.directory.appendingPathComponent("vad.json")))
@@ -41,47 +38,15 @@ public actor ParakeetUltraChunker: STTModelChunking {
     public func append(_ samples: [Float], final: Bool = false) async throws -> [GraniteAudioChunk] {
         guard !busy, samples.allSatisfy(\.isFinite) else { throw GraniteError.invalidBundle("invalid Ultra audio or concurrent chunk planning") }
         busy = true; defer { busy = false }
-        incoming += samples
-        if final && consumed == 0 && carry.isEmpty && incoming.count <= maximum {
-            guard !incoming.isEmpty else { return [] }
-            let result = GraniteAudioChunk(samples:incoming,startSample:0)
-            consumed += Int64(incoming.count); incoming.removeAll(); return [result]
-        }
+        planner.append(samples)
+        if final, let short = planner.finishShortRecording() { return short }
         var chunks: [GraniteAudioChunk] = []
-        let blockSize = 120*16000
-        while incoming.count >= blockSize || (final && !incoming.isEmpty) {
-            let count = min(blockSize,incoming.count), block = Array(incoming.prefix(count))
-            incoming.removeFirst(count)
-            let blockRegions = try await speechRegions(block)
-            let offset = carry.count
-            regions += blockRegions.map { ($0.start+offset,$0.end+offset) }
-            carry += block
-            while carry.count > maximum {
-                chunks.append(take(nextCut()))
-            }
+        while let block = planner.nextBlock(final: final) {
+            let probabilities = block.count < 320 ? [] : try await head(block)
+            chunks += planner.accept(block, probabilities: probabilities)
         }
-        if final && !carry.isEmpty { chunks.append(take(carry.count)) }
+        if final { chunks += planner.finish() }
         return chunks
-    }
-
-    private func take(_ count: Int) -> GraniteAudioChunk {
-        let chunk = GraniteAudioChunk(samples:Array(carry.prefix(count)),startSample:consumed)
-        carry.removeFirst(count); consumed += Int64(count)
-        regions = regions.filter { $0.end > count }.map { (max(0,$0.start-count),$0.end-count) }
-        return chunk
-    }
-
-    private func nextCut() -> Int {
-        var pauses: [(start:Int,end:Int)] = [], previous = 0
-        for region in regions {
-            if region.start-previous >= 3200 { pauses.append((previous,region.start)) }
-            previous = max(previous,region.end)
-        }
-        if carry.count-previous >= 3200 { pauses.append((previous,carry.count)) }
-        let inside = pauses.filter { $0.start >= 16000 && $0.end <= maximum }
-        let candidates = inside.isEmpty ? pauses.filter { (16000...maximum).contains(($0.start+$0.end)/2) } : inside
-        guard let chosen = candidates.last else { return maximum }
-        return (chosen.start+chosen.end)/2
     }
 
     /// Source block probabilities are exposed for explicit numerical checks.
@@ -103,24 +68,6 @@ public actor ParakeetUltraChunker: STTModelChunking {
         let loaded = try await CoreAIModelAsset.loadFunctions(asset:CoreAIModelAsset.required(in:bundle.directory,named:"subsampling"),
             options:SpecializationOptions(preferredComputeUnitKind:.neuralEngine),names:["frames_\(capacity)"],onRetry:{ _ in })
         function = loaded["frames_\(capacity)"]
-    }
-
-    private func speechRegions(_ pcm: [Float]) async throws -> [(start:Int,end:Int)] {
-        if pcm.count < 320 { return [(0,pcm.count)] }
-        let probabilities = try await head(pcm)
-        var raw: [(start:Int,end:Int)] = [], first: Int?
-        for i in 0...probabilities.count {
-            let speech = i < probabilities.count && probabilities[i] >= 0.5
-            if speech && first == nil { first = i*1280 }
-            if !speech, let start = first { raw.append((start,min(i*1280,pcm.count))); first = nil }
-        }
-        var joined: [(start:Int,end:Int)] = []
-        for region in raw {
-            if let previous = joined.last, region.start-previous.end < 1600 {
-                joined[joined.count-1] = (previous.start,region.end)
-            } else { joined.append(region) }
-        }
-        return joined.filter { $0.end-$0.start >= 1600 }
     }
 
     private func head(_ pcm: [Float]) async throws -> [Float] {

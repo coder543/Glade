@@ -80,3 +80,38 @@ and the environment with `coreai_torch`, selecting `--profile fast32` or
 `--profile fast128`. FP16 is the default. `--fused-qkv` and `--query-tile 128`
 are experiments, not selected defaults: neither improved the measured fast128
 throughput. No private Apple APIs are used by the runtime.
+
+## Experimental watchOS Core ML export
+
+`export_coreml.py` converts the same encoder/head and feature-stacking graph to
+portable `.mlpackage` files. It first checks the FP32 authoring graph against
+the independent source on real streaming audio and records fixtures across
+cache states. Conversion uses `skip_model_load=True`; it does not compile or
+run Core ML. `--precision w8a16 --fp16-output /path/to/baseline` additionally
+retains the FP16 baseline before compressing Transformer convolution weights
+with Core ML's per-channel symmetric int8 compressor. The projection,
+upsampler and classifier remain FP16. This quantizer requires its own
+qualification; previous Core AI W8 quality results do not transfer to it.
+
+The experimental metadata format is `nemotron3-diarization-coreml-v1`.
+For fast32, `embedding` maps `stacked [1,1024,1,36]` to
+`hidden [1,512,1,36]`; `encoder` takes `hidden [1,512,1,352]` and
+`valid [1,1,1,352]`, and emits `logits [1,8,8,352]`. All graph input/output
+arrays are FP16. fast128 changes the embedding capacity to 132 and encoder
+capacity to 448. Frontend sidecars, silence embeddings, cache policy and
+source arrival-order speaker slots match the Core AI contract.
+
+`validate_coreml.py --bundle /path/to/bundle --compute-units cpu-only
+--output agreement.json` explicitly loads and predicts the Core ML models,
+reporting logits, probabilities and threshold disagreement against the source
+fixtures. Run it in the shared machine's sequential model-measurement slot.
+These fixed-cache comparisons do not measure recursive cache drift or DER.
+
+The device benchmark's `CoreMLDiarizationBenchmark` uses public async Core ML
+prediction and reuses the native frontend and cache updater. After separately
+compiling `embedding.mlpackage` and `encoder.mlpackage` for watchOS, place their
+`.mlmodelc` directories beside the metadata and sidecars. The harness accepts
+this self-contained directory as `--model`; `--cpu-only` selects the CPU policy.
+Predictions are serial because the stream's cache depends on each preceding
+update. Initial compilation, cached load, inference and measured Watch memory
+remain separate observations.

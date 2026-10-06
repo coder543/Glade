@@ -6,6 +6,13 @@
 - Preserve model semantics and all input audio. Quantization and chunking quality
   must be measured; do not infer accuracy from finite output or coherent text.
 - Keep model weights, user audio and compiled artifacts out of Git.
+- Store retained checkpoints and export experiments on `/Volumes/aiscratch`.
+  If the share is unavailable, do not silently substitute persistent local
+  storage. Use local staging only when needed for
+  an active task, then remove it when that task finishes.
+- After publication and verification against Hugging Face's recorded hashes,
+  delete redundant staging bundles. Retain unpublished candidates and useful
+  measurement evidence on aiscratch; published bundles can be downloaded again.
 - Routine tests are model-free. Real model benchmarks are explicitly invoked.
 - Run builds, test sessions and model measurements sequentially. Do not create
   simulators or run iPhone tests without the user's request.

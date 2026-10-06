@@ -1,0 +1,3894 @@
+{
+  "kaldi_revision": "e02e35f0254bb033fab73d1df99fc34123e31d56",
+  "openfst_version": "1.8.3",
+  "openfst_tar_sha256": "077714159d5cf3e38a80b6c6656d3ccc2c8b8b6c50bb41bb65c5fec10796bf53",
+  "kaldi_sources": [
+    {
+      "source": "src/base/kaldi-math.h",
+      "sha256": "b84b1fea693315ac1990e5b6a7bfca3c11f50ca6809c410c090688d8514840c3"
+    },
+    {
+      "source": "src/base/io-funcs.h",
+      "sha256": "cb55557ae21d1fc0be168562566f224d9814d49c01e216ccd63002d9888a9fd3"
+    },
+    {
+      "source": "src/base/timer.h",
+      "sha256": "ccc03ab19011487890a3d8541f76a92c9436ef434bb7e58994cd85532090ae6b"
+    },
+    {
+      "source": "src/base/kaldi-types.h",
+      "sha256": "98c3dc3b5af38fec7d00e49edb78b54eae91f69acf68632814fc98fd5efc7775"
+    },
+    {
+      "source": "src/base/kaldi-error.h",
+      "sha256": "da9b6814c311a762e502edf1d66d0eb0d5dbbb8379069081720fb6a6c4725bb9"
+    },
+    {
+      "source": "src/base/kaldi-utils.h",
+      "sha256": "a38441e29a0746973974793107261da668d1a057dfe281715c040d3ad8da5356"
+    },
+    {
+      "source": "src/base/io-funcs-inl.h",
+      "sha256": "290e6da64d8d1f2130d82ef410c1276e7f91966c851e8b73ab99b966094ab68e"
+    },
+    {
+      "source": "src/base/kaldi-common.h",
+      "sha256": "1584262d02dc376e1d2be0ff0d153f785dcd45ec44427e4135f0c8f065f4e027"
+    },
+    {
+      "source": "src/base/kaldi-math.cc",
+      "sha256": "77d0a6e1cf89b67f7f7ebb1703fa073ec8aa122fd7d4fb9388c472db890a89c8"
+    },
+    {
+      "source": "src/base/kaldi-error.cc",
+      "sha256": "74e1ebbba3ec633a26e2de79edb3639a24b85ef667e52f3588c4b1841b675f70"
+    },
+    {
+      "source": "src/base/io-funcs.cc",
+      "sha256": "81d051f25ac375d02287221c8b749f5f5f0269bf8b6b2f5d9490034f462d36cb"
+    },
+    {
+      "source": "src/base/kaldi-utils.cc",
+      "sha256": "652d32b9aee7d82de8746f0c48ed82cf77495879c10d0b10bdabe4f664dab426"
+    },
+    {
+      "source": "src/base/timer.cc",
+      "sha256": "155b1ffd889ddf7d9fc6ed9754a7b6e04312ded908689979373eccad82dd60a5"
+    },
+    {
+      "source": "src/matrix/kaldi-vector-inl.h",
+      "sha256": "232060a88b42e8792b38ab671046b34a9e559ed546bdf28239de587482d31bb2"
+    },
+    {
+      "source": "src/matrix/jama-svd.h",
+      "sha256": "2614ef0b03277e65eb6a65a432e1e4bbfad6e0b3d79197da5313760d1ca6420b"
+    },
+    {
+      "source": "src/matrix/kaldi-matrix.h",
+      "sha256": "010f0fe0d99897f61120323a3d3b2f5877f43ad4eca5847a49493e3867866346"
+    },
+    {
+      "source": "src/matrix/cblas-wrappers.h",
+      "sha256": "90eae75967c18b492b60a36c5fc0f0f3ffbee19df2e24d3e3ded18484eaf76d6"
+    },
+    {
+      "source": "src/matrix/matrix-functions-inl.h",
+      "sha256": "89df10bff05c4c2139af99b7638a9c92723bc99c0a6c40f25a328f156ac83dcc"
+    },
+    {
+      "source": "src/matrix/tp-matrix.h",
+      "sha256": "e7da6d1b83d39d9805fc383d1d94507d49b47d0115ce944a1afd8a00383d8079"
+    },
+    {
+      "source": "src/matrix/sp-matrix-inl.h",
+      "sha256": "39bffef6ca1fa33ded229304335276bebf0d56de8273b13a0e715f852d2a720e"
+    },
+    {
+      "source": "src/matrix/kaldi-matrix-inl.h",
+      "sha256": "ec2c436f6c1af786ccfa9579f7e8a5e462ab45a24560012f42fce042829e7c55"
+    },
+    {
+      "source": "src/matrix/compressed-matrix.h",
+      "sha256": "45cc999db072208a222659db657bad601469dbceb943fd2410b1bbab217e4a9c"
+    },
+    {
+      "source": "src/matrix/matrix-functions.h",
+      "sha256": "74bfe975d75be57b02e38f92cbadd6d02e6b34ef671d7af1bf25df0382d18bdc"
+    },
+    {
+      "source": "src/matrix/sp-matrix.h",
+      "sha256": "5cd245cfa1edf51dd1658aa07c18a5a85d8bd7a538969879913de577396c4c68"
+    },
+    {
+      "source": "src/matrix/matrix-lib.h",
+      "sha256": "51f822d6bcb3a0b0af0f1fd1bf7a6824decf6864fce89868ebaaf1d1bf0abadd"
+    },
+    {
+      "source": "src/matrix/sparse-matrix.h",
+      "sha256": "3dd48da06e714c5665c0cf9c0f0e077806c574cba7aaac4f736c68485c676721"
+    },
+    {
+      "source": "src/matrix/srfft.h",
+      "sha256": "a56568666badfa7f5d66c79107ae9f0e77f9b6a06dab75c5133986a1e1b22b67"
+    },
+    {
+      "source": "src/matrix/packed-matrix.h",
+      "sha256": "76e60e06bbf355fa4d8659c80ea0947db3d8a4e54012027572479ced58c2f91b"
+    },
+    {
+      "source": "src/matrix/kaldi-vector.h",
+      "sha256": "387717b863e1979d8baeab4148c43b7cb394c43bccbdea16e38ff22838491b09"
+    },
+    {
+      "source": "src/matrix/jama-eig.h",
+      "sha256": "939cb25e76c57791b9071ec8c25d500483bdfb5da58bf29cbcbaff2e9b7f377f"
+    },
+    {
+      "source": "src/matrix/kaldi-blas.h",
+      "sha256": "c0c5090c8cce7456eb282e7f2c615d7667d74631e3d206e73bc841c69eb61464"
+    },
+    {
+      "source": "src/matrix/optimization.h",
+      "sha256": "896c36fb790872f09a4da2def1cd78fa05612c98dcfec8587ee6b12857b1c012"
+    },
+    {
+      "source": "src/matrix/matrix-common.h",
+      "sha256": "d7845610d14da66ada1288787482ea296a1b65366490c292513dd1da498d3a1a"
+    },
+    {
+      "source": "src/matrix/numpy-array.h",
+      "sha256": "467c9af8df99824964df76284a98170f7d6952424630c2beb522396df0b257e4"
+    },
+    {
+      "source": "src/matrix/kaldi-matrix.cc",
+      "sha256": "c1f9bdd9f39cfa580ce9f0e01c6a228e3698f9864ece650662a57892e2eea262"
+    },
+    {
+      "source": "src/matrix/kaldi-vector.cc",
+      "sha256": "6c76353bc85f334055361325e7661822ab48580bec998e8f31e005295b91407c"
+    },
+    {
+      "source": "src/matrix/packed-matrix.cc",
+      "sha256": "64343363847cd8c71d1cd550858345b25ec1f20a753211d7de67a89a4829e77f"
+    },
+    {
+      "source": "src/matrix/sp-matrix.cc",
+      "sha256": "8802fcd3425eb0ff4de5f2cba20487bce5efab78e90dcb62ce1b0802e9d26a2a"
+    },
+    {
+      "source": "src/matrix/tp-matrix.cc",
+      "sha256": "b0ffcca947c4408fd7922b465798d9111609b68f2dcb73b97b3108cd1553593c"
+    },
+    {
+      "source": "src/matrix/matrix-functions.cc",
+      "sha256": "7823fbcfe3fb05c24d49915cdbe91ce19d7a1900a99b9a24f276f4c09fc3890c"
+    },
+    {
+      "source": "src/matrix/qr.cc",
+      "sha256": "d8a9edda677d6c10268b107a3b3a853e18f82b248bcb1c4bb920e6420da633d7"
+    },
+    {
+      "source": "src/matrix/srfft.cc",
+      "sha256": "355bddccf9006ef5e419018329ba895a3d000aea1375fd9c7d00df01c447b841"
+    },
+    {
+      "source": "src/matrix/compressed-matrix.cc",
+      "sha256": "5ea1b1c90d4258b0bac1bfd7a7884c2acd970169a3f5ed215350053f26cae773"
+    },
+    {
+      "source": "src/matrix/sparse-matrix.cc",
+      "sha256": "4e505faa89f43f9c606f77d930e0ce6e3fdcbf505334c9d913354e1b83997d29"
+    },
+    {
+      "source": "src/matrix/optimization.cc",
+      "sha256": "647d94cafb788e3e1b3f14a8070db36b0ad0caf85a91a0040482bd27d64acee2"
+    },
+    {
+      "source": "src/matrix/numpy-array.cc",
+      "sha256": "0eb2eb4bcbe0ba2381006489ec8c7de3fbb61ee26c6080e2bc9fa537289cfe6e"
+    },
+    {
+      "source": "src/util/edit-distance.h",
+      "sha256": "72363f87bf57dc74cad35222965afbf4c3e858634e9871bd57eff1551701cde0"
+    },
+    {
+      "source": "src/util/kaldi-cygwin-io-inl.h",
+      "sha256": "a315d99261d397f07021855248aac5d98e6c061310cd3085d98a6ae564d783cf"
+    },
+    {
+      "source": "src/util/kaldi-table.h",
+      "sha256": "72993247a22627cb833bfdfbbe4645cba5e05706242a2710a287245293dff54c"
+    },
+    {
+      "source": "src/util/table-types.h",
+      "sha256": "8b25e9eaf2ba4ff8b533cd8bc36b74ec361bf5a7c783219cda4433304a0f3dec"
+    },
+    {
+      "source": "src/util/edit-distance-inl.h",
+      "sha256": "367dd95242ac2a72f3e17e69be18bd4f3c298f546f8c3e2ed3d0b8c0609af43d"
+    },
+    {
+      "source": "src/util/kaldi-holder-inl.h",
+      "sha256": "d904bf5ebf70dd9ca26271daab3c5cbfcfe53cb5e214a2845fd22192068b77d8"
+    },
+    {
+      "source": "src/util/text-utils.h",
+      "sha256": "dac9552a7cee79bcd2b18ad2719346af77808542e8a10e4ff802d7a973c2cb9e"
+    },
+    {
+      "source": "src/util/kaldi-pipebuf.h",
+      "sha256": "67ad72cd2f00c664a07a5d0e94c907ebfaefa7af08a3fdb32b62a60486683541"
+    },
+    {
+      "source": "src/util/common-utils.h",
+      "sha256": "dd4e5a17927aee6665b47e5a7ec567aacf31df93473729199f45cb1009d855ba"
+    },
+    {
+      "source": "src/util/basic-filebuf.h",
+      "sha256": "ffb8a0e1c0b56077661f99626f41274823a45daf43eda3412908f15cab59767a"
+    },
+    {
+      "source": "src/util/kaldi-io.h",
+      "sha256": "4b0400e33cc871fb8a9ad8534a51105c3aa00128184d0b550266d1a5c1012953"
+    },
+    {
+      "source": "src/util/hash-list-inl.h",
+      "sha256": "3a1b9695acffaffba816d6339584a49410192cd058f1ad786b549bd844003530"
+    },
+    {
+      "source": "src/util/hash-list.h",
+      "sha256": "a5d85186313888ba5f9fa6eee1f5a6fc0ab82b5911fe83597d8532efc4bb38f8"
+    },
+    {
+      "source": "src/util/kaldi-semaphore.h",
+      "sha256": "0b92e9de6149a99456d0d252c575c244ffd4f5b71d70f66a568f4e3898ba631e"
+    },
+    {
+      "source": "src/util/stl-utils.h",
+      "sha256": "d639ac84f09c6800cbc7c89591c5e3f5e1951422a67e9f603c565793d0d6fab8"
+    },
+    {
+      "source": "src/util/simple-io-funcs.h",
+      "sha256": "3d29492a6728ac1264fffb078b7f83acc11064090297e8ca29279660095afa4e"
+    },
+    {
+      "source": "src/util/kaldi-holder.h",
+      "sha256": "2bd69c264d1e8741ddd01697a1b4dd0a9ed27ce952e2537cbe7527f93917d1a8"
+    },
+    {
+      "source": "src/util/const-integer-set-inl.h",
+      "sha256": "4b24a17c6435a1a14ca458f1b571ab25990127db27bdbb2d0ff82d286e812257"
+    },
+    {
+      "source": "src/util/parse-options.h",
+      "sha256": "d35a97511a8ec4224cd73e9cfb0c2c2c4db833141d3ed1f5e0ccc63bd9b912b3"
+    },
+    {
+      "source": "src/util/const-integer-set.h",
+      "sha256": "2dbcf80f5f0e801cd465b6b39347a0a0182fcae468699d070e3fef5da0e8ec82"
+    },
+    {
+      "source": "src/util/kaldi-thread.h",
+      "sha256": "aa217bd34c9e19488bd22fcad1834d025504c1c781cc32e7b1a332af9b8a46e3"
+    },
+    {
+      "source": "src/util/kaldi-io-inl.h",
+      "sha256": "a0d6a7e716c465afdc4184d7abc4fce1c9d962fbfe58f6c5e5bbe47e1067b479"
+    },
+    {
+      "source": "src/util/kaldi-table-inl.h",
+      "sha256": "bedf5da40870f772fd0895e04bfe8c851214f1fc8b3916978c9a34368c50666a"
+    },
+    {
+      "source": "src/util/simple-options.h",
+      "sha256": "98c384afbc92dc58ed3793f763e888c9ded4d0f2d237473bb235ababf12b9a17"
+    },
+    {
+      "source": "src/util/kaldi-io.cc",
+      "sha256": "3f4747067248bad86098408567588c220ed56abadadda3bf2749b29fc0448834"
+    },
+    {
+      "source": "src/util/text-utils.cc",
+      "sha256": "f32f5bada530ae3ec72ed6f808f6c4b8ea69db5ceb10b853b41fe6aa4e3e3d88"
+    },
+    {
+      "source": "src/util/parse-options.cc",
+      "sha256": "b0e3a6ef94b226e2ba68d04bc2ce243aceaabaadf3746277a51405784402b7ca"
+    },
+    {
+      "source": "src/feat/feature-functions.h",
+      "sha256": "6427b86b1f966f46aea19aeb02df4e610f3c669dbc897a5b926c80b9704ef5f4"
+    },
+    {
+      "source": "src/feat/resample.h",
+      "sha256": "490a7dfb8f61ce13d022272f00152c97a769de81288f03658e6222f521ecde51"
+    },
+    {
+      "source": "src/feat/feature-common.h",
+      "sha256": "5068a79adb1f2b638229de7eaeb3493e76f5bf8edaad7fbcf7185417e7749e8e"
+    },
+    {
+      "source": "src/feat/online-feature.h",
+      "sha256": "b6eeb1bf8dc6440a05beb7c7b66616831aad89a2e7192116fa415272b5452588"
+    },
+    {
+      "source": "src/feat/feature-plp.h",
+      "sha256": "2497abeb70d668b8b6a8e21f5dba73664b60899953115b911d257fdd41962067"
+    },
+    {
+      "source": "src/feat/feature-spectrogram.h",
+      "sha256": "c05cc59b7312e44bfe4ed0a74fc05008f9431b8c01d4ca383e18106c86a61a26"
+    },
+    {
+      "source": "src/feat/feature-fbank.h",
+      "sha256": "179e6333c9a3ba6de23e637544ed16aeb1253d9d381e4da5b8d1af930bb94e9f"
+    },
+    {
+      "source": "src/feat/signal.h",
+      "sha256": "da20d376fadd97908df6b61ea4515ea5a04bc69357105aed89b0a8b5ab191339"
+    },
+    {
+      "source": "src/feat/feature-common-inl.h",
+      "sha256": "d86097d4bc543b415531a2ffb59ce763f92b3409b8f1e5a0bb6c860e75850daa"
+    },
+    {
+      "source": "src/feat/feature-mfcc.h",
+      "sha256": "7afe166307bcfbd60acd04b4a93a6492df1887d91fac189a38da268bfee86990"
+    },
+    {
+      "source": "src/feat/pitch-functions.h",
+      "sha256": "c708eb1916539f5d10989e1dd57e23104c4e156145c7a70a8cbf0ffea8219bd4"
+    },
+    {
+      "source": "src/feat/feature-window.h",
+      "sha256": "53990dfc6060a16157af679e53611edecef91c795cc34b1097fd8d3796dbac85"
+    },
+    {
+      "source": "src/feat/mel-computations.h",
+      "sha256": "5ed02e06b3d48c3d26b1b98a9c3aab273cf2ac30b64a8736224be4ea6728e197"
+    },
+    {
+      "source": "src/feat/wave-reader.h",
+      "sha256": "8608f923ddf2bc1e5bc50ce5e08bb5025f6d32357a5724430a2468a3614660fb"
+    },
+    {
+      "source": "src/feat/feature-mfcc.cc",
+      "sha256": "67ef1527ea9d5458b05691e8fa02a6fe4123870d21742dcd1098cce223bf4df7"
+    },
+    {
+      "source": "src/feat/feature-window.cc",
+      "sha256": "250bce4313355b7f42904aa7ac8a0a5661bc9833f63b94c6394ef2d04ff944dc"
+    },
+    {
+      "source": "src/feat/feature-functions.cc",
+      "sha256": "5b7ba43c353b4a129979872c6ce28f9944cf6939491a382d7ca60f0a4ae39e52"
+    },
+    {
+      "source": "src/feat/mel-computations.cc",
+      "sha256": "189e5c7a50e29dc21744955098a964bd440360b3b33e09af950ec26ff747fb42"
+    },
+    {
+      "source": "src/feat/resample.cc",
+      "sha256": "718c7e6dfa37d1dbe82dab24cbea0560955b5323d96a539ba32a141586581b57"
+    },
+    {
+      "source": "src/fstext/deterministic-fst-inl.h",
+      "sha256": "fdc40df67043c20415cfea63d40ff91e9f195bccf8ae5c48c28b7137f23a2448"
+    },
+    {
+      "source": "src/fstext/rand-fst.h",
+      "sha256": "0584a16319cc8587f59a79ebdabdd5bb864121c7c0d3b7af94840fb6ac4782c9"
+    },
+    {
+      "source": "src/fstext/pre-determinize-inl.h",
+      "sha256": "46e175c6e8bbbd673180687a172d251d5fb2329b4aa667c46f7263079a3ca557"
+    },
+    {
+      "source": "src/fstext/lattice-weight.h",
+      "sha256": "f8b2b8134632fb76a7afc151cb07cdca66894c81d0a54cb9abbb5f77fe54e26a"
+    },
+    {
+      "source": "src/fstext/lattice-utils-inl.h",
+      "sha256": "b21853892aae4bbfb9d2ea38a2af05d7c214b0eb739135cb76970758759b0b18"
+    },
+    {
+      "source": "src/fstext/prune-special.h",
+      "sha256": "242ed1880ab31efb692f797aef017db6e1052d4c2d9152d408a5791f449e4a24"
+    },
+    {
+      "source": "src/fstext/determinize-star.h",
+      "sha256": "aeda6cb9ba6b9a9e9f70b3fe3e0615a2dabf258d893701fe668ee96598e5aaac"
+    },
+    {
+      "source": "src/fstext/deterministic-fst.h",
+      "sha256": "d59e1942c0b9223d1e30a7bb6c1c556b70f9832c639f9f2f431dd8bd038bf869"
+    },
+    {
+      "source": "src/fstext/epsilon-property-inl.h",
+      "sha256": "3b356389797da0e8e7e382b976a1901cb2da3c52d174d0bb2a9c8e068a67a8a8"
+    },
+    {
+      "source": "src/fstext/push-special.h",
+      "sha256": "c2aaa9b4467aef571de498f69c70180103c7d932b613fe42cab4d4c8a4e123a1"
+    },
+    {
+      "source": "src/fstext/fstext-utils-inl.h",
+      "sha256": "0824551a3cda6f3c5413e40b35686ebb8e4c1f5d5d79c7237cd33403585250e6"
+    },
+    {
+      "source": "src/fstext/trivial-factor-weight.h",
+      "sha256": "3139e83f459ca421dd94df4407da4be95e9640e8579c6c70468340a52ba7adaf"
+    },
+    {
+      "source": "src/fstext/determinize-star-inl.h",
+      "sha256": "d17bede64f4194a7b6282af8f24d6b5a2cf31229c0dc0b8e351823c4e757b690"
+    },
+    {
+      "source": "src/fstext/fstext-utils.h",
+      "sha256": "19f03d041d95c4033b06e52fe28e119fbde15c234f105df3e80ef5ff9264d5b7"
+    },
+    {
+      "source": "src/fstext/fst-test-utils.h",
+      "sha256": "6285e921449e06c996d4d94dda30b1a5b761b6b23995ff181baf953e15c367c3"
+    },
+    {
+      "source": "src/fstext/kaldi-fst-io.h",
+      "sha256": "271b9e4e858bbc86114374483653a509f70aeb5fa6d6ebe1c2963d2eddff21c9"
+    },
+    {
+      "source": "src/fstext/pre-determinize.h",
+      "sha256": "e51baf6308eac878e9163e1b1e4582ed8db6e242815e4bb5a8333e72e4c81aec"
+    },
+    {
+      "source": "src/fstext/table-matcher.h",
+      "sha256": "91afe33d10eb134d4fffa5a2a312c41d262adb26ea8183da244b4b35a93e8789"
+    },
+    {
+      "source": "src/fstext/context-fst.h",
+      "sha256": "f926a54c9733611e178b9a3a1736fdc265429741b449f77f60d635c0a2348089"
+    },
+    {
+      "source": "src/fstext/factor.h",
+      "sha256": "83b2c29b3ae816f3fec4732795e3376275ad5778181d7e84c0aba607b845000c"
+    },
+    {
+      "source": "src/fstext/remove-eps-local.h",
+      "sha256": "438c82e07d98e6ea1c43fab5b72171a41f9a3d1d8b647ab8f7001ca533546a23"
+    },
+    {
+      "source": "src/fstext/determinize-lattice-inl.h",
+      "sha256": "98073c6fda3719df66df08897da60d0f5367a2386841402049440d059162e0de"
+    },
+    {
+      "source": "src/fstext/fstext-lib.h",
+      "sha256": "1c7716aed2a94e17fa6d079771b847689e46b423e9333d5bc0dc748ab1c92e89"
+    },
+    {
+      "source": "src/fstext/epsilon-property.h",
+      "sha256": "d7f851145a98d23e4a02576379cb115e05c60b4a8f3cebf15611bb9b5a231f26"
+    },
+    {
+      "source": "src/fstext/lattice-utils.h",
+      "sha256": "13e70c55e1092615895fb69f293bdfbac06492561ab4d7b1f4b6f4824c210962"
+    },
+    {
+      "source": "src/fstext/kaldi-fst-io-inl.h",
+      "sha256": "07fd8aa135b882b7e32623780e52966701106c5729dffee5a5db7acec5850006"
+    },
+    {
+      "source": "src/fstext/determinize-lattice.h",
+      "sha256": "dc4466017aa305fc3cf37c0e69d6cdf97a093641067642dd5f3757c16e47831e"
+    },
+    {
+      "source": "src/fstext/factor-inl.h",
+      "sha256": "c6f263ed4a1439e3ff70c0e9500a19c3272618559516698b3de5b5cb631cb264"
+    },
+    {
+      "source": "src/fstext/remove-eps-local-inl.h",
+      "sha256": "fa79e030617ce44e384439508ed2921e13f0c5bbce4f1ec388dffcf4847402eb"
+    },
+    {
+      "source": "src/fstext/openfst_compat.h",
+      "sha256": "a00c0923b065fa56937a2430d0694468cde13ef360d27c95d742b49dc48402b9"
+    },
+    {
+      "source": "src/fstext/grammar-context-fst.h",
+      "sha256": "3c8207a0c8318a783995bf6aba57d966cee34edf39fd90c46c8bfe226393c32a"
+    },
+    {
+      "source": "src/fstext/prune-special-inl.h",
+      "sha256": "d91993b551e7d1a0d7e433bfbc5a14b90b3c35d86e5aa93165bb737beeffd2fb"
+    },
+    {
+      "source": "src/fstext/push-special.cc",
+      "sha256": "98817f6e9e71161f015a85a724e8f09a7dc06786e189119d742f28eb4ddf6f41"
+    },
+    {
+      "source": "src/fstext/kaldi-fst-io.cc",
+      "sha256": "6ed449a5d5fd0f58ed6a202b1bda9f0cbf3d3954f72c57016869135245dfe8ea"
+    },
+    {
+      "source": "src/fstext/context-fst.cc",
+      "sha256": "4865ea39ac559f5a40078bfd269e660df2761d34428f30fcb64703cfd9879416"
+    },
+    {
+      "source": "src/fstext/grammar-context-fst.cc",
+      "sha256": "bdf41dd87386a2b9c24aab638a87e3e5928fe8cb0c0aeef13927882a8a57aa0e"
+    },
+    {
+      "source": "src/gmm/full-gmm-normal.h",
+      "sha256": "b60e10518f9ae91f7c43d1666b2302d3198cec2dcb90c2c3dd621b0761d9d944"
+    },
+    {
+      "source": "src/gmm/indirect-diff-diag-gmm.h",
+      "sha256": "712910585061b0bd4b58e76787cfc067394210e32a6f5cd131ce88644d02c5b4"
+    },
+    {
+      "source": "src/gmm/ebw-diag-gmm.h",
+      "sha256": "0a922e7635c919d7c4f4be4d6522135f37ff786e76a24f74e0a13bb95327a322"
+    },
+    {
+      "source": "src/gmm/diag-gmm-inl.h",
+      "sha256": "9104882bd4a56cec24d6d1016691b0c7872230359bde3b952a60cc3af1274c42"
+    },
+    {
+      "source": "src/gmm/diag-gmm-normal.h",
+      "sha256": "a658ff8769581d9074fd0aef61fca6c9748d8e5a31907f299d9f31502730a635"
+    },
+    {
+      "source": "src/gmm/mle-full-gmm.h",
+      "sha256": "8ec72141803384ceef5a3cf6b7618869f6a8b7960f923ee7cc14a12a6baa383c"
+    },
+    {
+      "source": "src/gmm/diag-gmm.h",
+      "sha256": "543ecf5831b226061f36eb8216b29b213deaf6759b5878af1c4f94c567a717ab"
+    },
+    {
+      "source": "src/gmm/mle-am-diag-gmm.h",
+      "sha256": "19730f981cf733fc8331f8c263d07595c663c7566675037ade24dd9f22803d76"
+    },
+    {
+      "source": "src/gmm/full-gmm-inl.h",
+      "sha256": "ba4a87bb949214acd5b0aba2418dab0fd60d13183d5ed0e7b2a1da7d77562243"
+    },
+    {
+      "source": "src/gmm/model-common.h",
+      "sha256": "9943b0cd333283b0292c6b833a661a3a9e55d19e47e961dc03cf1f2f8a67d9da"
+    },
+    {
+      "source": "src/gmm/full-gmm.h",
+      "sha256": "bb7b6f95dd4c18ed711a05222e7fd053e3cb4813f1fd12b52410f1271bb402f3"
+    },
+    {
+      "source": "src/gmm/am-diag-gmm.h",
+      "sha256": "31dcf883fd0acfc8013cc7ed9e91b978c4255c7358dd0203727fcda81aa4480f"
+    },
+    {
+      "source": "src/gmm/mle-diag-gmm.h",
+      "sha256": "c876d2a02e8a75c1a8b169663275046acfa86d16f0148a8f565470aa7f010d82"
+    },
+    {
+      "source": "src/gmm/model-test-common.h",
+      "sha256": "709fef26f5bca1e803591bbcfb169ad3590c8ded12678ae80e50675b0b3f435f"
+    },
+    {
+      "source": "src/gmm/decodable-am-diag-gmm.h",
+      "sha256": "0986385a70110f78bd0957ae2cdf2cc046a2c9fd727f3fffec56cffee9021cc6"
+    },
+    {
+      "source": "src/gmm/diag-gmm.cc",
+      "sha256": "80827a8d478b3ff249f0666b485b69cc5774c4f7caf2dffd3e12f129747a199a"
+    },
+    {
+      "source": "src/gmm/diag-gmm-normal.cc",
+      "sha256": "b8f40fb160f372a7eee33b1db49570adf333c3f20ceddcf52df84bf586901d80"
+    },
+    {
+      "source": "src/gmm/am-diag-gmm.cc",
+      "sha256": "c5bfca761608858c98c5644618815095a1e17ba07d1226ed3b5b1fe750d25d85"
+    },
+    {
+      "source": "src/gmm/full-gmm.cc",
+      "sha256": "1661dcd41c3998feb98d2236a501b114f27054a1e287147e85865c8082389e69"
+    },
+    {
+      "source": "src/gmm/full-gmm-normal.cc",
+      "sha256": "0c13b4995d7f1d1853e4cee38d2bc5fb0598e174ce4bb5debf55ff2c27299ad8"
+    },
+    {
+      "source": "src/gmm/model-common.cc",
+      "sha256": "dfa7acaaaf11816306caea7b0a99aabecded3baa7dbdde1b0d6adc40acb0abf9"
+    },
+    {
+      "source": "src/gmm/decodable-am-diag-gmm.cc",
+      "sha256": "5c1c5705391d7f4ef2a4d55c7c28723b068ebaf0fde943d17cb5dbf92d0ebb5c"
+    },
+    {
+      "source": "src/hmm/hmm-utils.h",
+      "sha256": "794f4231323c2bc7ace9094f512d78885dfaa6ae448edeabee80ec7b95457a08"
+    },
+    {
+      "source": "src/hmm/hmm-topology.h",
+      "sha256": "5a39f9ca0fc6e52a99f1470f8d97e9b0fb2fb5137ceb01364bbdd84f0386bc4f"
+    },
+    {
+      "source": "src/hmm/posterior.h",
+      "sha256": "fd573ae3b29697c61ef9b58b03971fae8593364c4a997a1fa5c7d1ff75c74304"
+    },
+    {
+      "source": "src/hmm/transition-model.h",
+      "sha256": "a876e2de5580c6e24876dc44292a21e37b2eb1ee92ac2396665e497959cd45a4"
+    },
+    {
+      "source": "src/hmm/tree-accu.h",
+      "sha256": "8e443c1b583b35b93b2d1c9b542e13ad1613693e2f0fc5a0757a2bbcf5612b01"
+    },
+    {
+      "source": "src/hmm/hmm-test-utils.h",
+      "sha256": "8e544027a488cbbee2ca4042b000cc745ca554685364580f1e5ed704c077f609"
+    },
+    {
+      "source": "src/hmm/hmm-topology.cc",
+      "sha256": "c1f9c56e6b7b8dc3ed6f6131b14d30028f15fca22ea23af9a60d94f7f8d1d866"
+    },
+    {
+      "source": "src/hmm/transition-model.cc",
+      "sha256": "0560b989b64bb6b38defce74f3250e8cc7f4c5a0bf02763d50b7d8cb6fd122a9"
+    },
+    {
+      "source": "src/hmm/hmm-utils.cc",
+      "sha256": "7c4a2f86025cb3cb3b019290699c13657e1bb1456cd1357de1d7f9a04d62120d"
+    },
+    {
+      "source": "src/hmm/posterior.cc",
+      "sha256": "86d0b0f2c5846e3bd345392b76cc1b95bbdbd5e871dddd5f4aab9d2cc75c467e"
+    },
+    {
+      "source": "src/decoder/faster-decoder.h",
+      "sha256": "ac606bdd628b9acfede5b49d3b198ace91645b66c6981ee568d0f7f9e50cfd81"
+    },
+    {
+      "source": "src/decoder/lattice-incremental-decoder.h",
+      "sha256": "b5dbd24a7b6014eaf7c0f77af7e97bfda2884c588c0b3526ffe995cc15287267"
+    },
+    {
+      "source": "src/decoder/lattice-faster-decoder.h",
+      "sha256": "6673ecf4efc2e360914f6a5b21fcb8941f76fe3a638a6b51173e0ab15ca5413f"
+    },
+    {
+      "source": "src/decoder/grammar-fst.h",
+      "sha256": "4f544f5ba6b3d760b8238849464e7fbd57f1a78c4838a1499b461e507cd9522e"
+    },
+    {
+      "source": "src/decoder/training-graph-compiler.h",
+      "sha256": "11f6b93e487fef2ab9841615c40e7115073a7e8076d5ec0b9e769ea5bf6f1d9e"
+    },
+    {
+      "source": "src/decoder/biglm-faster-decoder.h",
+      "sha256": "fb1a4ee9264218e2c5b71c7de2ab18bbd8948a370511b7052dd610641cf1ce6a"
+    },
+    {
+      "source": "src/decoder/decodable-mapped.h",
+      "sha256": "99970b8a9d6f3220e0e2c265ea50dcb18f5299dcb118b210bd5ee8934112c53c"
+    },
+    {
+      "source": "src/decoder/lattice-faster-online-decoder.h",
+      "sha256": "36428fa641447dd7da542f38e238818e720eec0640b71e427679c7f6b9fb3e8d"
+    },
+    {
+      "source": "src/decoder/lattice-incremental-online-decoder.h",
+      "sha256": "9c993ec2bdab26ac74a88b9e554a1b87b9284a86c26f59740a969ce55208eac8"
+    },
+    {
+      "source": "src/decoder/decoder-wrappers.h",
+      "sha256": "cd05879584616e12ec7851045f59ff011bb97a2ca28f00770fb15cf346cdd5fb"
+    },
+    {
+      "source": "src/decoder/decodable-matrix.h",
+      "sha256": "815f020447ba8e05dce2047cd71ea5578c0f33d11552ae1f34ed5902088214dd"
+    },
+    {
+      "source": "src/decoder/simple-decoder.h",
+      "sha256": "e248807c3013f6e8f6c0db3846e4ec16ff6d70ab8d1b621543351199f4f3ecb3"
+    },
+    {
+      "source": "src/decoder/lattice-biglm-faster-decoder.h",
+      "sha256": "edfe6f9aafcd7e9322da1b3837ea26285061858b122e398d284e0dc0e7f8df2a"
+    },
+    {
+      "source": "src/decoder/lattice-simple-decoder.h",
+      "sha256": "d4c2266e9c90c1735adb7eb319df09b032d56e772fc06b6f35081a3bd81fddab"
+    },
+    {
+      "source": "src/decoder/decodable-sum.h",
+      "sha256": "7cad4004cbc37d1c33ea1b79bcc4996b4019899dcf2ce62935201a58d73994de"
+    },
+    {
+      "source": "src/decoder/training-graph-compiler.cc",
+      "sha256": "6fcede978b2529bf85b9441257d5ce21ce50f6c9454812678c94903dc2c1b43b"
+    },
+    {
+      "source": "src/decoder/faster-decoder.cc",
+      "sha256": "757d88eb88555550d6440e99472fd77491b2ec56dd20f347d35bcacde2d9614d"
+    },
+    {
+      "source": "src/tree/clusterable-classes.h",
+      "sha256": "4832b6a4b044646186f1aaf54a7ee6df6a8dd3c1eec652845b76b97f15ac2023"
+    },
+    {
+      "source": "src/tree/build-tree.h",
+      "sha256": "d79ce2bb027a53d466f2562a794afe44be6fab803d61ea2fadb238037eb45363"
+    },
+    {
+      "source": "src/tree/cluster-utils.h",
+      "sha256": "6ac47f9fe783d9abf8ad48cf7aed3acf03340cdb561652854c2842eb59365b77"
+    },
+    {
+      "source": "src/tree/context-dep.h",
+      "sha256": "0f6e6f93001d40624199c2376da807fa6757fa9e35830ad2813a94217fbc7568"
+    },
+    {
+      "source": "src/tree/build-tree-questions.h",
+      "sha256": "6f7142e24c39abdbd9c2fedee472bf02dbf7e018092944d2e6ea0e469d5ecaf9"
+    },
+    {
+      "source": "src/tree/event-map.h",
+      "sha256": "f62966da42e31148ef3122e94e4be719306f354b7276e9e8609fc63a746ef63e"
+    },
+    {
+      "source": "src/tree/build-tree-utils.h",
+      "sha256": "4dacec7fdbfe3234b1258650039389eeb2073127c785c1457c272606174494f5"
+    },
+    {
+      "source": "src/tree/tree-renderer.h",
+      "sha256": "5788d548aa189c1244bfad3af1e0f99241b7b884a7ed908c6b90a7968760a214"
+    },
+    {
+      "source": "src/tree/event-map.cc",
+      "sha256": "be499dcd2115809ac8e97ee884d4c3561a31501479be17eb1320476d2963d201"
+    },
+    {
+      "source": "src/tree/context-dep.cc",
+      "sha256": "bcd4808a410216479fbbcaf918639271eb67987192629f384a92719e6dc8bd88"
+    },
+    {
+      "source": "src/tree/clusterable-classes.cc",
+      "sha256": "e2fc42efab0125c9487d68fab0b3be4a83b7614b882b424eb44db0052a6a9a56"
+    },
+    {
+      "source": "src/tree/cluster-utils.cc",
+      "sha256": "7f575a6865921287118298b9ea69f7b802e3048ebb384b076ec539cccd57bf8e"
+    },
+    {
+      "source": "src/tree/build-tree-utils.cc",
+      "sha256": "c113d7ef2c03d3d0daf630282a427953435b1c3d3dce17ac9845eaefc92f5f55"
+    },
+    {
+      "source": "src/tree/build-tree.cc",
+      "sha256": "c9de0db90aa3af66d3703a377c21a7eabfafb1d7dac7967e12f748a0aaf5c16a"
+    },
+    {
+      "source": "src/tree/build-tree-questions.cc",
+      "sha256": "a833787bbb87448b3344d0fc90221df15d47974cc6bb644e598c5dbbfe7e6827"
+    },
+    {
+      "source": "src/tree/tree-renderer.cc",
+      "sha256": "44bd8d7270202c31a1dd23e4330fabc405497eba46a302d359d5609dfd18e875"
+    },
+    {
+      "source": "src/transform/regtree-fmllr-diag-gmm.h",
+      "sha256": "ab4846756c9de9ff07199493d7760502a374ab9c25774547d3069d3446d31b9e"
+    },
+    {
+      "source": "src/transform/basis-fmllr-diag-gmm.h",
+      "sha256": "99fc819166bcfd20729e06f7d53d7999df607e20a8c06a50a671e72e7f9737f5"
+    },
+    {
+      "source": "src/transform/lda-estimate.h",
+      "sha256": "ae731d515d26f9cfbb79c0eb2b2fe86bafb8a675edfe79d6123d877efac1ddd7"
+    },
+    {
+      "source": "src/transform/fmpe.h",
+      "sha256": "11469370ec465d5e9dd8e5b17c58f372740b3064ae2f49e468d4e75b79843584"
+    },
+    {
+      "source": "src/transform/regtree-mllr-diag-gmm.h",
+      "sha256": "d42dbcffd6ebd34c70c7aec20140c513fbfc5c360363bbf56a3dc64d40d54857"
+    },
+    {
+      "source": "src/transform/mllt.h",
+      "sha256": "769e5020d87bbbb764f99bb09dfdbe1e4c302ffe4ed7e7f6c62123b1925e26d4"
+    },
+    {
+      "source": "src/transform/compressed-transform-stats.h",
+      "sha256": "661a7f0befb43e2ad9cedc23e01b12cf098f524873b6584f0b154cb6a882298c"
+    },
+    {
+      "source": "src/transform/decodable-am-diag-gmm-regtree.h",
+      "sha256": "ec36e3360055ba5043347c0032f1ebeed1ab7a41e21f6cf5874e4d483f64cc7f"
+    },
+    {
+      "source": "src/transform/cmvn.h",
+      "sha256": "80fde99471335cb037ab0171010b37c9e5dddd971037fee3d8183abcd90b53e4"
+    },
+    {
+      "source": "src/transform/regression-tree.h",
+      "sha256": "7fd3ecd050a15987f809810380ec317bb1407f592d24197e5004ba4a4339acfe"
+    },
+    {
+      "source": "src/transform/transform-common.h",
+      "sha256": "6d5734e70aa7d7ac88ecae2cf5954a95830828faf877e489cf301c8e3b46b31f"
+    },
+    {
+      "source": "src/transform/fmllr-raw.h",
+      "sha256": "e21e0695b840c04c0d6f96c9d3acd64cee983e2997534d436b6e670569798609"
+    },
+    {
+      "source": "src/transform/fmllr-diag-gmm.h",
+      "sha256": "a071806bd72e1186ff3164250fa6bccd5fbc6828ed048e258e0cbfa8aba92a10"
+    },
+    {
+      "source": "src/transform/lvtln.h",
+      "sha256": "fddbb22b15ef8a7d8e4c492cf424a626b2e85405a48ca6e5fc7492904ab36694"
+    },
+    {
+      "source": "src/transform/cmvn.cc",
+      "sha256": "e4e1495a5978f6751535f2f0478c95c3f8d93a792ed80fa48dfc034e7e6a4ba4"
+    },
+    {
+      "source": "src/transform/transform-common.cc",
+      "sha256": "4f2f89e63edd05780e0dac84fa4ca6008487dce278787eeaa78def8bd17343c6"
+    },
+    {
+      "source": "src/lat/determinize-lattice-pruned.h",
+      "sha256": "39630bd330feb35f95b53c1bb83d6b3af6de85f72e1559c01e8bef31c711064f"
+    },
+    {
+      "source": "src/lat/compose-lattice-pruned.h",
+      "sha256": "1d400368386182f0c70c664b0a9c5e6940b53ba8f94d21c272a8219c1bf6b098"
+    },
+    {
+      "source": "src/lat/kaldi-lattice.h",
+      "sha256": "c2164a4480d95195ccee3838c8cdb471905cc526a5c7e912a91c51de2f5b3874"
+    },
+    {
+      "source": "src/lat/lattice-functions.h",
+      "sha256": "b5303696a15e9dd65d79036780e010c0abafebbf6f042f296bfcc21beb2804d4"
+    },
+    {
+      "source": "src/lat/arctic-weight.h",
+      "sha256": "a3f83356a54355984579ab7ce66318920e8cfe38cfbcd072503333da57d8b0b6"
+    },
+    {
+      "source": "src/lat/push-lattice.h",
+      "sha256": "c09e935f3f4d33fe7c8841ff05fe455dcebc61a695ce686f0b8011a92fa3e432"
+    },
+    {
+      "source": "src/lat/word-align-lattice-lexicon.h",
+      "sha256": "b2f2b86b65c0da2e28429dbede428ebfc1dec0d43f3d27a4520ef495078d0cfe"
+    },
+    {
+      "source": "src/lat/sausages.h",
+      "sha256": "c77b4b3caf69ac4235a1a1e3c1d0570d21d82a85012e07628e671bb0e740f8c4"
+    },
+    {
+      "source": "src/lat/lattice-functions-transition-model.h",
+      "sha256": "6045702bf8f3f64bc4f857c693ad50301ae2051f59a55b44fd57faa3e1fa5ae7"
+    },
+    {
+      "source": "src/lat/phone-align-lattice.h",
+      "sha256": "ab2c1cf6edaca31e30a9036acbd860f46b9912831298f46af9b35a426d16e5e9"
+    },
+    {
+      "source": "src/lat/confidence.h",
+      "sha256": "749acaee3de581f1644b1f7c642372d1167306e1b8b55b28e28d2d21425b967e"
+    },
+    {
+      "source": "src/lat/minimize-lattice.h",
+      "sha256": "db10abd030921067c6f2e32f2f7685b2ea7efc564cb561930b6fef6093ded91d"
+    },
+    {
+      "source": "src/lat/word-align-lattice.h",
+      "sha256": "0c6f5e43367f1e8d06aed3f7c862e0afe4a1fd26f96e361bedcc856616a6259e"
+    },
+    {
+      "source": "src/itf/context-dep-itf.h",
+      "sha256": "1cf993a437f5e8f0a53f2aadef4962b26aee0ae938644f3fe4f7b0801948be07"
+    },
+    {
+      "source": "src/itf/transition-information.h",
+      "sha256": "3d700474db069994e6291271a523b65ec9f2409fc79357fc4851c19c12f90340"
+    },
+    {
+      "source": "src/itf/clusterable-itf.h",
+      "sha256": "f57895c6c0698aad83819c1ec9380c876e164b1523b82a46261b5f4147850da0"
+    },
+    {
+      "source": "src/itf/online-feature-itf.h",
+      "sha256": "bc65265b48eaaef10072fc5bf60c17829e3d6458d9314b963bebc486695d712a"
+    },
+    {
+      "source": "src/itf/optimizable-itf.h",
+      "sha256": "37edddffb32475e4ddf245e04ded03c149829cd6208af00ec9f2c862d012f5fa"
+    },
+    {
+      "source": "src/itf/options-itf.h",
+      "sha256": "20ef7584ea49643876434017bbde7814056a51053f65e0f1d8bf5fbe32a39198"
+    },
+    {
+      "source": "src/itf/decodable-itf.h",
+      "sha256": "2231f536fbecb0983642c4ef2baf55f219f32c093eac259c0f120ef30273de31"
+    },
+    {
+      "source": "src/cudamatrix/cu-device.h",
+      "sha256": "4e85a81eef7b7410f91a4ea3f2d7b2685983d5b1ff146856556605a35396d6fb"
+    },
+    {
+      "source": "src/cudamatrix/cu-sparse-matrix.h",
+      "sha256": "bbd3677545d8b4f6320629178a6eab9692b1e50b8175b302201854bec94f5071"
+    },
+    {
+      "source": "src/cudamatrix/cu-value.h",
+      "sha256": "081a3c910ed17c38821ad3aa2c0ab5a25f879371f34d1fa394b5831dcc368c09"
+    },
+    {
+      "source": "src/cudamatrix/cu-sp-matrix.h",
+      "sha256": "cae50056c62b61d501df59b38fdecb66959b57f7653d9b3b8b6d8ed8a67d25f6"
+    },
+    {
+      "source": "src/cudamatrix/cu-kernels.h",
+      "sha256": "ecb9e7e7344372c64d484a08215428f8abc3f03f8bc17ae26b2a6bcbadf8e643"
+    },
+    {
+      "source": "src/cudamatrix/cu-matrix-inl.h",
+      "sha256": "5124ec47adbf9f1e22b0b8cfdde3c3ef5ec3d804fc0de0c534524d2d60bf678f"
+    },
+    {
+      "source": "src/cudamatrix/cu-matrix.h",
+      "sha256": "f0c26387299b2e639bd933951ee7f57f53a9137df9e42aa4b55a2b2b9654071b"
+    },
+    {
+      "source": "src/cudamatrix/cu-tp-matrix.h",
+      "sha256": "a11a86a0cdf9dad102b68fc97ad469f851733afebf8dca1fd9b3e5d7b2db74f4"
+    },
+    {
+      "source": "src/cudamatrix/cublas-wrappers.h",
+      "sha256": "e99b6ed40db7ce665e4d604fd0ced5f056e0b77a0f98097a5fedbfd96e221836"
+    },
+    {
+      "source": "src/cudamatrix/cu-kernels-ansi.h",
+      "sha256": "c59963949b45cc2f07c67cf0314a74ec6954fec57c0018a961f001e2ec826ab2"
+    },
+    {
+      "source": "src/cudamatrix/cu-array-inl.h",
+      "sha256": "c60c2b0b3eee5a7eec683e7191cb55c627cce423529a182bf42e56961529b2de"
+    },
+    {
+      "source": "src/cudamatrix/cu-rand.h",
+      "sha256": "86d6a681eea9358f91d546f3fa3595dbc2ddf76f6d88927d9b0b0f0c2d2b6129"
+    },
+    {
+      "source": "src/cudamatrix/cu-math.h",
+      "sha256": "5c83e8378f4340e6bda7a8a9510cb135e4c89edc9e56469f555c553e1b959638"
+    },
+    {
+      "source": "src/cudamatrix/cu-matrixdim.h",
+      "sha256": "983a8467c32bef534d815915ed453e148038273cfd2200f6c09f1130d4892e4d"
+    },
+    {
+      "source": "src/cudamatrix/cu-common.h",
+      "sha256": "33923d6d9ce0214d97a8bab1e3be2cb935df0a966f67d747d600388c28572957"
+    },
+    {
+      "source": "src/cudamatrix/cu-array.h",
+      "sha256": "e4675ef2310baa99ff9f0c074973004486e1e676e8505ef3bc7756acd36fc8ed"
+    },
+    {
+      "source": "src/cudamatrix/cu-allocator.h",
+      "sha256": "afb9312ad82bea84ae15f5e162db097cd8143884c5d0bbf58aa700a42e6aa071"
+    },
+    {
+      "source": "src/cudamatrix/cu-block-matrix.h",
+      "sha256": "206eec83064827f73e9235dff9befbd138d2b8664817438236e8054570821a25"
+    },
+    {
+      "source": "src/cudamatrix/cu-compressed-matrix.h",
+      "sha256": "ce8c4c9de05995cf268f96abfc4c33394bbee893d8281a49138189df9bda988e"
+    },
+    {
+      "source": "src/cudamatrix/cu-matrix-lib.h",
+      "sha256": "18c9220c3cfb9982112ec907dae4d0aeaf5d1686124d88720c541f377fc3c53c"
+    },
+    {
+      "source": "src/cudamatrix/cu-vector.h",
+      "sha256": "8eacfd63e63bf2f4bcef49c2f607298aa711956a81d67265acc9b10db1c61bb2"
+    },
+    {
+      "source": "src/cudamatrix/cu-packed-matrix.h",
+      "sha256": "65e6f13f09a4e917529b3e061b311f7bf2ae0c53e471b36996f31c455248d47e"
+    },
+    {
+      "source": "src/ivector/plda.h",
+      "sha256": "c3021c27d821d739f13a65545aabe894bc36a271dedafa4e79535590d513a8ea"
+    },
+    {
+      "source": "src/ivector/logistic-regression.h",
+      "sha256": "e4f2fab651a4ff876ca75512bb93b5a1646732e63f18e5542aaa4fd219800c82"
+    },
+    {
+      "source": "src/ivector/ivector-extractor.h",
+      "sha256": "2ee8285970cc2a1b0e6bc0919560a3db1ed469f1f154fe0825502b0042ee2a45"
+    },
+    {
+      "source": "src/ivector/agglomerative-clustering.h",
+      "sha256": "429a4858b03f71c7f5fac6501d9d346683bec08adc0d11c62128e794b495fd11"
+    },
+    {
+      "source": "src/ivector/voice-activity-detection.h",
+      "sha256": "629f983c5bcf6e6a689160a1d67a85b719f0e3b584acc8abe60d976087aa52e5"
+    },
+    {
+      "source": "src/nnet3/nnet-batch-compute.h",
+      "sha256": "aa46735b600407897098a9758d7a2961ca9f555933099293d8b91e2af22df055"
+    },
+    {
+      "source": "src/nnet3/attention.h",
+      "sha256": "2335d9092a87be3ae7b0e895b835bee2c98aa0abb696bfb339c0d64482f6f335"
+    },
+    {
+      "source": "src/nnet3/nnet-discriminative-diagnostics.h",
+      "sha256": "cc3020c645ffc5c5981a44af6ccb34819a4fc0b710aff335ed595a5cf91625ee"
+    },
+    {
+      "source": "src/nnet3/nnet-general-component.h",
+      "sha256": "2c58bde3dee08f62582978cc80cce13bda97040833af0fb55d5b09d742cacfc2"
+    },
+    {
+      "source": "src/nnet3/nnet-attention-component.h",
+      "sha256": "efce65fd4aa4bb03f6f6f208c412a3fff2335d269794580476c08c31361f6065"
+    },
+    {
+      "source": "src/nnet3/nnet-graph.h",
+      "sha256": "459e073dfb81a86047f89f57d7c964dfbd9fcde3d249cc3f4b3518694a9e71d9"
+    },
+    {
+      "source": "src/nnet3/nnet-component-itf.h",
+      "sha256": "57ec2fdcf1ece6c9dcaa46385ea38c4a45da0884eaf529d4d6c5963a0b0eb93d"
+    },
+    {
+      "source": "src/nnet3/nnet-nnet.h",
+      "sha256": "d06f9213cc3e0bcac03a285faf1821de016017acb13ef8400884735f7861867a"
+    },
+    {
+      "source": "src/nnet3/nnet-normalize-component.h",
+      "sha256": "74936a6af6766f05c6b3f382985954f7af10e7b062f5b942959f1407d2ecba33"
+    },
+    {
+      "source": "src/nnet3/nnet-chain-diagnostics.h",
+      "sha256": "82e048a8af69700c036247d79fd125c247b0e0a11519daf114c84a8ebde43e6e"
+    },
+    {
+      "source": "src/nnet3/nnet-chain-example.h",
+      "sha256": "b4ed832f9201d25badc94ca889bd4049ed74437e33ba34ea4998dc830306003b"
+    },
+    {
+      "source": "src/nnet3/nnet-simple-component.h",
+      "sha256": "fe83b6f5fb70f2d148418d4e510d275a1b6cf2e765b2b135262a9471b9da0f5d"
+    },
+    {
+      "source": "src/nnet3/nnet-convolutional-component.h",
+      "sha256": "d3895b15742fc2dc27f2eb0fe3330743675242a28aeab8c35ba02d49bac04320"
+    },
+    {
+      "source": "src/nnet3/nnet-training.h",
+      "sha256": "914267598840226aa5c501cfd52f42e469fcb50695425a9db5a13dc1306f9b86"
+    },
+    {
+      "source": "src/nnet3/nnet-compile.h",
+      "sha256": "b46b4a1cc1fbdbfb071bdf4dd09c84448a9f77cae554db9de0693ccc08278b3b"
+    },
+    {
+      "source": "src/nnet3/nnet-parse.h",
+      "sha256": "2545d26b479e9b606fe515786eb12e09bb08918fb6878864d59a63eeeb9fc8e4"
+    },
+    {
+      "source": "src/nnet3/convolution.h",
+      "sha256": "e3c706d122da3b851cde6789ec2e2777834e07de6098a8e1fe3aa916c20ff96b"
+    },
+    {
+      "source": "src/nnet3/nnet-chain-training2.h",
+      "sha256": "f129b8e02f745d5361641de766a26a949501529a36496e1af3f1f290805578c7"
+    },
+    {
+      "source": "src/nnet3/nnet-example-utils.h",
+      "sha256": "6612fd3e3caa35f9788b14c4bad6eb7d6bf37e8cc278ff58fe1ec9c0b2cd75c5"
+    },
+    {
+      "source": "src/nnet3/nnet-diagnostics.h",
+      "sha256": "2299cdf832fdf2e05c378b03601cef3811e7314f645f67b8d26221b11c74ce8b"
+    },
+    {
+      "source": "src/nnet3/nnet-chain-training.h",
+      "sha256": "156b1e0199eae0ecd8682c527a215b3884373237c120e32cafec5116d90d5b35"
+    },
+    {
+      "source": "src/nnet3/nnet-test-utils.h",
+      "sha256": "2222799bec4e3ec09216f49caafcaeb6bd0593dea922f00c9f7f4e2055049ac8"
+    },
+    {
+      "source": "src/nnet3/nnet-am-decodable-simple.h",
+      "sha256": "b52bf46d903659b401e75bf7eaf7cc927eaa87aed5d652cf0de975488c7fd802"
+    },
+    {
+      "source": "src/nnet3/nnet-descriptor.h",
+      "sha256": "070ee337739f7c18f293a4271a5fe3332315b297a40e46b9adfbb55fd6779a05"
+    },
+    {
+      "source": "src/nnet3/nnet-computation.h",
+      "sha256": "14cfc6d954f9a54e788c9c245e46e3954a31115cc70eca4859521dc66e456b93"
+    },
+    {
+      "source": "src/nnet3/nnet-utils.h",
+      "sha256": "a18962cfa0dbf8c60bf916d03b5b663f6c05b8455e22eb96dae04528f9c2f2b3"
+    },
+    {
+      "source": "src/nnet3/decodable-online-looped.h",
+      "sha256": "c306f387293dbb62d0491da3a1b3b5a4414f7c6495e2d1ae6b82f288fc52afd3"
+    },
+    {
+      "source": "src/nnet3/decodable-simple-looped.h",
+      "sha256": "a5f4070d9b0c21e66f0e22d53c0a4723a78cdbb15eed8c50d06614afea296aba"
+    },
+    {
+      "source": "src/nnet3/nnet-compile-utils.h",
+      "sha256": "9a86465c20b330ddfdaf920e16038d4b888f2bf0ce7aa2c1dde63152bdc47cff"
+    },
+    {
+      "source": "src/nnet3/nnet-combined-component.h",
+      "sha256": "39679990ea7548646f3ceedf564ad76f4f928e425736868a9288c7d82b444872"
+    },
+    {
+      "source": "src/nnet3/nnet-computation-graph.h",
+      "sha256": "77eea94a3c081c5602478918f4bb68924187ce05c015643f4986c091de6cc9c2"
+    },
+    {
+      "source": "src/nnet3/nnet-example.h",
+      "sha256": "4edbd4cf16fd03d80c011c1c8f8a52b69b1e0246e4c36633d8214d6e2fcf80d0"
+    },
+    {
+      "source": "src/nnet3/discriminative-training.h",
+      "sha256": "3433d2e9f4df54827e63aa32c84b08cd47e8ecf10880fd4e87c137c5b96b7267"
+    },
+    {
+      "source": "src/nnet3/nnet-discriminative-example.h",
+      "sha256": "f08ef53f836ed3297572bd700813a6d406e67830769bbe71bc96bc78ec77a8f3"
+    },
+    {
+      "source": "src/nnet3/nnet-common.h",
+      "sha256": "7845e2a680f131feb785359e5b6483bd2e6c1b666ffa1f56be800dbbc882b15b"
+    },
+    {
+      "source": "src/nnet3/nnet-chain-diagnostics2.h",
+      "sha256": "08475f3e5074db6c32bb257386e9493da2e154ae2fc5d9824f13c6ec63dc8240"
+    },
+    {
+      "source": "src/nnet3/nnet-optimize-utils.h",
+      "sha256": "3c43e7b7f50dbec7f2713d6f97d218286c08f4c3b569ff13aa28f13d407a8cc3"
+    },
+    {
+      "source": "src/nnet3/nnet-optimize.h",
+      "sha256": "5bad982bc925c3df9fdc3e0394684d846e03e5e46446740803828fa967dc5d7d"
+    },
+    {
+      "source": "src/nnet3/natural-gradient-online.h",
+      "sha256": "04d8835ee03ad5237b5a4757b8ebbd440ded0e2edcc4d5edde3becd68ac6dc14"
+    },
+    {
+      "source": "src/nnet3/decodable-batch-looped.h",
+      "sha256": "ec67b3ebc576e001a8961c3594094746c24eadf69fe0db8d64da799e18f1bcea"
+    },
+    {
+      "source": "src/nnet3/nnet-discriminative-training.h",
+      "sha256": "fb59b94a2c646ceba33c930f5127a9f82729e31b2eb8ce92fb8f44f80de7521a"
+    },
+    {
+      "source": "src/nnet3/nnet-compute.h",
+      "sha256": "fd87fbb2990a1120d4bb0b536d58fdd91e8973a795d84c10c3fa66556c77a4fa"
+    },
+    {
+      "source": "src/nnet3/nnet-compile-looped.h",
+      "sha256": "4fd9a3ea8600f358ea68b0c1a4561543067c40d3e77997efa0f95cc8b180d3b2"
+    },
+    {
+      "source": "src/nnet3/nnet-analyze.h",
+      "sha256": "b67386c112d8c2ccb3d8d0767f5b2347bb369e70736a345b021d998454955cbf"
+    },
+    {
+      "source": "src/nnet3/am-nnet-simple.h",
+      "sha256": "08496af6f1a2b6988fb261496c701c0eb23792d956b6bae55a2b98887ceb3574"
+    },
+    {
+      "source": "src/nnet3/discriminative-supervision.h",
+      "sha256": "59bbe391c6d7472410a5d6395ff848bccf4491a5f212cc2aba44aba3be413670"
+    }
+  ],
+  "vendored_files": [
+    {
+      "path": "kaldi/base/io-funcs-inl.h",
+      "upstream_sha256": "290e6da64d8d1f2130d82ef410c1276e7f91966c851e8b73ab99b966094ab68e",
+      "vendored_sha256": "0b9c41a3ae7c28492f1849c7e733de7ae5fda553c269933c7e44dcff42e07094"
+    },
+    {
+      "path": "kaldi/base/io-funcs.cc",
+      "upstream_sha256": "81d051f25ac375d02287221c8b749f5f5f0269bf8b6b2f5d9490034f462d36cb",
+      "vendored_sha256": "9583998efd26c6d7b80d5e938d45fea724e21c45daa9978a3f2a0ce862c24217"
+    },
+    {
+      "path": "kaldi/base/io-funcs.h",
+      "upstream_sha256": "cb55557ae21d1fc0be168562566f224d9814d49c01e216ccd63002d9888a9fd3",
+      "vendored_sha256": "d056a68983263847952958df8ddd8c52915bdd3dc17a02dee9e6877c96e712e1"
+    },
+    {
+      "path": "kaldi/base/kaldi-common.h",
+      "upstream_sha256": "1584262d02dc376e1d2be0ff0d153f785dcd45ec44427e4135f0c8f065f4e027",
+      "vendored_sha256": "cceffe5e45ce94096d382f6351110d65764a45f3765ef9e8e23eb0a16d33c1f2"
+    },
+    {
+      "path": "kaldi/base/kaldi-error.cc",
+      "upstream_sha256": "74e1ebbba3ec633a26e2de79edb3639a24b85ef667e52f3588c4b1841b675f70",
+      "vendored_sha256": "997b0e7ce27da5b29e09bc4b49abe3975391517a4c87e00547a7a5e8550f5ebe"
+    },
+    {
+      "path": "kaldi/base/kaldi-error.h",
+      "upstream_sha256": "da9b6814c311a762e502edf1d66d0eb0d5dbbb8379069081720fb6a6c4725bb9",
+      "vendored_sha256": "1404e5bbd0aeb75ddf87d82ce065bfaf8028829bd5515533b2d272d274d922d5"
+    },
+    {
+      "path": "kaldi/base/kaldi-math.cc",
+      "upstream_sha256": "77d0a6e1cf89b67f7f7ebb1703fa073ec8aa122fd7d4fb9388c472db890a89c8",
+      "vendored_sha256": "13581d114cd0d1cd40098ed7ecfcaf533d891844b3ab92d8f511773afb685cbc"
+    },
+    {
+      "path": "kaldi/base/kaldi-math.h",
+      "upstream_sha256": "b84b1fea693315ac1990e5b6a7bfca3c11f50ca6809c410c090688d8514840c3",
+      "vendored_sha256": "b10feee5a776d0e544ab7fc7bd0eac69edcb57776e6da30e2fa60e391df7dfab"
+    },
+    {
+      "path": "kaldi/base/kaldi-types.h",
+      "upstream_sha256": "98c3dc3b5af38fec7d00e49edb78b54eae91f69acf68632814fc98fd5efc7775",
+      "vendored_sha256": "a95769df2a720c5d74211e9a8e0f3f33a16be72f097ca8ff3b6ed30db5a0b49a"
+    },
+    {
+      "path": "kaldi/base/kaldi-utils.cc",
+      "upstream_sha256": "652d32b9aee7d82de8746f0c48ed82cf77495879c10d0b10bdabe4f664dab426",
+      "vendored_sha256": "be671c631054e7fb03e405c83244267abb5112166d5ae8bd9eca36a1d18c841a"
+    },
+    {
+      "path": "kaldi/base/kaldi-utils.h",
+      "upstream_sha256": "a38441e29a0746973974793107261da668d1a057dfe281715c040d3ad8da5356",
+      "vendored_sha256": "09f490fb244b00d1e1425887b51e65d6266e9c7e7931f78c1ae8cf66b17215a5"
+    },
+    {
+      "path": "kaldi/base/timer.cc",
+      "upstream_sha256": "155b1ffd889ddf7d9fc6ed9754a7b6e04312ded908689979373eccad82dd60a5",
+      "vendored_sha256": "b62a547f9817bf6d2f530d71307257bf98283e5851161bb3133930e02789f0b7"
+    },
+    {
+      "path": "kaldi/base/timer.h",
+      "upstream_sha256": "ccc03ab19011487890a3d8541f76a92c9436ef434bb7e58994cd85532090ae6b",
+      "vendored_sha256": "644e5b459910f37eeae754d608a9ccc96ad8958f99b241acbdc60d9161bbc180"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-allocator.h",
+      "upstream_sha256": "afb9312ad82bea84ae15f5e162db097cd8143884c5d0bbf58aa700a42e6aa071",
+      "vendored_sha256": "da49d0a125842eee039248b4ec550b80562060a3c74a83ace1ace2cda97e2e1f"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-array-inl.h",
+      "upstream_sha256": "c60c2b0b3eee5a7eec683e7191cb55c627cce423529a182bf42e56961529b2de",
+      "vendored_sha256": "27c9a590a4fb7c74e60bf4affd37f9b0a6c71d40f576188ee4fcce8e054014d8"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-array.h",
+      "upstream_sha256": "e4675ef2310baa99ff9f0c074973004486e1e676e8505ef3bc7756acd36fc8ed",
+      "vendored_sha256": "3c924aaef8e3fa11cfbc72db8af6f7c0070eb58035623c2a4c4f5cc4fe0ad383"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-block-matrix.h",
+      "upstream_sha256": "206eec83064827f73e9235dff9befbd138d2b8664817438236e8054570821a25",
+      "vendored_sha256": "9a95979c5f13408dcb6b4748ffe61c62b42860b3ddd4041e3f2876b28695454c"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-common.h",
+      "upstream_sha256": "33923d6d9ce0214d97a8bab1e3be2cb935df0a966f67d747d600388c28572957",
+      "vendored_sha256": "f646f652abc32700190b0deab477edb0f14e028ea82e588f8fa59234e5b24eb9"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-compressed-matrix.h",
+      "upstream_sha256": "ce8c4c9de05995cf268f96abfc4c33394bbee893d8281a49138189df9bda988e",
+      "vendored_sha256": "3e88eee085492979bfa65cb20b649e6f09986d505039ff1eb71ae8272b00c84a"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-device.h",
+      "upstream_sha256": "4e85a81eef7b7410f91a4ea3f2d7b2685983d5b1ff146856556605a35396d6fb",
+      "vendored_sha256": "8730fed8f5881faf31cee47845fed6dc7ebd60f51e3f4fc86aa9638f9c512bc4"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-kernels-ansi.h",
+      "upstream_sha256": "c59963949b45cc2f07c67cf0314a74ec6954fec57c0018a961f001e2ec826ab2",
+      "vendored_sha256": "a4a8efed44b08a29eff4ca6902bd63630734c1fa8b98baa914cd6c194dc3cdc0"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-kernels.h",
+      "upstream_sha256": "ecb9e7e7344372c64d484a08215428f8abc3f03f8bc17ae26b2a6bcbadf8e643",
+      "vendored_sha256": "e0f8b39019898dd7e0792d6140c3c47cc3887187a54e0e2e249249605b03753a"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-math.h",
+      "upstream_sha256": "5c83e8378f4340e6bda7a8a9510cb135e4c89edc9e56469f555c553e1b959638",
+      "vendored_sha256": "777a7179d19ffe6f6198519c262f71f0277807f8611f27faa94b8be7f97a8f6d"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-matrix-inl.h",
+      "upstream_sha256": "5124ec47adbf9f1e22b0b8cfdde3c3ef5ec3d804fc0de0c534524d2d60bf678f",
+      "vendored_sha256": "49992f71a1f6275ef913b5b6df7d5187cf1bdcb726d959ba4f73b611e4dab90f"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-matrix-lib.h",
+      "upstream_sha256": "18c9220c3cfb9982112ec907dae4d0aeaf5d1686124d88720c541f377fc3c53c",
+      "vendored_sha256": "807d62fd4db39d11530b5c1cff5402fc33a87026eafa81f13a3e9aaef3764d9e"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-matrix.h",
+      "upstream_sha256": "f0c26387299b2e639bd933951ee7f57f53a9137df9e42aa4b55a2b2b9654071b",
+      "vendored_sha256": "9fde99e4299559c6a3858acb8afa724537cb3f3a80cf5cbade008a2d0aa30f4b"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-matrixdim.h",
+      "upstream_sha256": "983a8467c32bef534d815915ed453e148038273cfd2200f6c09f1130d4892e4d",
+      "vendored_sha256": "ab18811f20150cc6329f93c2652a98972834543187e026b41ae18880ea6baf3d"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-packed-matrix.h",
+      "upstream_sha256": "65e6f13f09a4e917529b3e061b311f7bf2ae0c53e471b36996f31c455248d47e",
+      "vendored_sha256": "b9392a9b4cda6e9daf0cae8c0f9c5fa8b1048702895dcbcacb22384bd1ef2666"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-rand.h",
+      "upstream_sha256": "86d6a681eea9358f91d546f3fa3595dbc2ddf76f6d88927d9b0b0f0c2d2b6129",
+      "vendored_sha256": "d4f77078c7d18b99f9012246cfeb1101d717670d08ce67569f5edb6bc775a13d"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-sp-matrix.h",
+      "upstream_sha256": "cae50056c62b61d501df59b38fdecb66959b57f7653d9b3b8b6d8ed8a67d25f6",
+      "vendored_sha256": "c76c7238efa552730d92a86744d6537b41ee7e74f63ff3f992a00171e24ac27f"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-sparse-matrix.h",
+      "upstream_sha256": "bbd3677545d8b4f6320629178a6eab9692b1e50b8175b302201854bec94f5071",
+      "vendored_sha256": "69a47e8fbfc152209e6aaf202f0a7f5445dae6e8499ee2e9edc776be6f83a9a9"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-tp-matrix.h",
+      "upstream_sha256": "a11a86a0cdf9dad102b68fc97ad469f851733afebf8dca1fd9b3e5d7b2db74f4",
+      "vendored_sha256": "d04f0b58d70d1f245019dfff1e7047502a50a073dcba9247c43720ef81322a67"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-value.h",
+      "upstream_sha256": "081a3c910ed17c38821ad3aa2c0ab5a25f879371f34d1fa394b5831dcc368c09",
+      "vendored_sha256": "2dca213a9862615f563f8b6b79952f7651378a2de7b53c4f710f8832926ee826"
+    },
+    {
+      "path": "kaldi/cudamatrix/cu-vector.h",
+      "upstream_sha256": "8eacfd63e63bf2f4bcef49c2f607298aa711956a81d67265acc9b10db1c61bb2",
+      "vendored_sha256": "10175281e6c51fab6d069ff5a1403dc28d9418d2dd50e5f8bb144258d4ceb648"
+    },
+    {
+      "path": "kaldi/cudamatrix/cublas-wrappers.h",
+      "upstream_sha256": "e99b6ed40db7ce665e4d604fd0ced5f056e0b77a0f98097a5fedbfd96e221836",
+      "vendored_sha256": "51e2f4c3eb2a7cc222c7e0ad43fb4d78f973215f9a2a5bbb891e9df2f5b60bd3"
+    },
+    {
+      "path": "kaldi/decoder/biglm-faster-decoder.h",
+      "upstream_sha256": "fb1a4ee9264218e2c5b71c7de2ab18bbd8948a370511b7052dd610641cf1ce6a",
+      "vendored_sha256": "1c9f9f55a3d145a45001ae5d73fc683fe85e7e3493b26cfebb56a35eccb8bbf4"
+    },
+    {
+      "path": "kaldi/decoder/decodable-mapped.h",
+      "upstream_sha256": "99970b8a9d6f3220e0e2c265ea50dcb18f5299dcb118b210bd5ee8934112c53c",
+      "vendored_sha256": "67f0727bbea37a5c53b168b9cf039a3e5aaead32cfe051e2cf2923d04f4480b1"
+    },
+    {
+      "path": "kaldi/decoder/decodable-matrix.h",
+      "upstream_sha256": "815f020447ba8e05dce2047cd71ea5578c0f33d11552ae1f34ed5902088214dd",
+      "vendored_sha256": "c1fcb97311f7be123bc25f7d9d68b4f79a34dcc60a4c85a2efb96e2f131c7784"
+    },
+    {
+      "path": "kaldi/decoder/decodable-sum.h",
+      "upstream_sha256": "7cad4004cbc37d1c33ea1b79bcc4996b4019899dcf2ce62935201a58d73994de",
+      "vendored_sha256": "1f4d17458c52fbb14b249d17d92e90e0d5c20f9094965272cbf9b5b5e7427787"
+    },
+    {
+      "path": "kaldi/decoder/decoder-wrappers.h",
+      "upstream_sha256": "cd05879584616e12ec7851045f59ff011bb97a2ca28f00770fb15cf346cdd5fb",
+      "vendored_sha256": "3e0c9e7b2de681dabc48359d6778505a575df57f84bb33ddec012e0af05d0b4a"
+    },
+    {
+      "path": "kaldi/decoder/faster-decoder.cc",
+      "upstream_sha256": "757d88eb88555550d6440e99472fd77491b2ec56dd20f347d35bcacde2d9614d",
+      "vendored_sha256": "e67626a4a542f08e5e9b31863927330c62b2b9874610dc3b849a162455024103"
+    },
+    {
+      "path": "kaldi/decoder/faster-decoder.h",
+      "upstream_sha256": "ac606bdd628b9acfede5b49d3b198ace91645b66c6981ee568d0f7f9e50cfd81",
+      "vendored_sha256": "03bbee0805891c2d57ff5854f1d810746d9721b5960578361d81ce959a3bb220"
+    },
+    {
+      "path": "kaldi/decoder/grammar-fst.h",
+      "upstream_sha256": "4f544f5ba6b3d760b8238849464e7fbd57f1a78c4838a1499b461e507cd9522e",
+      "vendored_sha256": "25ad92bb1b83bf176894da1274c746670f678e048984f1d3fea586d0961f6bf8"
+    },
+    {
+      "path": "kaldi/decoder/lattice-biglm-faster-decoder.h",
+      "upstream_sha256": "edfe6f9aafcd7e9322da1b3837ea26285061858b122e398d284e0dc0e7f8df2a",
+      "vendored_sha256": "bdaaf162272c74b561c8d7fe567c7ded97425142cd32aab0cd76d5c34b9f4bc0"
+    },
+    {
+      "path": "kaldi/decoder/lattice-faster-decoder.h",
+      "upstream_sha256": "6673ecf4efc2e360914f6a5b21fcb8941f76fe3a638a6b51173e0ab15ca5413f",
+      "vendored_sha256": "77221f7e74b88830e0a0d1358942373ce16440d15e743a958b5f48266823b95e"
+    },
+    {
+      "path": "kaldi/decoder/lattice-faster-online-decoder.h",
+      "upstream_sha256": "36428fa641447dd7da542f38e238818e720eec0640b71e427679c7f6b9fb3e8d",
+      "vendored_sha256": "572c254049a6a519de2f3c8f83afabdab842de839e28ac45b8d02b93c9aa200b"
+    },
+    {
+      "path": "kaldi/decoder/lattice-incremental-decoder.h",
+      "upstream_sha256": "b5dbd24a7b6014eaf7c0f77af7e97bfda2884c588c0b3526ffe995cc15287267",
+      "vendored_sha256": "c9de31564f43e92012ff7fad0592e792419835d9d23b32b0c07e31b9ab03a9fb"
+    },
+    {
+      "path": "kaldi/decoder/lattice-incremental-online-decoder.h",
+      "upstream_sha256": "9c993ec2bdab26ac74a88b9e554a1b87b9284a86c26f59740a969ce55208eac8",
+      "vendored_sha256": "cf47872ef11ef60df39d9fa7e261ab3ab77580a2d4aa4cd0414845f33f1e42cd"
+    },
+    {
+      "path": "kaldi/decoder/lattice-simple-decoder.h",
+      "upstream_sha256": "d4c2266e9c90c1735adb7eb319df09b032d56e772fc06b6f35081a3bd81fddab",
+      "vendored_sha256": "d745d5ae41ddb80dc7b67cf6e66b4a2f25610b64f7b2387c4a365f9bb49741fe"
+    },
+    {
+      "path": "kaldi/decoder/simple-decoder.h",
+      "upstream_sha256": "e248807c3013f6e8f6c0db3846e4ec16ff6d70ab8d1b621543351199f4f3ecb3",
+      "vendored_sha256": "7cab39a36a0f7f460f6eebc1b8f8acf4fa60a8506265a31bad3d503a2c27bec2"
+    },
+    {
+      "path": "kaldi/decoder/training-graph-compiler.cc",
+      "upstream_sha256": "6fcede978b2529bf85b9441257d5ce21ce50f6c9454812678c94903dc2c1b43b",
+      "vendored_sha256": "33c5489b431c73eaf5289632485c5c3d0edaca0ca3cb66fceac16698d6dacd9a"
+    },
+    {
+      "path": "kaldi/decoder/training-graph-compiler.h",
+      "upstream_sha256": "11f6b93e487fef2ab9841615c40e7115073a7e8076d5ec0b9e769ea5bf6f1d9e",
+      "vendored_sha256": "727fb0fd8088ef286eb25deb2ca99b896f0eefce61391b4276264b8580ccdfe8"
+    },
+    {
+      "path": "kaldi/feat/feature-common-inl.h",
+      "upstream_sha256": "d86097d4bc543b415531a2ffb59ce763f92b3409b8f1e5a0bb6c860e75850daa",
+      "vendored_sha256": "b9479dd0aeaf087d515e665bc3e5f4bd17037e174e5664ee2a3de3e0377920ff"
+    },
+    {
+      "path": "kaldi/feat/feature-common.h",
+      "upstream_sha256": "5068a79adb1f2b638229de7eaeb3493e76f5bf8edaad7fbcf7185417e7749e8e",
+      "vendored_sha256": "f9bbe21b257bc435c1efb78e383e406ae1f12c1d11b903199d4292bab1a829ce"
+    },
+    {
+      "path": "kaldi/feat/feature-fbank.h",
+      "upstream_sha256": "179e6333c9a3ba6de23e637544ed16aeb1253d9d381e4da5b8d1af930bb94e9f",
+      "vendored_sha256": "b9a60a37d8a3a61df7c7f1dfa82b9f0385486ac542203516a3876a701c097950"
+    },
+    {
+      "path": "kaldi/feat/feature-functions.cc",
+      "upstream_sha256": "5b7ba43c353b4a129979872c6ce28f9944cf6939491a382d7ca60f0a4ae39e52",
+      "vendored_sha256": "db11e56f270ae77dd53e5d4a8e64961a08beed13e3a57a5be304113414fdc8ed"
+    },
+    {
+      "path": "kaldi/feat/feature-functions.h",
+      "upstream_sha256": "6427b86b1f966f46aea19aeb02df4e610f3c669dbc897a5b926c80b9704ef5f4",
+      "vendored_sha256": "e382d05333f24b563d3f163bb5265f7b45c1a117fb6bad284f919d8ce1a588e7"
+    },
+    {
+      "path": "kaldi/feat/feature-mfcc.cc",
+      "upstream_sha256": "67ef1527ea9d5458b05691e8fa02a6fe4123870d21742dcd1098cce223bf4df7",
+      "vendored_sha256": "77bbc3101e2504c5c6ccb839aeb9c2a74c8194a65c6100aca3195b3d7878b900"
+    },
+    {
+      "path": "kaldi/feat/feature-mfcc.h",
+      "upstream_sha256": "7afe166307bcfbd60acd04b4a93a6492df1887d91fac189a38da268bfee86990",
+      "vendored_sha256": "fa3daa00299cf7fac609fdb35a4a128463c6ff601f110f0bcc914c2db32f3c6a"
+    },
+    {
+      "path": "kaldi/feat/feature-plp.h",
+      "upstream_sha256": "2497abeb70d668b8b6a8e21f5dba73664b60899953115b911d257fdd41962067",
+      "vendored_sha256": "6e4b428fd3d9b65ae1d64f859a78c1ed5fe98b9a3ccdae1492175a56488eee07"
+    },
+    {
+      "path": "kaldi/feat/feature-spectrogram.h",
+      "upstream_sha256": "c05cc59b7312e44bfe4ed0a74fc05008f9431b8c01d4ca383e18106c86a61a26",
+      "vendored_sha256": "25018bea8bcd97f87b617847a03d4e63900d996669dea79c62de701370e4a8d3"
+    },
+    {
+      "path": "kaldi/feat/feature-window.cc",
+      "upstream_sha256": "250bce4313355b7f42904aa7ac8a0a5661bc9833f63b94c6394ef2d04ff944dc",
+      "vendored_sha256": "cf6e0b2277b01ae3112b01b13fd60c630c159d2056c36d58ff8d814eab552268"
+    },
+    {
+      "path": "kaldi/feat/feature-window.h",
+      "upstream_sha256": "53990dfc6060a16157af679e53611edecef91c795cc34b1097fd8d3796dbac85",
+      "vendored_sha256": "7d0eb8cc66fb9a05ddab83cb3906ea58c0a424d4dd22733ba2096a9cc5a07d30"
+    },
+    {
+      "path": "kaldi/feat/mel-computations.cc",
+      "upstream_sha256": "189e5c7a50e29dc21744955098a964bd440360b3b33e09af950ec26ff747fb42",
+      "vendored_sha256": "713fcf5d5a0c7db35e711889661f00a3a932e793cdac833992ba12ecf341504e"
+    },
+    {
+      "path": "kaldi/feat/mel-computations.h",
+      "upstream_sha256": "5ed02e06b3d48c3d26b1b98a9c3aab273cf2ac30b64a8736224be4ea6728e197",
+      "vendored_sha256": "4eca95124a1139f5500cd05fdc6d3f5f45b753c3d5a4fb10c5ca71a922f1f5b6"
+    },
+    {
+      "path": "kaldi/feat/online-feature.h",
+      "upstream_sha256": "b6eeb1bf8dc6440a05beb7c7b66616831aad89a2e7192116fa415272b5452588",
+      "vendored_sha256": "cc83b0182f3b04d487f60543e10ebcb59f4e2fb47538f48fb1d2d85bfe8cacfc"
+    },
+    {
+      "path": "kaldi/feat/pitch-functions.h",
+      "upstream_sha256": "c708eb1916539f5d10989e1dd57e23104c4e156145c7a70a8cbf0ffea8219bd4",
+      "vendored_sha256": "61ae270e006c7c0572e171e82dd7f71b59485194bae5966178067ace3d067cc7"
+    },
+    {
+      "path": "kaldi/feat/resample.cc",
+      "upstream_sha256": "718c7e6dfa37d1dbe82dab24cbea0560955b5323d96a539ba32a141586581b57",
+      "vendored_sha256": "188e7f5eecb1614d0079d51fa0f055b05ef1b0586ce9dae711bf33fd141243cc"
+    },
+    {
+      "path": "kaldi/feat/resample.h",
+      "upstream_sha256": "490a7dfb8f61ce13d022272f00152c97a769de81288f03658e6222f521ecde51",
+      "vendored_sha256": "d1b328a29dc8b53dfc338df1d03e7a507494637d40740c6dcb8ccd1667077db0"
+    },
+    {
+      "path": "kaldi/feat/signal.h",
+      "upstream_sha256": "da20d376fadd97908df6b61ea4515ea5a04bc69357105aed89b0a8b5ab191339",
+      "vendored_sha256": "89b2a5f0890bf17f63e3e0355a75c1c351d5e6d2bd2c3e92d5502220a4af89f5"
+    },
+    {
+      "path": "kaldi/feat/wave-reader.h",
+      "upstream_sha256": "8608f923ddf2bc1e5bc50ce5e08bb5025f6d32357a5724430a2468a3614660fb",
+      "vendored_sha256": "7212d6a30fb5abe679983a59d3c5a261cf4374fbabe21cba63123eeeee1b5f73"
+    },
+    {
+      "path": "kaldi/fstext/context-fst.cc",
+      "upstream_sha256": "4865ea39ac559f5a40078bfd269e660df2761d34428f30fcb64703cfd9879416",
+      "vendored_sha256": "d64ea018980f0d697c659e69588c44b7e6562f74056442fb06cb23a0d5a0e59e"
+    },
+    {
+      "path": "kaldi/fstext/context-fst.h",
+      "upstream_sha256": "f926a54c9733611e178b9a3a1736fdc265429741b449f77f60d635c0a2348089",
+      "vendored_sha256": "ce7b2649a6a3629321198e23f123080cb351e3eb04863c4b6e5e695b8fe358c5"
+    },
+    {
+      "path": "kaldi/fstext/deterministic-fst-inl.h",
+      "upstream_sha256": "fdc40df67043c20415cfea63d40ff91e9f195bccf8ae5c48c28b7137f23a2448",
+      "vendored_sha256": "3f2e86e1c34880ceb02d4b66e9310742df51b971fda36f3b52620398b33a6618"
+    },
+    {
+      "path": "kaldi/fstext/deterministic-fst.h",
+      "upstream_sha256": "d59e1942c0b9223d1e30a7bb6c1c556b70f9832c639f9f2f431dd8bd038bf869",
+      "vendored_sha256": "009bbe20b78c0bc8b331d218f105748cf25ba27e5f8d6b48da4dd0dfc9a586d9"
+    },
+    {
+      "path": "kaldi/fstext/determinize-lattice-inl.h",
+      "upstream_sha256": "98073c6fda3719df66df08897da60d0f5367a2386841402049440d059162e0de",
+      "vendored_sha256": "79ff8919485cc4e2b0decb2c11b6f06626f32bc8f0ce138ec8d0da15fb633400"
+    },
+    {
+      "path": "kaldi/fstext/determinize-lattice.h",
+      "upstream_sha256": "dc4466017aa305fc3cf37c0e69d6cdf97a093641067642dd5f3757c16e47831e",
+      "vendored_sha256": "b60251e527f389083c4abaa71e2fd293b74ddc595791f558c7f1b6e1c1901a87"
+    },
+    {
+      "path": "kaldi/fstext/determinize-star-inl.h",
+      "upstream_sha256": "d17bede64f4194a7b6282af8f24d6b5a2cf31229c0dc0b8e351823c4e757b690",
+      "vendored_sha256": "f21899c13059e6d45834b71f2586ca6b6066dfcf43a44c8182fef512c56b2f73"
+    },
+    {
+      "path": "kaldi/fstext/determinize-star.h",
+      "upstream_sha256": "aeda6cb9ba6b9a9e9f70b3fe3e0615a2dabf258d893701fe668ee96598e5aaac",
+      "vendored_sha256": "0c987e5b095e2f229383aea3f232d098c56d51e3a5717060da67381d44eb149d"
+    },
+    {
+      "path": "kaldi/fstext/epsilon-property-inl.h",
+      "upstream_sha256": "3b356389797da0e8e7e382b976a1901cb2da3c52d174d0bb2a9c8e068a67a8a8",
+      "vendored_sha256": "5bbd7f7abf5d9ef3e264a6320b90737ab972c031475a7ac701587d663b68548a"
+    },
+    {
+      "path": "kaldi/fstext/epsilon-property.h",
+      "upstream_sha256": "d7f851145a98d23e4a02576379cb115e05c60b4a8f3cebf15611bb9b5a231f26",
+      "vendored_sha256": "e06c54541798bbcc4482e8bdd186391189155f0b09cd0333e0e69d777cbdded2"
+    },
+    {
+      "path": "kaldi/fstext/factor-inl.h",
+      "upstream_sha256": "c6f263ed4a1439e3ff70c0e9500a19c3272618559516698b3de5b5cb631cb264",
+      "vendored_sha256": "5d6b5efaa22a6a2d23a52721833f1b34cb0c42d4f1de67d5aea9813c7f1c6d5f"
+    },
+    {
+      "path": "kaldi/fstext/factor.h",
+      "upstream_sha256": "83b2c29b3ae816f3fec4732795e3376275ad5778181d7e84c0aba607b845000c",
+      "vendored_sha256": "27b04d80190c41dacaa509d2ae6d1c48c98cfe5c5d4c91b0f22c65026f6588a7"
+    },
+    {
+      "path": "kaldi/fstext/fst-test-utils.h",
+      "upstream_sha256": "6285e921449e06c996d4d94dda30b1a5b761b6b23995ff181baf953e15c367c3",
+      "vendored_sha256": "e65557b533bad8730ba5178e6d8abdc9e87876f622833ff937ebd985e7f6ea7c"
+    },
+    {
+      "path": "kaldi/fstext/fstext-lib.h",
+      "upstream_sha256": "1c7716aed2a94e17fa6d079771b847689e46b423e9333d5bc0dc748ab1c92e89",
+      "vendored_sha256": "2610ee8460f4e019507d82cea42a8dc44e27f98ec047b0d7860c109a5970654d"
+    },
+    {
+      "path": "kaldi/fstext/fstext-utils-inl.h",
+      "upstream_sha256": "0824551a3cda6f3c5413e40b35686ebb8e4c1f5d5d79c7237cd33403585250e6",
+      "vendored_sha256": "d2c6b97e9f6e5ec4c8db3f0a3277a5982da8ac7362a5eb2f74fdd9e2b2dd5d23"
+    },
+    {
+      "path": "kaldi/fstext/fstext-utils.h",
+      "upstream_sha256": "19f03d041d95c4033b06e52fe28e119fbde15c234f105df3e80ef5ff9264d5b7",
+      "vendored_sha256": "b110b6b3463f8acb10149cf1f5aa656f34b0277d9e4a91d5a3b125f26ab34d45"
+    },
+    {
+      "path": "kaldi/fstext/grammar-context-fst.cc",
+      "upstream_sha256": "bdf41dd87386a2b9c24aab638a87e3e5928fe8cb0c0aeef13927882a8a57aa0e",
+      "vendored_sha256": "aac42b1a2c9b5236e3cbc3c53cee3a355700864113c87f9cf03fef9ec05594ac"
+    },
+    {
+      "path": "kaldi/fstext/grammar-context-fst.h",
+      "upstream_sha256": "3c8207a0c8318a783995bf6aba57d966cee34edf39fd90c46c8bfe226393c32a",
+      "vendored_sha256": "bac2a41bd47ee648979d105b3a2f4fe2f67abe5dce382545a32e49972d941dd5"
+    },
+    {
+      "path": "kaldi/fstext/kaldi-fst-io-inl.h",
+      "upstream_sha256": "07fd8aa135b882b7e32623780e52966701106c5729dffee5a5db7acec5850006",
+      "vendored_sha256": "d73c7984d63af6da0e0242370e453ba6ffd47419137136841ddcbe40694c5252"
+    },
+    {
+      "path": "kaldi/fstext/kaldi-fst-io.cc",
+      "upstream_sha256": "6ed449a5d5fd0f58ed6a202b1bda9f0cbf3d3954f72c57016869135245dfe8ea",
+      "vendored_sha256": "97f95530af76f53464408b7c70a3139b21a67301e062ff7d0df91e5f42e3df11"
+    },
+    {
+      "path": "kaldi/fstext/kaldi-fst-io.h",
+      "upstream_sha256": "271b9e4e858bbc86114374483653a509f70aeb5fa6d6ebe1c2963d2eddff21c9",
+      "vendored_sha256": "b77d4ffba774119a2c164612415ea95484cf12d208f885b08001f95f7af88f45"
+    },
+    {
+      "path": "kaldi/fstext/lattice-utils-inl.h",
+      "upstream_sha256": "b21853892aae4bbfb9d2ea38a2af05d7c214b0eb739135cb76970758759b0b18",
+      "vendored_sha256": "0e981cea7899e287038f8ad901b1a312e738f830add2e9bb5cb97bc66775ca34"
+    },
+    {
+      "path": "kaldi/fstext/lattice-utils.h",
+      "upstream_sha256": "13e70c55e1092615895fb69f293bdfbac06492561ab4d7b1f4b6f4824c210962",
+      "vendored_sha256": "4a1e90b4163ccb1df386a2ae7ea0a995ab942dcad1c599b057e1135c4993009d"
+    },
+    {
+      "path": "kaldi/fstext/lattice-weight.h",
+      "upstream_sha256": "f8b2b8134632fb76a7afc151cb07cdca66894c81d0a54cb9abbb5f77fe54e26a",
+      "vendored_sha256": "7b4923fc4dd8470210ec04a389c20d5772d32b438c8cfdc22adcb40f88513191"
+    },
+    {
+      "path": "kaldi/fstext/openfst_compat.h",
+      "upstream_sha256": "a00c0923b065fa56937a2430d0694468cde13ef360d27c95d742b49dc48402b9",
+      "vendored_sha256": "9a9ff59fd4cad1c775e1a7e33caac57d3efcfa97d6b2690d5f2d16c52d656dda"
+    },
+    {
+      "path": "kaldi/fstext/pre-determinize-inl.h",
+      "upstream_sha256": "46e175c6e8bbbd673180687a172d251d5fb2329b4aa667c46f7263079a3ca557",
+      "vendored_sha256": "9506c41147f0e80353e53df13882888a776a07816862c183dea02edc4a40688c"
+    },
+    {
+      "path": "kaldi/fstext/pre-determinize.h",
+      "upstream_sha256": "e51baf6308eac878e9163e1b1e4582ed8db6e242815e4bb5a8333e72e4c81aec",
+      "vendored_sha256": "4ecdef37c5b3318a7a0ac703ca5ba0aa63c627757c01d7d39b3d999de53e9465"
+    },
+    {
+      "path": "kaldi/fstext/prune-special-inl.h",
+      "upstream_sha256": "d91993b551e7d1a0d7e433bfbc5a14b90b3c35d86e5aa93165bb737beeffd2fb",
+      "vendored_sha256": "b4f31ca0382a01ab0fd9a79c2ae982499702754950b893e012d2a178d69a4751"
+    },
+    {
+      "path": "kaldi/fstext/prune-special.h",
+      "upstream_sha256": "242ed1880ab31efb692f797aef017db6e1052d4c2d9152d408a5791f449e4a24",
+      "vendored_sha256": "94f793b699d7e85239924cf96d5b7c01fc9a373eaf679f5f99f5ed4085c61f7d"
+    },
+    {
+      "path": "kaldi/fstext/push-special.cc",
+      "upstream_sha256": "98817f6e9e71161f015a85a724e8f09a7dc06786e189119d742f28eb4ddf6f41",
+      "vendored_sha256": "85c7e0ae47548885de036270e8b1cc6d93acd7ed4b869302704b366d1cb60054"
+    },
+    {
+      "path": "kaldi/fstext/push-special.h",
+      "upstream_sha256": "c2aaa9b4467aef571de498f69c70180103c7d932b613fe42cab4d4c8a4e123a1",
+      "vendored_sha256": "2667c97938021d28367ca0b53234ce9d6b86ff12d2193f1d69c06816316e5b4c"
+    },
+    {
+      "path": "kaldi/fstext/rand-fst.h",
+      "upstream_sha256": "0584a16319cc8587f59a79ebdabdd5bb864121c7c0d3b7af94840fb6ac4782c9",
+      "vendored_sha256": "fb65f4ba2e04b3c4e43dab04efac1fee6462ef7ed961dcd4f9db5350f37a6066"
+    },
+    {
+      "path": "kaldi/fstext/remove-eps-local-inl.h",
+      "upstream_sha256": "fa79e030617ce44e384439508ed2921e13f0c5bbce4f1ec388dffcf4847402eb",
+      "vendored_sha256": "a3fe4489bb6b71722a5ef4dec1ae6f8455774287d6e5d4afd6cc83d86b2d8412"
+    },
+    {
+      "path": "kaldi/fstext/remove-eps-local.h",
+      "upstream_sha256": "438c82e07d98e6ea1c43fab5b72171a41f9a3d1d8b647ab8f7001ca533546a23",
+      "vendored_sha256": "a6e6c3ec3b637f788c97007a57c4705eb6741655b064fe36a8f433fc95cb1bb6"
+    },
+    {
+      "path": "kaldi/fstext/table-matcher.h",
+      "upstream_sha256": "91afe33d10eb134d4fffa5a2a312c41d262adb26ea8183da244b4b35a93e8789",
+      "vendored_sha256": "b03591e1e929ea38a3ed3124242ecfcb512591ef985e872259db7e60ff6ff1ff"
+    },
+    {
+      "path": "kaldi/fstext/trivial-factor-weight.h",
+      "upstream_sha256": "3139e83f459ca421dd94df4407da4be95e9640e8579c6c70468340a52ba7adaf",
+      "vendored_sha256": "66859f687515c383df1386f6236f4d150d3bed2ee2405f513c98c5e8501e7b65"
+    },
+    {
+      "path": "kaldi/gmm/am-diag-gmm.cc",
+      "upstream_sha256": "c5bfca761608858c98c5644618815095a1e17ba07d1226ed3b5b1fe750d25d85",
+      "vendored_sha256": "169e11edec2ada992e489a55473bfd6c86dd25623b09ef25bf386d1d253849c5"
+    },
+    {
+      "path": "kaldi/gmm/am-diag-gmm.h",
+      "upstream_sha256": "31dcf883fd0acfc8013cc7ed9e91b978c4255c7358dd0203727fcda81aa4480f",
+      "vendored_sha256": "cc003ae74d9f374aeee2fe32c34bdbbd632e7655733f082e0e4b9e26439fd6e2"
+    },
+    {
+      "path": "kaldi/gmm/decodable-am-diag-gmm.cc",
+      "upstream_sha256": "5c1c5705391d7f4ef2a4d55c7c28723b068ebaf0fde943d17cb5dbf92d0ebb5c",
+      "vendored_sha256": "a786fceaeb54c23a0afbc546fc7f37fb5d020b6469d185e9f3df0a1f9737e27f"
+    },
+    {
+      "path": "kaldi/gmm/decodable-am-diag-gmm.h",
+      "upstream_sha256": "0986385a70110f78bd0957ae2cdf2cc046a2c9fd727f3fffec56cffee9021cc6",
+      "vendored_sha256": "5939d4b3ae16dd17d82e4475a495d2c0f2c70ab33397c8f57b9785f10fdc6a3f"
+    },
+    {
+      "path": "kaldi/gmm/diag-gmm-inl.h",
+      "upstream_sha256": "9104882bd4a56cec24d6d1016691b0c7872230359bde3b952a60cc3af1274c42",
+      "vendored_sha256": "0965c789cf5508ab54ea86aae95157fc49c116d45b87b032fe6fa3295083cbff"
+    },
+    {
+      "path": "kaldi/gmm/diag-gmm-normal.cc",
+      "upstream_sha256": "b8f40fb160f372a7eee33b1db49570adf333c3f20ceddcf52df84bf586901d80",
+      "vendored_sha256": "50fe7763582d44dd2b1b15fe775c92491ce6da4bcc4492aedf8525a914148785"
+    },
+    {
+      "path": "kaldi/gmm/diag-gmm-normal.h",
+      "upstream_sha256": "a658ff8769581d9074fd0aef61fca6c9748d8e5a31907f299d9f31502730a635",
+      "vendored_sha256": "1b783e906312b8db211f022292b3417d97ff6f3fd3eeb692d2aafb3468866308"
+    },
+    {
+      "path": "kaldi/gmm/diag-gmm.cc",
+      "upstream_sha256": "80827a8d478b3ff249f0666b485b69cc5774c4f7caf2dffd3e12f129747a199a",
+      "vendored_sha256": "59b95ca0232448e5d2c3226462364472aab4325c1b12d96f5e6760058ec24ace"
+    },
+    {
+      "path": "kaldi/gmm/diag-gmm.h",
+      "upstream_sha256": "543ecf5831b226061f36eb8216b29b213deaf6759b5878af1c4f94c567a717ab",
+      "vendored_sha256": "352509d8ff19ee12d83e0941557413ff16d4d38ac1485e3090443df244ff53f7"
+    },
+    {
+      "path": "kaldi/gmm/ebw-diag-gmm.h",
+      "upstream_sha256": "0a922e7635c919d7c4f4be4d6522135f37ff786e76a24f74e0a13bb95327a322",
+      "vendored_sha256": "de8b089b13151d43f27118ab3fb1447a4abcc396b88aa114cc0b00af3464e61d"
+    },
+    {
+      "path": "kaldi/gmm/full-gmm-inl.h",
+      "upstream_sha256": "ba4a87bb949214acd5b0aba2418dab0fd60d13183d5ed0e7b2a1da7d77562243",
+      "vendored_sha256": "c27699e01141051ef830f910d0105e6ce4ee3a7e1d01c03f89e4d27e8c6eca2f"
+    },
+    {
+      "path": "kaldi/gmm/full-gmm-normal.cc",
+      "upstream_sha256": "0c13b4995d7f1d1853e4cee38d2bc5fb0598e174ce4bb5debf55ff2c27299ad8",
+      "vendored_sha256": "0a5dc7587bf25df5e408763881150cc4171ea3caea7e711b8a82faa7f485b3f6"
+    },
+    {
+      "path": "kaldi/gmm/full-gmm-normal.h",
+      "upstream_sha256": "b60e10518f9ae91f7c43d1666b2302d3198cec2dcb90c2c3dd621b0761d9d944",
+      "vendored_sha256": "b299c9809f413827ca7ff03cfced6be689a557d49027737e18188ee59c07c8ef"
+    },
+    {
+      "path": "kaldi/gmm/full-gmm.cc",
+      "upstream_sha256": "1661dcd41c3998feb98d2236a501b114f27054a1e287147e85865c8082389e69",
+      "vendored_sha256": "9769d55c02831a5f0cb1a1acc2d676cb0ffb3c186b6be8f6490f8af8d7548cff"
+    },
+    {
+      "path": "kaldi/gmm/full-gmm.h",
+      "upstream_sha256": "bb7b6f95dd4c18ed711a05222e7fd053e3cb4813f1fd12b52410f1271bb402f3",
+      "vendored_sha256": "c3cfab68a08b3dd509390cf0c0d67f6c7de28586f765dbadac103f5ed42cc1f8"
+    },
+    {
+      "path": "kaldi/gmm/indirect-diff-diag-gmm.h",
+      "upstream_sha256": "712910585061b0bd4b58e76787cfc067394210e32a6f5cd131ce88644d02c5b4",
+      "vendored_sha256": "9e6e5e902a83b68c413eab7dfa9a4ccf39507453e61de93e996a7b24dae7e60b"
+    },
+    {
+      "path": "kaldi/gmm/mle-am-diag-gmm.h",
+      "upstream_sha256": "19730f981cf733fc8331f8c263d07595c663c7566675037ade24dd9f22803d76",
+      "vendored_sha256": "78aeb8b90004655aba23167442157da16b1a3a05796fb8d60b36b9024229ca1a"
+    },
+    {
+      "path": "kaldi/gmm/mle-diag-gmm.h",
+      "upstream_sha256": "c876d2a02e8a75c1a8b169663275046acfa86d16f0148a8f565470aa7f010d82",
+      "vendored_sha256": "d241f5a1f80a5c7561df8b54a34c2e1fbd94e140640ab76b83265cf2db9ed69f"
+    },
+    {
+      "path": "kaldi/gmm/mle-full-gmm.h",
+      "upstream_sha256": "8ec72141803384ceef5a3cf6b7618869f6a8b7960f923ee7cc14a12a6baa383c",
+      "vendored_sha256": "dc74238812ab3466ee43ffa686e33f969f55a972874cc38e89e2685a79a45f62"
+    },
+    {
+      "path": "kaldi/gmm/model-common.cc",
+      "upstream_sha256": "dfa7acaaaf11816306caea7b0a99aabecded3baa7dbdde1b0d6adc40acb0abf9",
+      "vendored_sha256": "9c6196b46e4feb7671cc69ad8f71c3ab5b358ed6d0d5b72bb8747f0cace13c44"
+    },
+    {
+      "path": "kaldi/gmm/model-common.h",
+      "upstream_sha256": "9943b0cd333283b0292c6b833a661a3a9e55d19e47e961dc03cf1f2f8a67d9da",
+      "vendored_sha256": "d8d464773ae408d4ffe119ab1c6e7eb5f282b6e8b1ffe3a118b117b391ea2374"
+    },
+    {
+      "path": "kaldi/gmm/model-test-common.h",
+      "upstream_sha256": "709fef26f5bca1e803591bbcfb169ad3590c8ded12678ae80e50675b0b3f435f",
+      "vendored_sha256": "b3aa201e7e90cf4dcf3c4adc3ec2e008c75dc69041000fe73f0e8095c8b796e4"
+    },
+    {
+      "path": "kaldi/hmm/hmm-test-utils.h",
+      "upstream_sha256": "8e544027a488cbbee2ca4042b000cc745ca554685364580f1e5ed704c077f609",
+      "vendored_sha256": "341f608c38049f0916d6f7e3d246726b11b47b8e9cc771c7757454c1822c7db4"
+    },
+    {
+      "path": "kaldi/hmm/hmm-topology.cc",
+      "upstream_sha256": "c1f9c56e6b7b8dc3ed6f6131b14d30028f15fca22ea23af9a60d94f7f8d1d866",
+      "vendored_sha256": "4c73077dd389337066c73fbbb91dc294449def6b8a3997ed75a10b5afe094aeb"
+    },
+    {
+      "path": "kaldi/hmm/hmm-topology.h",
+      "upstream_sha256": "5a39f9ca0fc6e52a99f1470f8d97e9b0fb2fb5137ceb01364bbdd84f0386bc4f",
+      "vendored_sha256": "f4309cd5d25d9f302f3bed7f656ce59c7167cbae5171a82d6986cf3f37bec4f9"
+    },
+    {
+      "path": "kaldi/hmm/hmm-utils.cc",
+      "upstream_sha256": "7c4a2f86025cb3cb3b019290699c13657e1bb1456cd1357de1d7f9a04d62120d",
+      "vendored_sha256": "1c451783fa039bbd8f0d9bd66857f47fa8740dcd08e77b681fd0647840f92edd"
+    },
+    {
+      "path": "kaldi/hmm/hmm-utils.h",
+      "upstream_sha256": "794f4231323c2bc7ace9094f512d78885dfaa6ae448edeabee80ec7b95457a08",
+      "vendored_sha256": "79aaf33a5e428d818fa5950a2a9a0c260e6e12dc1d18bcf387abe84d9b39e7d0"
+    },
+    {
+      "path": "kaldi/hmm/posterior.cc",
+      "upstream_sha256": "86d0b0f2c5846e3bd345392b76cc1b95bbdbd5e871dddd5f4aab9d2cc75c467e",
+      "vendored_sha256": "913c6e522fbf5b37affd35e4dca5556ae2af66775aca00bbc2ea6a8b0098cd93"
+    },
+    {
+      "path": "kaldi/hmm/posterior.h",
+      "upstream_sha256": "fd573ae3b29697c61ef9b58b03971fae8593364c4a997a1fa5c7d1ff75c74304",
+      "vendored_sha256": "4f0b29ac96b444e5d8dbea8c3e1325bc879e18210d7c93b32d9152f9413ef29f"
+    },
+    {
+      "path": "kaldi/hmm/transition-model.cc",
+      "upstream_sha256": "0560b989b64bb6b38defce74f3250e8cc7f4c5a0bf02763d50b7d8cb6fd122a9",
+      "vendored_sha256": "4f01200b78088684a97fcf2f9fc59cc6671ad23ffe56c240cb1aab817d0c33df"
+    },
+    {
+      "path": "kaldi/hmm/transition-model.h",
+      "upstream_sha256": "a876e2de5580c6e24876dc44292a21e37b2eb1ee92ac2396665e497959cd45a4",
+      "vendored_sha256": "ce402345ef0e47d9384ef5b3ac91404dec940afffe36e0d8275ed59e0d106005"
+    },
+    {
+      "path": "kaldi/hmm/tree-accu.h",
+      "upstream_sha256": "8e443c1b583b35b93b2d1c9b542e13ad1613693e2f0fc5a0757a2bbcf5612b01",
+      "vendored_sha256": "bb0c09ff4183314b2c0ba4de87fb410880a61aebf85121bfd976cb264b2db381"
+    },
+    {
+      "path": "kaldi/itf/clusterable-itf.h",
+      "upstream_sha256": "f57895c6c0698aad83819c1ec9380c876e164b1523b82a46261b5f4147850da0",
+      "vendored_sha256": "2fe247e93d9da3405091f05fcd6e4933b168567e431cd7718b6643c02162c436"
+    },
+    {
+      "path": "kaldi/itf/context-dep-itf.h",
+      "upstream_sha256": "1cf993a437f5e8f0a53f2aadef4962b26aee0ae938644f3fe4f7b0801948be07",
+      "vendored_sha256": "cdc3d3d0e4cf4feaf20626712bfce833ab0e0b10d79fc839d6ffc014091f184d"
+    },
+    {
+      "path": "kaldi/itf/decodable-itf.h",
+      "upstream_sha256": "2231f536fbecb0983642c4ef2baf55f219f32c093eac259c0f120ef30273de31",
+      "vendored_sha256": "44b136fe553e02f7653f703632faa943b70cdba6031f7af4207d9adeb023d7d8"
+    },
+    {
+      "path": "kaldi/itf/online-feature-itf.h",
+      "upstream_sha256": "bc65265b48eaaef10072fc5bf60c17829e3d6458d9314b963bebc486695d712a",
+      "vendored_sha256": "1245fe59ce5dc81763cad096c9041d20d2f84764d0c9dd7c841b02dd37263631"
+    },
+    {
+      "path": "kaldi/itf/optimizable-itf.h",
+      "upstream_sha256": "37edddffb32475e4ddf245e04ded03c149829cd6208af00ec9f2c862d012f5fa",
+      "vendored_sha256": "2766d8541da6bac7112d9ff2e7f37466f99f618692fa23617165d4575314f7ec"
+    },
+    {
+      "path": "kaldi/itf/options-itf.h",
+      "upstream_sha256": "20ef7584ea49643876434017bbde7814056a51053f65e0f1d8bf5fbe32a39198",
+      "vendored_sha256": "9cf846cb2a5a0089ad025b0734a6b4b446dba9e20a8a8a781fb30473760f00e3"
+    },
+    {
+      "path": "kaldi/itf/transition-information.h",
+      "upstream_sha256": "3d700474db069994e6291271a523b65ec9f2409fc79357fc4851c19c12f90340",
+      "vendored_sha256": "f2c947f43ba48a0f79e0d35aa6d48efce4616b163d61bbe760ca09bff9452869"
+    },
+    {
+      "path": "kaldi/ivector/agglomerative-clustering.h",
+      "upstream_sha256": "429a4858b03f71c7f5fac6501d9d346683bec08adc0d11c62128e794b495fd11",
+      "vendored_sha256": "6784bbc53261d436ef7bdfd5ce6ec8b5e142bf8c8311de1e6ae30db5a219206c"
+    },
+    {
+      "path": "kaldi/ivector/ivector-extractor.h",
+      "upstream_sha256": "2ee8285970cc2a1b0e6bc0919560a3db1ed469f1f154fe0825502b0042ee2a45",
+      "vendored_sha256": "d250d8e29085cdf2acfa60f9f37f3f0c96237d4c8c356766fdd834aa0c74bd19"
+    },
+    {
+      "path": "kaldi/ivector/logistic-regression.h",
+      "upstream_sha256": "e4f2fab651a4ff876ca75512bb93b5a1646732e63f18e5542aaa4fd219800c82",
+      "vendored_sha256": "84b059d04164c5803625247e54337d198a2827a17a9fbeed7cc11843bfb002a2"
+    },
+    {
+      "path": "kaldi/ivector/plda.h",
+      "upstream_sha256": "c3021c27d821d739f13a65545aabe894bc36a271dedafa4e79535590d513a8ea",
+      "vendored_sha256": "5436dfbf764411c762c7b2a5690cd1a9cc1c9c873b15a6d96ce026b334233f11"
+    },
+    {
+      "path": "kaldi/ivector/voice-activity-detection.h",
+      "upstream_sha256": "629f983c5bcf6e6a689160a1d67a85b719f0e3b584acc8abe60d976087aa52e5",
+      "vendored_sha256": "540b0ba65486a98deac1fc9291f4ce69c8e4267766c230e66d5162ec362ff87b"
+    },
+    {
+      "path": "kaldi/lat/arctic-weight.h",
+      "upstream_sha256": "a3f83356a54355984579ab7ce66318920e8cfe38cfbcd072503333da57d8b0b6",
+      "vendored_sha256": "f7c2f37ea7c7fb2b2e550baf1d38664bc2a2c9765b284afc42b3c429af5f299f"
+    },
+    {
+      "path": "kaldi/lat/compose-lattice-pruned.h",
+      "upstream_sha256": "1d400368386182f0c70c664b0a9c5e6940b53ba8f94d21c272a8219c1bf6b098",
+      "vendored_sha256": "acf8a6ccba0ef21a062d3c842c4cbe27f472bed44650903a7a41b7f80f6c9bb2"
+    },
+    {
+      "path": "kaldi/lat/confidence.h",
+      "upstream_sha256": "749acaee3de581f1644b1f7c642372d1167306e1b8b55b28e28d2d21425b967e",
+      "vendored_sha256": "f67a8c28ddafb1ee2c7686326e4f56118941a208c92ebc8d91e0409c8ad1fe14"
+    },
+    {
+      "path": "kaldi/lat/determinize-lattice-pruned.h",
+      "upstream_sha256": "39630bd330feb35f95b53c1bb83d6b3af6de85f72e1559c01e8bef31c711064f",
+      "vendored_sha256": "72b7480d7261dd0575ef3a5b83d9ede60792a503eb107c54508af175b2787bd1"
+    },
+    {
+      "path": "kaldi/lat/kaldi-lattice.h",
+      "upstream_sha256": "c2164a4480d95195ccee3838c8cdb471905cc526a5c7e912a91c51de2f5b3874",
+      "vendored_sha256": "bd2430c739817f687f80e58ab0cfd93b0f3297e525b06a6e6ad6b05222eae95c"
+    },
+    {
+      "path": "kaldi/lat/lattice-functions-transition-model.h",
+      "upstream_sha256": "6045702bf8f3f64bc4f857c693ad50301ae2051f59a55b44fd57faa3e1fa5ae7",
+      "vendored_sha256": "be21bc5a3da93abbd5779c42c6bda951d7c9410b07a75606cd20f96f64061c39"
+    },
+    {
+      "path": "kaldi/lat/lattice-functions.h",
+      "upstream_sha256": "b5303696a15e9dd65d79036780e010c0abafebbf6f042f296bfcc21beb2804d4",
+      "vendored_sha256": "3e963096fff4fc16d429e75807c95c70076a0b979197dde70e4f7e76a390f03f"
+    },
+    {
+      "path": "kaldi/lat/minimize-lattice.h",
+      "upstream_sha256": "db10abd030921067c6f2e32f2f7685b2ea7efc564cb561930b6fef6093ded91d",
+      "vendored_sha256": "0b5778342522e7822af5fea491abb7568d24bcce733ba558c1caa6a2ea9bc103"
+    },
+    {
+      "path": "kaldi/lat/phone-align-lattice.h",
+      "upstream_sha256": "ab2c1cf6edaca31e30a9036acbd860f46b9912831298f46af9b35a426d16e5e9",
+      "vendored_sha256": "b063fd245e0e980d3fd56fc985594a9af5eef14d32e3a1654898a34584050033"
+    },
+    {
+      "path": "kaldi/lat/push-lattice.h",
+      "upstream_sha256": "c09e935f3f4d33fe7c8841ff05fe455dcebc61a695ce686f0b8011a92fa3e432",
+      "vendored_sha256": "03b7632868fe2be3996539ce1567e4cee51251528dd614a0fee6744e39bb3b8c"
+    },
+    {
+      "path": "kaldi/lat/sausages.h",
+      "upstream_sha256": "c77b4b3caf69ac4235a1a1e3c1d0570d21d82a85012e07628e671bb0e740f8c4",
+      "vendored_sha256": "b66babbb2896c95b5d3111890cc74b3e18f25ab13a161825863d738ddb3d1508"
+    },
+    {
+      "path": "kaldi/lat/word-align-lattice-lexicon.h",
+      "upstream_sha256": "b2f2b86b65c0da2e28429dbede428ebfc1dec0d43f3d27a4520ef495078d0cfe",
+      "vendored_sha256": "70abfc5f646a753d571b2e2e317ca8099466cecc279a1e17b5205a1a296fb63f"
+    },
+    {
+      "path": "kaldi/lat/word-align-lattice.h",
+      "upstream_sha256": "0c6f5e43367f1e8d06aed3f7c862e0afe4a1fd26f96e361bedcc856616a6259e",
+      "vendored_sha256": "a81139fd80a0ccd997adc7aa77bad5ae26bdca555207cff3ebb1f242f7b07015"
+    },
+    {
+      "path": "kaldi/matrix/cblas-wrappers.h",
+      "upstream_sha256": "90eae75967c18b492b60a36c5fc0f0f3ffbee19df2e24d3e3ded18484eaf76d6",
+      "vendored_sha256": "eb5cb58edeb0087386caf6fec4f247205e1bd8a0c054ad4e79262efc00bc222b"
+    },
+    {
+      "path": "kaldi/matrix/compressed-matrix.cc",
+      "upstream_sha256": "5ea1b1c90d4258b0bac1bfd7a7884c2acd970169a3f5ed215350053f26cae773",
+      "vendored_sha256": "051488de4805466d51229ac297c5aa31583c40dd332f0dcb0b0db565b15555d4"
+    },
+    {
+      "path": "kaldi/matrix/compressed-matrix.h",
+      "upstream_sha256": "45cc999db072208a222659db657bad601469dbceb943fd2410b1bbab217e4a9c",
+      "vendored_sha256": "b7032deef273a3d84abb5501e5bdda526f29c7d22085f189df0e640bcb8e91d6"
+    },
+    {
+      "path": "kaldi/matrix/jama-eig.h",
+      "upstream_sha256": "939cb25e76c57791b9071ec8c25d500483bdfb5da58bf29cbcbaff2e9b7f377f",
+      "vendored_sha256": "6924dcda4c5546c868742b5820964f783828522c9b45ee2e0c6a1f45c36b8d3c"
+    },
+    {
+      "path": "kaldi/matrix/jama-svd.h",
+      "upstream_sha256": "2614ef0b03277e65eb6a65a432e1e4bbfad6e0b3d79197da5313760d1ca6420b",
+      "vendored_sha256": "df750ee92d7876e8f43c694087d9fe77ed2f17e43cba56a0e3eb043c71af861d"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-blas.h",
+      "upstream_sha256": "c0c5090c8cce7456eb282e7f2c615d7667d74631e3d206e73bc841c69eb61464",
+      "vendored_sha256": "eee34735da59b3df12d7a094321e6de9e1db761352a5fd60c40919ae7fd0ccda"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-matrix-inl.h",
+      "upstream_sha256": "ec2c436f6c1af786ccfa9579f7e8a5e462ab45a24560012f42fce042829e7c55",
+      "vendored_sha256": "f0118ab5d4c1494165abbecc31cc713007baaa8a85796b2a43f74a450ffa988b"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-matrix.cc",
+      "upstream_sha256": "c1f9bdd9f39cfa580ce9f0e01c6a228e3698f9864ece650662a57892e2eea262",
+      "vendored_sha256": "c2d46509cb3f3a62b21cd2f3322397bb5163f214b27f3becd0002800fc55bc72"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-matrix.h",
+      "upstream_sha256": "010f0fe0d99897f61120323a3d3b2f5877f43ad4eca5847a49493e3867866346",
+      "vendored_sha256": "32e75ecd71ed15683a1eb1ca39816b37e4693fe8ff008b941b9de300cea5ecda"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-vector-inl.h",
+      "upstream_sha256": "232060a88b42e8792b38ab671046b34a9e559ed546bdf28239de587482d31bb2",
+      "vendored_sha256": "0f030eb9d4e09ba0c069176539d2ae56e800a0faab312d908931585867b11f2c"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-vector.cc",
+      "upstream_sha256": "6c76353bc85f334055361325e7661822ab48580bec998e8f31e005295b91407c",
+      "vendored_sha256": "bb2305c8dd407cb3c4e5292bf5a37bc59665f0bdcb6bd718a63451f001b9cd47"
+    },
+    {
+      "path": "kaldi/matrix/kaldi-vector.h",
+      "upstream_sha256": "387717b863e1979d8baeab4148c43b7cb394c43bccbdea16e38ff22838491b09",
+      "vendored_sha256": "df480c708ca66e5214d81b77d63be197780f076381377b719656d518e948ec74"
+    },
+    {
+      "path": "kaldi/matrix/matrix-common.h",
+      "upstream_sha256": "d7845610d14da66ada1288787482ea296a1b65366490c292513dd1da498d3a1a",
+      "vendored_sha256": "9a87ce466c4846a1f823bc346c15dd15aab6ad1a182c13f193380df85ef9cf13"
+    },
+    {
+      "path": "kaldi/matrix/matrix-functions-inl.h",
+      "upstream_sha256": "89df10bff05c4c2139af99b7638a9c92723bc99c0a6c40f25a328f156ac83dcc",
+      "vendored_sha256": "27bd273fbbc00e3216831f6e27505b8b0ff33980f0d3afd127a267e955481d2f"
+    },
+    {
+      "path": "kaldi/matrix/matrix-functions.cc",
+      "upstream_sha256": "7823fbcfe3fb05c24d49915cdbe91ce19d7a1900a99b9a24f276f4c09fc3890c",
+      "vendored_sha256": "16b74e97e6e3b7aa024e5015ef3c851952406cf797bb0ad2ed162a214cb5cbf6"
+    },
+    {
+      "path": "kaldi/matrix/matrix-functions.h",
+      "upstream_sha256": "74bfe975d75be57b02e38f92cbadd6d02e6b34ef671d7af1bf25df0382d18bdc",
+      "vendored_sha256": "0f25f374f2d0da0b809d81b25cc85bc011d5ad50d204ee9d17a8e772158f7edf"
+    },
+    {
+      "path": "kaldi/matrix/matrix-lib.h",
+      "upstream_sha256": "51f822d6bcb3a0b0af0f1fd1bf7a6824decf6864fce89868ebaaf1d1bf0abadd",
+      "vendored_sha256": "88f51f78bc14111dd70037066205bdba251845c6b8ae9da5af5ae96cfe337e53"
+    },
+    {
+      "path": "kaldi/matrix/numpy-array.cc",
+      "upstream_sha256": "0eb2eb4bcbe0ba2381006489ec8c7de3fbb61ee26c6080e2bc9fa537289cfe6e",
+      "vendored_sha256": "76721be198ddd359d505287c558d5dff6923a1b57005cb023bb200d4e57f9892"
+    },
+    {
+      "path": "kaldi/matrix/numpy-array.h",
+      "upstream_sha256": "467c9af8df99824964df76284a98170f7d6952424630c2beb522396df0b257e4",
+      "vendored_sha256": "5da4c77e015aeddd8d896f33355ea1ef589fd82b762707d0205b5e046a7031c4"
+    },
+    {
+      "path": "kaldi/matrix/optimization.cc",
+      "upstream_sha256": "647d94cafb788e3e1b3f14a8070db36b0ad0caf85a91a0040482bd27d64acee2",
+      "vendored_sha256": "8d15d631f241e0cfa5d842f613ab259b216c6e1a842d432cc787080433191c2f"
+    },
+    {
+      "path": "kaldi/matrix/optimization.h",
+      "upstream_sha256": "896c36fb790872f09a4da2def1cd78fa05612c98dcfec8587ee6b12857b1c012",
+      "vendored_sha256": "a50ed61235ca2d2cfb4b53a1d967d3e2a1a2333d1f69cbc69aa430f4261a8aa7"
+    },
+    {
+      "path": "kaldi/matrix/packed-matrix.cc",
+      "upstream_sha256": "64343363847cd8c71d1cd550858345b25ec1f20a753211d7de67a89a4829e77f",
+      "vendored_sha256": "221cfb6c1f8ad332d6f8c0336f30666b66aa58b4818d344b1d76a3d2c8ae3b49"
+    },
+    {
+      "path": "kaldi/matrix/packed-matrix.h",
+      "upstream_sha256": "76e60e06bbf355fa4d8659c80ea0947db3d8a4e54012027572479ced58c2f91b",
+      "vendored_sha256": "fa558d4cc759e3d29d84a137c76280ac8cdab19a04e2907e5fb9639f5417898f"
+    },
+    {
+      "path": "kaldi/matrix/qr.cc",
+      "upstream_sha256": "d8a9edda677d6c10268b107a3b3a853e18f82b248bcb1c4bb920e6420da633d7",
+      "vendored_sha256": "bad0e997676033fbfc07d5e6a218892587a8993893a702d7080be69ac7b7be93"
+    },
+    {
+      "path": "kaldi/matrix/sp-matrix-inl.h",
+      "upstream_sha256": "39bffef6ca1fa33ded229304335276bebf0d56de8273b13a0e715f852d2a720e",
+      "vendored_sha256": "786fc46ea48634ff7ca1dc8fe4ddfdfcc4ef594e015f794d3f9e649232aa0742"
+    },
+    {
+      "path": "kaldi/matrix/sp-matrix.cc",
+      "upstream_sha256": "8802fcd3425eb0ff4de5f2cba20487bce5efab78e90dcb62ce1b0802e9d26a2a",
+      "vendored_sha256": "cea429c9c149f4ab951685fa8ef8ba4680f164192d1a42ff2abc0c05e1e9c343"
+    },
+    {
+      "path": "kaldi/matrix/sp-matrix.h",
+      "upstream_sha256": "5cd245cfa1edf51dd1658aa07c18a5a85d8bd7a538969879913de577396c4c68",
+      "vendored_sha256": "3a63ae029d4dc30c0f6275fbd94a434166355be122c95bad7b58ce790a98e4cd"
+    },
+    {
+      "path": "kaldi/matrix/sparse-matrix.cc",
+      "upstream_sha256": "4e505faa89f43f9c606f77d930e0ce6e3fdcbf505334c9d913354e1b83997d29",
+      "vendored_sha256": "f41656a163976ad40de2b40df809bd59e8b5fcfb8244e9e3c71474179c3a1d94"
+    },
+    {
+      "path": "kaldi/matrix/sparse-matrix.h",
+      "upstream_sha256": "3dd48da06e714c5665c0cf9c0f0e077806c574cba7aaac4f736c68485c676721",
+      "vendored_sha256": "6b2be49a4f33fe88553689007c3b804b449a8ac719c70d52b0e3bdaefafd0e36"
+    },
+    {
+      "path": "kaldi/matrix/srfft.cc",
+      "upstream_sha256": "355bddccf9006ef5e419018329ba895a3d000aea1375fd9c7d00df01c447b841",
+      "vendored_sha256": "0170f8196af1394e96bf8c85263bb26bf2b2744122d046ed268f0b4de5de8efe"
+    },
+    {
+      "path": "kaldi/matrix/srfft.h",
+      "upstream_sha256": "a56568666badfa7f5d66c79107ae9f0e77f9b6a06dab75c5133986a1e1b22b67",
+      "vendored_sha256": "5a9b62971dbd0d24dfe9f9575c7ca49b14c9fc3dc1c454a6261473f43751fd49"
+    },
+    {
+      "path": "kaldi/matrix/tp-matrix.cc",
+      "upstream_sha256": "b0ffcca947c4408fd7922b465798d9111609b68f2dcb73b97b3108cd1553593c",
+      "vendored_sha256": "51ad67f56a551bbc59fc6f79a3c379ba91e6f6827e297c8facd5ed6e16f2c1af"
+    },
+    {
+      "path": "kaldi/matrix/tp-matrix.h",
+      "upstream_sha256": "e7da6d1b83d39d9805fc383d1d94507d49b47d0115ce944a1afd8a00383d8079",
+      "vendored_sha256": "d05c90d1bd7abcac553ef5df214a3053a93619f7b216eab0e8507859e79c8015"
+    },
+    {
+      "path": "kaldi/nnet3/am-nnet-simple.h",
+      "upstream_sha256": "08496af6f1a2b6988fb261496c701c0eb23792d956b6bae55a2b98887ceb3574",
+      "vendored_sha256": "d58dfb6275327655d308c8dca657ca7b8cdc3df7294374704dccfc4b8fac741c"
+    },
+    {
+      "path": "kaldi/nnet3/attention.h",
+      "upstream_sha256": "2335d9092a87be3ae7b0e895b835bee2c98aa0abb696bfb339c0d64482f6f335",
+      "vendored_sha256": "0b1a0a8fc222c3c0158bdb41dc9eb79113d9a969e3c856bb53fa01c86bf721ad"
+    },
+    {
+      "path": "kaldi/nnet3/convolution.h",
+      "upstream_sha256": "e3c706d122da3b851cde6789ec2e2777834e07de6098a8e1fe3aa916c20ff96b",
+      "vendored_sha256": "1388d74c214ab9aa03034a763427a4eeedb2606bc86015ad6a789f43ad120ab8"
+    },
+    {
+      "path": "kaldi/nnet3/decodable-batch-looped.h",
+      "upstream_sha256": "ec67b3ebc576e001a8961c3594094746c24eadf69fe0db8d64da799e18f1bcea",
+      "vendored_sha256": "592616942c25666571cd9d6d0e624b5b27452cdacb9f6ac5666233ed86f59ef6"
+    },
+    {
+      "path": "kaldi/nnet3/decodable-online-looped.h",
+      "upstream_sha256": "c306f387293dbb62d0491da3a1b3b5a4414f7c6495e2d1ae6b82f288fc52afd3",
+      "vendored_sha256": "d2dd7d4e81ac3001b3585c3a0e3333573747b0bbc79d5ee338db08bd6e500296"
+    },
+    {
+      "path": "kaldi/nnet3/decodable-simple-looped.h",
+      "upstream_sha256": "a5f4070d9b0c21e66f0e22d53c0a4723a78cdbb15eed8c50d06614afea296aba",
+      "vendored_sha256": "8d982de11d5389f7ebc174ba11cf5b544d3891be2148aaedab0de926e6b86d95"
+    },
+    {
+      "path": "kaldi/nnet3/discriminative-supervision.h",
+      "upstream_sha256": "59bbe391c6d7472410a5d6395ff848bccf4491a5f212cc2aba44aba3be413670",
+      "vendored_sha256": "948c4444c837d8a61a3bfe053e7892ebae6c477df7275156c3adf5ad6bf2edcb"
+    },
+    {
+      "path": "kaldi/nnet3/discriminative-training.h",
+      "upstream_sha256": "3433d2e9f4df54827e63aa32c84b08cd47e8ecf10880fd4e87c137c5b96b7267",
+      "vendored_sha256": "2db23fd1f5893a0caffbba9f2a8df80642301913a9f0c2a95fb94107ad211a2b"
+    },
+    {
+      "path": "kaldi/nnet3/natural-gradient-online.h",
+      "upstream_sha256": "04d8835ee03ad5237b5a4757b8ebbd440ded0e2edcc4d5edde3becd68ac6dc14",
+      "vendored_sha256": "f289a845738a01346ad5ea28cf1092075d012dad17f75c656ce857e4c3f67ddb"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-am-decodable-simple.h",
+      "upstream_sha256": "b52bf46d903659b401e75bf7eaf7cc927eaa87aed5d652cf0de975488c7fd802",
+      "vendored_sha256": "b8ee10b103af05f382a73547ba90fc73bed7d04d7916df165220d4002a4123e3"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-analyze.h",
+      "upstream_sha256": "b67386c112d8c2ccb3d8d0767f5b2347bb369e70736a345b021d998454955cbf",
+      "vendored_sha256": "8faafc9a405ab2646a0e34a75d51750bf84390516a1036249b7e9d8bda3c710a"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-attention-component.h",
+      "upstream_sha256": "efce65fd4aa4bb03f6f6f208c412a3fff2335d269794580476c08c31361f6065",
+      "vendored_sha256": "71975ed5b0917fe8cad3277218124b9026a95d4e64665e7d4d2efb6972a1b288"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-batch-compute.h",
+      "upstream_sha256": "aa46735b600407897098a9758d7a2961ca9f555933099293d8b91e2af22df055",
+      "vendored_sha256": "398d217160292245bf730338fc476902334b3aa8048c65a35c24b1f3b624ff3c"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-chain-diagnostics.h",
+      "upstream_sha256": "82e048a8af69700c036247d79fd125c247b0e0a11519daf114c84a8ebde43e6e",
+      "vendored_sha256": "9a9f7d09063fbc2f20e8def309e6bf9eae7934a0a62202a4ffc0a782678a5513"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-chain-diagnostics2.h",
+      "upstream_sha256": "08475f3e5074db6c32bb257386e9493da2e154ae2fc5d9824f13c6ec63dc8240",
+      "vendored_sha256": "1f9932f854b9a323a252d7c6bb747692bd7f681f520e69008441c407e1a87176"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-chain-example.h",
+      "upstream_sha256": "b4ed832f9201d25badc94ca889bd4049ed74437e33ba34ea4998dc830306003b",
+      "vendored_sha256": "788784652861a3627c86a5a8c1dc8c5b9aebd100388a85d0ebaa19f522ca7256"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-chain-training.h",
+      "upstream_sha256": "156b1e0199eae0ecd8682c527a215b3884373237c120e32cafec5116d90d5b35",
+      "vendored_sha256": "adb39e7da04689266fa7dc639cc20c5860a724c90188a2d13b1896d2e8014c64"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-chain-training2.h",
+      "upstream_sha256": "f129b8e02f745d5361641de766a26a949501529a36496e1af3f1f290805578c7",
+      "vendored_sha256": "a13538a94a6192ec4bcc24ac15d0b43b7f2cd6b5d0eed893c056168a51ed8879"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-combined-component.h",
+      "upstream_sha256": "39679990ea7548646f3ceedf564ad76f4f928e425736868a9288c7d82b444872",
+      "vendored_sha256": "747cfa3c2d4e89d78e13ce272ba6aa60860da12dfff112a64f9d903fe90b2f63"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-common.h",
+      "upstream_sha256": "7845e2a680f131feb785359e5b6483bd2e6c1b666ffa1f56be800dbbc882b15b",
+      "vendored_sha256": "aa5cd6263703a2a2f9c426d605b58c3affbc2a9f92439912aaff75756fffda3c"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-compile-looped.h",
+      "upstream_sha256": "4fd9a3ea8600f358ea68b0c1a4561543067c40d3e77997efa0f95cc8b180d3b2",
+      "vendored_sha256": "7d636981dba3d4a17c3cfd491301af3ee0af3f105226eb6e82e4210895c1322a"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-compile-utils.h",
+      "upstream_sha256": "9a86465c20b330ddfdaf920e16038d4b888f2bf0ce7aa2c1dde63152bdc47cff",
+      "vendored_sha256": "d45df46f3f2101f5020f5f00778e6407fa69f364bd510a81e73fb861124258c5"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-compile.h",
+      "upstream_sha256": "b46b4a1cc1fbdbfb071bdf4dd09c84448a9f77cae554db9de0693ccc08278b3b",
+      "vendored_sha256": "cbea76c1ffce724402b0cc910af9229185930a9e5343484e9bd70679be6549f8"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-component-itf.h",
+      "upstream_sha256": "57ec2fdcf1ece6c9dcaa46385ea38c4a45da0884eaf529d4d6c5963a0b0eb93d",
+      "vendored_sha256": "688d0c55e253cb4fdb46f63e985d46e1c958f372b729f952ffa29e5fa3ab9db3"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-computation-graph.h",
+      "upstream_sha256": "77eea94a3c081c5602478918f4bb68924187ce05c015643f4986c091de6cc9c2",
+      "vendored_sha256": "23e633b585d75681787780375a5b9acf42fe2e8a8aef6e0340727fc0cdbb4160"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-computation.h",
+      "upstream_sha256": "14cfc6d954f9a54e788c9c245e46e3954a31115cc70eca4859521dc66e456b93",
+      "vendored_sha256": "6259124cdfaac51477a17311c6d8de9303eb66991b5c8db3b2a7b5ca0ed476d7"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-compute.h",
+      "upstream_sha256": "fd87fbb2990a1120d4bb0b536d58fdd91e8973a795d84c10c3fa66556c77a4fa",
+      "vendored_sha256": "ed83c2ff36ab6dfd0d4a698edb2d5a164d8cabf42a34c128604fe7a22175b18f"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-convolutional-component.h",
+      "upstream_sha256": "d3895b15742fc2dc27f2eb0fe3330743675242a28aeab8c35ba02d49bac04320",
+      "vendored_sha256": "d16f643a699c815220eee99c48e6c1b89f535e0825ee5d6672a451e2d6d5bdde"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-descriptor.h",
+      "upstream_sha256": "070ee337739f7c18f293a4271a5fe3332315b297a40e46b9adfbb55fd6779a05",
+      "vendored_sha256": "6ae90fbff08238c7eec13c3ae515266274f2025e77e850d4f7f3e390748869cc"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-diagnostics.h",
+      "upstream_sha256": "2299cdf832fdf2e05c378b03601cef3811e7314f645f67b8d26221b11c74ce8b",
+      "vendored_sha256": "d535be1b6141705f6ee0ab6b9a4985765850dbea331d0efdb5d13f4027fa9296"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-discriminative-diagnostics.h",
+      "upstream_sha256": "cc3020c645ffc5c5981a44af6ccb34819a4fc0b710aff335ed595a5cf91625ee",
+      "vendored_sha256": "afc196e1d68d8e7d5e7445c1f7b9ec5fbe569d431261a5884c5cf882942b0729"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-discriminative-example.h",
+      "upstream_sha256": "f08ef53f836ed3297572bd700813a6d406e67830769bbe71bc96bc78ec77a8f3",
+      "vendored_sha256": "f8898bd5fe32e92006c874d7d6b37d0d95db1a142d9606acea3322583913ea5c"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-discriminative-training.h",
+      "upstream_sha256": "fb59b94a2c646ceba33c930f5127a9f82729e31b2eb8ce92fb8f44f80de7521a",
+      "vendored_sha256": "f0258840b1a535d92376a2f8ef3841897d30deacb4cfa0f4f24eed19ffda759d"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-example-utils.h",
+      "upstream_sha256": "6612fd3e3caa35f9788b14c4bad6eb7d6bf37e8cc278ff58fe1ec9c0b2cd75c5",
+      "vendored_sha256": "7a072161fee82fd75d73acf135ca08144fd254c40f72c0dbe2949879c8521574"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-example.h",
+      "upstream_sha256": "4edbd4cf16fd03d80c011c1c8f8a52b69b1e0246e4c36633d8214d6e2fcf80d0",
+      "vendored_sha256": "c52ebb670223624e09187963eaaad307150847bd32a7797056410a523bc4c647"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-general-component.h",
+      "upstream_sha256": "2c58bde3dee08f62582978cc80cce13bda97040833af0fb55d5b09d742cacfc2",
+      "vendored_sha256": "ffd2ca646f44a1de14f4bb0bbf93faf8863942957f8ab94508a6aa915713bbbe"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-graph.h",
+      "upstream_sha256": "459e073dfb81a86047f89f57d7c964dfbd9fcde3d249cc3f4b3518694a9e71d9",
+      "vendored_sha256": "8d42b2ff1dad7cc91a30997063c65a0ae7fe76bfabd32b5105117a76f7ed33d8"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-nnet.h",
+      "upstream_sha256": "d06f9213cc3e0bcac03a285faf1821de016017acb13ef8400884735f7861867a",
+      "vendored_sha256": "b71cd166b55cdeb9710d5908b008349ecc31bc56bb1e1f1c974d9c4ae6593868"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-normalize-component.h",
+      "upstream_sha256": "74936a6af6766f05c6b3f382985954f7af10e7b062f5b942959f1407d2ecba33",
+      "vendored_sha256": "30b2b648ebe47dbd64315bd8652d61fb3c5d20500e56353a1383ad0775ee8f23"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-optimize-utils.h",
+      "upstream_sha256": "3c43e7b7f50dbec7f2713d6f97d218286c08f4c3b569ff13aa28f13d407a8cc3",
+      "vendored_sha256": "1b915a284c7495b96d505d53497747ff5afbcdf23b17fdcfb2e7d82d74a06584"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-optimize.h",
+      "upstream_sha256": "5bad982bc925c3df9fdc3e0394684d846e03e5e46446740803828fa967dc5d7d",
+      "vendored_sha256": "aee39714adff172c90b00273929ce350249124c25f0719323af1ed9f63d2daaa"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-parse.h",
+      "upstream_sha256": "2545d26b479e9b606fe515786eb12e09bb08918fb6878864d59a63eeeb9fc8e4",
+      "vendored_sha256": "9930bcaa2f2e8d33352a76881c07264dd2ff3d1a5efb43a667ff4f811135588f"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-simple-component.h",
+      "upstream_sha256": "fe83b6f5fb70f2d148418d4e510d275a1b6cf2e765b2b135262a9471b9da0f5d",
+      "vendored_sha256": "9579cc527945b145d31bc4c3715055eeb4cbce71ba1a7b61fe8c298a56807fec"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-test-utils.h",
+      "upstream_sha256": "2222799bec4e3ec09216f49caafcaeb6bd0593dea922f00c9f7f4e2055049ac8",
+      "vendored_sha256": "cfbe0c3f272813d6aee2af85c1155dd5f039dfa95f9030e6b79a8feff3ad0f90"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-training.h",
+      "upstream_sha256": "914267598840226aa5c501cfd52f42e469fcb50695425a9db5a13dc1306f9b86",
+      "vendored_sha256": "650073d0049b66ec2752b1642628de9d26efe7d8c792bb3f77e6d23ee49187cf"
+    },
+    {
+      "path": "kaldi/nnet3/nnet-utils.h",
+      "upstream_sha256": "a18962cfa0dbf8c60bf916d03b5b663f6c05b8455e22eb96dae04528f9c2f2b3",
+      "vendored_sha256": "a07898f7b6dd8b78447989bf0c4482c2c264982d3e3ccf8c00d8a851ea80f4ad"
+    },
+    {
+      "path": "kaldi/transform/basis-fmllr-diag-gmm.h",
+      "upstream_sha256": "99fc819166bcfd20729e06f7d53d7999df607e20a8c06a50a671e72e7f9737f5",
+      "vendored_sha256": "52e9efd15e5aa1f2a20cac2086c0f8e0be3746f51aacded76621f02b37f3447a"
+    },
+    {
+      "path": "kaldi/transform/cmvn.cc",
+      "upstream_sha256": "e4e1495a5978f6751535f2f0478c95c3f8d93a792ed80fa48dfc034e7e6a4ba4",
+      "vendored_sha256": "4277125429fdc77530567d3d19e9e731a9afddf322cbabc591b399af900ab7a5"
+    },
+    {
+      "path": "kaldi/transform/cmvn.h",
+      "upstream_sha256": "80fde99471335cb037ab0171010b37c9e5dddd971037fee3d8183abcd90b53e4",
+      "vendored_sha256": "69282b0970b289c7deec4bb33d0a4313999418ef6dee49c97f8b0789a15a51ca"
+    },
+    {
+      "path": "kaldi/transform/compressed-transform-stats.h",
+      "upstream_sha256": "661a7f0befb43e2ad9cedc23e01b12cf098f524873b6584f0b154cb6a882298c",
+      "vendored_sha256": "c7fdb8f6508aa25c42368781a4ca68d351db9471f597a6be9b5b0ce8e0ac8126"
+    },
+    {
+      "path": "kaldi/transform/decodable-am-diag-gmm-regtree.h",
+      "upstream_sha256": "ec36e3360055ba5043347c0032f1ebeed1ab7a41e21f6cf5874e4d483f64cc7f",
+      "vendored_sha256": "3d369dedbd2ca9e23beca0b0fcff88e8e747031e9fb376eea70a398ff8bb2519"
+    },
+    {
+      "path": "kaldi/transform/fmllr-diag-gmm.h",
+      "upstream_sha256": "a071806bd72e1186ff3164250fa6bccd5fbc6828ed048e258e0cbfa8aba92a10",
+      "vendored_sha256": "2d81c93da3176bcdc156555f2a14cc7d086e1ff45c3d5305ec4f9ae6fccc9e83"
+    },
+    {
+      "path": "kaldi/transform/fmllr-raw.h",
+      "upstream_sha256": "e21e0695b840c04c0d6f96c9d3acd64cee983e2997534d436b6e670569798609",
+      "vendored_sha256": "65db6e768b65d585b4aa118b1d277b84b309f386daa8dbd655fb116b965b970e"
+    },
+    {
+      "path": "kaldi/transform/fmpe.h",
+      "upstream_sha256": "11469370ec465d5e9dd8e5b17c58f372740b3064ae2f49e468d4e75b79843584",
+      "vendored_sha256": "0fadabb76a88eaa0de93456f7cbcff2b21e0e17a6629c4ecf7e9160031669d83"
+    },
+    {
+      "path": "kaldi/transform/lda-estimate.h",
+      "upstream_sha256": "ae731d515d26f9cfbb79c0eb2b2fe86bafb8a675edfe79d6123d877efac1ddd7",
+      "vendored_sha256": "c5c861f7b40477a3b1272f1b4ba14c0b1ef8c8f76a04642d0a0261065700dc06"
+    },
+    {
+      "path": "kaldi/transform/lvtln.h",
+      "upstream_sha256": "fddbb22b15ef8a7d8e4c492cf424a626b2e85405a48ca6e5fc7492904ab36694",
+      "vendored_sha256": "285e18dc516a495d9edb427131cd8005368ff89dde45a18c21bf80a34ce8f25b"
+    },
+    {
+      "path": "kaldi/transform/mllt.h",
+      "upstream_sha256": "769e5020d87bbbb764f99bb09dfdbe1e4c302ffe4ed7e7f6c62123b1925e26d4",
+      "vendored_sha256": "c7ccc180a3b9c9e022120a1f2d260199d78a57433301186f363ee459baa43649"
+    },
+    {
+      "path": "kaldi/transform/regression-tree.h",
+      "upstream_sha256": "7fd3ecd050a15987f809810380ec317bb1407f592d24197e5004ba4a4339acfe",
+      "vendored_sha256": "627534f8528a4d60244d99bca2eb7f3169651911b83f94abb767e4a98e8c260f"
+    },
+    {
+      "path": "kaldi/transform/regtree-fmllr-diag-gmm.h",
+      "upstream_sha256": "ab4846756c9de9ff07199493d7760502a374ab9c25774547d3069d3446d31b9e",
+      "vendored_sha256": "99879cb488971711236f584ac504957144b427023f2d5b8db1a64dbd26b59a57"
+    },
+    {
+      "path": "kaldi/transform/regtree-mllr-diag-gmm.h",
+      "upstream_sha256": "d42dbcffd6ebd34c70c7aec20140c513fbfc5c360363bbf56a3dc64d40d54857",
+      "vendored_sha256": "cbe11d8d7e1a737cc9bce9c0f64f7cd0f378f595feccb4d1997ef1548ab9c0ff"
+    },
+    {
+      "path": "kaldi/transform/transform-common.cc",
+      "upstream_sha256": "4f2f89e63edd05780e0dac84fa4ca6008487dce278787eeaa78def8bd17343c6",
+      "vendored_sha256": "28267ada3ab9d21e78e38b997bd9e28018b14854bff2c189e65e66f14e5a9843"
+    },
+    {
+      "path": "kaldi/transform/transform-common.h",
+      "upstream_sha256": "6d5734e70aa7d7ac88ecae2cf5954a95830828faf877e489cf301c8e3b46b31f",
+      "vendored_sha256": "0115ca48fee53825d54e70d1b3f2158c11aa9520a7631ac89e2a60a6581d0857"
+    },
+    {
+      "path": "kaldi/tree/build-tree-questions.cc",
+      "upstream_sha256": "a833787bbb87448b3344d0fc90221df15d47974cc6bb644e598c5dbbfe7e6827",
+      "vendored_sha256": "a1a2c04a147a040edb05b13554364ead617f937fd5743238d38101660b5a9b50"
+    },
+    {
+      "path": "kaldi/tree/build-tree-questions.h",
+      "upstream_sha256": "6f7142e24c39abdbd9c2fedee472bf02dbf7e018092944d2e6ea0e469d5ecaf9",
+      "vendored_sha256": "9fc1220afc65ec0bb106e851bead85f5c68659d9cb3c8cb8552d22cf76dc4fe3"
+    },
+    {
+      "path": "kaldi/tree/build-tree-utils.cc",
+      "upstream_sha256": "c113d7ef2c03d3d0daf630282a427953435b1c3d3dce17ac9845eaefc92f5f55",
+      "vendored_sha256": "c16d017eff4289edac9d00230df61bec517dee5aaec072c50f7ceefa870b1bb1"
+    },
+    {
+      "path": "kaldi/tree/build-tree-utils.h",
+      "upstream_sha256": "4dacec7fdbfe3234b1258650039389eeb2073127c785c1457c272606174494f5",
+      "vendored_sha256": "652fb30dfa7e3d87503f3f06a8e4fe4251b99b12cdd99262b813f8cecacb2631"
+    },
+    {
+      "path": "kaldi/tree/build-tree.cc",
+      "upstream_sha256": "c9de0db90aa3af66d3703a377c21a7eabfafb1d7dac7967e12f748a0aaf5c16a",
+      "vendored_sha256": "7334a764fac6d5954face9ea69debe2c50c0db5177ef33be9fffbf3cd43d80d2"
+    },
+    {
+      "path": "kaldi/tree/build-tree.h",
+      "upstream_sha256": "d79ce2bb027a53d466f2562a794afe44be6fab803d61ea2fadb238037eb45363",
+      "vendored_sha256": "107ae27924d128f1b37a47055d215c3ef5dd0d2c951aaa46c5d84c5bdb0ef6be"
+    },
+    {
+      "path": "kaldi/tree/cluster-utils.cc",
+      "upstream_sha256": "7f575a6865921287118298b9ea69f7b802e3048ebb384b076ec539cccd57bf8e",
+      "vendored_sha256": "07cbb35465c9ad16dce204926a0c1e62c92f5c471af23619806ea99a310be79e"
+    },
+    {
+      "path": "kaldi/tree/cluster-utils.h",
+      "upstream_sha256": "6ac47f9fe783d9abf8ad48cf7aed3acf03340cdb561652854c2842eb59365b77",
+      "vendored_sha256": "a862f0a918a5f88550461878e46f13745f8d83e7af057d3ebfcfffeb7fe1c1a9"
+    },
+    {
+      "path": "kaldi/tree/clusterable-classes.cc",
+      "upstream_sha256": "e2fc42efab0125c9487d68fab0b3be4a83b7614b882b424eb44db0052a6a9a56",
+      "vendored_sha256": "fb9372b09203314469c80aad4881e5c77c3c3ea73b2719550bf9314f7e96d511"
+    },
+    {
+      "path": "kaldi/tree/clusterable-classes.h",
+      "upstream_sha256": "4832b6a4b044646186f1aaf54a7ee6df6a8dd3c1eec652845b76b97f15ac2023",
+      "vendored_sha256": "fc0a12e1bc00516d7124bc0c73469307268c5beefd0fb90d794e73138039a729"
+    },
+    {
+      "path": "kaldi/tree/context-dep.cc",
+      "upstream_sha256": "bcd4808a410216479fbbcaf918639271eb67987192629f384a92719e6dc8bd88",
+      "vendored_sha256": "d77d17dd6b5acd144e67b1c0d9fe2ed7964e5536209727fc882bffa6ad96f146"
+    },
+    {
+      "path": "kaldi/tree/context-dep.h",
+      "upstream_sha256": "0f6e6f93001d40624199c2376da807fa6757fa9e35830ad2813a94217fbc7568",
+      "vendored_sha256": "61484305f0c397f1d205b0cab735b11f5e521d431f45e00545e69404d9c3648d"
+    },
+    {
+      "path": "kaldi/tree/event-map.cc",
+      "upstream_sha256": "be499dcd2115809ac8e97ee884d4c3561a31501479be17eb1320476d2963d201",
+      "vendored_sha256": "66f9536b3b283cd95cd441c8387406d46bf70e432bd8704d031a51560f488abe"
+    },
+    {
+      "path": "kaldi/tree/event-map.h",
+      "upstream_sha256": "f62966da42e31148ef3122e94e4be719306f354b7276e9e8609fc63a746ef63e",
+      "vendored_sha256": "72ecb84adc503a5cc8936f4537604f2968c6450ebddd34a3d18e6f4ffc3fe506"
+    },
+    {
+      "path": "kaldi/tree/tree-renderer.cc",
+      "upstream_sha256": "44bd8d7270202c31a1dd23e4330fabc405497eba46a302d359d5609dfd18e875",
+      "vendored_sha256": "9d3d549dca60648b8bca0e3898de54c9d4159278577f25e0d71108df8bc9e10e"
+    },
+    {
+      "path": "kaldi/tree/tree-renderer.h",
+      "upstream_sha256": "5788d548aa189c1244bfad3af1e0f99241b7b884a7ed908c6b90a7968760a214",
+      "vendored_sha256": "d74e0b302e1c54593bedc401030f44b2ea280546c291105184eb2e807f882368"
+    },
+    {
+      "path": "kaldi/util/basic-filebuf.h",
+      "upstream_sha256": "ffb8a0e1c0b56077661f99626f41274823a45daf43eda3412908f15cab59767a",
+      "vendored_sha256": "63009649abd6bc95d057571db7f9e576ff6a648438ac9f3c1e244a86386d3dbd"
+    },
+    {
+      "path": "kaldi/util/common-utils.h",
+      "upstream_sha256": "dd4e5a17927aee6665b47e5a7ec567aacf31df93473729199f45cb1009d855ba",
+      "vendored_sha256": "af58e830863e0d788791175194f9ffb5052645a7159d488fc21d840512d435a2"
+    },
+    {
+      "path": "kaldi/util/const-integer-set-inl.h",
+      "upstream_sha256": "4b24a17c6435a1a14ca458f1b571ab25990127db27bdbb2d0ff82d286e812257",
+      "vendored_sha256": "2d457c0ea8d93bea9770c515796598641fbca6be41b7858127e982cbda38dce6"
+    },
+    {
+      "path": "kaldi/util/const-integer-set.h",
+      "upstream_sha256": "2dbcf80f5f0e801cd465b6b39347a0a0182fcae468699d070e3fef5da0e8ec82",
+      "vendored_sha256": "279d958452432cc24bf181805b97281e574ec9df5a9e935f9291b0622d815728"
+    },
+    {
+      "path": "kaldi/util/edit-distance-inl.h",
+      "upstream_sha256": "367dd95242ac2a72f3e17e69be18bd4f3c298f546f8c3e2ed3d0b8c0609af43d",
+      "vendored_sha256": "bc8c77b2fbba5815cef26bab943f876914d457adabf6a855b088af2f7a037c0a"
+    },
+    {
+      "path": "kaldi/util/edit-distance.h",
+      "upstream_sha256": "72363f87bf57dc74cad35222965afbf4c3e858634e9871bd57eff1551701cde0",
+      "vendored_sha256": "302adf1ac463a11b616e5f3c50602ff28f556f9de8a72ceb87fb74a7b598c1a5"
+    },
+    {
+      "path": "kaldi/util/hash-list-inl.h",
+      "upstream_sha256": "3a1b9695acffaffba816d6339584a49410192cd058f1ad786b549bd844003530",
+      "vendored_sha256": "0e3c30e14bb4f7cecb1ccedab17de8b6fc9ffa2fe73a0700d72773f66b54cf97"
+    },
+    {
+      "path": "kaldi/util/hash-list.h",
+      "upstream_sha256": "a5d85186313888ba5f9fa6eee1f5a6fc0ab82b5911fe83597d8532efc4bb38f8",
+      "vendored_sha256": "6bf0e42de82d90c3d96d6b69ac8e454a3e355558492794d2dcd53ab26a19ee8d"
+    },
+    {
+      "path": "kaldi/util/kaldi-cygwin-io-inl.h",
+      "upstream_sha256": "a315d99261d397f07021855248aac5d98e6c061310cd3085d98a6ae564d783cf",
+      "vendored_sha256": "03d3b9a3e0078718c7ef17c8949806746c5e80325a0c352aeb9f43faaa7c853b"
+    },
+    {
+      "path": "kaldi/util/kaldi-holder-inl.h",
+      "upstream_sha256": "d904bf5ebf70dd9ca26271daab3c5cbfcfe53cb5e214a2845fd22192068b77d8",
+      "vendored_sha256": "546a9192d1b5d701b0fb1e7a717d5ec9845341ef977f3245314120d53b42016a"
+    },
+    {
+      "path": "kaldi/util/kaldi-holder.cc",
+      "upstream_sha256": "5ea1cc51925a3ddfd0a3c00458db9371c3aa414ef9eb5cb8ddf13c68cd95bb93",
+      "vendored_sha256": "3e9a362011abf0898301bf9c00048da8663aeeb404ff63bbd48dbb247bb9fc47"
+    },
+    {
+      "path": "kaldi/util/kaldi-holder.h",
+      "upstream_sha256": "2bd69c264d1e8741ddd01697a1b4dd0a9ed27ce952e2537cbe7527f93917d1a8",
+      "vendored_sha256": "1b4559ef62ab0766459f0d091f07ef6084587d2cedf1c35314857d8266098cd3"
+    },
+    {
+      "path": "kaldi/util/kaldi-io-inl.h",
+      "upstream_sha256": "a0d6a7e716c465afdc4184d7abc4fce1c9d962fbfe58f6c5e5bbe47e1067b479",
+      "vendored_sha256": "503f402206cc808c3e0982e3c1245b18d164daf671fdf15c5621364fbdfa1733"
+    },
+    {
+      "path": "kaldi/util/kaldi-io.cc",
+      "upstream_sha256": "3f4747067248bad86098408567588c220ed56abadadda3bf2749b29fc0448834",
+      "vendored_sha256": "879e58446c0e7233807588e3a7028a757ad069733ceb4907e583dc64477ff63c"
+    },
+    {
+      "path": "kaldi/util/kaldi-io.h",
+      "upstream_sha256": "4b0400e33cc871fb8a9ad8534a51105c3aa00128184d0b550266d1a5c1012953",
+      "vendored_sha256": "92242f03cd8feb490ec94f31ed8e210e7ccc613b24be6857181bb763221a1071"
+    },
+    {
+      "path": "kaldi/util/kaldi-pipebuf.h",
+      "upstream_sha256": "67ad72cd2f00c664a07a5d0e94c907ebfaefa7af08a3fdb32b62a60486683541",
+      "vendored_sha256": "01af544d289a8308172d7661accf2997a7fd2240ed6ff8b98c80564bc27d1ef5"
+    },
+    {
+      "path": "kaldi/util/kaldi-semaphore.h",
+      "upstream_sha256": "0b92e9de6149a99456d0d252c575c244ffd4f5b71d70f66a568f4e3898ba631e",
+      "vendored_sha256": "bef40b74f718d20458c599433206e90fb37173ad9b151ea51e96f607250e0d1a"
+    },
+    {
+      "path": "kaldi/util/kaldi-table-inl.h",
+      "upstream_sha256": "bedf5da40870f772fd0895e04bfe8c851214f1fc8b3916978c9a34368c50666a",
+      "vendored_sha256": "a5eadf88e13e6047f8b86391595ef62f2fc9b92306c543f131c65e50302a3834"
+    },
+    {
+      "path": "kaldi/util/kaldi-table.cc",
+      "upstream_sha256": "9a14f6054c173ef2e9b9c0b0769d58073d8f70d70d59b6c57e07ed1b4695e78b",
+      "vendored_sha256": "fd5b613d34abfb643195c3963d3005e478465b91701e84d45cc8bbf0b49bcee7"
+    },
+    {
+      "path": "kaldi/util/kaldi-table.h",
+      "upstream_sha256": "72993247a22627cb833bfdfbbe4645cba5e05706242a2710a287245293dff54c",
+      "vendored_sha256": "8fde34de6f13f2f4a4fd702f098ee9d744458c429b65c568d8795072340a9c50"
+    },
+    {
+      "path": "kaldi/util/kaldi-thread.h",
+      "upstream_sha256": "aa217bd34c9e19488bd22fcad1834d025504c1c781cc32e7b1a332af9b8a46e3",
+      "vendored_sha256": "ca83c844f9d18f568c277f329fc31f0c7ea54b97a48a1cc8fbd271b64ea3de92"
+    },
+    {
+      "path": "kaldi/util/parse-options.cc",
+      "upstream_sha256": "b0e3a6ef94b226e2ba68d04bc2ce243aceaabaadf3746277a51405784402b7ca",
+      "vendored_sha256": "05874079fcda7dc1998658a675ebc9b3b6101533ed5cdcd872f63b8e9c22bcd5"
+    },
+    {
+      "path": "kaldi/util/parse-options.h",
+      "upstream_sha256": "d35a97511a8ec4224cd73e9cfb0c2c2c4db833141d3ed1f5e0ccc63bd9b912b3",
+      "vendored_sha256": "d1f7ef9aa6f497b6f060101dd2212c6a74d1cd851d0194c624281d5b70d2e726"
+    },
+    {
+      "path": "kaldi/util/simple-io-funcs.h",
+      "upstream_sha256": "3d29492a6728ac1264fffb078b7f83acc11064090297e8ca29279660095afa4e",
+      "vendored_sha256": "74175368fe2de0a4f7d81c6011ed4f24bb9806f8d6df74545503c608f7d036f0"
+    },
+    {
+      "path": "kaldi/util/simple-options.h",
+      "upstream_sha256": "98c384afbc92dc58ed3793f763e888c9ded4d0f2d237473bb235ababf12b9a17",
+      "vendored_sha256": "3ed41a5946a0da3dfe4c2be283fee9f454fda1f35a4af9f2bfe99500fd20ad6a"
+    },
+    {
+      "path": "kaldi/util/stl-utils.h",
+      "upstream_sha256": "d639ac84f09c6800cbc7c89591c5e3f5e1951422a67e9f603c565793d0d6fab8",
+      "vendored_sha256": "7f9f270f3e7f431561d88cf397b9bd09d52ce9e1724bd568724ed7e5a3bd9938"
+    },
+    {
+      "path": "kaldi/util/table-types.h",
+      "upstream_sha256": "8b25e9eaf2ba4ff8b533cd8bc36b74ec361bf5a7c783219cda4433304a0f3dec",
+      "vendored_sha256": "95e873b62aab46fe39856081b452b45b95baa8b8b69f2f9c832957372d5e1bef"
+    },
+    {
+      "path": "kaldi/util/text-utils.cc",
+      "upstream_sha256": "f32f5bada530ae3ec72ed6f808f6c4b8ea69db5ceb10b853b41fe6aa4e3e3d88",
+      "vendored_sha256": "33018a1ce753594764e222bd55f574a43103547a2c09bbace3b10258667b05e3"
+    },
+    {
+      "path": "kaldi/util/text-utils.h",
+      "upstream_sha256": "dac9552a7cee79bcd2b18ad2719346af77808542e8a10e4ff802d7a973c2cb9e",
+      "vendored_sha256": "2d37ca310d14550473c28bedb1ddef176bfdc5c193f37211c908c3316d1d8266"
+    },
+    {
+      "path": "openfst/fst/accumulator.h",
+      "upstream_sha256": "e0c84e5267be0567d7fbea7afdfcb6ac75bbdc461cb0f80566c278ba252144e2",
+      "vendored_sha256": "7a3a03415c6f579bdf75c69ce408080bf6866b7aee611e9bc71fd29ceb942ebf"
+    },
+    {
+      "path": "openfst/fst/add-on.h",
+      "upstream_sha256": "5703e0f9d61184aa1d8b1ad51d2eb40109a2b4d1ccee476b3553f72f1407995d",
+      "vendored_sha256": "4ba75b2213a3eaa625ab334b617aae9954a01117d3f6a82462b1eb1220eb72c3"
+    },
+    {
+      "path": "openfst/fst/arc-arena.h",
+      "upstream_sha256": "2e57eb5d4ab5760fc250922b3800ba7580a4e1164ec8ae27f332e54b781d6c02",
+      "vendored_sha256": "e15bc23383655a9922b6e4d9282ffeb619129ed5d2aa5d4bea6ba2b7f3449a7b"
+    },
+    {
+      "path": "openfst/fst/arc-map.h",
+      "upstream_sha256": "a552d487ec1e777dad90b48b5a45d4b4ce98593e03e38a61bb7a6591ae5d2842",
+      "vendored_sha256": "76d89447578c284366bcfb4985c6366aabed2fd0f02891ca34335ae1c01cec3b"
+    },
+    {
+      "path": "openfst/fst/arc.h",
+      "upstream_sha256": "c48c4350c02632bf23a267d310ac3a1374351299a266f2933c3ebb973d33fb82",
+      "vendored_sha256": "8ad8469b437eda35dd5ab6ad6e3b1565208c8753a420ec383429199cbb36c405"
+    },
+    {
+      "path": "openfst/fst/arcfilter.h",
+      "upstream_sha256": "7ee2e69307af7a6e6e26f01383b3e49b376d479bd3430904a2aacedef2e2e267",
+      "vendored_sha256": "d44ba51a1f21c29a137b47ed63448bf21456b15276492802d66f84f58ae4a403"
+    },
+    {
+      "path": "openfst/fst/arcsort.h",
+      "upstream_sha256": "e39d8def8bbadb065e366cee0bdc96323da8414a1f7cc0425d63f636b31c0b0e",
+      "vendored_sha256": "1dd7fb61d134068eec1b488aa40d79957e494f669da336008a7c73d5d12afc9f"
+    },
+    {
+      "path": "openfst/fst/bi-table.h",
+      "upstream_sha256": "6ebd7aa7f6dc00867402968c640518c64deb00c0f9f055486d210ac908ae58da",
+      "vendored_sha256": "ccab2ee603817993f76d192522710de5a5190808ce94266ca56aecb8bc2c32a1"
+    },
+    {
+      "path": "openfst/fst/cache.h",
+      "upstream_sha256": "b1076fe89f42593325762de7f584261dba802c93a65821e8be9f6906cbe4c4a7",
+      "vendored_sha256": "58674ba0c1dfb577f7d1276ade90d4b3a65b71de30ec5716c5d2d4a10b7c5f8a"
+    },
+    {
+      "path": "openfst/fst/cc-visitors.h",
+      "upstream_sha256": "a075c13daf13425905560fbaa487adb230b84bfe7443c985beaff6aaf1cd8fec",
+      "vendored_sha256": "5fbcef81923cf361a0a80027b5f3f81d351f0f0c00e086836dec611cf68b92e3"
+    },
+    {
+      "path": "openfst/fst/closure.h",
+      "upstream_sha256": "935e2e21bfa92eeb6c79bfeb5db23231c0f7076c8bc6225aec9d84692ccff681",
+      "vendored_sha256": "b85d2c2ded864902b51670cbbd6751516f7cda5391cbec618fee545f2c0cb955"
+    },
+    {
+      "path": "openfst/fst/compact-fst.h",
+      "upstream_sha256": "e8a65e6a29c0ed6b6365ef4694e4f79d698510c3633f61ae06184d52dac656a9",
+      "vendored_sha256": "fd33f6407e913e5304c8cf25e9ac9beb833f44a8f88f5d3d5a6087d652014706"
+    },
+    {
+      "path": "openfst/fst/compat.h",
+      "upstream_sha256": "bd71ead47a9268e3c5b1efa5306fb27b25fc208f099af7a13785b7d7b5acec55",
+      "vendored_sha256": "d28e7141e2c212b7a0b19377a2897d72920d1ae912b17018e0c7582389f8155d"
+    },
+    {
+      "path": "openfst/fst/complement.h",
+      "upstream_sha256": "b0add1d6ce81ec6b0ad79338524d7f3704b3cb31b77682b707e4b1251216cbe4",
+      "vendored_sha256": "d55f814e24ad12be9e0f8460906ba6adfa858a3c8311a722abc59815b071536f"
+    },
+    {
+      "path": "openfst/fst/compose-filter.h",
+      "upstream_sha256": "2ddfdc5629b192511263e9f6f0e9ef673bc85463a2e042ec2ff565d15869df65",
+      "vendored_sha256": "524756bc661c344fa991a43682a1cd84846b18109035560530b562ed3d5ae38b"
+    },
+    {
+      "path": "openfst/fst/compose.h",
+      "upstream_sha256": "eaaf3f6fd40cd640ad54136e03d7bad5e568642fbf3d1e0d89d647e639d0b145",
+      "vendored_sha256": "4681375b4f7740e534a629f953ba0806e537e4cb0a422e9b9da8c3e174ee439d"
+    },
+    {
+      "path": "openfst/fst/concat.h",
+      "upstream_sha256": "b27331521d10494c4f33d84e2b2bd71f92eb39eea2dd0d1b59c62250e5535dc8",
+      "vendored_sha256": "720048d42aa719b37fbef58d8fb4c0ab97037b461f3c4523890d569d100f9482"
+    },
+    {
+      "path": "openfst/fst/connect.h",
+      "upstream_sha256": "b5e2964e315edcc073a6a097943e790623d53a0d83aea4044fc75237bbd062fe",
+      "vendored_sha256": "31a82de87df9aab9b65aeb5a7a527ab2a0c0dcebfd5efa2a8c23c5ea0f7fbf0e"
+    },
+    {
+      "path": "openfst/fst/const-fst.h",
+      "upstream_sha256": "f9339fe042e167998c8083e2b43c8207e0f5d329eaa3953b7826da056ab8028f",
+      "vendored_sha256": "d1851bd40a5fb939063e34e2d28d915429a5b68b94560acae510b691d1a6ee34"
+    },
+    {
+      "path": "openfst/fst/determinize.h",
+      "upstream_sha256": "1fa97668eab8cafca5cf9555ee4c767594060b63754b1385a9e3040213914e50",
+      "vendored_sha256": "367e23c71b63bf927f9034afc7e6a56dd17e4903e5db7f1dd5ed1cd71267fbe0"
+    },
+    {
+      "path": "openfst/fst/dfs-visit.h",
+      "upstream_sha256": "ef43b474b916eb617566866610609785c41d5932318b2872c2e7c5d37f37b1ef",
+      "vendored_sha256": "9df6da79b943cdc3a17d6b529ab603ec630dcbc056f7cf492fbcd9028e9ac991"
+    },
+    {
+      "path": "openfst/fst/difference.h",
+      "upstream_sha256": "a95f17222b53cac99c70988d9f0665b97c20b75360b562bfa1c81bee45c6491b",
+      "vendored_sha256": "3b899df8ea3abe3eaef7907b4616b5b3d344a0ea10ebd8fa8b7cf022a174523d"
+    },
+    {
+      "path": "openfst/fst/disambiguate.h",
+      "upstream_sha256": "b829abdb65dcb3af51e1c9c2fb4f98d0f1d0a1872f4019cf0bc07616de444164",
+      "vendored_sha256": "b8e17c960efde5e028dd7038cbbffd319d6e0d921b91cb934240b49cf4991f6d"
+    },
+    {
+      "path": "openfst/fst/edit-fst.h",
+      "upstream_sha256": "37de9e4cbd09b2b37c7579c58dbab3589ff63ec64ddced2c8da1320b1ce8963f",
+      "vendored_sha256": "543d42128e316fdac18d77f930d37b7548fedd558fda6dc22bb61efcf9ebdc07"
+    },
+    {
+      "path": "openfst/fst/encode.h",
+      "upstream_sha256": "c9d01228f89af4a5cdb1fff52a0e16ac14ab7949d78bc1fa0785596ff100f858",
+      "vendored_sha256": "2a96cca7cb63e492a131f3db4efbb54a6b1aaa049e41b8d3375ae4f25d1e41b7"
+    },
+    {
+      "path": "openfst/fst/epsnormalize.h",
+      "upstream_sha256": "ca2a81521d6caf35a2602b02f8161dd3da533ce96e2d240faf7205f09a41826c",
+      "vendored_sha256": "797fd4c578c7c98ba90fe90de25606fdcfd345a9a699e4c88464072d9f1a0e36"
+    },
+    {
+      "path": "openfst/fst/equal.h",
+      "upstream_sha256": "b4b63731fae3d64d74dc79be7a76c5bbe783e6c5d398746e6777603ab87b6711",
+      "vendored_sha256": "de1a38e9c1323ada633f424aac893eb5eb685dd09e5fc6f4ec918c644eeff7cf"
+    },
+    {
+      "path": "openfst/fst/equivalent.h",
+      "upstream_sha256": "ee26046cb8b26a87a33b08942856b3ba1d00ef5250d1cf8215a81ba8361bd832",
+      "vendored_sha256": "7bd33b8dcbf1dab3395459e46afb63c1bc6a262865c9b02f29922f54905437c3"
+    },
+    {
+      "path": "openfst/fst/error-weight.h",
+      "upstream_sha256": "d83573074eac3bc284b2c73f59453a3eb6d2d6e10f11c10e195482fada731a1f",
+      "vendored_sha256": "bd112f9ac0d7f42d99f3ed59b730712f2b7b325be921e48527e6a028e1b110df"
+    },
+    {
+      "path": "openfst/fst/expanded-fst.h",
+      "upstream_sha256": "9504b74543eff0cd53baa6ca5825ca600ea83bf15ff493015b5f005b33e81da5",
+      "vendored_sha256": "c8b0d77f269abc7b01df1f6f5930484436b7b858c52849df2890c21626b51be4"
+    },
+    {
+      "path": "openfst/fst/expander-cache.h",
+      "upstream_sha256": "9946ebc634119d2e62f61279b21c1c3f9fad44449c1aa23e4278c384eb77daf4",
+      "vendored_sha256": "00a8badba8065ebd3fc9971c48cbdce233b5afc637445b244ba39323f883cf18"
+    },
+    {
+      "path": "openfst/fst/expectation-weight.h",
+      "upstream_sha256": "df9cb321ec649ccbd36f4054bc785d2672e0fa867b5abda3cabd4cf9c4e8d06d",
+      "vendored_sha256": "70bfc1b9a66031ab34835cf7e7dce56671026dacb96a776f44043bad3f0f3fe2"
+    },
+    {
+      "path": "openfst/fst/extensions/compress/compress.h",
+      "upstream_sha256": "5ea5ff4146142028943f3fc231fab653b797301419b200617eec461239bf7d28",
+      "vendored_sha256": "f04724aa42b49d493537988212059ef030751f5fabe2f1a698c1ff03b558de81"
+    },
+    {
+      "path": "openfst/fst/extensions/compress/compressscript.h",
+      "upstream_sha256": "73770fb1632b6e8a4e8aae738c07da5af20febec22693dfffe5b92c801b0f972",
+      "vendored_sha256": "03334ed7501301214814e03fb423881b495b1c986941a382fdb2499ba70f9620"
+    },
+    {
+      "path": "openfst/fst/extensions/compress/elias.h",
+      "upstream_sha256": "f2fc7f042a1148c62133595594dc72a0bf402e20579941f5ec306bedf53b829a",
+      "vendored_sha256": "a259620938a0d68c44dc669abbc2ae2c3dc3630b5a320527dcfc331fc6026ed5"
+    },
+    {
+      "path": "openfst/fst/extensions/far/compile-strings.h",
+      "upstream_sha256": "aa2973441030776342cd9cd36fe37a29b52128c795da78282e112931a39fffe2",
+      "vendored_sha256": "91c11749b7bbd82576a14d52e9afd15533867b707b9e5f2879ae29813310e7a8"
+    },
+    {
+      "path": "openfst/fst/extensions/far/convert.h",
+      "upstream_sha256": "d568676a553afde7ef7584aff2947b78a244315cd425264129123b8c1f67734c",
+      "vendored_sha256": "0b444d989b17f3cb4eae7420e4942d3cd65f434fafca2e605a69863df3a467ff"
+    },
+    {
+      "path": "openfst/fst/extensions/far/create.h",
+      "upstream_sha256": "b97edab146a87e8537566326da6c9614be5d7e83a6f69d84573bb105e121526f",
+      "vendored_sha256": "b85270b5d95bf7ffd303dcdc1fb2b41e054aa296da4ccca29d0c4b46c3622b6a"
+    },
+    {
+      "path": "openfst/fst/extensions/far/encode.h",
+      "upstream_sha256": "30b14115e46f9e07debb8076f8eea3519d48bbf1bab93b2d0e652e56f18815d6",
+      "vendored_sha256": "000dc9f91cc5f7a34485db02682ef271e1b2b84c6beef3ba08f3ecf0992808c2"
+    },
+    {
+      "path": "openfst/fst/extensions/far/equal.h",
+      "upstream_sha256": "7d7940a7947b7b1d210b5a07bec8d857d7f3c699779b16f877ce0fdd10e0d4be",
+      "vendored_sha256": "bc59ae240b22527b38fab596cf24532f7489668e5f1f929990ceda26255474e3"
+    },
+    {
+      "path": "openfst/fst/extensions/far/extract.h",
+      "upstream_sha256": "1b9079896bbd76bc61034a5d23c838bdb2cc78859a44ae8295417635666deb0a",
+      "vendored_sha256": "6080d3a29d1627e44228b895bfbbe3169862ac00180c7ff972e0295e3ea0906e"
+    },
+    {
+      "path": "openfst/fst/extensions/far/far-class.h",
+      "upstream_sha256": "da74d66973497ea24702862b78e6c40b054cb6110fc4f8bb05787faf387b404e",
+      "vendored_sha256": "0e17cf2703e470cd96dd1254446b4b9abcf918773c539a255218e93fb86f7b04"
+    },
+    {
+      "path": "openfst/fst/extensions/far/far.h",
+      "upstream_sha256": "cbfa34b80af56fbae8141b7beb91966472bd0d2a623b787759c684bb058ef7a5",
+      "vendored_sha256": "18baa16682b57dbf8d3c9031588e6e34716adaf77ee39c1c069bdb94a2ebeb56"
+    },
+    {
+      "path": "openfst/fst/extensions/far/farlib.h",
+      "upstream_sha256": "acdf71b797530c91bb2c7fcf212f3795e3eee91e81559b0208bbdcca149afc64",
+      "vendored_sha256": "76567caf96a0392e42b1aa4187a812b029c8d948ad957540603093e079797e13"
+    },
+    {
+      "path": "openfst/fst/extensions/far/farscript.h",
+      "upstream_sha256": "25e0fdbfeae27774c0701cce99be258a0bb6c2aba9eb226f0d5317ca28eafe69",
+      "vendored_sha256": "e51f913bc2ab3018d5b181d38ded6f820b86201cf76e3f0c6b36ddd66731a062"
+    },
+    {
+      "path": "openfst/fst/extensions/far/getters.h",
+      "upstream_sha256": "f6d763838419e624ae94e430d617aa26f0ffbcd3c5ecaf85eea1773f9e22dbae",
+      "vendored_sha256": "91a9d6f25d4037215ac51356f62ef520f8676d5a6b529bb1e8521371ff0bd034"
+    },
+    {
+      "path": "openfst/fst/extensions/far/info.h",
+      "upstream_sha256": "ba842aef38640d2963e8bd30046ea1adb4d7186fbd80987ca102b4efdd863b3a",
+      "vendored_sha256": "c33f3b797eb4ae9fc797cc9bab6c7f355f2eb3bd958140df258b08b9756c51a4"
+    },
+    {
+      "path": "openfst/fst/extensions/far/isomorphic.h",
+      "upstream_sha256": "7c0acec391ca81c460a34379408d8090aa8a787288a34276f258799fc4c986a6",
+      "vendored_sha256": "26a86dd186a118cc3099c7b8fb4cd38da6103f105c3f8aeab76f30fe91f0f3c2"
+    },
+    {
+      "path": "openfst/fst/extensions/far/map-reduce.h",
+      "upstream_sha256": "5df679ecca2d11ff87bb0430f4a6b51355900563b39bd594e19f7e2fcb127807",
+      "vendored_sha256": "14b368dda79a9b41743414f1be7164a56a2a59487351399b376376fc08952b1b"
+    },
+    {
+      "path": "openfst/fst/extensions/far/print-strings.h",
+      "upstream_sha256": "76c0b904bd3b68a8f541ab408e7ed5a23dc15320d35d0a8802b4461a03f99656",
+      "vendored_sha256": "29e6a8f6a6d491e793bb25867a3e05ed5295210c80b75ed49e6170ea1258b3d7"
+    },
+    {
+      "path": "openfst/fst/extensions/far/script-impl.h",
+      "upstream_sha256": "9d4a0d25fe6da03b372831dc608089ff2d57235ffc4b40bd1be6dcc44fdc77aa",
+      "vendored_sha256": "5703530c27ba62c0d1c12fc058516ae6fe1b8ab166a68ef2567a8ad54c0161ef"
+    },
+    {
+      "path": "openfst/fst/extensions/far/stlist.h",
+      "upstream_sha256": "b960272831ec055d8aacf6f94015188312f7e80aafdf5b3423575b8a316e0ffa",
+      "vendored_sha256": "070933688b69e13db3076b199cb1ab1e51e1f41b24c01e0a5bca39077cf3ccee"
+    },
+    {
+      "path": "openfst/fst/extensions/far/sttable.h",
+      "upstream_sha256": "994bea963f454d80dd0d648a3ceea48e6ec33ad3d9c9b9b022ba9c95cc2994ff",
+      "vendored_sha256": "ff05160e3c5a54dfb94dab37271e02efcb8942272ba3ef8bfd5053e0d61a4e46"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/linear-fst-data-builder.h",
+      "upstream_sha256": "d213aa5d0c4afdf7e3055508eae60da637d566d308c9c8c8eb4b5a3009200c25",
+      "vendored_sha256": "0f1dcc2129167a45cf9d4093415da6213d4d0f0f30f6fbbabe1dbafeb70466c1"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/linear-fst-data.h",
+      "upstream_sha256": "d9f03259369b80f7e68b6b1b7ee8f63ebe6f391f43c1cddc584656a1fee27107",
+      "vendored_sha256": "a57509a57468e62b1609d2ed5f10862155adaab6f1025b04539251a87b967300"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/linear-fst.h",
+      "upstream_sha256": "8bacbe103f6365b81b27e4dcdd3274bef54c59ed23cbc269e0f38e20d8bbe618",
+      "vendored_sha256": "52ef76ae32ed0765b82bac6cc7c982ad1f5640473241c72a3c791425128f99aa"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/linearscript.h",
+      "upstream_sha256": "b4fec4322ce634324d06f1de5cb01ecaa5838fed7c1f3cf9afeed81f7b6a861c",
+      "vendored_sha256": "3935116830a84803f3beeb20d62fff260b5c65b5c84b03dbce7f76d5fe250b5f"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/loglinear-apply.h",
+      "upstream_sha256": "1bfa05f8e1df8ae8bd6c0c686a4d31d970ac847cc68b820ce0098a03fec3cbdd",
+      "vendored_sha256": "82a3402c7c2d74a35e8bfd7e85afa11cd5730d886a2227a4c5d0fb7f3bcf4f52"
+    },
+    {
+      "path": "openfst/fst/extensions/linear/trie.h",
+      "upstream_sha256": "9f7274efd7f3cc869660f769ecb782b07d4ec64b7cc7ca7c669f7c53040ff6f1",
+      "vendored_sha256": "1a964fcda6c8d5b0bb15ed7cd6550b7cc115bdd62284b2fd0e4b1614c8318996"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/compose.h",
+      "upstream_sha256": "996ed410efefe2be547050fa8802631fca3ea9cc91eed3244312b373fade3c22",
+      "vendored_sha256": "b5f102c6965476412a485d9b1571b4ea4ce80f95bc528db554773222ec364885"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/expand.h",
+      "upstream_sha256": "2296d02d25f5346a42e5217a36080240b8657c2d4894380a52287d7b0e436622",
+      "vendored_sha256": "eaba02af64489540ba5c4d1e5ed1ea344882c573eeea78e9b922cc1bc3a4243a"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/info.h",
+      "upstream_sha256": "214e312a9edf9cc59c5db25d8e7b8952b862981709be6fc9a85e26d3d5655c17",
+      "vendored_sha256": "95d989d87e936790ca43316480142263cd2f974398b53a85cf52f8ac3748830a"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/mpdt.h",
+      "upstream_sha256": "69f436b7f71b38d5b1045fbd73a0b4bee77547c96011e918528619379910d32a",
+      "vendored_sha256": "39b0076b94ac2f25d9b796b83572ffb9657c7e18665ebc1812e49db754d71446"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/mpdtlib.h",
+      "upstream_sha256": "62e4e81ad720921918b0f6263199d82883a5988a1202d6ec1b26ddcbf163a269",
+      "vendored_sha256": "2bf932fc053c1660f9150aa674a664e1e65fc1f4775aec9099b31a086bda2b43"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/mpdtscript.h",
+      "upstream_sha256": "cd30828232feadbe05f1a80e3824000e087289e3a7299ee0ca522664f9e5df2e",
+      "vendored_sha256": "e3318f9a5e669e7c16364bb9be343c3759012411238e6a431848d7130e550b68"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/read_write_utils.h",
+      "upstream_sha256": "cd8daa408e1c2b0d53240425c4d283f3fef185f0d81e52f57d3558023ef791af",
+      "vendored_sha256": "d5f20aeb6d703f1c15ac0b477649e31a4cfebff934162ee134c159c1d891884f"
+    },
+    {
+      "path": "openfst/fst/extensions/mpdt/reverse.h",
+      "upstream_sha256": "8b3354f858951541a75f18e29e527c7e533f51233b53b08d42a241995a47cbd0",
+      "vendored_sha256": "304b6fdd57a07ceaeff47922881cbe725d76c610db8c573929353567120d41bd"
+    },
+    {
+      "path": "openfst/fst/extensions/ngram/bitmap-index.h",
+      "upstream_sha256": "70749c20dddc1b2c5fa4e0d49b3a0b5d5dbcfd6011be87f50a5fbc9ff73a7594",
+      "vendored_sha256": "11834543cdd5ccf6a2ffbe627589b75fd65dd78817df42a89fda37605ef6a6f0"
+    },
+    {
+      "path": "openfst/fst/extensions/ngram/ngram-fst.h",
+      "upstream_sha256": "a0621f09e30c8fb73b9915971ad5783ce2ca9e081b2e2caf1f34a20012040a26",
+      "vendored_sha256": "4e12c152bf15bd0948aef2ca58ab5fe2152b24063b6f86c5803938cca21f6a55"
+    },
+    {
+      "path": "openfst/fst/extensions/ngram/nthbit.h",
+      "upstream_sha256": "e0f7a4330faeb8c224eabf894e5b8570abfe03740884d231a030cbc7b2f03f48",
+      "vendored_sha256": "c63ecc212fbaa7a905146c0fbc8f5fd374d6ba1b87f4dc0ec266692bf89b48d6"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/collection.h",
+      "upstream_sha256": "2b5e9cac7a17e6ae64e6e07f2e03e6e979e4fe67468b5a1ba8eb8e48b1e0da66",
+      "vendored_sha256": "f54f4839b4aa7e8adf8fd7d72b3380afa4a136166a77c351240d802e8b167413"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/compose.h",
+      "upstream_sha256": "61ed98aa1bed393859279f44ec5a2390ce885990b21d0d9954ffc7145bd20cec",
+      "vendored_sha256": "be35d88ead480370c7aa72584799f7dd8aa72746244af0c03eec2f8aa03c9039"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/expand.h",
+      "upstream_sha256": "d500a4549c8d218dcb726cd21efc50148ca471df1d560a26cdaa529be5ed0207",
+      "vendored_sha256": "eb4602e741ecb4ec726aa7b641c97e1feeabcbbbcb13e3e15cc3c1186494c441"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/getters.h",
+      "upstream_sha256": "a9607cbad639f86d39daad091bed5d628395926cff95de9c5f545792dcd994ec",
+      "vendored_sha256": "989c7e67a28234c5ba897b634412b9216eae3e134c4b26c3f437b7aa315b12ee"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/info.h",
+      "upstream_sha256": "e425fcac01426af90ae3363f68573ea7b47a85e54a542c673ad7c9cfd69ebf62",
+      "vendored_sha256": "65be43c957e47f64618b865f3f1f94e80a1306808c83247ce3e64e250986e8ff"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/paren.h",
+      "upstream_sha256": "58ffd10e56a05956742d20da5905ddf1c119bcf16e747f9ac0f02203041b8ce0",
+      "vendored_sha256": "30a2c231fae9e4aaa715136b00d82efd73bff4ebeed85212e947c0296e1d6b98"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/pdt.h",
+      "upstream_sha256": "5192667fdf7d771b351b84a3a53ae6d0f132629365ea41bc934787d8ef932da6",
+      "vendored_sha256": "53d27eb59351f465a9c3376bdb498e193b26d8b773b33b3d6a96032ddc789be8"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/pdtlib.h",
+      "upstream_sha256": "e07b60ebdab4d50f9dc9dade43d799e8e17808691f75c7bba7c49b916f8be9a8",
+      "vendored_sha256": "6466bcda28bc78dc39814c3045394b80c381530241338b13ed06e7e341bdc202"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/pdtscript.h",
+      "upstream_sha256": "dfe9b2ed45a6f3320d942287fb5fd776a0febeb3be0578eafaa7e961cef42cba",
+      "vendored_sha256": "fc2222f99f72d021a0b561477055962576092b947a2706f5c69d4ba38661d27a"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/replace.h",
+      "upstream_sha256": "f8d228317b92463861d5a03c47465877dca0f84059a5e2903e0ea83433298038",
+      "vendored_sha256": "06704446d6aa253be41c6d6a264cb1cbfd6284702b209fe8fc724deba3446e37"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/reverse.h",
+      "upstream_sha256": "953859c02209afc7fcb9291ec4b9ad3da944929dfb1f1bd2186ac6fabd104b15",
+      "vendored_sha256": "a80962b4f488f95aa8f2f1d798ab117969f5bdc8e448e9a90a2836bfa07d5012"
+    },
+    {
+      "path": "openfst/fst/extensions/pdt/shortest-path.h",
+      "upstream_sha256": "8b52d475e3d27910e60a4ce5007a2c9ad2266cab8c2ea188324ef6b5610390d0",
+      "vendored_sha256": "2cedf02eaa142fd463b59d3e4f9d2120d7f1a26ffdee6d90174b2d41f5bdefa2"
+    },
+    {
+      "path": "openfst/fst/extensions/special/phi-fst.h",
+      "upstream_sha256": "0247e776c24131d80bdaf8a6b4e1aa42aafdd19ad181e688d695b959832c9fa3",
+      "vendored_sha256": "1260edaf0ab61fe529f8683e7074a8f44596b9e60bbf810aa8586d344867605c"
+    },
+    {
+      "path": "openfst/fst/extensions/special/rho-fst.h",
+      "upstream_sha256": "aed21873d18120a16705b022c3fe3a2cfc0b750ce7c1f41db2732d4912b36a77",
+      "vendored_sha256": "2ed4a3955060ad2dca40309290e69939fd6131d3456d0a3a09379dbef59609c7"
+    },
+    {
+      "path": "openfst/fst/extensions/special/sigma-fst.h",
+      "upstream_sha256": "ada467889229cc733c311b39996941cd93ba8926147f40cace351d0884874ab6",
+      "vendored_sha256": "12bf79fa9cdd31ff0444fda60deda06f2173685f285e5b95ea7b3d1e302ab1e2"
+    },
+    {
+      "path": "openfst/fst/factor-weight.h",
+      "upstream_sha256": "35d93478ee0b111005e830080409de2a967715e2ab20a369309257c404611720",
+      "vendored_sha256": "74731330599ac9d8a74c4fe50887daa53655664bbbdb31eb65ebcdc728067c0a"
+    },
+    {
+      "path": "openfst/fst/filter-state.h",
+      "upstream_sha256": "84808766acfd3adf4f82c373492eea2dcaf4b541ee985c98457bb1de9f8e3093",
+      "vendored_sha256": "82076d837439cf78a9b8a9909956b802112e20803bb207fc491bd2591bd3aea1"
+    },
+    {
+      "path": "openfst/fst/flags.h",
+      "upstream_sha256": "878b9292014eba0132a8cd3aa868068b444217b78ae015973387019c7060ffcb",
+      "vendored_sha256": "180dd5c2de06bebfbc1a276cb60992370ec1945f2a7b8870709484b58dc791f3"
+    },
+    {
+      "path": "openfst/fst/float-weight.h",
+      "upstream_sha256": "b31c0c5e27825550ec416989b80e117090fe3ba2ab0fd25e3ac5283201350211",
+      "vendored_sha256": "760ab7e1c01ff98402ae0615634686cb033442b1a0b269bdf30ef0adabd9f0b0"
+    },
+    {
+      "path": "openfst/fst/fst-decl.h",
+      "upstream_sha256": "42c4abb6104bffdb6a2e772d52625f6ae2983c1fddd04349fadbb8f507442793",
+      "vendored_sha256": "61a60eccc745ba23d383d922a4a8ff8023a4b065ffb0caec7b65733324e793c0"
+    },
+    {
+      "path": "openfst/fst/fst.h",
+      "upstream_sha256": "4668dbc271329534a07227eb1e8b202d11067f894bc48c207a99a2e20e7d6b3e",
+      "vendored_sha256": "7425b67794f8a3dbddd82b700afb80d02e9b35ac176e694805e86710c0e70608"
+    },
+    {
+      "path": "openfst/fst/fstlib.h",
+      "upstream_sha256": "ac1600cea6929ca81cfd850a012be2ca6c38d20fccf04a6778e0ec2ed6430330",
+      "vendored_sha256": "b5479fc24a6839e67352923d5d76849a2b694ceb598adfb332e25bc2cd2703f6"
+    },
+    {
+      "path": "openfst/fst/generic-register.h",
+      "upstream_sha256": "6d1c69ed988c92cf51cf3b7b239f8438bcd732849ca72b80da75aa5a12eb75c1",
+      "vendored_sha256": "f503739d0837f798ae9835d991eb55893668c5a22d94055ae5c3ef115b6d09a6"
+    },
+    {
+      "path": "openfst/fst/heap.h",
+      "upstream_sha256": "bf53f45abec10083113f451f871e5a96a5522bf01991c12aead461d2cec4bac2",
+      "vendored_sha256": "b97c82b3c67112382ebf9ec3fa2f7f5f53f757f2ddb753c94b4bbddb3b238dc6"
+    },
+    {
+      "path": "openfst/fst/icu.h",
+      "upstream_sha256": "50c036c06de1726f045bfd3535b97f6da460ef3c788404efc4e3a6407d0c0ba7",
+      "vendored_sha256": "a5cf17c096842e4485f62393ae8b84540c83d2f32b80b4773d8a6237b20288d8"
+    },
+    {
+      "path": "openfst/fst/impl-to-fst.h",
+      "upstream_sha256": "10ba3ce6ce531f4404989d720889495c7d14fec14e60e35552b243ff1242ce25",
+      "vendored_sha256": "c3946b515ed758b8a1895371315f110642dc3df0a52ab533b047893f4d64db8c"
+    },
+    {
+      "path": "openfst/fst/intersect.h",
+      "upstream_sha256": "a2215e21944ee9a14ac77d206a9e66210c2fd8f794334c2cd76aeaa03de19125",
+      "vendored_sha256": "561c8fce3dbf6b232d8039c0c9190ba135276f8d4487912e8a48da8294f7e38a"
+    },
+    {
+      "path": "openfst/fst/interval-set.h",
+      "upstream_sha256": "64e7f78b20140a0935f42e67a1cfca2291875692705082ace7617541af154218",
+      "vendored_sha256": "65a18fb52d8b3b682ae044034e8d6721b528d17a668ff5f4c27483e379c72b4d"
+    },
+    {
+      "path": "openfst/fst/invert.h",
+      "upstream_sha256": "fd1263bea13bf2b6b9a936ab87aa4b668d04fc4e12afe5ca5cf026f11abd82b0",
+      "vendored_sha256": "28bf13c962a4d11bcb1be1bc55f7f4b8fa132e34d4ec747a6549a8ed4d5880b0"
+    },
+    {
+      "path": "openfst/fst/isomorphic.h",
+      "upstream_sha256": "054e9a97b6ec6534443672d184aa69a750f3241e9be61212f20581efcdf98468",
+      "vendored_sha256": "5d34b13b5ecee889757d8b5304e21b97c71877046aab41c2c5654f88c22bb9bb"
+    },
+    {
+      "path": "openfst/fst/label-reachable.h",
+      "upstream_sha256": "a8b168b73b7bdad29300edc9397092dcd1b0b3ed87fefd205eadd4d4977c8d63",
+      "vendored_sha256": "3e75a2c1b14698a7b8bcf595038f5c9519b3f79abd1e635c50bcb164f8e3f964"
+    },
+    {
+      "path": "openfst/fst/lexicographic-weight.h",
+      "upstream_sha256": "0d9b678db6c1577d15dff16085ac927408f6349cbcd305fc8a03197c9c7751bc",
+      "vendored_sha256": "4742ea2375d33161eac24844bbfd55550351128d910f69690bd06b3701fadd2f"
+    },
+    {
+      "path": "openfst/fst/lock.h",
+      "upstream_sha256": "0142c5f98a984640882a2472f794a984343c23c2ab1e48e8c35b8f0c4c76bd98",
+      "vendored_sha256": "e7e804287c838c2dc67136ed93360ca5ee3ca953cf4eb05ff333fdbafd4584ca"
+    },
+    {
+      "path": "openfst/fst/log.h",
+      "upstream_sha256": "9def439c7285e9b369957b1d5f81dd82932d1a9f89325335b1e1f248541f7daf",
+      "vendored_sha256": "495103a13d51c6aef9004a0050f44fb21cff7c7a3fff51526e7e0ff5f8075da3"
+    },
+    {
+      "path": "openfst/fst/lookahead-filter.h",
+      "upstream_sha256": "e617f432da6f412a323bf80f8dd897b5ce6545cc9a788233ee27e03d8ec96c97",
+      "vendored_sha256": "ca933587493a10179ce402711c6b494017a542d48f68e2135798bfd608b4f51d"
+    },
+    {
+      "path": "openfst/fst/lookahead-matcher.h",
+      "upstream_sha256": "cbdba44f455607a937d55c9e63812c74e3ae4d1592e6743755a5f8b94f0bad13",
+      "vendored_sha256": "83931a8d518cbcbf5ee14a8cd632b95f25531018fb0ae87b664342efd9a3b55c"
+    },
+    {
+      "path": "openfst/fst/mapped-file.h",
+      "upstream_sha256": "45a0505e05783df7b7438c6e62ff89ded368fc5162ddd6f11e4ee21524165040",
+      "vendored_sha256": "13e7d769c592074128f9b23f5f0be2a41fe5e64f65aeb2ec96eaf2584207fc4c"
+    },
+    {
+      "path": "openfst/fst/matcher-fst.h",
+      "upstream_sha256": "97263824aeff64e2a9e12d9cbde245c8a2fd6871945720655f34d47f4c89c0ce",
+      "vendored_sha256": "05ba07555e9ef0c216c602365ebb0232ce8202bc532280336f637275a6474aa6"
+    },
+    {
+      "path": "openfst/fst/matcher.h",
+      "upstream_sha256": "8273fd76f0df4cd21e9dc5d8889fab26cd332f4bcb53d4a265d5d7183fb44799",
+      "vendored_sha256": "7174a9f105f2cd208a55b1ed0f7aa3e8c20dda8dd9fadcbba8f059d9e2d4220a"
+    },
+    {
+      "path": "openfst/fst/memory.h",
+      "upstream_sha256": "7a64f0c0ba9e4a432249fa5a4019e5aff66f7a16cce67045c523a630c73dfb36",
+      "vendored_sha256": "52c6f188ce61eb17581f2469d32c5914acd7e56f14f960ff530de05f0d6dbc8b"
+    },
+    {
+      "path": "openfst/fst/minimize.h",
+      "upstream_sha256": "1da7871b527e0ab99350d6cc8b88ee45bbcafd0afd1150b18df4a3eb6c014119",
+      "vendored_sha256": "fd5ff10f7447d813740baac262877d69fb583c2803d682ce1142337a5f7100b2"
+    },
+    {
+      "path": "openfst/fst/mutable-fst.h",
+      "upstream_sha256": "8d0fd01948f40213dc3dc1b7edbc1f46df861e872aabd0ab32ab5bd9f804ee7a",
+      "vendored_sha256": "5383f72fa79f550cd67f4e05c64948fce8408c3d9a1f23575f09aa13ed94fd1a"
+    },
+    {
+      "path": "openfst/fst/pair-weight.h",
+      "upstream_sha256": "1e8075ba079b6e2994757f5421008064cb2abf15af33974b1a58294a689ff9d3",
+      "vendored_sha256": "147a9e230eb13ad0da41fbb233ef7c9134d9b2714ac2dcdf8a128b8e27f7c74d"
+    },
+    {
+      "path": "openfst/fst/partition.h",
+      "upstream_sha256": "2f96f72d707c69a63b988b2396711b8e9003b68e8dfcf31557cb811090ec85d9",
+      "vendored_sha256": "5bff47379c01bb530b098ddba84d98b16ceed62bd61f7b7cff244a95eafc2ab8"
+    },
+    {
+      "path": "openfst/fst/power-weight-mappers.h",
+      "upstream_sha256": "888fc3cf99a0c0b962a04f0cbea1f07029a0fa7614d2f5d9c670e828a8c989c1",
+      "vendored_sha256": "75a2eca99d3318da018d6423693cfe4b7caa4058e2070dc0961d6fe304daab2a"
+    },
+    {
+      "path": "openfst/fst/power-weight.h",
+      "upstream_sha256": "f3d09a49ade0f44aee0ce036ce94a78546b4f143a330c461a3c7f0cce1eb446c",
+      "vendored_sha256": "22a09ac9cb7ca611585b8a2f944502f5a4839ee1fd9283866759065c02585c84"
+    },
+    {
+      "path": "openfst/fst/product-weight.h",
+      "upstream_sha256": "2d7e7f6f9eba2edf5b199bdb1bb3370037cfcf9a25190afb6e780f330c1290f6",
+      "vendored_sha256": "ce4fce9b8efd1545cd8aabfd777b880c3ff3d6bb69559e2671ecc2c5d814681f"
+    },
+    {
+      "path": "openfst/fst/project.h",
+      "upstream_sha256": "3632ad2cd2c95d9a4ba13238b68237014fd4ade6c08a1aab03c39a9a82d3a285",
+      "vendored_sha256": "166c0b0f6abf4adce65025ed6fe36d6b97290cea5a9668034db86e662cfbf1b1"
+    },
+    {
+      "path": "openfst/fst/properties.h",
+      "upstream_sha256": "34bd1b9f6517b584c56857459fb0f1ca857d4d078cc887c58bd0a6f2d7fdb4f7",
+      "vendored_sha256": "ac5043861091d8dfbd157c258b33da40bb98d92e18bdb488a578ba27f6c6ba70"
+    },
+    {
+      "path": "openfst/fst/prune.h",
+      "upstream_sha256": "38af603ed9373def1f55e81ddef8f5367dc1dcace503ede45bbf6670ef70be90",
+      "vendored_sha256": "bc4f61b711eb5922a83ad1eef9720b5e1339d441e66c2f6bea7ccae764690b4d"
+    },
+    {
+      "path": "openfst/fst/push.h",
+      "upstream_sha256": "206787a80656be9835fa4dd96379e4894d21c893a9edfa0e07c2c73f6590d9d6",
+      "vendored_sha256": "80c36cf483ac7a8bd3a7e49972485f04a7f3f6c75f0026e184e08779203d86ef"
+    },
+    {
+      "path": "openfst/fst/queue.h",
+      "upstream_sha256": "3cd89ae39e97eec3c4c366fe612afdf4a88248d45d5ceabbe3577cf72fff58d7",
+      "vendored_sha256": "a18c4125afbb43d25af4a199258e9f68f0f8424c1d54ecb566720a8b17babaeb"
+    },
+    {
+      "path": "openfst/fst/randequivalent.h",
+      "upstream_sha256": "08d823d68658876963247bef706984e29c70e5e8584823850cfa54aeb5886ee8",
+      "vendored_sha256": "bc91dede0958ffcdf0a6ae91c54e8312a3f60eb192373cd076b2d8732984ea87"
+    },
+    {
+      "path": "openfst/fst/randgen.h",
+      "upstream_sha256": "f72f82718f8cf872cd489fb73de08b20d59de81f1ac8cf7c5c644d0d732a1614",
+      "vendored_sha256": "ac06b6e2e80dae2d58884f1708f47b4af6b25076591367217886f12af266ffba"
+    },
+    {
+      "path": "openfst/fst/rational.h",
+      "upstream_sha256": "7a7895a655d047fa354f056e167058e208b9ca0d6246fb2b156f28553fb819f7",
+      "vendored_sha256": "9514e13b4ae24d436609158b91a7c44ec71e63bde6b06e674a89316530b3bf98"
+    },
+    {
+      "path": "openfst/fst/register.h",
+      "upstream_sha256": "ea4ba6993d35c2e422581c12f8e5366ab66b734bdef4cac6de31bb905f0dfb2b",
+      "vendored_sha256": "3ede036ae1b5e93e16bf6c997c50b070b33a20350c83de9d258448372e6c44c5"
+    },
+    {
+      "path": "openfst/fst/relabel.h",
+      "upstream_sha256": "e7b0ff667747aff84911ba12c523ebdf45c657728aa3e758c4e46c168c3d5193",
+      "vendored_sha256": "1a77afd462b301c635f3f4a5cbe6e997ca17fa5804a6087313d388a42df3cd48"
+    },
+    {
+      "path": "openfst/fst/replace-util.h",
+      "upstream_sha256": "907e08bc8e2aadc6291c01cab95b2e45f064dc40048164b4f71c79244f1f1e59",
+      "vendored_sha256": "0b9656c89d073bdfa112c9135dc5033907e782b1a1d79f01f262bf002ae77e9c"
+    },
+    {
+      "path": "openfst/fst/replace.h",
+      "upstream_sha256": "a407957334bbae15c8056a8e118e77f3e0a838961eb8130bd63ade0b6c345cdd",
+      "vendored_sha256": "843a3dfef94a879bc7fcb7ac28251938e244e45da67ac6931e76dd08dea4cddd"
+    },
+    {
+      "path": "openfst/fst/reverse.h",
+      "upstream_sha256": "e2848c961521df68a2fea3fd05e1eb27f5cceabc34e56c27387faab23dd025cc",
+      "vendored_sha256": "25627c1492a22c5e1e4e854a2006cbbe52d08440171505df706291050fa0af40"
+    },
+    {
+      "path": "openfst/fst/reweight.h",
+      "upstream_sha256": "2596c96fa071c90fd87eafb9dd6122d29baf70e754b59d2e0c70a51296a6532f",
+      "vendored_sha256": "baf5fb21431a67c657168069dfc655629c54d5699f2532d03fe355802f1daeb4"
+    },
+    {
+      "path": "openfst/fst/rmepsilon.h",
+      "upstream_sha256": "91369d1401e9664ebf0da3bc7d53576c5e9b376132d4b688b3b1528f82dc3c37",
+      "vendored_sha256": "a60a1aa2c925704f423f67519bb65f6d7d8049bf881828bfb683f86785e137ec"
+    },
+    {
+      "path": "openfst/fst/rmfinalepsilon.h",
+      "upstream_sha256": "f5bd7cc5f5b68449758777ffa181fce3ba3bfa48c10b85c1c798374ad19fc5a8",
+      "vendored_sha256": "9fce4ac75ea7b19c5f397dad4bb6fc1127c8821b74849f1487dc634ab37b7311"
+    },
+    {
+      "path": "openfst/fst/script/arc-class.h",
+      "upstream_sha256": "077526693b5a11962186ca2e205f6a38cd0c9a12331cd3c2cc645ec3c3b1ace1",
+      "vendored_sha256": "fc48d21e0e543f9e5d2fdc7cfc06076eaee4bdc860a818f60bbd5660b61d02d3"
+    },
+    {
+      "path": "openfst/fst/script/arcfilter-impl.h",
+      "upstream_sha256": "1cecc2ff6e59fa6961952afadbfe89671402a1e6888e96ed3c79a06b9deef2d3",
+      "vendored_sha256": "52c7aa842b4ec00285014b77f454f3eb0fc90632b6f83e3f10374dd73cf7fda0"
+    },
+    {
+      "path": "openfst/fst/script/arciterator-class.h",
+      "upstream_sha256": "d9d6e4ea648ae9e679b80dc36513087c6ae4788c6e7840a5fa594abe7f266990",
+      "vendored_sha256": "c1a415b03450134802712fd02c01a3c26f0c609defb92ae84281df0003a8ac1d"
+    },
+    {
+      "path": "openfst/fst/script/arcsort.h",
+      "upstream_sha256": "46f117eb5262a750e8f246d0f42037ba5afc8da583cf460623eaee0e8338bca2",
+      "vendored_sha256": "fe3fef186c4364530100cd5ac0d5ae5ded3d094f68e63bfffaa8f5baefb39df3"
+    },
+    {
+      "path": "openfst/fst/script/arg-packs.h",
+      "upstream_sha256": "fb955702e27e53fcf68b945549b8a413742cc3f2f1bf9499b766606e79799929",
+      "vendored_sha256": "90a5aba972016164a252355a7b322fc4be9c698ab8f3dfac32b149c6627a5840"
+    },
+    {
+      "path": "openfst/fst/script/closure.h",
+      "upstream_sha256": "ff2d9c9d533debc51eedb9594f4379d2fb7b657af28ebacc4c5304d8c4d7d74c",
+      "vendored_sha256": "bee72c08b1ea84f98695c9274d1353fabd2d79a5b242afabaceb6abd88324b91"
+    },
+    {
+      "path": "openfst/fst/script/compile-impl.h",
+      "upstream_sha256": "3d03120ce5dded628c9681ff9403a8217a9490dcf935b6a7aaf56249aaa9f752",
+      "vendored_sha256": "571f89873ce967b8a721950118a36e1a0699e586b795aae7b4480db260630de1"
+    },
+    {
+      "path": "openfst/fst/script/compile.h",
+      "upstream_sha256": "67e4f6d1542b06c0d3c643307a6515525dd2ffe8dbd961c6eb028a6c76c23484",
+      "vendored_sha256": "f21083e46129cab37253ec37caadc5a972863b6b2d29e6ccb51bce3801413de9"
+    },
+    {
+      "path": "openfst/fst/script/compose.h",
+      "upstream_sha256": "0e1372dc16dc8033cc55359dbda57e2fbbb67710cc48de11ed814b37ad4a44bd",
+      "vendored_sha256": "70ea9a52e75c759247a3255463b0d90333d459ee4059b2352ac5653ea64200b4"
+    },
+    {
+      "path": "openfst/fst/script/concat.h",
+      "upstream_sha256": "e93b79bb7e21d39ed986e0f7412f0a9cb6c4e21148f5c517038cc2298e0a89fa",
+      "vendored_sha256": "0135323729e116ec08fc4dcde3970938d50b34f7d193e316c32390e7b1219857"
+    },
+    {
+      "path": "openfst/fst/script/connect.h",
+      "upstream_sha256": "c409c32fe163232808b6bb6895111729ee9bfb871a8ac9c34a4e47bed222005f",
+      "vendored_sha256": "3636d702ee2dba0d6984fee5889be5e74170cc58bb178421a8ed268b4777df54"
+    },
+    {
+      "path": "openfst/fst/script/convert.h",
+      "upstream_sha256": "f0493e91b987b0847e267aaba7457d809f6e55b8010fac657b9430a5794a4ee3",
+      "vendored_sha256": "f2e2e61b1a831ae1388830638109ea7d5fa5ff7b33d456c8212a450ce6d55689"
+    },
+    {
+      "path": "openfst/fst/script/decode.h",
+      "upstream_sha256": "648dc1e2a8392ab65465d188c1417385cd8c44da3ca9c6816d5078c1e780a5bd",
+      "vendored_sha256": "506c9873cec49bc35df749710b6ccd3579baafd98d1b630743d2f343aeca12e7"
+    },
+    {
+      "path": "openfst/fst/script/determinize.h",
+      "upstream_sha256": "1e64a71d5be8f201586d9c3a6561912f5448ad013e63f43e02f6d3af58b80340",
+      "vendored_sha256": "ce7003ce2d752cbd2a19496f3a60a7f1952a8f11edb19ca6f25bac703c745764"
+    },
+    {
+      "path": "openfst/fst/script/difference.h",
+      "upstream_sha256": "40dd88d8073e1e66d46bd93b4713c0c6c337e3dccdd2906930cc682ca2ff0152",
+      "vendored_sha256": "d7d05ab39fcf9f99ee1303b09fa8500a0541630366cc00012af2816088196761"
+    },
+    {
+      "path": "openfst/fst/script/disambiguate.h",
+      "upstream_sha256": "20a07f8e67fc2fbd8d11b48983c0f2b6b643a8d709f91d76c7e7d90094e4d98a",
+      "vendored_sha256": "0bf9e57b26fd55fc803d7fd172c4fdbf6b11325ac2306f91cf5f1ae8cff8af11"
+    },
+    {
+      "path": "openfst/fst/script/draw-impl.h",
+      "upstream_sha256": "4e8810430b9a0db74620e8982b59c86b24e7ab0e3c59049af213a86ba2a91e1e",
+      "vendored_sha256": "a9d74703b3a468e332a558fc3070d6018b3078daec1e7b5a4ffd4077a1f0f837"
+    },
+    {
+      "path": "openfst/fst/script/draw.h",
+      "upstream_sha256": "144f232737db5584627e61d8c016531a6ff590aa63a5821bb03fc1cf191c5184",
+      "vendored_sha256": "d8320b61251810ef54ce366e0081146c549a87203e412aadfe339fd7466ebf95"
+    },
+    {
+      "path": "openfst/fst/script/encode.h",
+      "upstream_sha256": "e04cec90dd12dfa7009cc9806cd2104ee67ba8562c736a5cd543ed95db23f3ac",
+      "vendored_sha256": "e41b786e0231ade99c06d3db157d96a589f077f898b4d899a450027acf31bc40"
+    },
+    {
+      "path": "openfst/fst/script/encodemapper-class.h",
+      "upstream_sha256": "8035ee03fe67b85bfaab8e883c4eb8c43ee610aee8a0e299b797018acd995cdb",
+      "vendored_sha256": "d9c284a7d2d7d7a6d0d3aa3c954a9fe88ae66f2cbe1b5aba0b07f2f03d10254b"
+    },
+    {
+      "path": "openfst/fst/script/epsnormalize.h",
+      "upstream_sha256": "44cc98a536a21be6eb6ff23f4b0b41b241d4e339be83345c45442a0fe8bec7e7",
+      "vendored_sha256": "ff258b7bdb1c7c8178519b169d2ae97a8302de7854025c7a6b2f737d2df1202b"
+    },
+    {
+      "path": "openfst/fst/script/equal.h",
+      "upstream_sha256": "2d5f44046ab0de4e3d86538e8aca735e683cfa618ecacf42e5e22f270b58138a",
+      "vendored_sha256": "aefc18ea2da792d03b4f536296e6d2feea67ad32c9a39a71a68f7b2290fec730"
+    },
+    {
+      "path": "openfst/fst/script/equivalent.h",
+      "upstream_sha256": "8e5bbd1e125520b2536c1c847790a94801857a4101bc3ab34b9e5c6c74d69ab8",
+      "vendored_sha256": "08b3014a3cf9600a71761a14bdda7f3dc70e3cf7fccaef0220db29b101108216"
+    },
+    {
+      "path": "openfst/fst/script/fst-class.h",
+      "upstream_sha256": "33ffcb8394ecfcca14ad0af519b4f3bb67050d0a3d3bdb8d957bcc4889b95ab9",
+      "vendored_sha256": "bb5c7f9798cf4777e0e8bfb45df0f29a4688085d94f78f4bcb4b142fb2f58773"
+    },
+    {
+      "path": "openfst/fst/script/fstscript.h",
+      "upstream_sha256": "59b06451d073f7cf28b31bf76e7dcc4a27803c40c122369d2a0a4afa084399c1",
+      "vendored_sha256": "8d845c140d3c5fd7ae472b86259ba090a564d4794b30fb876190489990c473eb"
+    },
+    {
+      "path": "openfst/fst/script/getters.h",
+      "upstream_sha256": "fde02aff9756a17584a20edbb04ce86fcaeec3a0630801981ab59529b3233bef",
+      "vendored_sha256": "f067c5a6cb8d2c0b3a730a16009c17dfce32c72348a6f46f508495988ae99ceb"
+    },
+    {
+      "path": "openfst/fst/script/info-impl.h",
+      "upstream_sha256": "fc6c1f97c1b9b8d0d188f6998021c543e8225c9ec6c985875a9fb7e0f23adf9e",
+      "vendored_sha256": "6988dcc8c0fd6ff08084b40fe007a21ff279c7189db2a48139c6e82f72b59c57"
+    },
+    {
+      "path": "openfst/fst/script/info.h",
+      "upstream_sha256": "e5510dee0e01d713aba266699f303a0ea50bf4381e5dd95ec96dded86f5a5b99",
+      "vendored_sha256": "3f76d10576a5bf9dfd4058f64a6c15594115313049f1f2d5ef442e9f795e3456"
+    },
+    {
+      "path": "openfst/fst/script/intersect.h",
+      "upstream_sha256": "a1ec592dec0822b2acc03d392325f2c83603f8dce5f10a0f0d79dcf328c60aa0",
+      "vendored_sha256": "a683cf71a5071703cff2111efa83fc4412be9a191093a384ea5dd38f3c2642c7"
+    },
+    {
+      "path": "openfst/fst/script/invert.h",
+      "upstream_sha256": "55332b84b8a671fd48d006af97e1c2f88b0b728bc811b1d8221ed331937b1d89",
+      "vendored_sha256": "49d6db9342d302a44d6e7329001f51b1fdb6d783ce640dc31b9bdc85446dd317"
+    },
+    {
+      "path": "openfst/fst/script/isomorphic.h",
+      "upstream_sha256": "2a9bb00c7c48b225ef2b3571722a91d27672c1668ad3b57286baeef998726062",
+      "vendored_sha256": "80cea488b61791a9d262d93a844518ee884e1ca6a788b4f5ddcd71d1ff885d38"
+    },
+    {
+      "path": "openfst/fst/script/map.h",
+      "upstream_sha256": "e52b8ff039e40710dd2ec70ba028807193261a3270448b385e9d33597205d3b7",
+      "vendored_sha256": "b549b231dc9d790c8b3af7dfa5bd6cf52d9003c3f6b8e41bc4923334eddb467b"
+    },
+    {
+      "path": "openfst/fst/script/minimize.h",
+      "upstream_sha256": "77b3d8eca018908d90c2fb086d08e726a966e5ff701acf0206f3bff0644b5c42",
+      "vendored_sha256": "df58a88552ae0590b1f011f0352daee8a4ecb0b9121b208c108b1cf8d9948d7f"
+    },
+    {
+      "path": "openfst/fst/script/print-impl.h",
+      "upstream_sha256": "2f53b25c00d18249a24b076c788846831c34370c965e46ed8ade25d73b9bb579",
+      "vendored_sha256": "7cdf775e882f3c9139697c7c62e15903878149fad8f5a713ff3a5e0b39f5bc4d"
+    },
+    {
+      "path": "openfst/fst/script/print.h",
+      "upstream_sha256": "f6bfd1ba62b2c99a35496f36aa0239f540373bdd0af5492f676da79ad1ab615d",
+      "vendored_sha256": "100cb8a86c3975258fd9257fb78061324b5b2f0349a1807f77250c5f4b746061"
+    },
+    {
+      "path": "openfst/fst/script/project.h",
+      "upstream_sha256": "dc3f0bd1cd1813d1a17120dc5894108fe52b965b9c9f7713e44f76497d96630b",
+      "vendored_sha256": "caf220762983c64ec5f478bf3b1cde42ae4e8374f877f09de9b5fa4001ac825a"
+    },
+    {
+      "path": "openfst/fst/script/prune.h",
+      "upstream_sha256": "b5a927daf21bb18b70bec1d35cf5952a605e629150cd9470edfd6854ea5f1d77",
+      "vendored_sha256": "1bbbe270cb308b52c28cdd763731611172ba909fdde4d359da5c5ecd92404961"
+    },
+    {
+      "path": "openfst/fst/script/push.h",
+      "upstream_sha256": "0ba49eb0ad57843fd18f8ee4a98cc6f02b632148d55d9334017af537c751bc10",
+      "vendored_sha256": "067d126d95d3dc588ce67d50f431c9497c4717054ba2854efd5375ba04594fa3"
+    },
+    {
+      "path": "openfst/fst/script/randequivalent.h",
+      "upstream_sha256": "90dc4d934fb74c6ece4d64f53a66984ed9a96f8bc985700c4e2db1bc0bbd6e1b",
+      "vendored_sha256": "ef095c2c1322597cb16cbd5e2b9baf56321acd6ae89dd7a4ebc8a94db93cfb28"
+    },
+    {
+      "path": "openfst/fst/script/randgen.h",
+      "upstream_sha256": "9687276a6d66172f48c316f773521b7a96d68cd53394877d846940566bc47ad6",
+      "vendored_sha256": "fed62c5086c4d4cf1d099de016f8c9d44eb9fa5c9dd324da4df5ca8b22c0d2d8"
+    },
+    {
+      "path": "openfst/fst/script/relabel.h",
+      "upstream_sha256": "2c70d30a1155130a26095a2601b42eebeafc3e677a799f50ab9cc0fc175afe31",
+      "vendored_sha256": "2bd334a4428223f7e28e343939732884bc81b8c7a6edb22fbabce4e670d293f4"
+    },
+    {
+      "path": "openfst/fst/script/replace.h",
+      "upstream_sha256": "f52af7ececad594469c1d328ba3f2e36c585beff4d3e3a039ffe15f31fd6c928",
+      "vendored_sha256": "981784bbcd4e97b8ff0fc429cbe20f9c3df86ca02edee172fbba9ef68f29e5c5"
+    },
+    {
+      "path": "openfst/fst/script/reverse.h",
+      "upstream_sha256": "ff90f7fe73aa2dd7c681a8e2820f68ed9ce4fe43b92cb0be4d60d67452aa0fb1",
+      "vendored_sha256": "c583b46b0f019ba1ae8a51c0ea5ecd1622bab7685bbca10bd88d5f0bfc1fcb65"
+    },
+    {
+      "path": "openfst/fst/script/reweight.h",
+      "upstream_sha256": "6c484797dc2e4ed58325791afcc8d3ac6714fa1a8655706636c9b7f5b9e1b384",
+      "vendored_sha256": "141540d90d5f904fe9c978c31c529f896ad6ed4f27034611ac2114b02355d83d"
+    },
+    {
+      "path": "openfst/fst/script/rmepsilon.h",
+      "upstream_sha256": "e781e6088066fa582dbfc66dc4a95ffc02b67f1c5cb8dff7fbf1749cd6797c93",
+      "vendored_sha256": "ed9e509cf2900dfd3524001d36c4c43694857128dba1eeb914f9cb96b2db1c77"
+    },
+    {
+      "path": "openfst/fst/script/script-impl.h",
+      "upstream_sha256": "8b9df3415ee571e88c643ab42bcb17bbc777ea15135e8415bedda532bd834dd8",
+      "vendored_sha256": "018d365b034c26e42156328bda9d48b2ae6da44c7c2762610bcef2c0efa4bf16"
+    },
+    {
+      "path": "openfst/fst/script/shortest-distance.h",
+      "upstream_sha256": "a2da77bddfa6154a3c72d50aa54fcda52cd2fdcacc57e9ab55683813119f1f06",
+      "vendored_sha256": "51a5f4cf27c7b25364b628eb6a5a9c1f45773d0e57e4579c4001192d64940131"
+    },
+    {
+      "path": "openfst/fst/script/shortest-path.h",
+      "upstream_sha256": "9ab4364bab55bc860cda5fda39b26e56bcda5731146e3ab36c381f0e38fdd4ed",
+      "vendored_sha256": "e1f557163be65d1569490101ca3190732003df9b2280213d175a954eb672860a"
+    },
+    {
+      "path": "openfst/fst/script/stateiterator-class.h",
+      "upstream_sha256": "8beae87dc8eb82af86052c663fb404e46e512bc90d11bc81549ae6860ec7dab7",
+      "vendored_sha256": "34fe72d954fd2f65b50642cc859e19fbdc2391e6d6ba2d61753f8dfe1a0ea6a0"
+    },
+    {
+      "path": "openfst/fst/script/synchronize.h",
+      "upstream_sha256": "a0d715fc0ba0c86fbf778971123814d0cc3b7e0d6b797562fba3daf90b22b078",
+      "vendored_sha256": "4333cfb5aff35ff633ef1279b92aa7d7728d85919e50cb5d38a2cc592213f67e"
+    },
+    {
+      "path": "openfst/fst/script/text-io.h",
+      "upstream_sha256": "feb6772cf2bae071348051e5c4920cecadb55db0ac39446f32b05bf42cf26411",
+      "vendored_sha256": "a6b1044b0ce96a9da451b7e1ba4cef60e0a0a62fcd1c8330ecaf25f6c000376d"
+    },
+    {
+      "path": "openfst/fst/script/topsort.h",
+      "upstream_sha256": "ce91f6e59c29d04819d00b1953c14406792785763ed6f08b16a7072e4bcced16",
+      "vendored_sha256": "0267bce3022fd2982ecb7a77767bb4a31750c4c9aee9361f4811321b05d1b07e"
+    },
+    {
+      "path": "openfst/fst/script/union.h",
+      "upstream_sha256": "c279940505592ce11d1fcf5dfc1baf694f1b9e12eb22504c0f91f8bbb2741420",
+      "vendored_sha256": "3d8d81b23b89143996550734cd4e35af7e86c77970d512f673e70b4d36ab2a26"
+    },
+    {
+      "path": "openfst/fst/script/verify.h",
+      "upstream_sha256": "6f9c5829c9ec67481bcaf3b2ba5e7c4a6835588906bc6ff896b4a9be0a5d85f6",
+      "vendored_sha256": "56d11d2db46d773e7a0b22003ab01119b390736216c023d53d0f0f8d621e0546"
+    },
+    {
+      "path": "openfst/fst/script/weight-class.h",
+      "upstream_sha256": "4aef81300878b36822d6c7b71bf651a51081db6f75b8a95e6192a5483a8901d1",
+      "vendored_sha256": "ba86859697375394c40691e57ea39cfb5a60ca5b8dd975bea88fe23d730bb8a8"
+    },
+    {
+      "path": "openfst/fst/set-weight.h",
+      "upstream_sha256": "0a85fd896d9d2152987a8e47bba7f34d9bae45a1964617d7a54066d5bc3bbeee",
+      "vendored_sha256": "54b3a8c20ecb2eeb29a63a9b05e2490196db57a4888c76ecd3f972aacfdf1561"
+    },
+    {
+      "path": "openfst/fst/shortest-distance.h",
+      "upstream_sha256": "992faca83f501ccc2c833f03b3e6cbf4d4a1547a0d795124c363cce14512a69c",
+      "vendored_sha256": "7b6bcc57bbf3beefe76cdb25de6829fad6e9e632adac9c796c084dce03daa8e3"
+    },
+    {
+      "path": "openfst/fst/shortest-path.h",
+      "upstream_sha256": "ea313e3f572f7e3f6799991f92dcc05fb91aa72712558568e4285dd8064ff413",
+      "vendored_sha256": "24dcc2184534f35c5e8130740ddda1a4ae96b95d320a5f42b1ac030babe59ee9"
+    },
+    {
+      "path": "openfst/fst/signed-log-weight.h",
+      "upstream_sha256": "726a83a2e8f08291d20a79d50959b65233a127abbf2f3d23b3827d6e409a4f7c",
+      "vendored_sha256": "8795ba67255a0b9eea0d5fa49f06d3ec4d16ca86575de812d36e12a700a8aabd"
+    },
+    {
+      "path": "openfst/fst/sparse-power-weight.h",
+      "upstream_sha256": "d5dd277f57c1a28af54e467499ec33c53fd790d537c31a6c071c4a6bb031f56b",
+      "vendored_sha256": "3ebf15e54101c2a5f79d45b968da71d8a25e85c58273f1863da13649f3c83237"
+    },
+    {
+      "path": "openfst/fst/sparse-tuple-weight.h",
+      "upstream_sha256": "5acaa9b7e77a1f2de6bc6e7bf6e888ada442317faedf7dc753e34f1aabb272f5",
+      "vendored_sha256": "996754e56c97f44cfaa3a346b07ec5a5d6035f5ef346f5427a35a6af1ee51c9f"
+    },
+    {
+      "path": "openfst/fst/state-map.h",
+      "upstream_sha256": "d6ab714be6e4845d9e274eda85388ff99aeafcd95f22a0af0072a51af841ee7e",
+      "vendored_sha256": "9c80b976d58fcb375a6f1cc2c5a8b2e78615d0e9fb023b46e2926c8b8a8ed996"
+    },
+    {
+      "path": "openfst/fst/state-reachable.h",
+      "upstream_sha256": "c9ce1094ea33d1329e9c55837c922d7447cfafdb7e5408344b2e35f980f3f231",
+      "vendored_sha256": "5db5ea3774c724366d812c4d62783a12a82fa64ef579e70d102a87714f0fe9c1"
+    },
+    {
+      "path": "openfst/fst/state-table.h",
+      "upstream_sha256": "69dc4d0b470625542a40acef7a53012988ab295401b880b1a64a9099807247c2",
+      "vendored_sha256": "92ba97f4ecef5e77359027d960db2b30f673883b907931ff6a4f0c5603efadf4"
+    },
+    {
+      "path": "openfst/fst/statesort.h",
+      "upstream_sha256": "f7e11fe9ae719ab0d32ab7edcc2bdce261a8bf09b7d031cbe0758a9f93a24615",
+      "vendored_sha256": "b8c9b3aa696c0ffe60ddb3928460de4c3d5e953330cc08c43fc4438e847121a9"
+    },
+    {
+      "path": "openfst/fst/string-weight.h",
+      "upstream_sha256": "5d13e55915323b57050ebf168bd2884e65ca5fc2c166f6a7f140af0c2a3b96f3",
+      "vendored_sha256": "d82f582a89004954569f404b87dddd4c510768262b24fbb9b802caf7649c1092"
+    },
+    {
+      "path": "openfst/fst/string.h",
+      "upstream_sha256": "b47da548c034e2e5c137805138b315d8ba74fa32edeb660cf7a3c31928dd7e9a",
+      "vendored_sha256": "593fcefe6b832bc9796099322dcbbdfa47f7523093b8ad9a8b5cf88291057492"
+    },
+    {
+      "path": "openfst/fst/symbol-table-ops.h",
+      "upstream_sha256": "acf7973b9df4a716d287d4c3a10af9d49c9dde0825d5c05ca5f1bbc5ca85e21c",
+      "vendored_sha256": "d7ccbc5d652d31a4d3f8bb0f47226d35c52a58e5f29a7a16363271eec358d222"
+    },
+    {
+      "path": "openfst/fst/symbol-table.h",
+      "upstream_sha256": "4121dacf62a75cea03af10396c1c543bc9003f4b1e5fc3b25b0e18f2d8e75f51",
+      "vendored_sha256": "f6c31a345c7fd9269afbd571c968cfc301749941701f5d05fb50457c40b7ae67"
+    },
+    {
+      "path": "openfst/fst/synchronize.h",
+      "upstream_sha256": "fade1d759528b23b53feb6f232cfe4633dc424ec771cddf49216e1f80c482ecc",
+      "vendored_sha256": "4bd6f516867c8ff00266daf95e4f64e1eb42be0a422c0d564a4334e1e8053855"
+    },
+    {
+      "path": "openfst/fst/test/algo_test.h",
+      "upstream_sha256": "56e09c733b2d9e1a90a3145d6ba0da155d2545c074812b2210a12ba371b15a8d",
+      "vendored_sha256": "5c42b3a04d3cfdd039952a1d6b6647518adeef1cd31a0c87aef0b82786e4f64d"
+    },
+    {
+      "path": "openfst/fst/test/compactors.h",
+      "upstream_sha256": "db3662c439f3eb8d4fbe30ec8fbcbeceedd0257c54862e90d3b80223e08b2e04",
+      "vendored_sha256": "6ca0e08491ec4d3c9672996136fa962de9d1ba48dbabac2b17d20282db44d8c2"
+    },
+    {
+      "path": "openfst/fst/test/fst_test.h",
+      "upstream_sha256": "c9057c0caf1974a982a0ec9dfb7cd22640e4b2b2b57b531c467ff062ed9988a6",
+      "vendored_sha256": "d92c249f58fbfabd139f8fbb2bc56eb7c62563a22a548f7471908dcbe1a7a572"
+    },
+    {
+      "path": "openfst/fst/test/rand-fst.h",
+      "upstream_sha256": "2391185fac4373fde4f5b24863cbaf029d2ac9670bf37880866f548f78f5ca8d",
+      "vendored_sha256": "d94dc9a63aae7fe93f095dab8fbe7b669a625e81f978d63ed16b8632fa311d9e"
+    },
+    {
+      "path": "openfst/fst/test/weight-tester.h",
+      "upstream_sha256": "dc2d3e213cac4ed21f2a63c6362c67376646583cc8656c1e54b9b64506a5035f",
+      "vendored_sha256": "f7b5fc2a2b9defdb0e4d14e77f3db3af342a991f260bf1ad04587a350bbad5d8"
+    },
+    {
+      "path": "openfst/fst/test-properties.h",
+      "upstream_sha256": "bb79d7c1a9898a9b0f3ac2607f71ebcd3cb7f14b7d3d1a090d3d4a1636506ed1",
+      "vendored_sha256": "1d08e60cdd8ce26222e6423bac57435c096f1df19c8c2f89d4c2affa83a8c5e8"
+    },
+    {
+      "path": "openfst/fst/topsort.h",
+      "upstream_sha256": "725eb78f9ca0ad3cb8376c34551616ff000d0a106dd17baa395fc9bfec7e757b",
+      "vendored_sha256": "a996ad8a2ed2178b62243bc46f534dcf76dc20b2f2c9cf735da0a21e4edc9b08"
+    },
+    {
+      "path": "openfst/fst/tuple-weight.h",
+      "upstream_sha256": "99a37638f4be6312ac097ffcd890322cf9f58d205a53720506a79d2ef080893d",
+      "vendored_sha256": "b88cd41d584830cf09b14251371d1cff0bc10c967ddb806b6dc470446fe54b0b"
+    },
+    {
+      "path": "openfst/fst/union-find.h",
+      "upstream_sha256": "68733185b574cd84f1f3a9d0dd11dc5b03f085a4f12602d444a168290c9a8502",
+      "vendored_sha256": "aa7cbeb98bb59c3681b7a59bcd6a57369661b9031fd3bd1929f98b4b230307e2"
+    },
+    {
+      "path": "openfst/fst/union-weight.h",
+      "upstream_sha256": "568475d6867dea072bc4a50bb458bc6c3e5c62f2ba2a4477e3120050d862c6bd",
+      "vendored_sha256": "d669dbcf5d09f5ee879a27d17f71f16bab03c170a736c7837b6864bb6367f619"
+    },
+    {
+      "path": "openfst/fst/union.h",
+      "upstream_sha256": "7f1cd3be43bc5ff448c6bbe2405581f3171b3f7d8bbe9894d0cbd343745f365d",
+      "vendored_sha256": "5ba59a74ff76ce5b9006a63eff18c478d1326a563b3b207b3cda50957596948d"
+    },
+    {
+      "path": "openfst/fst/util.h",
+      "upstream_sha256": "1d7e31ba5ac22089f7a10a6160f53884f41db38b033f6432ca57e64ad7a4aa84",
+      "vendored_sha256": "d9d305fd1e4c23cd7cd548c9a1aaf5a794cf0210bc9a0646b9b8864f57ba84d6"
+    },
+    {
+      "path": "openfst/fst/vector-fst.h",
+      "upstream_sha256": "4e339981bff013cb6996f2679cd6ad5f1c8f6d2822b2a2817b77bb8b5ded0785",
+      "vendored_sha256": "ebdc00d07b6915bb9f89e269394f1a18a105bc86b62e65e9bfeef1b2b872e624"
+    },
+    {
+      "path": "openfst/fst/verify.h",
+      "upstream_sha256": "71157402c8f61ff4f6a89456d01e6983410796ddf801960645cc0bcf03551a9e",
+      "vendored_sha256": "148982234f75c2f0424813c7f7e117b4707d1e3809d1c5b9e23449541e0cafaf"
+    },
+    {
+      "path": "openfst/fst/visit.h",
+      "upstream_sha256": "c8b1b878ebe37a8994184cfbf72f20df07305464d6778f42d92043fba4817041",
+      "vendored_sha256": "24f255ac1c38ac804dcb9499598ecbf58d46122dc5bddbd0e87bd11a47511807"
+    },
+    {
+      "path": "openfst/fst/weight.h",
+      "upstream_sha256": "dba43dc14edf8d0c65dda2801bfedf02744321cd8da370aa7d04f8198a8fb69b",
+      "vendored_sha256": "63eeac93e73a5e2a3a3a4093ba3985c1cc01b266685263c24acd2f5f641ad7af"
+    },
+    {
+      "path": "openfst/lib/compat.cc",
+      "upstream_sha256": "822989550eafdcfc6a59ea7488120e7ec53793c118cbc0427e56323fc4d26104",
+      "vendored_sha256": "d97b780dbfaebb3e2912d016783a3e116350484bc4e8f24a863586168b526fcc"
+    },
+    {
+      "path": "openfst/lib/encode.cc",
+      "upstream_sha256": "f80205b59ac7473adbc22f4e9aa3c8fc2e47c62360e18d801b3b66d4671fed77",
+      "vendored_sha256": "4b0a7866744f92684521896e184c20e887c4de0c4849f8291b355587efaadd47"
+    },
+    {
+      "path": "openfst/lib/flags.cc",
+      "upstream_sha256": "630263b726264e1f9a0d6c0ff56bb622430ffdc97c0e5785cbefc8477c558d79",
+      "vendored_sha256": "032af0976ec9666b577c62cf0b40e8b3e7531e075b82ef7a3d6ee29fa7bdfc38"
+    },
+    {
+      "path": "openfst/lib/fst-types.cc",
+      "upstream_sha256": "4bcf5f7a3ea1bfc712735a5e641bb9bc41436f695864e0ea98a5ddab88040a4b",
+      "vendored_sha256": "9fca1c0398ea5cb7fa0329e8bf2cc9165c73e3219ecb4d419ef6173b51436a84"
+    },
+    {
+      "path": "openfst/lib/fst.cc",
+      "upstream_sha256": "b46e341533e8a6d19b739adf12b319da1ec073134d5a1af5e16ae71128e3c15d",
+      "vendored_sha256": "8b6f491093374624f01a9aa78df68e8e2b7de152a33fe187052a79efe22e9467"
+    },
+    {
+      "path": "openfst/lib/mapped-file.cc",
+      "upstream_sha256": "5c8f76edc2fbd1d54f77af4a1968b5d8b9010c2e4f630eee2596e4fdac02e07d",
+      "vendored_sha256": "c07dbc8fc3d0629106d3e677e842e2ca8a61d255c69cd705c451fd842bde364d"
+    },
+    {
+      "path": "openfst/lib/properties.cc",
+      "upstream_sha256": "33ecdf0bc4456e4d8484292b9de8acdab1c58f5666fd516b90e1bcd7875b1171",
+      "vendored_sha256": "3c0d00fcc6280eaf8007b9cc4eafbc3b5e9cee4f5666c21f80067b8756b4ba65"
+    },
+    {
+      "path": "openfst/lib/symbol-table-ops.cc",
+      "upstream_sha256": "d2a44fc0bff61fa91b5b6181ccd917e0fe4375f9465377956536fa27303263a3",
+      "vendored_sha256": "b3767845cf04935efa23d7135ab7d3fc72637ecd5ab7b38534f2c2626b325b9f"
+    },
+    {
+      "path": "openfst/lib/symbol-table.cc",
+      "upstream_sha256": "1d2bc2f3cdc0d8dbbef39a00c0d86a4076caefa46dd43b0d41b2ac347ccbf2db",
+      "vendored_sha256": "df60516e0e51f9ed5ebe877c82c36a46d525104e714ee1009a384abbdbbe099b"
+    },
+    {
+      "path": "openfst/lib/util.cc",
+      "upstream_sha256": "52bf95b458540f9e1e0a120541e325839d78085d20bac1121779e25faf53172b",
+      "vendored_sha256": "06af3d25402182f549bda719bab750d483ac1de22156c4592afd748901233b0c"
+    },
+    {
+      "path": "openfst/lib/weight.cc",
+      "upstream_sha256": "7ce545b811b3803d52999fa92138a1acfe60367258e3bcb4450c7ddea79b36bc",
+      "vendored_sha256": "6a1221b03055e8ecff27350c1c31bd7950bea2638c4920e3ac5c3154dd318ac9"
+    }
+  ],
+  "patches": [
+    "Current Accelerate LAPACK typedefs for modern Apple SDKs",
+    "OpenFst BiTable copy constructor selector typo",
+    "C++17 shared_ptr use_count replaces deprecated unique",
+    "Modern OpenFst projection enums; remove incorrect class-wide StringCompiler deprecation",
+    "Vendor-only suppression of upstream intentional 32-bit FST index narrowing; bounded native bridge keeps its own warnings enabled"
+  ]
+}

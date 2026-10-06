@@ -65,8 +65,12 @@ xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/verified-release --destination Documents/granite-w8a16 \
   --domain-type appDataContainer --domain-identifier zeropascals.STTCoreAIBenchmark
 xcrun devicectl device copy to --device "$STT_DEVICE" \
-  --source /path/to/jfk_rice_16k.wav --source /path/to/jfk_rice_16k_20s.wav \
-  --destination Documents --domain-type appDataContainer \
+  --source /path/to/jfk_rice_16k.wav --destination Documents/jfk_rice_16k.wav \
+  --domain-type appDataContainer \
+  --domain-identifier zeropascals.STTCoreAIBenchmark
+xcrun devicectl device copy to --device "$STT_DEVICE" \
+  --source /path/to/jfk_rice_16k_20s.wav --destination Documents/jfk_rice_16k_20s.wav \
+  --domain-type appDataContainer \
   --domain-identifier zeropascals.STTCoreAIBenchmark
 python3 Benchmarks/Device/run_device.py --device "$STT_DEVICE" \
   --model granite-w8a16 --audio jfk_rice_16k_20s.wav --verify-bundle --runs 3 \
@@ -74,8 +78,9 @@ python3 Benchmarks/Device/run_device.py --device "$STT_DEVICE" \
 ```
 
 For Apple Watch, use the standalone `STTCoreAIBenchmarkWatch` scheme and the
-Watch's device UDID. This target links STTCoreAI only; it has no transcribe.cpp,
-App Group or increased-memory entitlement. The whole library builds against
+Watch's device UDID. This target has no transcribe.cpp or increased-memory
+entitlement. Its App Group allows explicit probes of shared model directories;
+normal benchmark models can remain in the app's Documents folder. The library builds against
 the public watchOS 27 SDK.
 
 ```sh
@@ -138,6 +143,57 @@ accelerator work. The report records concurrency, queue size and API choice.
 This is an experimental benchmark backend; it does not replace the shipping
 Core AI runtime or its qualified artifacts.
 
+The larger Watch experiments also accept self-contained Core ML bundles through
+the ordinary `--model DIRECTORY` option. Their metadata selects
+`parakeet-tdt-coreml-v1` (V2 TDT), `nemotron3-diarization-coreml-v1`, or
+`nemotron-rnnt-streaming-coreml-v1` (English streaming ASR). Compile their source
+`.mlpackage` files for the target platform before transferring the resulting
+`.mlmodelc` directories and metadata/frontend/decoder sidecars. Retain source
+compilation time separately from app loading; a precompiled package can still
+include opaque on-device specialization in its measured load.
+
+Run each model independently, beginning with the 20-second audio and one timed
+pass. `--prepare-only` provides a separate load/peak-memory check. `--cpu-only`
+selects the matched CPU control, and V2 accepts `--coreml-concurrency 1|2|3|4`.
+Stateful models preserve serial update order and reject acoustic concurrency
+overrides. The Watch still needs to remain active; progress shows each loading
+stage and a periodic elapsed/memory/thermal heartbeat during preparation.
+
+```sh
+python3 Benchmarks/Device/run_device.py --platform watch --device "$STT_WATCH" \
+  --model nemotron-streaming-coreml --audio jfk_rice_16k_20s.wav \
+  --warmup jfk_rice_16k_20s.wav --runs 1 --preparation-timeout 180 \
+  --reference /path/to/reference-transcript.json --output /path/to/new-watch-run
+```
+
+The V2 and English streaming runtimes support retaining model handles or loading
+one encoder stage at a time through `runtime.json`. Retaining handles avoids
+repeated model initialization; the English exporter defaults to that policy.
+Stage loads are included in inference time and recorded individually when
+`one_stage_at_a_time` is selected. Cuts preserve full attention within the V2
+chunk, and the streaming ASR keeps every layer's projected attention and causal
+convolution state at the qualified 1.12-second cadence. Both use the original
+CPU recurrent decoder; this policy is recorded in the report and `runtime.json`.
+The diarization backend keeps its published speaker cache and cadence, writes
+raw probabilities beside the JSON, and supports `--reference-probabilities
+/path/to/source.f32` for numerical and 0.5-threshold comparison. Transcript,
+numerical, foreground and memory evidence are separate from accelerator
+placement; requesting CPU+ANE is not an execution trace.
+
+Streaming FP16 cache and hidden tensors pass directly between predictions,
+preserving the producer's strides, ownership and finite-value checks. Only the
+final encoded features are converted for the CPU decoder. See the
+[Watch experiment results](../WatchCoreML/README.md) for measured policy costs
+and memory observations.
+
+`Models/Nemotron/export_coreml_watch.py` and
+`Models/Nemotron/validate_coreml_watch.py` provide the English source export and
+explicit Core ML fixture replay, including attention-cache rollover. The macOS
+`STTHybridBenchmarkCLI` also recognizes all three self-contained formats and
+uses the same bounded recording/stateful PCM path. Its diarization report writes
+`OUTPUT.json.probabilities.f32` for matching source checks. Keep models, source
+audio, converted packages and retained measurement evidence outside Git.
+
 The `STTHybridBenchmarkCLI` macOS command-line target reuses that Core ML runtime
 and the public bounded recording API for matched cross-device measurements.
 Build it with `ENABLE_TESTABILITY=YES`, then pass `--model BUNDLE --audio WAV
@@ -148,6 +204,50 @@ files separately for `macos` and `ios` with `coremlcompiler`. The iPhone Core ML
 path supports the normal `--trace` option; it validates both acoustic call counts.
 Watch tracing continues to use `run_compute_probe.py` because its hardware table
 does not expose complete inference intervals.
+
+### Watch GGUF experiment
+
+The Watch benchmark target links the sibling SwiftLlamaCPP package. Its Watch
+slice uses CPU and Accelerate; no Metal or Neural Engine backend is built.
+Install the chosen GGUF into this benchmark app's Documents directory, then launch:
+
+```sh
+xcrun devicectl device process launch --device "$STT_WATCH" --terminate-existing --console \
+  zeropascals.STTCoreAIBenchmark.watch \
+  --run-benchmark --llm-model LFM2.5-230M-QAD-Q4_0.gguf \
+  --output watch-llama.json --exit-after-run
+```
+
+Keep the Watch unlocked and this app in the foreground. This mode skips speech
+model preparation. It warms each workload before three measurements, with fresh
+contexts for 128-, 512- and 1,024-token prefill and 10-/64-token decode. Decode
+evaluates a fixed token count without sampling or early EOS, matching the native
+benchmark's scope. Separate title checks exercise the actual Swift session, chat
+template and Liquid's suggested sampling (temperature 0.1, top-k 50, repetition
+penalty 1.05) using a required `set_note_title` call. The native
+tool grammar is eager, arguments are validated and no textual follow-up is
+generated. The 64-token cap includes call syntax and a brief title. The report records each
+phase's throughput, complete title latency, memory footprint and thermal state.
+Model weights and result files remain outside Git.
+
+`--llm-context 1024 --llm-title-transcript REFERENCE.txt` qualifies the Watch
+app's smaller context using three short notes and the beginning of the supplied
+real transcript. Copy the reference to the exact path `Documents/REFERENCE.txt`;
+a single-file copy's destination is a file path, not its parent directory.
+The harness reserves 64 output tokens for each complete call, starts directly
+with the eager tool envelope and checks a single validated title.
+The longest prefill control is 960 tokens for this context. These model runs
+are explicit hardware experiments and are excluded from routine unit tests.
+
+`--llm-shared-watch-models` reads the title GGUF from the benchmark app's
+configured App Group under `CoreMLWatch/Models/lfm-350m-watch/`, instead of
+copying it into Documents. `--llm-speech-release-control` constructs the shared
+Watch speech runtime wrappers, calls their full unload, and retains those
+wrappers through the LLM test to verify CPU-weight release independently of
+object destruction. It does not prepare or predict speech graphs.
+`--llm-client-reserve-mib 32` retains a touched 32 MiB allocation as an explicit
+client-memory stress control (accepted range: 0–64 MiB). The JSON identifies
+both controls; these are opt-in benchmarks, not normal application policies.
 
 Use `--audio jfk_rice_16k.wav --vad granite-w8a16/silero` for the complete
 recording with CPU Silero. `--reference` compares every successful segment's

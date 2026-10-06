@@ -179,16 +179,6 @@ public struct ParakeetModelBundle: Sendable {
     }
 }
 
-public struct ParakeetUltraVADConfiguration: Decodable, Sendable {
-    let blockSeconds, hiddenSize, contextKernel: Int
-    let threshold, minimumSpeechSeconds, minimumGapSeconds, minimumPauseSeconds, minimumSegmentSeconds, maximumSegmentSeconds: Double
-    enum CodingKeys: String, CodingKey {
-        case blockSeconds = "block_seconds", hiddenSize = "hidden_size", contextKernel = "context_kernel"
-        case threshold, minimumSpeechSeconds = "minimum_speech_seconds", minimumGapSeconds = "minimum_gap_seconds"
-        case minimumPauseSeconds = "minimum_pause_seconds", minimumSegmentSeconds = "minimum_segment_seconds", maximumSegmentSeconds = "maximum_segment_seconds"
-    }
-}
-
 /// Scheduling settings distributed alongside the model, independent of its UI label.
 public struct ParakeetRuntimePolicy: Decodable, Sendable {
     public let profile: String

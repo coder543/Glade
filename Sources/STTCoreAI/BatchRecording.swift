@@ -1,19 +1,19 @@
 import Foundation
 
 /// Bounded chunk batching is a runtime capability, not a shared model graph.
-protocol STTBatchTranscribing: GraniteTranscribing {
+public protocol STTBatchTranscribing: GraniteTranscribing {
     var recordingFixedChunks: Bool { get async }
     var recordingBatchSize: Int { get async }
     func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
     func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
-extension STTBatchTranscribing {
+public extension STTBatchTranscribing {
     var recordingFixedChunks: Bool { false }
     func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? { nil }
 }
 
-protocol STTModelChunking: Sendable {
+public protocol STTModelChunking: Sendable {
     func append(_ samples: [Float], final: Bool) async throws -> [GraniteAudioChunk]
 }
 

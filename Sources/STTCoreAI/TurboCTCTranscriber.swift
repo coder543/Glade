@@ -20,7 +20,7 @@ public actor TurboCTCTranscriber: STTBatchTranscribing {
     public var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
     // Keep the bounded queue supplied across chunk boundaries without retaining
     // the entire recording. At the default this is at most eight 60-second chunks.
-    var recordingBatchSize: Int { encoderConcurrency * 4 }
+    public var recordingBatchSize: Int { encoderConcurrency * 4 }
 
     public init(bundle: TurboCTCModelBundle,
                 encoderConcurrency: Int = 2,

@@ -1,7 +1,4 @@
-#if canImport(CoreAI)
-import CoreAI
 import Foundation
-import os
 
 public struct NemotronStreamingUpdate: Sendable, Encodable {
     public let text: String
@@ -10,10 +7,21 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     public let tokenFrames: [Int]
     public let samplesReceived: Int
     public let encoderUpdates: Int
-    /// Native RNN-T emission timing, with the model's measured emission delay.
+    /// Native RNN-T emission-frame timing; no acoustic-boundary correction is applied.
     /// These are not Qwen forced-aligned boundaries.
     public let wordTimings: [STTWordTiming]?
+
+    public init(text: String, tokenIDs: [Int], tokenFrames: [Int], samplesReceived: Int,
+                encoderUpdates: Int, wordTimings: [STTWordTiming]? = nil) {
+        self.text = text; self.tokenIDs = tokenIDs; self.tokenFrames = tokenFrames
+        self.samplesReceived = samplesReceived; self.encoderUpdates = encoderUpdates
+        self.wordTimings = wordTimings
+    }
 }
+
+#if canImport(CoreAI)
+import CoreAI
+import os
 
 /// Streaming implementation with bundle-defined quality and optional preview entrypoints. Encoder and subsampling
 /// prefer ANE; decoder placement comes from the separately qualified bundle.

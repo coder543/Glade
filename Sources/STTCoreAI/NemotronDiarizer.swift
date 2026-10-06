@@ -1,7 +1,4 @@
-#if canImport(CoreAI)
-import CoreAI
 import Foundation
-import os
 
 public struct NemotronDiarizationUpdate: Sendable, Encodable {
     /// Absolute 10 ms frame index, carried across all updates of a recording.
@@ -10,7 +7,15 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     /// Multiple speakers may be active at once.
     public let probabilities: [Float]
     public var frameCount: Int { probabilities.count/8 }
+
+    public init(startFrame: Int, probabilities: [Float]) {
+        self.startFrame = startFrame; self.probabilities = probabilities
+    }
 }
+
+#if canImport(CoreAI)
+import CoreAI
+import os
 
 /// Stateful arrival-order diarization. `process` accepts arbitrary consecutive
 /// PCM blocks. `finish` scores the final look-ahead and partial feature stack.

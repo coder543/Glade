@@ -54,9 +54,25 @@ class RecordingStarted:
         self.library.notify_cancel(self.token)
 
 
+def trace_device_identifier(device):
+    """Instruments needs the hardware UDID, not CoreDevice's service UUID."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='stt-trace-device-') as temporary:
+        output = Path(temporary)/'details.json'
+        result = subprocess.run(['xcrun','devicectl','device','info','details','--device',device,
+            '--json-output',str(output),'--timeout','20'],capture_output=True,text=True)
+        if result.returncode:
+            raise RuntimeError('Cannot resolve Instruments hardware UDID: '+result.stderr.strip())
+        details = json.loads(output.read_text())
+        udid = details.get('result',{}).get('hardwareProperties',{}).get('udid')
+        if not udid:
+            raise RuntimeError('CoreDevice did not report a hardware UDID for Instruments')
+        return udid
+
+
 def device_trace_command(device, template, options, output, notification, app_arguments, app_identifier=APP):
     """Instruments owns the launch, avoiding its broken remote attach lookup."""
-    return ['xcrun', 'xctrace', 'record', '--device', device,
+    return ['xcrun', 'xctrace', 'record', '--device', trace_device_identifier(device),
             '--template', template,
             *(['--instrument', 'Neural Engine', '--instrument', 'Metal Performance Overview',
                '--instrument', 'GPU'] if template == 'Logging' else []),
@@ -83,13 +99,41 @@ def parakeet_expected_calls(metadata, segments):
     return expected
 
 
+def segment_reference(source):
+    """Normalize benchmark runs and checkpoint chunk oracles for comparison."""
+    reference = dict(source['runs'][0] if 'runs' in source else source)
+    if 'segments' in reference:
+        return reference
+    boundaries = source['chunks']
+    if boundaries and isinstance(boundaries[0], int):
+        start = 0
+        boundaries = []
+        for count in source['chunks']:
+            boundaries.append(dict(start_sample=start, sample_count=count))
+            start += count
+    tokens = reference.get('token_ids')
+    if tokens is None:
+        tokens = [chunk['token_ids'] for chunk in boundaries]
+    assert len(boundaries) == len(tokens), 'reference chunk/token counts disagree'
+    reference['segments'] = [dict(start_sample=chunk['start_sample'],
+        end_sample=chunk['start_sample']+chunk['sample_count'], token_ids=ids,
+        draft=chunk.get('draft', ''))
+        for chunk, ids in zip(boundaries, tokens)]
+    reference['consumed_samples'] = sum(chunk['sample_count'] for chunk in boundaries)
+    return reference
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
     p.add_argument('--platform', choices=['iphone','watch'], default='iphone')
     p.add_argument('--model', required=True, help='Relative to app Documents')
+    p.add_argument('--group-model', action='store_true', help='Resolve --model in the benchmark app group')
+    p.add_argument('--coreml-strategy', choices=['default','fastPrediction'], default='fastPrediction')
+    p.add_argument('--prepare-reload', action='store_true', help='Measure a second Core ML preparation after releasing all model handles')
+    p.add_argument('--fresh-coreml-source', action='store_true', help='Prepare a temporary unique-path copy; preserve installed sources and caches')
     p.add_argument('--decoding', choices=['tdt','ctc'], help='Parakeet hybrid decoding head')
-    p.add_argument('--cpu-only', action='store_true', help='Parakeet hybrid CPU-only encoder and decoder control')
+    p.add_argument('--cpu-only', action='store_true', help='CPU-only control for Parakeet hybrid or experimental Core ML bundles')
     p.add_argument('--coreml-hybrid', help='Experimental Core ML graph directory, relative to Documents')
     p.add_argument('--coreml-concurrency', type=int, choices=range(1,5),
         help='Bounded concurrent async Core ML acoustic requests (default: 1)')
@@ -113,7 +157,9 @@ def main():
     shapes.add_argument('--all-shapes', action='store_true', help='Diagnostic control retaining every shape')
     p.add_argument('--verify-bundle', action='store_true')
     p.add_argument('--invalidate-asset-cache', help='Explicit diagnostic: invalidate only this .aimodel basename before preparation')
-    p.add_argument('--reference', type=Path, help='Mac JSON with runs[].segments and token_ids')
+    p.add_argument('--reference', type=Path, help='Mac/source JSON with segment tokens, streaming tokens or diarization hashes')
+    p.add_argument('--reference-probabilities', type=Path,
+        help='Diarization reference probabilities as little-endian float32, matching the complete benchmark audio')
     p.add_argument('--output', type=Path, required=True, help='New directory for logs and reports')
     p.add_argument('--trace', type=Path, help='New local .trace path; trace timing is diagnostic')
     p.add_argument('--trace-all-processes', action='store_true', help=argparse.SUPPRESS)  # Old callers are still app-scoped.
@@ -126,8 +172,8 @@ def main():
         p.error('--trace requires an inference run; preparation is captured separately')
     if args.coreml_hybrid and args.trace and args.platform == 'watch':
         p.error('Use run_compute_probe.py for Watch Core ML tracing; its hardware interval table omits predictions')
-    if args.coreml_concurrency is not None and not args.coreml_hybrid:
-        p.error('--coreml-concurrency requires --coreml-hybrid')
+    # Self-contained experimental Parakeet Core ML bundles select their backend
+    # from metadata.json. The app validates concurrency after reading metadata.
     if args.preparation_timeout is not None and args.preparation_timeout <= 0:
         p.error('--preparation-timeout must be positive')
     if args.native and (args.verify_bundle or args.two_pass):
@@ -141,8 +187,13 @@ def main():
     remote = f'benchmark-{uuid.uuid4().hex}.json'
     command = ['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', args.device,
                '--terminate-existing', '--console', '--environment-variables', '{"STTCOREAI_BENCHMARK":"1"}',
-               app_identifier, '--', '--run-benchmark', '--model', args.model, '--audio', args.audio,
+               app_identifier, '--', '--run-benchmark', '--group-model' if args.group_model else '--model', args.model, '--audio', args.audio,
                '--warmup', args.warmup, '--runs', str(args.runs), '--output', remote, '--exit-after-run']
+    command += ['--coreml-strategy', args.coreml_strategy]
+    if args.prepare_reload:
+        command += ['--prepare-reload']
+    if args.fresh_coreml_source:
+        command += ['--fresh-coreml-source']
     if args.vad:
         command += ['--vad', args.vad]
     if args.decoding:
@@ -180,10 +231,10 @@ def main():
         # hardware trace. The traced relaunch loads the same model cache.
         preflight = [sys.executable, str(Path(__file__).resolve()), '--prepare-only',
                      '--output', str(args.output/'preflight')]
-        for name in ['device','platform','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency']:
+        for name in ['device','platform','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency','coreml_strategy']:
             value = getattr(args,name)
             if value is not None: preflight += ['--'+name.replace('_','-'),str(value)]
-        for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes','cpu_only']:
+        for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes','cpu_only','group_model']:
             if getattr(args,name): preflight += ['--'+name.replace('_','-')]
         if args.invalidate_asset_cache:
             preflight += ['--invalidate-asset-cache',args.invalidate_asset_cache]
@@ -222,7 +273,9 @@ def main():
                         preparation_timer.cancel()
                     if float(line.split()[3]) > args.preparation_timeout:
                         stop_preparation()
-                if line.startswith(('Prepared ', 'Retrying ', 'Run ', 'Two-pass:', 'Verified ', 'Idle timer', 'Scene phase:', 'STT benchmark failed')):
+                if line.startswith(('Preparing ', 'Prepared ', 'Retrying ', 'Run ', 'Warmup ', 'Two-pass:',
+                                    'Verifying ', 'Verified ', 'Preparation memory', 'Idle timer',
+                                    'Watch benchmark requires', 'Scene phase:', 'STT benchmark failed')):
                     print(line.strip()[:240], flush=True)
                 if args.trace:
                     trace_log.write(line); trace_log.flush()
@@ -281,21 +334,30 @@ def main():
         comparison = compare(json.loads(args.reference.read_text()), report)
         (args.output/'comparison.json').write_text(json.dumps(comparison, indent=2)+'\n')
         print(json.dumps(comparison), flush=True)
-    elif args.reference:
+    elif args.reference and report.get('bundle_metadata', {}).get('format') in {
+            'nemotron3-diarization-coreai-v1', 'nemotron3-diarization-coreml-v1'}:
         source = json.loads(args.reference.read_text())
         reference = source['runs'][0]
-        if 'segments' not in reference and 'chunks' in source:
-            assert len(source['chunks']) == len(reference['token_ids'])
-            boundaries = source['chunks']
-            if boundaries and isinstance(boundaries[0], int):
-                start = 0
-                boundaries = []
-                for count in source['chunks']:
-                    boundaries.append(dict(start_sample=start,sample_count=count)); start += count
-            reference['segments'] = [dict(start_sample=chunk['start_sample'],
-                end_sample=chunk['start_sample']+chunk['sample_count'], token_ids=tokens, draft='')
-                for chunk, tokens in zip(boundaries, reference['token_ids'])]
-            reference['consumed_samples'] = sum(c['sample_count'] for c in boundaries)
+        matches = [dict(run=i+1, frames_match=run['frames'] == reference['frames'],
+                        samples_match=run['consumed_samples'] == reference['consumed_samples'],
+                        probability_hash_matches=run['probability_sha256'] == reference['probability_sha256'])
+                   for i, run in enumerate(report['runs'])]
+        (args.output/'comparison.json').write_text(json.dumps(dict(reference=str(args.reference), runs=matches), indent=2)+'\n')
+        print(json.dumps(matches), flush=True)
+    elif args.reference and report.get('bundle_metadata', {}).get('format') in {
+            'nemotron-rnnt-streaming-coreai-v1', 'nemotron-rnnt-streaming-coreml-v1'}:
+        source = json.loads(args.reference.read_text())
+        reference = source['runs'][0] if 'runs' in source else source.get('source_transcript', source)
+        samples = reference.get('consumed_samples', reference.get('samples'))
+        matches = [dict(run=i+1, token_ids_match=run['token_ids'] == reference['token_ids'],
+                        token_frames_match=run['token_frames'] == reference['token_frames'],
+                        samples_match=run['consumed_samples'] == samples,
+                        text_matches=run['text'] == reference['text']) for i, run in enumerate(report['runs'])]
+        (args.output/'comparison.json').write_text(json.dumps(dict(reference=str(args.reference), runs=matches), indent=2)+'\n')
+        print(json.dumps(matches), flush=True)
+    elif args.reference:
+        source = json.loads(args.reference.read_text())
+        reference = segment_reference(source)
         def signature(run):
             return [(s['start_sample'], s['end_sample'], s['token_ids']) for s in run['segments']]
         matches = [dict(run=i+1, tokens_and_boundaries_match=signature(run) == signature(reference),
@@ -304,6 +366,24 @@ def main():
                         text_matches=run['text'] == reference['text']) for i, run in enumerate(report['runs'])]
         (args.output/'comparison.json').write_text(json.dumps(dict(reference=str(args.reference), runs=matches), indent=2)+'\n')
         print(json.dumps(matches), flush=True)
+    if args.reference_probabilities:
+        from array import array
+        import math
+        if sys.byteorder != 'little':
+            raise RuntimeError('Probability comparison expects little-endian float32 on this host')
+        actual = array('f', (args.output/'result.json.probabilities.f32').read_bytes())
+        reference = array('f', args.reference_probabilities.read_bytes())
+        comparison = dict(reference=str(args.reference_probabilities), actual_values=len(actual),
+                          reference_values=len(reference), shape_matches=len(actual) == len(reference),
+                          actual_finite=all(map(math.isfinite, actual)),
+                          reference_finite=all(map(math.isfinite, reference)))
+        if comparison['shape_matches'] and comparison['actual_finite'] and comparison['reference_finite'] and actual:
+            errors = [abs(a-b) for a, b in zip(actual, reference)]
+            comparison.update(max_absolute_error=max(errors), mean_absolute_error=sum(errors)/len(errors),
+                rms_error=math.sqrt(sum(error*error for error in errors)/len(errors)),
+                threshold_0_5_agreement=sum((a>0.5) == (b>0.5) for a,b in zip(actual,reference))/len(actual))
+        (args.output/'probability-comparison.json').write_text(json.dumps(comparison, indent=2)+'\n')
+        print(json.dumps(comparison), flush=True)
     if args.trace:
         assert tracer and tracer.returncode == 0 and args.trace.exists(), 'trace failed; see trace.log'
         toc = args.output/'toc.xml'
@@ -342,7 +422,7 @@ def main():
             expected['Diarization update'] = len(timed['stage_timings']['encoder'])
         elif format_name == 'nemotron-rnnt-streaming-coreai-v1':
             expected = nemotron_expected_calls(timed['stage_timings'], args.dual_preview)
-        elif format_name == 'parakeet-tdt-coreai-v1':
+        elif format_name in {'parakeet-tdt-coreai-v1', 'parakeet-tdt-coreml-v1'}:
             expected = parakeet_expected_calls(report['bundle_metadata'], len(timed['segments']))
         elif format_name == 'parakeet-hybrid-coreai-v1':
             expected = {stage:len(timed['stage_timings'][stage]) for stage in ['subsampling','encoder']}

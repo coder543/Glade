@@ -23,8 +23,8 @@ public actor ParakeetHybridTranscriber: STTBatchTranscribing {
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Parakeet110M")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.chunkSeconds }
-    var recordingFixedChunks: Bool { true }
-    var recordingBatchSize: Int { min(bundle.decoderBatchSize, placement == .cpu ? 32 : 128) }
+    public var recordingFixedChunks: Bool { true }
+    public var recordingBatchSize: Int { min(bundle.decoderBatchSize, placement == .cpu ? 32 : 128) }
     private struct Encoded { let values: [Float]; let ids: [Int]; let frames, samples: Int }
 
     public init(bundle: ParakeetHybridModelBundle, mode: ParakeetDecodingMode = .tdt,

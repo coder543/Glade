@@ -62,8 +62,8 @@ were 10.262 ms and 10.150 ms respectively. This was before the host buffer
 copy improvement; host timings from that trace are not the final timings.
 Placement evidence does not measure DRAM bandwidth or ALU occupancy.
 
-Original reports, exports and trace are kept locally under
-`~/sttcoreai-models/experiments/nemotron-preview-2026-09-29/`.
+Raw measurement reports and trace exports are archived under
+`/Volumes/aiscratch/sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
 
 ## iPhone qualification
 

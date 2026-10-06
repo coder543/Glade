@@ -25,8 +25,8 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
     private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Parakeet")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { min(bundle.runtimePolicy?.chunkSeconds ?? 60, maximumAudioSeconds) }
-    var recordingFixedChunks: Bool { bundle.runtimePolicy?.chunkPolicy == "fixed" }
-    var recordingBatchSize: Int { bundle.runtimePolicy?.decoderBatchSize ?? (decoderPlacement == .cpu ? 16 : 1) }
+    public var recordingFixedChunks: Bool { bundle.runtimePolicy?.chunkPolicy == "fixed" }
+    public var recordingBatchSize: Int { bundle.runtimePolicy?.decoderBatchSize ?? (decoderPlacement == .cpu ? 16 : 1) }
 
     public init(bundle: ParakeetModelBundle,
                 decoderPlacement: ParakeetDecoderPlacement = .cpu,
@@ -130,7 +130,7 @@ public actor ParakeetTranscriber: STTBatchTranscribing {
 
     /// Independent chunk computations with decoder weights reused across a bounded
     /// batch. Chunk context, ordering and state resets are unchanged.
-    func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
+    public func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
         if bundle.runtimePolicy?.chunkPolicy == "phonon" {
             return try PhononChunker(bundle:bundle,maximumSeconds:maximumSeconds)
         }
