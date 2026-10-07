@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-07",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "audio_seconds": 20,
+  "model_bundle_revision": "d0c15804586a6e3b0e2680aa52ee2caf10d1894c",
+  "configuration": "Unchanged published LUT6, encoder 448 positions; graph decoder chooses batch_16 for one active utterance. CPU control changes decoder placement only.",
+  "ane_profile": {
+    "run_seconds": [
+      0.2566837500780821,
+      0.28139370831195265,
+      0.33345699997153133
+    ],
+    "median_seconds": 0.28139370831195265,
+    "stage_median_seconds": {
+      "decoder": 0.21089500002563,
+      "decoder_inference": 0.20993062434718013,
+      "decoder_prepare_inputs": 0.000263875350356102,
+      "decoder_read_decisions": 7.920840289443731e-05,
+      "decoder_setup": 0.0004965000553056598,
+      "encoder_0": 0.014992750016972423,
+      "encoder_1": 0.010795916663482785,
+      "encoder_2": 0.010118999984115362,
+      "encoder_3": 0.010108208400197327,
+      "encoder_4": 0.010033041704446077,
+      "encoder_5": 0.010159916593693197,
+      "encoder_pipeline": 0.07358441664837301,
+      "frontend": 0.0016484583029523492,
+      "subsampling": 0.004430874949321151
+    },
+    "thermal_states": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  "cpu_control": {
+    "run_seconds": [
+      0.17243329156190157,
+      0.17878583329729736,
+      0.1669521249132231
+    ],
+    "median_seconds": 0.17243329156190157,
+    "stage_median_seconds": {
+      "decoder": 0.10165216668974608,
+      "encoder_0": 0.010262416675686836,
+      "encoder_1": 0.010292000020854175,
+      "encoder_2": 0.010016749962233007,
+      "encoder_3": 0.010097583406604826,
+      "encoder_4": 0.009890708373859525,
+      "encoder_5": 0.010067958384752274,
+      "encoder_pipeline": 0.06997225002851337,
+      "frontend": 0.002894875011406839,
+      "subsampling": 0.003285291721113026
+    },
+    "thermal_states": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  "token_and_text_parity": true,
+  "short_trace": {
+    "calls": {
+      "subsampling": 2,
+      "encoder_0": 2,
+      "encoder_1": 2,
+      "encoder_2": 2,
+      "encoder_3": 2,
+      "encoder_4": 2,
+      "encoder_5": 2,
+      "decoder": 139,
+      "decoder_batch": 138
+    },
+    "timed_start_ns": 2568628541,
+    "timed_end_ns": 2801995500,
+    "timed_ane_predictions": 145,
+    "timed_gpu_intervals": 0,
+    "decoder_function": {
+      "start": 2636020000,
+      "duration": 1045916,
+      "process": "parakeet-coreai-bench (24372)",
+      "thread": "parakeet-coreai-bench (0x6d92c2) (parakeet-coreai-bench, pid: 24372)",
+      "model-name": "decoder_batch",
+      "base-function-name": "batch",
+      "function-name": "batch_16",
+      "color": "Blue",
+      "phase": "Inference",
+      "category": "Inference",
+      "top-level-layout": "0",
+      "model-level-layout": "0",
+      "function-level-layout": "0",
+      "activity-id": "2",
+      "level": "0",
+      "event-id": "Function Execute",
+      "top-level-title": "Run decoder_batch::batch_16",
+      "model-level-title": "Run batch_16",
+      "function-level-title": "Run",
+      "activity": "Run function decoder_batch::batch_16"
+    },
+    "decoder_calls_with_ane": 138
+  },
+  "decoder_ane_execution_ms": 48.931711,
+  "decoder_function_scopes_ms": 115.148375,
+  "decoder_first_function_to_last_end_ms": 165.9755,
+  "interpretation": "138 sequential decoder evaluations, one active lane in a 16-lane graph. Hardware execution is about 49 ms of the 166 ms traced decoder span. Remaining time is outside the hardware intervals (including runtime/transfer/host work), not all attributable to dispatch alone. Encoder padding contributes separately. Single-prompt CPU decode is faster here; no new shape or default policy was exported.",
+  "raw_reports": [
+    {
+      "file": "coreai-short-profile.json",
+      "sha256": "0377461513e187cd9e792515cbbc406531164fc58bb431c683a518dd25f36849"
+    },
+    {
+      "file": "coreai-short-cpu-control.json",
+      "sha256": "18b074b49a382fa23bd567a696d6d87cba329cad258b7709e793e0470429196d"
+    },
+    {
+      "file": "coreai-short-traced.json",
+      "sha256": "4c3eb328b37c9adf79475f10a585c6f32eb4d798add0908f2664b270f1025d82"
+    },
+    {
+      "file": "short-placement.json",
+      "sha256": "d1fc19828aa087c0c878d06e7f1f2bb1fd0a1b997bec5ba739c0d13b573802bc"
+    }
+  ]
+}

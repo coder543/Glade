@@ -54,9 +54,17 @@ import Foundation
         var drains: [Task<Void, Never>] = []
         let clock = ContinuousClock(), start = clock.now
         // Only public API calls: no implementation or converted model inspection.
-        let models = try AsrModels.loadLocal(from: model, version: .v2)
+        let loaded = try AsrModels.loadLocal(from: model, version: .v2)
+        let decoderTiming = DecoderTiming()
+        let profileDecoder = arguments.contains("--profile-decoder")
+        let models = profileDecoder ? AsrModels(encoder: loaded.encoder, preprocessor: loaded.preprocessor,
+            decoder: DecoderTimingModel(wrapping: loaded.decoder, name: "decoder", timing: decoderTiming),
+            joint: DecoderTimingModel(wrapping: loaded.joint, name: "joint", timing: decoderTiming),
+            ctcHead: loaded.ctcHead, configuration: loaded.configuration,
+            vocabulary: loaded.vocabulary, version: loaded.version) : loaded
+        let repair = !arguments.contains("--no-seam-repair")
         for _ in 0..<concurrency {
-            let manager = AsrManager(config: .default)
+            let manager = AsrManager(config: .init(seamGapRepair: repair))
             try await manager.loadModels(models)
             managers.append(manager)
             let stream = await manager.transcriptionProgressStream
@@ -67,6 +75,7 @@ import Foundation
         var rows: [[String: Any]] = []
         var expectedTexts: [String]?
         for run in 0...count {
+            decoderTiming.reset()
             let thermal = ProcessInfo.processInfo.thermalState.rawValue
             let begin = clock.now
             let results: [(Int, String, Int)]
@@ -99,14 +108,16 @@ import Foundation
             rows.append(["run": run, "warmup": run == 0, "seconds": elapsed,
                 "rtfx": duration / elapsed, "text": texts.joined(separator: " "), "chunk_texts": texts,
                 "token_count": results.reduce(0) { $0 + $1.2 },
-                "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue])
+                "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
+                "decoder_prediction_profile": decoderTiming.snapshot()])
             print("FluidAudio V2 run \(run): \(elapsed) s, \(duration / elapsed)x")
             fflush(stdout)
         }
         for drain in drains { drain.cancel() }
         for manager in managers { await manager.cleanup() }
         let report: [String: Any] = ["backend": "FluidAudio", "version": "v2",
-            "revision": "5c51c5c93afff0d89594a2a93c3103e790ba648c", "configuration": "default",
+            "revision": "5c51c5c93afff0d89594a2a93c3103e790ba648c", "configuration": repair ? "default" : "seamGapRepair=false",
+            "decoder_profile_enabled": profileDecoder,
             "mode": chunks.isEmpty ? "default_file_api" : "identical_independent_chunks",
             "timing_scope": chunks.isEmpty ? "File API, including reading and internal chunk handling" : "Prepared runtime, preloaded identical PCM chunks; all inference and text assembly included",
             "chunk_concurrency": concurrency,

@@ -128,6 +128,8 @@ The iPhone 15 Pro Max processes the full recording in 0.849 s (TDT) and
 A 120-second Quality profile and portable Core ML bonus are also
 [published](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai).
 See [release evidence](Benchmarks/RELEASES.md) and the individual model benchmarks.
+The [runtime comparisons](Benchmarks/Comparisons/README.md) separate differences
+in graph execution from chunking, accuracy and postprocessing tradeoffs.
 
 Device specialization is a separate startup cost. These observed preparation
 times include loading and any compilation requested by Core AI, before warmup
@@ -344,13 +346,24 @@ token's end rather than extending a word across silence. These are native
 decoder alignments, with frame-level precision, not a forced-alignment pass.
 `STTWordTimingPolicy` controls additional alignment work across offline models:
 `.notRequested` avoids an extra model pass, `.requested` keeps native timings
-or uses Qwen3 ForcedAligner when they are unavailable, and `.highQuality` prefers
-Qwen. Native timings may still be returned with `.notRequested`.
-Granite 4.1 NAR, Cohere and Qwen3-ASR use Qwen3 ForcedAligner for requested word timings. Supply its bundle
-through `STTForcedAlignment`; missing alignment assets fail clearly when needed.
+or uses the supplied aligner when they are unavailable, and `.highQuality`
+prefers the supplied aligner. Native timings may still be returned with `.notRequested`.
+Granite 4.1 NAR, Cohere and Qwen3-ASR require a separate pass for word timings.
+Supply an aligner through `STTForcedAlignment`; missing alignment assets fail clearly when needed.
 Outside Qwen's qualified language coverage, both timing requests retain native
 timings when available and otherwise attempt Qwen alignment on a best-effort
 basis. Advertised language coverage is not an architectural restriction.
+
+`MFAForcedAlignerBundle.alignment()` provides English GMM/HMM alignment using
+the original acoustic weights and dictionary, without neural specialization.
+For an incomplete decoder path, MFA retains the verified word prefix and can
+estimate a small remaining tail: at most 10% of display words and 10% of audio
+duration in each bounded window (60 seconds by default). There is no fixed word
+limit on recovery. Larger failures retain native timings, or leave the
+transcript intact without timings. `STTFallbackWordAligner` also accepts a lazy
+second aligner, such as an already-installed Qwen bundle, before this native
+fallback. It releases the primary model before loading the second and never
+turns cancellation into a successful result.
 
 ```swift
 let alignment = try QwenForcedAlignerBundle(directory: alignmentURL).alignment(language: "en")

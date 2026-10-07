@@ -42,6 +42,11 @@ byte-for-byte. All three final packages reproduced their qualified full-speech
 chunk boundaries, tokens, text and timing arrays exactly, with finite
 intermediates. Graph signatures and operation counts were preserved.
 
+The [October 7 FluidAudio comparison](../../Benchmarks/FluidAudio/README.md#phonon-2-speed-context-policy-and-compressed-size)
+adds a current Core ML baseline, matched-cut controls, memory attribution and
+equally compressed bundle sizes. The native LUT6 full-speech result is faster,
+while FluidAudio wins the short clip and uses substantially less memory.
+
 This implementation reuses the optimized Parakeet execution layout and TDT
 runtime because the architecture is unchanged. The checkpoint loader, weight
 storage and qualification are specific to Phonon-2. The palette designs transform

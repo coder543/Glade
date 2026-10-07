@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import STTMFA
 
 /// Original MFA GMM/HMM weights and pronunciation dictionary. No neural
@@ -48,7 +49,9 @@ public struct MFAForcedAlignerBundle: Sendable {
     }
 
     public func alignment() -> STTForcedAlignment {
-        STTForcedAlignment(language: "en") { MFAForcedAligner(bundle: self) }
+        STTForcedAlignment(language: "en") {
+            STTFallbackWordAligner(primary: MFAForcedAligner(bundle: self))
+        }
     }
 }
 
@@ -81,6 +84,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public let bundle: MFAForcedAlignerBundle
     private var engine: MFANativeEngine?
+    private let logger = Logger(subsystem: "STTCoreAI", category: "MFAAlignment")
     public init(bundle: MFAForcedAlignerBundle) { self.bundle = bundle }
     public func isLanguageQualified(_ language: String) -> Bool {
         language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first == "en"
@@ -112,17 +116,19 @@ public actor MFAForcedAligner: STTForcedAligning {
             }
         } onCancel: { engine.cancel() }
         if code == 2 { throw CancellationError() }
-        guard code == 0 else { throw GraniteError.invalidBundle(String(decoding: error.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)) }
+        guard code == 0 || code == 3 else { throw GraniteError.invalidBundle(String(decoding: error.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)) }
         try Task.checkCancellation()
         let duration = Double(pcm.count) / 16000
-        return try text.words.map { word in
-            let first = spans[word.units.lowerBound], last = spans[word.units.upperBound - 1]
-            let start = Double(first.start_frame) * 0.01, end = min(duration, Double(last.end_frame) * 0.01)
-            guard start.isFinite, end >= start, start >= 0, start < duration else {
-                throw GraniteError.invalidBundle("MFA returned an invalid word boundary")
-            }
-            return STTWordTiming(text: word.text, startSeconds: start, endSeconds: end)
+        let ranges: [Range<Int>?] = spans.map { span in
+            span.start_frame >= 0 && span.end_frame > span.start_frame
+                ? Int(span.start_frame)..<Int(span.end_frame) : nil
         }
+        let words = try text.wordTimings(spans: ranges, duration: duration, allowsPartial: code == 3)
+        if code == 3 {
+            let estimated = text.words.filter { word in word.units.contains { ranges[$0] == nil } }.count
+            logger.notice("Recovered incomplete MFA path: estimated \(estimated) of \(words.count) words in a \(duration) second window")
+        }
+        return words
     }
 }
 
@@ -130,6 +136,42 @@ struct MFAAlignmentText {
     struct Word { let text: String; let units: Range<Int> }
     var words: [Word] = []
     var units: [String] = []
+
+    /// Partial paths identify a completed prefix, not arbitrary failed words.
+    /// Accept small tail gaps only, keeping every verified boundary untouched.
+    func wordTimings(spans: [Range<Int>?], duration: Double, allowsPartial: Bool) throws -> [STTWordTiming] {
+        guard spans.count == units.count, duration.isFinite, duration > 0 else {
+            throw GraniteError.invalidBundle("MFA returned invalid word spans")
+        }
+        var result: [STTWordTiming] = []
+        for word in words {
+            guard word.units.allSatisfy({ spans[$0] != nil }) else { break }
+            let first = spans[word.units.lowerBound]!, last = spans[word.units.upperBound - 1]!
+            let start = Double(first.lowerBound) * 0.01, end = min(duration, Double(last.upperBound) * 0.01)
+            guard end > start, start >= (result.last?.endSeconds ?? 0), start < duration else {
+                throw GraniteError.invalidBundle("MFA returned an invalid word boundary")
+            }
+            result.append(.init(text: word.text, startSeconds: start, endSeconds: end))
+        }
+        let missing = words.count - result.count
+        guard missing > 0 else { return result }
+        let start = result.last?.endSeconds ?? 0
+        // Both limits apply to this bounded window, never a whole recording.
+        // A long unanchored silence is not a plausible word-sized gap.
+        guard allowsPartial, !result.isEmpty, missing * 10 <= words.count,
+              duration > start, duration - start <= duration * 0.1,
+              words.dropFirst(result.count).allSatisfy({ word in
+                  word.units.contains { spans[$0] == nil }
+              }) else {
+            throw GraniteError.invalidBundle("MFA could align only \(result.count) of \(words.count) words in a \(duration) second window")
+        }
+        let step = (duration - start) / Double(missing)
+        for index in 0..<missing {
+            result.append(.init(text: words[result.count].text, startSeconds: start + Double(index) * step,
+                endSeconds: index == missing - 1 ? duration : start + Double(index + 1) * step))
+        }
+        return result
+    }
     init(transcript: String) {
         let expression = try! NSRegularExpression(pattern: "[a-z0-9]+(?:'[a-z]+)*")
         let number = NumberFormatter(); number.locale = Locale(identifier: "en_US"); number.numberStyle = .spellOut

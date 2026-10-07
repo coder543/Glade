@@ -1,0 +1,804 @@
+{
+  "date": "2026-10-07",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "audio": "JFK's We choose to go to the Moon speech",
+  "measured": {
+    "fluid-default-full": {
+      "raw_report": "fluid-default-full.json",
+      "raw_sha256": "f988350d41d3ae14b1a718df3c3b2aa2ebaba56b6f28938396bdc69a5c70b7d7",
+      "seconds": [
+        4.448960083,
+        4.479147333,
+        4.500803541
+      ],
+      "median_seconds": 4.479147333,
+      "audio_seconds": 1095.320125,
+      "rtfx": 244.5376415574138,
+      "word_errors": 68,
+      "reference_words": 2220,
+      "wer": 0.03063063063063063,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 437912536,
+      "preparation_seconds": 65.406363708
+    },
+    "fluid-no-repair-full": {
+      "raw_report": "fluid-no-repair-full.json",
+      "raw_sha256": "aa66b412239b40825be1efb6983ca18c712d594b0d0012c4aa380b8631ab2f6a",
+      "seconds": [
+        2.671633292,
+        2.7142255410000002,
+        2.710221625
+      ],
+      "median_seconds": 2.710221625,
+      "audio_seconds": 1095.320125,
+      "rtfx": 404.1441168118493,
+      "word_errors": 114,
+      "reference_words": 2220,
+      "wer": 0.051351351351351354,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 443351904,
+      "preparation_seconds": 0.13497125
+    },
+    "coreai-lut6-full": {
+      "raw_report": "coreai-lut6-full.json",
+      "raw_sha256": "651f89bdd6c770fe36e7e95095280861a6862610fc4e0c4cd440c663d3cc245d",
+      "seconds": [
+        2.492129583377391,
+        2.5050974583718926,
+        2.5907619167119265
+      ],
+      "median_seconds": 2.5050974583718926,
+      "audio_seconds": 1095.320125,
+      "rtfx": 437.23653199180046,
+      "word_errors": 65,
+      "reference_words": 2220,
+      "wer": 0.02927927927927928,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 1092650376,
+      "preparation_seconds": 66.17031299998052,
+      "chunks": 37,
+      "complete_contiguous_samples": 17525122,
+      "batch_vs_scalar_token_differences": [],
+      "scalar_reference_word_errors": 65,
+      "native_timings_finite_ordered_in_chunk_bounds": true
+    },
+    "fluid-default-short": {
+      "raw_report": "fluid-default-short.json",
+      "raw_sha256": "5f7770004841d65cfc03546e3dc9ae7b1650110a339d6bda135e3a455f457341",
+      "seconds": [
+        0.13289575,
+        0.126909875,
+        0.131407292
+      ],
+      "median_seconds": 0.131407292,
+      "audio_seconds": 20,
+      "rtfx": 152.19855531304913,
+      "word_errors": 2,
+      "reference_words": 25,
+      "wer": 0.08,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 412402480,
+      "preparation_seconds": 0.133179667
+    },
+    "coreai-lut6-short": {
+      "raw_report": "coreai-lut6-short.json",
+      "raw_sha256": "a1522acda69b3eba0e29388b5a63447241fdeb2561f24d75d28f253d760885f9",
+      "seconds": [
+        0.23066895827651024,
+        0.2647567084059119,
+        0.3147751250071451
+      ],
+      "median_seconds": 0.2647567084059119,
+      "audio_seconds": 20,
+      "rtfx": 75.541050953606,
+      "word_errors": 2,
+      "reference_words": 25,
+      "wer": 0.08,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 1202996352,
+      "preparation_seconds": 0.2538305416237563,
+      "chunks": 1,
+      "complete_contiguous_samples": 320000,
+      "batch_vs_scalar_token_differences": [],
+      "scalar_reference_word_errors": 2,
+      "native_timings_finite_ordered_in_chunk_bounds": true
+    },
+    "coreai-fixed15-full": {
+      "raw_report": "coreai-fixed15-full.json",
+      "raw_sha256": "4f0af36947e225d8baeb22b7b11c673a9062d60997b11da8316c6f55079fe436",
+      "seconds": [
+        4.709070583339781,
+        4.735061958432198,
+        4.735523916664533
+      ],
+      "median_seconds": 4.735061958432198,
+      "audio_seconds": 1095.320125,
+      "rtfx": 231.32118114092552,
+      "word_errors": 206,
+      "reference_words": 2220,
+      "wer": 0.09279279279279279,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 1081296120,
+      "preparation_seconds": 0.22559487505350262,
+      "chunks": 74,
+      "complete_contiguous_samples": 17525122,
+      "batch_vs_scalar_token_differences": [
+        64
+      ],
+      "scalar_reference_word_errors": 204,
+      "native_timings_finite_ordered_in_chunk_bounds": true
+    },
+    "fluid-fixed15-full": {
+      "raw_report": "fluid-fixed15-full.json",
+      "raw_sha256": "fe4e75289ef0568aa0b415c6cf2c163e5f9b1a1e89844664e36fd9daf6ba6d2b",
+      "seconds": [
+        2.221367083,
+        2.250861209,
+        2.270030416
+      ],
+      "median_seconds": 2.250861209,
+      "audio_seconds": 1095.320125,
+      "rtfx": 486.6226849618252,
+      "word_errors": 210,
+      "reference_words": 2220,
+      "wer": 0.0945945945945946,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 568820624,
+      "preparation_seconds": 0.127631625,
+      "chunks": 74,
+      "complete_contiguous_samples": 17525122
+    },
+    "fluid-no-repair-profile": {
+      "raw_report": "fluid-no-repair-profile.json",
+      "raw_sha256": "834afead634dafe5fa1c1445a1e30b13ddd77e61e77d64c64c032e5d0fda0081",
+      "seconds": [
+        2.70448275
+      ],
+      "median_seconds": 2.70448275,
+      "audio_seconds": 1095.320125,
+      "rtfx": 405.00170503953115,
+      "word_errors": 114,
+      "reference_words": 2220,
+      "wer": 0.051351351351351354,
+      "stable_transcript": true,
+      "thermal_states": [
+        [
+          0,
+          0
+        ]
+      ],
+      "peak_attributed_bytes": 441107296,
+      "preparation_seconds": 0.106354791,
+      "decoder_prediction_profile": {
+        "decoder": {
+          "calls": 4768,
+          "seconds": 2.3975221655564383
+        },
+        "joint": {
+          "calls": 8501,
+          "seconds": 4.5354839671636
+        }
+      }
+    }
+  },
+  "method": {
+    "build": "Release",
+    "runs": 3,
+    "warmup": "One full same-configuration pass; Core AI additionally validates each independent chunk",
+    "timing": "Loading excluded. FluidAudio file API includes I/O and internal chunk handling; Core AI preloads PCM and reports planning separately. Fixed-cut controls both preload PCM. Profiling run has one measured pass and is not a headline time.",
+    "wer": "Whisper EnglishTextNormalizer({}); word Levenshtein; one recording, not a corpus-level accuracy ranking",
+    "memory": "Public task_vm_info every 20 ms; physical footprint plus simultaneous neural/graphics no-footprint ledgers. Includes cache accounting and compression; excludes unattributed driver/system memory. This is attribution, not proved physical residency.",
+    "loading": "First observed loads, not a controlled cold-cache comparison; no global cache deletion",
+    "no_fluidaudio_source_modifications": true
+  },
+  "reference_sha256": {
+    "jfk_rice_16k.txt": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "jfk_rice_16k_20s.txt": "981cb5406ed20e0f58d6115b17841f26909035608cedd5147e24700ab06f9588"
+  },
+  "fluid_source_revision": "ea63ac36fcadb8a6611d0f58a8e4a0e7dd4381e2",
+  "executable_provenance": {
+    "coreai": {
+      "sha256": "953d4b220ef9004730f073ab65f2bdeef336e7d0eca50621f01e1e06b3dd8a20",
+      "note": "Existing October 1 Release parakeet-coreai-bench binary"
+    },
+    "fluid": {
+      "sha256": "3461f2d10493147a872938da2f9becc7de137745ace76a3e403589c0e13e978b",
+      "note": "Fresh Release build of FluidPhononReference"
+    }
+  },
+  "source_weights": {
+    "repository": "FermionResearch/Phonon-2",
+    "revision": "9c7fef3584499a88fe8d394427f45851bbb8b446"
+  },
+  "manifests": [
+    {
+      "repository": "FluidInference/phonon-2-coreml",
+      "revision": "a812a0dfef205660787ef6234317ab79acf4d5d6",
+      "files": [
+        {
+          "path": "Decoder.mlmodelc/analytics/coremldata.bin",
+          "bytes": 243,
+          "sha256": "3d1a9cd4d7b7956d20c48d9a8041717f9f02c6db72dfeda565080e1cff1db3a3",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Decoder.mlmodelc/coremldata.bin",
+          "bytes": 554,
+          "sha256": "2590e4588972f8d3d1ddb10ce603decffd2e9bb79a88c6096a58c5732f6369fd",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Decoder.mlmodelc/model.mil",
+          "bytes": 13110,
+          "sha256": "956f600207f88396017ca5c96cfa3acd5bfee60835a5b44b762e033a8fb28955",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "Decoder.mlmodelc/weights/weight.bin",
+          "bytes": 23604992,
+          "sha256": "05181616ed1af70b2aad0463d08d1d73a245af4ccb6159df79994f28c135d9d6",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Encoder.mlmodelc/analytics/coremldata.bin",
+          "bytes": 243,
+          "sha256": "c81b869306f38dce16359c8594ef2b4026cb60d91089aa758998b5d43357754b",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Encoder.mlmodelc/coremldata.bin",
+          "bytes": 542,
+          "sha256": "f8cef401c9d1d05e11fc2749245df86a38b9f81f8404e94fa054700d6a4394d9",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Encoder.mlmodelc/model.mil",
+          "bytes": 1012823,
+          "sha256": "03eba2ef3abae8a90a3d525d60c1aff3ecbbcbf815389df20738e793be3579ad",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "Encoder.mlmodelc/weights/weight.bin",
+          "bytes": 319611456,
+          "sha256": "d76b3604417342bf06dc39c01cdb8a6f5d129c835c4442cf8ff92c08d51b8889",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "JointDecisionv3.mlmodelc/analytics/coremldata.bin",
+          "bytes": 243,
+          "sha256": "7b53f663c4400205f8bc00243076de50f95d8a1a64978dee7232eb0ddc7d683c",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "JointDecisionv3.mlmodelc/coremldata.bin",
+          "bytes": 586,
+          "sha256": "8d2170f28b28466476f62484a0c8b07c2d31713ac254d1b7cf80eba8070e9554",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "JointDecisionv3.mlmodelc/model.mil",
+          "bytes": 11777,
+          "sha256": "791b3c3cf3eb2079c84623fc880f6bba008d1366e5f8b03e9a8ed8bd4d7194a0",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "JointDecisionv3.mlmodelc/weights/weight.bin",
+          "bytes": 12642764,
+          "sha256": "5f922e335bc57174645fd6ede581395f1ae846f7227898301b5a1a7585f4ab45",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "LICENSE",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "NOTICE",
+          "bytes": 2741,
+          "sha256": "00624a5043e7ce74029317b024132ca5286116d6fbf3191d226374bc8273789f",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "Preprocessor.mlmodelc/analytics/coremldata.bin",
+          "bytes": 243,
+          "sha256": "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Preprocessor.mlmodelc/coremldata.bin",
+          "bytes": 486,
+          "sha256": "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "Preprocessor.mlmodelc/metadata.json",
+          "bytes": 2841,
+          "sha256": "2a98699e22d279dd37fa1d238aeb1c6db1df0d6fad687775324157689d8f3acf",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "Preprocessor.mlmodelc/model.mil",
+          "bytes": 28181,
+          "sha256": "4b8518a956450fec57f06c2a21bdffc26973f7f1fa6842fb38fe917f896b6b93",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "Preprocessor.mlmodelc/weights/weight.bin",
+          "bytes": 491072,
+          "sha256": "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "README.md",
+          "bytes": 6636,
+          "sha256": "cfc978756f4e7f3de29a52edfdc03fcede9ba5165e1022114434b3e89c246894",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "config.json",
+          "bytes": 1626,
+          "sha256": "cca35a1f8312b7fa099a41089185815773366190b4287690a193ae649b4ee0f8",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "parakeet_vocab.json",
+          "bytes": 151122,
+          "sha256": "7ec60e05f1b24480736ec0eed40900f4626bce1fa9a60fd700ec7e2a59198735",
+          "hub_lfs_sha256_matched": false
+        }
+      ]
+    },
+    {
+      "repository": "coder543/phonon-2-coreai-experimental",
+      "revision": "d0c15804586a6e3b0e2680aa52ee2caf10d1894c",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 8024,
+          "sha256": "9d114eeb2281327d59eaf7056ff6e5957e228e8c5e0a60857c362f0941cb4ee1",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "archives/phonon-2-lut6.aar",
+          "bytes": 283154492,
+          "sha256": "5658a2b472a0d394e70f89261d6126e4abdcdb447d28b767ca2f1976bdc1fb24",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/LICENSE",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/NOTICE",
+          "bytes": 3032,
+          "sha256": "1185da6fc54ae6c4023c70fb9f6d4e460213046a57b36d6d4431faa74f8060fd",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/decoder-packed.json",
+          "bytes": 1871,
+          "sha256": "f5aa771ae1041b13e31a2461340535a94919571dce44c8b2a9feb10b662e357b",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/decoder.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "4deeb5c82ee62defe18fdf62dc96c8adeea20d980a7e8cebb22adaf2867f68ee",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/decoder.aimodel/main.mlirb",
+          "bytes": 42374238,
+          "sha256": "ce3de24595f9f618d81c0e5c918f3958dcd5bbc3d5036dc4b086054832949a88",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/decoder.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "ab55c961aa16f0e1ee36cb4c159e4561b4dd5a9c53bad09c869e8ceec6c51720",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/decoder.i6",
+          "bytes": 13220934,
+          "sha256": "c089cf95f5f82be8b79bd43d992af52251979f3a3a1d03f1dbc004a8ab6a886f",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/decoder_batch.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "f4ca05a724175ad7803d28ef5073aaa81823467a35a6fa4c323d618cfcaf8a9e",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/decoder_batch.aimodel/main.mlirb",
+          "bytes": 21213612,
+          "sha256": "191bfba5936590e394957abdb76fd7f9df10b71e97f19447c2cef61ad5827cb3",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/decoder_batch.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "e22a7ea2adce09118424515481f192b40f446aa827b507293cad7157b8f1eef9",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_0.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "ce5cbbcc66a562c3750044f14070c9b49b5a64323d10343baf0314e613702e22",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_0.aimodel/main.mlirb",
+          "bytes": 82719745,
+          "sha256": "402478170c631c055f86da7cfce717f8ca85aa9fc98fff94b96d0ba6f236255b",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_0.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "308a72c6293d9bb31f15d7c1fb50a302a7ddcfc2614450224a56e9523778ce06",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_1.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "c8a850464d99695e3a9b60b20608d8e3ffcf96c910ba84be2ae7db09ffc6ce3b",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_1.aimodel/main.mlirb",
+          "bytes": 82719739,
+          "sha256": "2dd127dc79d64be7b9409cd8b8d8501d266c1fab796aae6ca5d04f709224cdef",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_1.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "308a72c6293d9bb31f15d7c1fb50a302a7ddcfc2614450224a56e9523778ce06",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_2.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "d3bd50b849f53324f251ab3addbd39d41ec1fa895ef94ff303f3a87efbc87142",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_2.aimodel/main.mlirb",
+          "bytes": 82719730,
+          "sha256": "c521e9a5e370a236de9820d400eeae062ef7ec555e2569398cbd9e81b23a6f5b",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_2.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "4780cf4fcdde843bf9100a091f8881b186a7952c82dbd2af6633c8fcb6d858e2",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_3.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "f31bd10f38003169078e81ce7a71e6849a2cf0751d7cc277b5d6bdd528d137f9",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_3.aimodel/main.mlirb",
+          "bytes": 82719724,
+          "sha256": "83a4c1bba73d2f9b04b8165c0e4d2f2bcf1f4eadf2ae3172fb2ae9dadd150421",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_3.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "4780cf4fcdde843bf9100a091f8881b186a7952c82dbd2af6633c8fcb6d858e2",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_4.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "1edc930e16e53a701c08ee428e2dccc7bb5e69ebf74f9fb25cfa841e5639fbd1",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_4.aimodel/main.mlirb",
+          "bytes": 82719729,
+          "sha256": "69c13ac26ca85d5483d5d9150f045bde99f61c28f8568f2786fc474be1815d55",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_4.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "9b0d71ea9811668e8766bc227f43958a742d397374ae6fa62a784c8e2ad416bd",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_5.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "3940e7e13454516213f2f3017f8c38367fe6b09ba34898504762fc8dce0457d5",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/encoder_5.aimodel/main.mlirb",
+          "bytes": 84032122,
+          "sha256": "74b6c4c7698abc094e4f8a5d4dece7cde81db9524f6ddc4a10113d798c8649f8",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/encoder_5.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "9b0d71ea9811668e8766bc227f43958a742d397374ae6fa62a784c8e2ad416bd",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/mel-filter.f32",
+          "bytes": 131584,
+          "sha256": "bce5ec5f194a5913f6508cee5a85512e7bad2352db8fc28f5c6ff75af8b09137",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/metadata.json",
+          "bytes": 1074,
+          "sha256": "a1bd55f2a1fe7bd8319439a4f053ba7959fd7c5504b616eead2b9497117a42f3",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/runtime.json",
+          "bytes": 221,
+          "sha256": "0bc4857142d8a201cdcb266e5543cc4df9480f288ae74a92fe4eaf998ddc4739",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/subsampling.aimodel/main.hash",
+          "bytes": 32,
+          "sha256": "180be2cc4ccea2723c0851e5fb83b5c3c9ad91aab10cf3f7387ab0da896a5a5f",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/subsampling.aimodel/main.mlirb",
+          "bytes": 8673897,
+          "sha256": "4ebcc0ab7ab215418366c3eda02b7e06f8adc5bc69d78839c063d7cba64de5c1",
+          "hub_lfs_sha256_matched": true
+        },
+        {
+          "path": "lut6/subsampling.aimodel/metadata.json",
+          "bytes": 105,
+          "sha256": "ab55c961aa16f0e1ee36cb4c159e4561b4dd5a9c53bad09c869e8ceec6c51720",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/vocabulary.json",
+          "bytes": 78645,
+          "sha256": "022ed36ef7942c1782b10bebf23688ea88d1c3ad75cc0ac4068d0e3d69e4e62a",
+          "hub_lfs_sha256_matched": false
+        },
+        {
+          "path": "lut6/window.f32",
+          "bytes": 1600,
+          "sha256": "c427e2029118cf789649e5a4d439b6115d0dd0cbf95dcd22f65e3c848add8c5b",
+          "hub_lfs_sha256_matched": false
+        }
+      ]
+    }
+  ],
+  "size": {
+    "fluid_required_payload_bytes": 357573278,
+    "fluid_payload_with_notices_readme_config_bytes": 357602938,
+    "fluid_lzfse_archive_bytes": 256770388,
+    "fluid_lzraven_archive_bytes": 210645488,
+    "archive_note": "Local lossless packaging experiment, not a published FluidAudio download. Every LZRAVEN-extracted file verified against its original SHA256; 4 MiB blocks, two threads, no xattrs/owner/time/ACL metadata.",
+    "fluid_smallest_encoder_required_payload_bytes": 212694539,
+    "coreai_published_archives": [
+      {
+        "variant": "lut6",
+        "raw_bytes": 583351387,
+        "archive_bytes": 283154492,
+        "files_verified": 36,
+        "archive_seconds": 67.41723099999945,
+        "archive_sha256": "5658a2b472a0d394e70f89261d6126e4abdcdb447d28b767ca2f1976bdc1fb24"
+      },
+      {
+        "variant": "lut4",
+        "raw_bytes": 438647867,
+        "archive_bytes": 234980888,
+        "files_verified": 36,
+        "archive_seconds": 53.62542487500468,
+        "archive_sha256": "4b35446bfebb76358e41f235afcfc1e28e3d4b84d20a903d322e30824f20a14d"
+      },
+      {
+        "variant": "size",
+        "raw_bytes": 217173611,
+        "archive_bytes": 178621848,
+        "files_verified": 35,
+        "archive_seconds": 11.674915333991521,
+        "archive_sha256": "53e12d63150b9b04ddef1b0fd9405c025a57b9aff6d5929443ec23289b478a53"
+      }
+    ],
+    "original_publisher_download_bytes": 163515201
+  },
+  "placement": {
+    "coreai_timed": {
+      "encoder_calls": 259,
+      "decoder_batch_calls": 234,
+      "ane_predictions": 493,
+      "gpu_intervals": 0
+    },
+    "coreai_warmup": {
+      "scalar_decoder_calls": 7329,
+      "gpu_intervals": 7788,
+      "note": "Independent reference warmup uses the scalar GPU fallback. It is excluded from timed batched inference."
+    },
+    "fluid_short": {
+      "encoder_ane_predictions": 4,
+      "gpu_intervals": 0,
+      "note": "Four outer Encoder prediction intervals across warmup and measurement. Core ML model-activity table was empty; graph attribution uses the named ANE intervals and public compute plan. xctrace reached its 20-second limit after result/cleanup and killed the still-existing target. Untraced benchmarks all exited normally."
+    },
+    "fluid_estimated_compute_plan": {
+      "Decoder.mlmodelc": {
+        "cpu/ios17.add": 1,
+        "cpu/ios17.cast": 8,
+        "cpu/ios17.gather": 1,
+        "cpu/ios17.greater_equal": 1,
+        "cpu/ios17.lstm": 2,
+        "cpu/ios17.squeeze": 4,
+        "cpu/ios17.transpose": 2,
+        "cpu/select": 1,
+        "cpu/split": 2,
+        "cpu/stack": 2
+      },
+      "Encoder.mlmodelc": {
+        "ane/ios18.add": 174,
+        "ane/ios18.cast": 2,
+        "ane/ios18.conv": 77,
+        "ane/ios18.expand_dims": 3,
+        "ane/ios18.floor": 3,
+        "ane/ios18.layer_norm": 120,
+        "ane/ios18.linear": 193,
+        "ane/ios18.logical_and": 2,
+        "ane/ios18.logical_not": 2,
+        "ane/ios18.matmul": 72,
+        "ane/ios18.mul": 99,
+        "ane/ios18.relu": 3,
+        "ane/ios18.reshape": 145,
+        "ane/ios18.sigmoid": 24,
+        "ane/ios18.silu": 72,
+        "ane/ios18.slice_by_index": 48,
+        "ane/ios18.softmax": 24,
+        "ane/ios18.transpose": 171,
+        "ane/pad": 48,
+        "ane/select": 72,
+        "ane/split": 24,
+        "cpu/ios18.cast": 2,
+        "cpu/ios18.expand_dims": 2,
+        "cpu/ios18.less": 1,
+        "cpu/ios18.transpose": 1,
+        "cpu/tile": 1
+      },
+      "JointDecisionv3.mlmodelc": {
+        "cpu/ios16.relu": 1,
+        "cpu/ios16.softmax": 1,
+        "cpu/ios17.add": 1,
+        "cpu/ios17.cast": 6,
+        "cpu/ios17.expand_dims": 3,
+        "cpu/ios17.gather_along_axis": 1,
+        "cpu/ios17.linear": 3,
+        "cpu/ios17.reduce_argmax": 2,
+        "cpu/ios17.slice_by_index": 2,
+        "cpu/ios17.squeeze": 1,
+        "cpu/ios17.topk": 1,
+        "cpu/ios17.transpose": 2
+      }
+    },
+    "coreai_cache_heuristic_note": "The benchmark's cache inspection was unknown for encoder/batched assets and classified scalar decoder as no ANE. Runtime placement conclusions use the independent trace, not that heuristic."
+  },
+  "historical_publisher": {
+    "date": "2026-09-30",
+    "cli_median_seconds": 12.5369,
+    "rtfx": 87.36770054798235,
+    "memory_control_median_seconds": 12.590616375004174,
+    "timed_api_peak_attributed_bytes": 11338845832,
+    "memory_note": "Separate same-runtime API memory control, not RSS+MLX allocation sums. Official CLI confirmation also showed large cache allocation. Publisher was not rerun for this audit."
+  }
+}

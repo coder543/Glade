@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-07",
+  "hardware": "M3 MacBook Air, 16 GB, macOS 27.0.1",
+  "model": "moondream/parakeet-ultra",
+  "revision": "73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b",
+  "audio": "JFK We choose to go to the Moon",
+  "audio_seconds": 1095.320125,
+  "chunk_count": 39,
+  "recording_batch_size": 8,
+  "encoder_concurrency": 1,
+  "compute_units": "cpuAndNeuralEngine",
+  "specialization_strategy": "default",
+  "graphs_and_weights_unchanged": true,
+  "production_runtime_modified": false,
+  "method": "Each fresh Release process: one full-recording warmup and three unpaced measured runs. Includes bounded file reading, native VAD/chunk planning, frontend, encoder, CPU decoding and ordered delivery. Excludes initial preparation and JSON serialization. Runs sequentially in forward order, followed by reverse scalar control.",
+  "exact_match_across_all_runs": {
+    "text": true,
+    "token_ids": true,
+    "chunk_boundaries": true,
+    "native_token_timings": true,
+    "native_word_timings": true,
+    "sample_coverage": true
+  },
+  "results": [
+    {
+      "configuration": "ultra-scalar",
+      "batched": false,
+      "blas_threading": "Accelerate default",
+      "runs_seconds": [
+        6.566320208250545,
+        6.501126624993049,
+        6.684991625021212
+      ],
+      "median_seconds": 6.566320208250545,
+      "rtfx": 166.8088198963761,
+      "decoder_seconds": [
+        3.226148458314128,
+        3.1770143748726696,
+        3.3431654582964256
+      ],
+      "median_decoder_seconds": 3.226148458314128,
+      "peak_combined_attributed_bytes": 1361429416,
+      "peak_client_footprint_bytes": 288064424,
+      "peak_neural_attributed_bytes": 1073364992,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "preparation_seconds": 23.774803083389997
+    },
+    {
+      "configuration": "ultra-batched",
+      "batched": true,
+      "blas_threading": "Accelerate default",
+      "runs_seconds": [
+        5.4345215416979045,
+        5.513332166709006,
+        5.572378083248623
+      ],
+      "median_seconds": 5.513332166709006,
+      "rtfx": 198.6675375036969,
+      "decoder_seconds": [
+        2.1212517915992066,
+        2.2161767915822566,
+        2.2247750415699556
+      ],
+      "median_decoder_seconds": 2.2161767915822566,
+      "peak_combined_attributed_bytes": 1493238768,
+      "peak_client_footprint_bytes": 419873776,
+      "peak_neural_attributed_bytes": 1073364992,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "preparation_seconds": 0.350116666755639
+    },
+    {
+      "configuration": "ultra-batched-single-thread",
+      "batched": true,
+      "blas_threading": "single-threaded BLAS",
+      "runs_seconds": [
+        5.321380208362825,
+        5.376713124918751,
+        5.433709624921903
+      ],
+      "median_seconds": 5.376713124918751,
+      "rtfx": 203.71555996239832,
+      "decoder_seconds": [
+        2.0713140417356044,
+        2.0881280415924266,
+        2.1527550417231396
+      ],
+      "median_decoder_seconds": 2.0881280415924266,
+      "peak_combined_attributed_bytes": 1483047944,
+      "peak_client_footprint_bytes": 409682952,
+      "peak_neural_attributed_bytes": 1073364992,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "preparation_seconds": 0.5373717084294185
+    },
+    {
+      "configuration": "ultra-scalar-repeat",
+      "batched": false,
+      "blas_threading": "Accelerate default",
+      "runs_seconds": [
+        6.507188125047833,
+        6.435040916665457,
+        6.613360291696154
+      ],
+      "median_seconds": 6.507188125047833,
+      "rtfx": 168.32464406305274,
+      "decoder_seconds": [
+        3.1865100000286475,
+        3.111715291510336,
+        3.2966929998947307
+      ],
+      "median_decoder_seconds": 3.1865100000286475,
+      "peak_combined_attributed_bytes": 1488061424,
+      "peak_client_footprint_bytes": 414696432,
+      "peak_neural_attributed_bytes": 1073364992,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "preparation_seconds": 0.33376295829657465
+    }
+  ],
+  "speedup_vs_repeat_control": 1.2102539179354421,
+  "time_reduction_vs_repeat_control": 0.17372711198829394,
+  "memory_interpretation": "Batched and repeat scalar process peaks are about 1.48\u20131.49 GB with an identical 1.073 GB neural ledger. The initial scalar process peak of 1.36 GB is not reproduced by the cached scalar repeat; it does not establish a batching memory penalty. Memory is 50 ms sampled attributed allocation, not total physical residency. Watch memory remains unmeasured for these candidates.",
+  "watch_interpretation": "Candidate worth Watch qualification; Mac speedup does not predict Watch speedup. No device run or default change in this experiment.",
+  "source_files": [
+    "Benchmarks/Device/CoreMLParakeetTDTBenchmark.swift",
+    "Benchmarks/Device/HybridBenchmarkCLI.swift"
+  ],
+  "raw_result_hashes": {
+    "ultra-scalar.json": "177744f3fb9d904e4b4219604ee7716931d6578559bcf8f09da231f5f44c3e70",
+    "ultra-batched.json": "2531ff8e82c1cd6c24ca4574bfc4a492d31d056ad376b308f1753ff1b21a3e5c",
+    "ultra-batched-single-thread.json": "aa54a9cdcee6f786d4e308ef8b27a46dcd4c7750477131e1caf2747a71371e5a",
+    "ultra-scalar-repeat.json": "dedd98915806a45e6b26eb9aa71b587bbcfd5c4047980fa4548426bf16100167"
+  },
+  "reproduction": {
+    "build": "xcodebuild -project Benchmarks/Device/STTCoreAIBenchmark.xcodeproj -scheme STTHybridBenchmarkCLI -configuration Release -destination platform=macOS -derivedDataPath BUILD_DIRECTORY -jobs 2 ENABLE_TESTABILITY=YES build",
+    "common_arguments": "--model MACOS_COREML_ULTRA_BUNDLE --audio MOON_WAV --warmup MOON_WAV --runs 3 --coreml-concurrency 1 --coreml-strategy default --output RESULT.json",
+    "batched_arguments": "--coreml-batched-decoder",
+    "single_thread_arguments": "--coreml-batched-decoder --coreml-single-threaded-blas"
+  },
+  "raw_evidence_directory": "/Volumes/aiscratch/sttcoreai-work/experiments/coreml-decoder-batching-2026-10-07"
+}

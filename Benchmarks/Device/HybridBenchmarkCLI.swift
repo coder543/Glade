@@ -34,6 +34,11 @@ import Synchronization
                 count: count, cpuOnly: cpuOnly, prepareOnly: CommandLine.arguments.contains("--prepare-only"))
         }
         let isCoreMLParakeet = metadata["format"] as? String == "parakeet-tdt-coreml-v1"
+        let batchedCPUDecoder = CommandLine.arguments.contains("--coreml-batched-decoder")
+        let singleThreadedBLAS = CommandLine.arguments.contains("--coreml-single-threaded-blas")
+        guard (!batchedCPUDecoder && !singleThreadedBLAS) || isCoreMLParakeet else {
+            throw GraniteError.invalidBundle("Core ML decoder options require a Core ML TDT bundle")
+        }
         guard let mode = ParakeetDecodingMode(rawValue: option("--decoding") ?? (isCoreMLParakeet ? "tdt" : "ctc")),
               !isCoreMLParakeet || mode == .tdt else {
             throw GraniteError.invalidBundle("Parakeet V2 Core ML uses TDT decoding")
@@ -58,7 +63,8 @@ import Synchronization
         let base: any STTBatchTranscribing
         if isCoreMLParakeet {
             base = try CoreMLParakeetTDTBenchmark(directory: directory, cpuOnly: cpuOnly,
-                concurrency: concurrency, progress: progress, timing: timing)
+                concurrency: concurrency, batchedCPUDecoder: batchedCPUDecoder,
+                singleThreadedBLAS: singleThreadedBLAS, progress: progress, timing: timing)
         } else if let graphs = option("--coreml-hybrid") {
             let bundle = try ParakeetHybridModelBundle(directory: directory)
             base = try CoreMLHybridBenchmark(bundle: bundle, directory: URL(fileURLWithPath: graphs),
@@ -89,6 +95,7 @@ import Synchronization
             }
             await runtime.reset()
             stages.withLock { $0 = [:] }; peak.withLock { $0 = memory() }
+            let thermal = ProcessInfo.processInfo.thermalState.rawValue
             let start = Mutex(0.0)
             try await recording.transcribe(fileURL: url, onPrepared: {
                 start.withLock { $0 = ProcessInfo.processInfo.systemUptime }
@@ -98,7 +105,8 @@ import Synchronization
             return ["seconds":seconds,"rtfx":Double(file.length)/16000/seconds,
                 "segments":rows.map(\.json),"consumed_samples":file.length,
                 "text":rows.map { $0.transcript.text.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator:" "),
-                "memory":peak.withLock { $0 },"stage_timings":stages.withLock { $0 }]
+                "memory":peak.withLock { $0 },"stage_timings":stages.withLock { $0 },
+                "thermal_start":thermal,"thermal_end":ProcessInfo.processInfo.thermalState.rawValue]
         }
         let warmup = try await run(option("--warmup") ?? audio)
         var runs: [[String: Any]] = []
@@ -110,6 +118,8 @@ import Synchronization
         let isCoreML = isCoreMLParakeet || option("--coreml-hybrid") != nil
         let report: [String: Any] = ["backend":isCoreML ? "Experimental Core ML \(cpuOnly ? "CPU-only" : "CPU+ANE"); CPU decoder" : "Core AI \(cpuOnly ? "CPU-only" : "ANE preferred")",
             "decoding_mode":mode.rawValue,"coreml_encoder_concurrency":concurrency,
+            "coreml_cpu_decoder_batching":batchedCPUDecoder,
+            "coreml_cpu_decoder_threading":singleThreadedBLAS ? "single-threaded BLAS" : "Accelerate default",
             "load_seconds":loadSeconds,"load_memory":loadMemory,
             "audio_seconds":Double((runs[0]["consumed_samples"] as! Int64))/16000,
             "bundle_metadata":metadata,
@@ -280,7 +290,21 @@ import Synchronization
 private actor HybridRecordingCollector: STTBatchTranscribing {
     struct Row: Sendable {
         let transcript: GraniteTranscript; let start, end: Int64
-        var json: [String: Any] { ["text":transcript.text,"draft":transcript.draft,"token_ids":transcript.tokenIDs,"start_sample":start,"end_sample":end] }
+        var json: [String: Any] {
+            var row: [String: Any] = ["text":transcript.text,"draft":transcript.draft,
+                "token_ids":transcript.tokenIDs,"start_sample":start,"end_sample":end]
+            if let timings = transcript.tokenTimings {
+                row["token_timings"] = timings.map { timing -> [String: Any] in
+                    ["token_id":timing.tokenID,"start_seconds":timing.startSeconds,"end_seconds":timing.endSeconds]
+                }
+            }
+            if let timings = transcript.wordTimings {
+                row["word_timings"] = timings.map { timing -> [String: Any] in
+                    ["text":timing.text,"start_seconds":timing.startSeconds,"end_seconds":timing.endSeconds]
+                }
+            }
+            return row
+        }
     }
     let base: any STTBatchTranscribing
     var predictions: [GraniteTranscript] = []

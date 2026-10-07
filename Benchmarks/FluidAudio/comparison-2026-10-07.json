@@ -1,0 +1,518 @@
+{
+  "date": "2026-10-07",
+  "purpose": "Explain STTCoreAI versus FluidAudio throughput differences and tradeoffs without changing production behavior.",
+  "hardware": {
+    "computer": "M3 MacBook Air",
+    "memory_gib": 16,
+    "os": "macOS 27.0.1 (26A434)"
+  },
+  "fixture": {
+    "title": "JFK: We choose to go to the Moon",
+    "seconds": 1095.320125,
+    "samples": 17525122,
+    "sample_rate": 16000,
+    "reference_words": 2220,
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b"
+  },
+  "provenance": {
+    "sttcoreai_revision": "047042115c03f69ac0402b3df7f1f2d89c11828e",
+    "production_runtime_modified": false,
+    "fluidaudio_parakeet_revision": "5c51c5c93afff0d89594a2a93c3103e790ba648c",
+    "fluidaudio_current_diarization_revision": "ea63ac36fcadb8a6611d0f58a8e4a0e7dd4381e2",
+    "coreml_v2_source": "Portable Watch-oriented W8 staged export: watch-coreml-2026-10-05/parakeet-v2-w8-staged; compiled for macOS; six resident encoder stages; CPU TDT; recording batches of eight.",
+    "assets": {
+      "coreai-v2": {
+        "total_bytes": 701306290,
+        "hf_snapshot_revisions": [
+          "1c49dca9dc85cd06667c4f33224828b1f17aa562"
+        ],
+        "manifest": "coreai-v2-asset-manifest.json"
+      },
+      "fluid-v2": {
+        "total_bytes": 464413250,
+        "hf_snapshot_revisions": [
+          "ee09c569f73759e6d44c9bd16766f477b2b36d39"
+        ],
+        "manifest": "fluid-v2-asset-manifest.json"
+      },
+      "coreai-diarization": {
+        "total_bytes": 398788997,
+        "hf_snapshot_revisions": [
+          "833f4e942de77bb9f000186edd21ae46a7f1d3a9"
+        ],
+        "manifest": "coreai-diarization-asset-manifest.json"
+      },
+      "fluid-diarization-new": {
+        "total_bytes": 398173227,
+        "hf_snapshot_revisions": [
+          "25a90f97f254428d4b30374b76af9c74fdee8327"
+        ],
+        "manifest": "fluid-diarization-new-asset-manifest.json"
+      }
+    }
+  },
+  "method": {
+    "build": "Release",
+    "measured_runs": 3,
+    "warmups": 1,
+    "pacing": "No realtime sleeps",
+    "compilation_and_loading": "Excluded and reported separately; no global cache clearing. Preparation is not a controlled cold-start comparison.",
+    "thermal": "Nominal in timed Core AI/FluidAudio runs; Core ML CLI does not record thermals.",
+    "timing_scope": "Matched V2: preloaded identical PCM cuts, all frontend, graph inference, decoder and text included. Default/overlap FluidAudio file API also includes I/O and chunk handling. Core ML recording API includes bounded file reading and native timing construction.",
+    "wer": "Transformers Whisper EnglishTextNormalizer with empty spelling mapping; word-level Levenshtein; single public speech only.",
+    "no_fluid_source_changes": true
+  },
+  "parakeet_v2": {
+    "results": [
+      {
+        "file": "coreai-v2-fixed.json",
+        "runs_seconds": [
+          1.8865958750247955,
+          1.8914660416776314,
+          1.8977297083474696
+        ],
+        "median_seconds": 1.8914660416776314,
+        "rtfx": 579.0852708243751,
+        "reference_words": 2220,
+        "word_errors": 79,
+        "wer": 0.03558558558558558,
+        "text_stable": true
+      },
+      {
+        "file": "fluid-v2-default-ssd.json",
+        "runs_seconds": [
+          4.030999667,
+          4.09695225,
+          4.164452625
+        ],
+        "median_seconds": 4.09695225,
+        "rtfx": 267.3499855898979,
+        "reference_words": 2220,
+        "word_errors": 47,
+        "wer": 0.02117117117117117,
+        "text_stable": true
+      },
+      {
+        "file": "fluid-v2-no-repair.json",
+        "runs_seconds": [
+          2.413495292,
+          2.444217875,
+          2.468794208
+        ],
+        "median_seconds": 2.444217875,
+        "rtfx": 448.1270414569732,
+        "reference_words": 2220,
+        "word_errors": 56,
+        "wer": 0.025225225225225224,
+        "text_stable": true
+      },
+      {
+        "file": "fluid-v2-matched4.json",
+        "runs_seconds": [
+          2.097356,
+          2.11464,
+          2.207329334
+        ],
+        "median_seconds": 2.11464,
+        "rtfx": 517.9700209019029,
+        "reference_words": 2220,
+        "word_errors": 79,
+        "wer": 0.03558558558558558,
+        "text_stable": true
+      },
+      {
+        "file": "coreml-v2-full.json",
+        "runs_seconds": [
+          4.218609083327465,
+          4.216502666706219,
+          4.201225541648455
+        ],
+        "median_seconds": 4.216502666706219,
+        "rtfx": 259.7698167366807,
+        "reference_words": 2220,
+        "word_errors": 77,
+        "wer": 0.034684684684684684,
+        "text_stable": true
+      },
+      {
+        "file": "coreai-v2-serial.json",
+        "runs_seconds": [
+          2.1521417499752715,
+          2.079478375031613,
+          2.0982262500328943
+        ],
+        "median_seconds": 2.0982262500328943,
+        "rtfx": 522.0219339944052,
+        "reference_words": 2220,
+        "word_errors": 79,
+        "wer": 0.03558558558558558,
+        "text_stable": true
+      }
+    ],
+    "headline_speedup": 2.166019457777956,
+    "matched_policy_speedup": 1.1179899365914203,
+    "matched_policy_time_reduction": 0.10553756588467478,
+    "repair_toggle_time_difference": 1.652734375,
+    "fraction_of_headline_gap_removed_by_repair_toggle": 0.7493741601119209,
+    "overlap_no_repair_to_matched_ratio": 1.1558553110694965,
+    "matched_fluid_decoder_predictions": {
+      "decoder": {
+        "calls": 4493,
+        "seconds": 1.5678988776635379
+      },
+      "joint": {
+        "calls": 5661,
+        "seconds": 0.5212512939469889
+      }
+    },
+    "serial_fluid_decoder_predictions": {
+      "decoder": {
+        "calls": 4493,
+        "seconds": 1.2883887893985957
+      },
+      "joint": {
+        "calls": 5661,
+        "seconds": 0.46051059023011476
+      }
+    },
+    "profile_sums_warning": "Concurrent durations overlap; do not subtract from wall time. Wrapper timing preserves unwrapped transcripts.",
+    "coreml_decoder_seconds_median": 1.8101119998609647
+  },
+  "diarization": {
+    "fluid_all": {
+      "raw_result": "fluid-diarization-fast128-new.json",
+      "runs_seconds": [
+        3.357929916586727,
+        3.38086383335758,
+        3.359749333350919
+      ],
+      "median_seconds": 3.359749333350919,
+      "rtfx": 326.0124540027986,
+      "preparation_seconds": 6.585957791656256,
+      "preparation_is_cold_start_measurement": false,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "fluid_cpu_ane": {
+      "raw_result": "fluid-diarization-fast128-ane.json",
+      "runs_seconds": [
+        3.060306958388537,
+        3.070235999999568,
+        3.0620132082840428
+      ],
+      "median_seconds": 3.0620132082840428,
+      "rtfx": 357.7124102654734,
+      "preparation_seconds": 6.160996041609906,
+      "preparation_is_cold_start_measurement": false,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "coreai_fast128": {
+      "raw_result": "coreai-diarization-fast128.json",
+      "runs_seconds": [
+        2.0003992916317657,
+        1.997120291693136,
+        1.9997538749594241
+      ],
+      "median_seconds": 1.9997538749594241,
+      "rtfx": 547.7274672225473,
+      "preparation_seconds": 0.21982670831494033,
+      "preparation_is_cold_start_measurement": false,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "fluid_fast32_profiled": {
+      "raw_result": "fluid-diarization-fast32-ane-profile.json",
+      "runs_seconds": [
+        6.152757208328694,
+        6.137882666662335,
+        6.132295791758224
+      ],
+      "median_seconds": 6.137882666662335,
+      "rtfx": 178.4524378331941,
+      "preparation_seconds": 6.18643574998714,
+      "preparation_is_cold_start_measurement": false,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "coreai_fast32": {
+      "raw_result": "coreai-diarization-fast32.json",
+      "runs_seconds": [
+        5.07720816670917,
+        5.0630289582768455,
+        5.147875124937855
+      ],
+      "median_seconds": 5.07720816670917,
+      "rtfx": 215.73275883819824,
+      "preparation_seconds": 0.2076071249321103,
+      "preparation_is_cold_start_measurement": false,
+      "thermal_states": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "fast128_speedup": 1.53119503686231,
+    "fluid128_profiled_prediction_seconds": [
+      2.659402750665322,
+      2.6361991674639285,
+      2.730003666249104
+    ],
+    "fluid128_profiled_prediction_calls": [
+      107,
+      107,
+      107
+    ],
+    "coreai128_graph_sum_seconds": [
+      1.7340818751836196,
+      1.7285272921435535,
+      1.7337565002962947
+    ],
+    "probabilities": [
+      {
+        "profile": "fast128",
+        "coreai_frames": 109531,
+        "fluid_frames": 109533,
+        "common_frames": 109531,
+        "mae": 0.0007649703766219318,
+        "maximum_error": 0.22640323638916016,
+        "threshold": 0.5,
+        "active_union_decisions": 83432,
+        "different_decisions": 495,
+        "active_union_disagreement": 0.005932975357177102,
+        "all_decision_disagreement": 0.0005649085646985785
+      },
+      {
+        "profile": "fast32",
+        "coreai_frames": 109531,
+        "fluid_frames": 109533,
+        "common_frames": 109531,
+        "mae": 0.0020203811582177877,
+        "maximum_error": 0.5408730506896973,
+        "threshold": 0.5,
+        "active_union_decisions": 83415,
+        "different_decisions": 1969,
+        "active_union_disagreement": 0.023604867230114488,
+        "all_decision_disagreement": 0.0022470807351343456
+      }
+    ],
+    "profile_wrapper_bit_preserves_unwrapped_fluid128_ane_probabilities": true,
+    "placement_all": {
+      "prediction_scopes": 12,
+      "unclosed_scopes": 0,
+      "ane_events": 24,
+      "gpu_events_target": 37,
+      "ane_labels": {
+        "Nemotron3Diarizer_fast128_main__Op1_AneInference Prediction": 24
+      },
+      "ane_counts_per_prediction": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "gpu_counts_per_prediction": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "ane_seconds": 0.281637874,
+      "gpu_sum_seconds": 0.011400704,
+      "prediction_scope_seconds": 0.417153749,
+      "interpretation": "60-second prefix, one warmup plus one measured pass, current FluidAudio fast128, computeUnits all. Placement diagnostic only, not throughput measurement. Hardware events matched by containment. Target exited 0.",
+      "launch_arguments": "all"
+    },
+    "placement_cpu_ane": {
+      "prediction_scopes": 12,
+      "unclosed_scopes": 0,
+      "ane_events": 48,
+      "gpu_events_target": 0,
+      "ane_labels": {
+        "Nemotron3Diarizer_fast128_main__Op0_AneInference Prediction": 48
+      },
+      "ane_counts_per_prediction": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "gpu_counts_per_prediction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ane_seconds": 0.279188252,
+      "prediction_scope_seconds": 0.30161075,
+      "interpretation": "60-second prefix, one warmup plus one measured pass, current FluidAudio fast128, CPU+ANE. Placement diagnostic only, not throughput measurement. Hardware events matched by containment. Target exited 0."
+    },
+    "quality_caveat": "Probability agreement is not human-annotated DER. Compare common frames; FluidAudio emits two additional tail frames. Current monolithic presets measured, not every alternative split/quantized preset."
+  },
+  "explanations": [
+    {
+      "cause": "Boundary policy and seam repair",
+      "confidence": "High: controlled public toggle",
+      "evidence": "Removing only FluidAudio seamGapRepair saves 1.65 seconds and increases errors 47 to 56. Matched fixed cuts give 79 errors in both systems. Most of the headline Parakeet gap is extra quality work."
+    },
+    {
+      "cause": "ANE-specific graph algebra and layout",
+      "confidence": "High for our own earlier controlled improvements; share versus FluidAudio not isolated",
+      "evidence": "Same-policy Core AI runtime improved 3.157 to 1.898 seconds with exact relative-attention Fourier representation, larger decoder batches and buffer reuse. Channels-first pointwise convolution and per-head attention differ from generic linear/batched-attention authoring. Fourier representation retains every relative offset, not approximate/truncated attention."
+    },
+    {
+      "cause": "Offline decoder batching",
+      "confidence": "High: call structure and stage timing",
+      "evidence": "Matched FluidAudio invokes 4,493 predictor and 5,661 joint synchronous CPU Core ML predictions over four workers. Our fastest run batches 74 independent utterance states into a 128-lane ANE graph, precomputes embedding gates and reuses strided buffers. Histories stay separate. Our Core ML control instead serially CPU-decodes, spending about 1.82 of 4.22 seconds there."
+    },
+    {
+      "cause": "Streaming predictor reuse on blanks",
+      "confidence": "Code-supported plus prior timings; no fresh isolated ablation",
+      "evidence": "FluidAudio English pipeline invokes predictor/joint inside each frame/symbol loop. Ours retains unchanged predictor output while scanning blanks, batches joint decisions and invalidates later guesses after nonblank. Prior 1.12-second-only comparison: 14.676 versus 22.479 seconds. Latest dual preview intentionally adds encoder work; do not compare it to those single-mode times."
+    },
+    {
+      "cause": "Diarization graph execution",
+      "confidence": "High for location of time; layout explanation is inference",
+      "evidence": "Current FluidAudio fast128 has ANE events in every traced prediction. CPU+ANE removes target GPU intervals and improves full time 3.36 to 3.06 seconds; ours is 2.00. Most remaining difference occurs inside predictions. Same cache/context policy and FP16 precision; our physical padding is larger, 448 versus 436. Exact layout/compiler/API contributions are not isolated."
+    }
+  ],
+  "limits": [
+    "No broad-corpus accuracy or energy ranking follows from these tests.",
+    "Core AI is not universally faster. Initial Core AI Parakeet was slower than FluidAudio. Fresh Watch-oriented Core ML V2 is slower than FluidAudio default.",
+    "Our V2 fast download is about 701 MB versus 464 MB for required FluidAudio V2 components. W8 versus palettized weights, FP16 reassociation, graph variants and retained CPU decoder weights are differences.",
+    "FluidAudio already uses concurrent encoder workers and reusable output backings. Those techniques are not unique to ours.",
+    "Current diarization includes newer FP16-I/O/gather-free exports than our historical comparison. This audit retests them. Alternate split W8A8 presets were not benchmarked.",
+    "Our targeted Core AI runtime requires OS 27. FluidAudio covers older OS versions and additional options. No conclusion about developers' skill or priorities is justified.",
+    "Mac speed ratios do not predict iPhone/Watch ratios."
+  ],
+  "raw_evidence_directory": "/Volumes/aiscratch/sttcoreai-work/experiments/fluidaudio-analysis-2026-10-07",
+  "raw_result_hashes": {
+    "coreai-v2-fixed.json": "0edc8b52670aaac1e6431d4c485762a166d5df50296e0b540017715833c53aa3",
+    "remote-load-aborted.json": "84f779ee5dc24400b10f58bad88ad274240451f30087a187f7bae7c4d549da62",
+    "fluid-v2-default-ssd.json": "5fea811067ae388b07630a611ad1ab2f5b7eecdf01ead9f3671332827c181ca4",
+    "fluid-v2-matched4.json": "f92822bdd19209461120140e0c95834053a4ebdbf4fafa79aa6226ef49327410",
+    "fluid-v2-no-repair.json": "7a1278efae06d84f621d71aa1b0e9341b7213aad52ba5fa21dccee765e09b9ad",
+    "fluid-v2-default-profile.json": "57566a6044dde13a1b9831bef0c1dcd69583afc29c03fa68d7beea6bef2c8a77",
+    "fluid-v2-matched4-profile.json": "277b5b0f4b1e1de7a58d2348931a727e11054719357a5fe51fa0394e63f24e51",
+    "initial-summary.json": "30216ecb2d6515980f44a3f11ca6416245a90adc0f6996f9e288509e3679e553",
+    "coreml-platform-compile.json": "11243d2497a066a5e894cce053e663f7fe2a75059a22b4ed4f843881add87f0b",
+    "coreml-v2-full.json": "aa79dd268d567981de293ce5b352f6384983e2fb3daec9fdc9661fa8e44a79ee",
+    "coreai-v2-serial.json": "c170fb053f5c9e458db5c872737a9474ce8f4619626f4c9921966f00dfe4438c",
+    "fluid-v2-matched1-profile.json": "394a22786ed24fb6cde109d9984e62752d43a93deb00b4422290120ad0e7ffd8",
+    "upstream-patches.json": "f99d621947681664de2859d50d6f1403b607a29987fdb87b054c354c269ed37f",
+    "upstream-diff.json": "71f0df1f84529a77e6bd48272d3bdc4639a3915c8d884f6a580d9e34f58b6086",
+    "fluid-diarization-fast128-new.json": "9a8122ffe7da550e816485be9599a908f8bc04751120b752e7126c8e188f90c2",
+    "coreai-diarization-fast128.json": "227f046e3727aba0ef375fad775312f890f98d2db43042aeee68d171111d3866",
+    "fluid-diarization-fast128-ane.json": "9217352974bf89f1ac50e27dd52c9cd6264230933e7e98b58626ca5f5d570a94",
+    "fluid-diarization-fast32-ane-profile.json": "eb8a890101c3e0b2157db2a94f6ae7ab98bb1fd29790e371eea18c9ed1eb59e9",
+    "coreai-diarization-fast32.json": "a74915db920059b7966bc3263720f3e6fd0ce2b1435d358f46c7fea114f6f49b",
+    "fluid-diarization-fast128-ane-profile.json": "9196dc6351fb9882b34aefcdc092055d618712ca84120cc39c62790aec353a06",
+    "fluid-diarization128-traced.json": "e487e8af3c7d4c145f50afc9e545a62cbee1db29fafb5cf95202b1cea5b04e73",
+    "fluid-current-all-placement.json": "6fdb0c5c0e6a31f2514c839919cb1f0de2850578bd85cbfd05e3b9ef0d3fac98",
+    "fluid-diarization128-ane-traced.json": "abe251f74fb1722664e5dfa4735f7513785ab9c5f5c69e812c9ad2299e040b5c",
+    "transcription-summary.json": "26c2947a5ed48fadf7750f90625c6be1deaa2dc902dd0ce264a5c2b1dea3e573",
+    "diarization-probability-comparison.json": "f9cc5b4c93df1a77a9132a27b230f905ea3942552fbf3f160e1ad385147cfa47",
+    "fluid-current-ane-placement.json": "7bed50a8c7f9091ced0d76a09fe429727089f78b367cc99f69194d5072bb2758",
+    "coreai-v2-asset-manifest.json": "180fefd1f14e531c5583c7f92c5c8fcf380ec5be80a42641f9a829829bba8a82",
+    "fluid-v2-asset-manifest.json": "16d4cb96a99dc15ca738e62b8c255ad30e7a747d3b17d2825ab779ff2f0dbb9a",
+    "coreai-diarization-asset-manifest.json": "1018ffb721924eb0bbb9278779a12bc3b981be0b65d2178645691181ffdf6890",
+    "fluid-diarization-new-asset-manifest.json": "d5daac8248529732acf550def286cd6ed4422d43b4999a3992ec588cb0c69e25",
+    "fluid-audit-diarization-files.json": "1846fca8c2088d3761bf11d485db05b2144848e4dcb11ab8c4bc76d2a70471bb",
+    "fluid-audit-diarization-fix.json": "a185a8db7d494966afb4fb852bfe7bad0692bf877f1c689fb3b6758cbef88b46"
+  },
+  "primary_references": [
+    "https://github.com/FluidInference/FluidAudio/pull/960",
+    "https://huggingface.co/FluidInference/nemotron-3-diarization-coreml",
+    "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml",
+    "https://machinelearning.apple.com/research/neural-engine-transformers"
+  ]
+}

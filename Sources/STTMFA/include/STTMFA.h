@@ -24,7 +24,9 @@ void stt_mfa_destroy(STTMFAEngine *engine);
 void stt_mfa_reset_cancellation(STTMFAEngine *engine);
 void stt_mfa_cancel(STTMFAEngine *engine);
 // words is a whitespace-separated normalized transcript. One output per word.
-// Returns 0 on success, 2 on cancellation, 1 on failure; never crosses the C ABI with an exception.
+// Returns 0 on complete alignment, 3 on a verified complete-word prefix,
+// 2 on cancellation, 1 on failure. Unresolved prefix-tail spans are {-1, -1}.
+// Never crosses the C ABI with an exception.
 int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t samples,
                       const char *words, STTMFAWordSpan *spans, int32_t span_capacity,
                       char *error, size_t error_capacity);

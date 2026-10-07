@@ -10,6 +10,38 @@ import Testing
     #expect(text.words[4].units == 5..<7)
 }
 
+@Test func mfaRecoveryUsesWindowPercentageRatherThanAFixedWordCap() throws {
+    let text = MFAAlignmentText(transcript: (0..<100).map { "word\($0)" }.joined(separator: " "))
+    let spans: [Range<Int>?] = (0..<90).map { ($0 * 50)..<($0 * 50 + 50) } + Array(repeating: nil, count: 10)
+    let recovered = try text.wordTimings(spans: spans, duration: 50, allowsPartial: true)
+    #expect(recovered.map(\.text) == text.words.map(\.text))
+    #expect(recovered.count == 100)
+    #expect(recovered[89].startSeconds == 44.5)
+    #expect(recovered[89].endSeconds == 45)
+    #expect(recovered[90].startSeconds == 45)
+    #expect(recovered.last?.endSeconds == 50)
+}
+
+@Test func mfaRecoveryRejectsLargeOrUnanchoredGapsAndIncompleteInteriorWords() {
+    let text = MFAAlignmentText(transcript: (0..<20).map { "word\($0)" }.joined(separator: " "))
+    let good: [Range<Int>?] = (0..<18).map { ($0 * 50)..<($0 * 50 + 50) } + [nil, nil]
+    #expect(throws: GraniteError.self) { try text.wordTimings(spans: good, duration: 20, allowsPartial: true) }
+    #expect(throws: GraniteError.self) { try text.wordTimings(spans: good, duration: 10, allowsPartial: false) }
+    let tooMany: [Range<Int>?] = (0..<17).map { ($0 * 50)..<($0 * 50 + 50) } + [nil, nil, nil]
+    #expect(throws: GraniteError.self) { try text.wordTimings(spans: tooMany, duration: 9, allowsPartial: true) }
+    var interior = good; interior[17] = nil; interior[19] = 950..<1000
+    #expect(throws: GraniteError.self) { try text.wordTimings(spans: interior, duration: 10, allowsPartial: true) }
+}
+
+@Test func mfaRecoveryCountsDisplayWordsInsteadOfExpandedNumbers() throws {
+    let text = MFAAlignmentText(transcript: "one two three four five six seven eight nine 21")
+    let spans: [Range<Int>?] = (0..<9).map { ($0 * 100)..<($0 * 100 + 100) } + [nil, nil]
+    let words = try text.wordTimings(spans: spans, duration: 10, allowsPartial: true)
+    #expect(words.last?.text == "21")
+    #expect(words.last?.startSeconds == 9)
+    #expect(words.last?.endSeconds == 10)
+}
+
 @Test func longAlignmentWindowsKeepEveryWordAndBoundAudio() throws {
     let words = (0..<100).map { STTWordTiming(text: "word\($0)", startSeconds: Double($0)*2,
                                            endSeconds: Double($0)*2 + 0.4) }

@@ -173,7 +173,7 @@ struct STTMFAEngine {
         BaseFloat LogLikelihood(int32 frame, int32 index) override { engine.check(); return kaldi::DecodableAmDiagGmmScaled::LogLikelihood(frame,index); }
     };
 
-    void align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans) {
+    bool align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans) {
         check();
         std::vector<int32> ids;
         auto lex = lexicon(words, ids);
@@ -193,15 +193,25 @@ struct STTMFAEngine {
         if (!decoder.ReachedFinal()) {
             check(); decode_options.beam = 40; decoder.SetOptions(decode_options); decoder.Decode(&decodable);
         }
-        if (!decoder.ReachedFinal()) throw std::runtime_error("MFA could not align this transcript to the audio");
+        const bool complete = decoder.ReachedFinal();
         fst::VectorFst<kaldi::LatticeArc> path;
         if (!decoder.GetBestPath(&path)) throw std::runtime_error("MFA alignment path is empty");
         std::vector<int32> alignment, output_words;
         kaldi::LatticeWeight weight;
         fst::GetLinearSymbolSequence(path, &alignment, &output_words, &weight);
-        if (output_words != ids) throw std::runtime_error("MFA alignment changed the supplied transcript");
+        if (output_words.size() > ids.size() || !std::equal(output_words.begin(), output_words.end(), ids.begin()) ||
+            (complete && output_words != ids)) throw std::runtime_error("MFA alignment changed the supplied transcript");
         std::vector<std::vector<int32>> phone_alignment;
-        if (!kaldi::SplitToPhones(transitions, alignment, &phone_alignment)) throw std::runtime_error("MFA phone alignment is invalid");
+        if (!kaldi::SplitToPhones(transitions, alignment, &phone_alignment)) {
+            // A partial decoder path may stop inside its last phone. Discard
+            // only that phone, and revalidate every remaining transition.
+            if (complete || phone_alignment.empty() || std::any_of(phone_alignment.back().begin(), phone_alignment.back().end(),
+                    [&](int32 id) { return transitions.IsFinal(id); }))
+                throw std::runtime_error("MFA phone alignment is invalid");
+            alignment.resize(alignment.size() - phone_alignment.back().size());
+            if (!kaldi::SplitToPhones(transitions, alignment, &phone_alignment))
+                throw std::runtime_error("MFA partial phone alignment is invalid");
+        }
         std::vector<int32> phones, starts, ends; int32 frame = 0;
         for (const auto &phone : phone_alignment) {
             if (phone.empty()) throw std::runtime_error("MFA emitted an empty phone");
@@ -210,11 +220,24 @@ struct STTMFAEngine {
         }
         // Recover lexical boundaries from the exact decoded phones and original
         // pronunciations. Silence between words is not assigned to either word.
+        std::fill(spans, spans + words.size(), STTMFAWordSpan{-1, -1});
+        size_t target = complete ? words.size() : output_words.size();
         std::unordered_map<uint64_t,bool> failed;
         std::function<bool(size_t,size_t)> match = [&](size_t word, size_t phone) {
             check();
             while (phone < phones.size() && phones[phone] == silence) ++phone;
-            if (word == words.size()) return phone == phones.size();
+            if (word == target) {
+                if (complete || phone == phones.size()) return phone == phones.size();
+                // The label of the unfinished next word is emitted on its
+                // first phone. Any remaining complete phones must be a prefix
+                // of that word, never arbitrary ignored acoustic evidence.
+                if (word >= words.size()) return false;
+                for (const auto &pron : pronunciations(words[word])) {
+                    size_t remaining = phones.size() - phone;
+                    if (remaining < pron.phones.size() && std::equal(phones.begin() + phone, phones.end(), pron.phones.begin())) return true;
+                }
+                return false;
+            }
             uint64_t key = (static_cast<uint64_t>(word) << 32) | phone;
             if (failed.count(key)) return false;
             for (const auto &pron : pronunciations(words[word])) {
@@ -226,7 +249,16 @@ struct STTMFAEngine {
             }
             failed[key] = true; return false;
         };
-        if (!match(0,0)) throw std::runtime_error("Could not recover word boundaries from MFA phone alignment");
+        bool matched = match(0,0);
+        if (!matched && !complete && target > 0) {
+            // The last emitted word label need not have completed its phones.
+            --target; failed.clear(); matched = match(0,0);
+        }
+        if (!matched || (!complete && target == 0))
+            throw std::runtime_error("Could not recover word boundaries from MFA phone alignment (" +
+                std::to_string(output_words.size()) + "/" + std::to_string(words.size()) + " words, " +
+                std::to_string(feats.NumRows()) + " frames)");
+        return complete;
     }
 };
 
@@ -248,7 +280,8 @@ extern "C" int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t
         if (!engine || !pcm || samples <= 0 || !text || !spans) throw std::runtime_error("Invalid MFA input");
         auto words = Split(text);
         if (samples <= 0 || samples > 120 * 16000 || !pcm || !engine || words.empty() || words.size() > 4096 || words.size() > static_cast<size_t>(capacity)) throw std::runtime_error("Invalid MFA word output capacity");
-        engine->align(pcm, samples, words, spans); return 0;
+        if (engine->align(pcm, samples, words, spans)) return 0;
+        Error(error, error_capacity, "MFA returned an incomplete alignment path"); return 3;
     } catch (const Cancelled &) { Error(error, error_capacity, "MFA alignment cancelled"); return 2; }
     catch (const std::exception &e) { Error(error, error_capacity, e.what()); }
     catch (...) { Error(error, error_capacity, "Unknown MFA alignment failure"); }

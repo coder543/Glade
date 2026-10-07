@@ -1,3 +1,4 @@
+import Accelerate
 import CoreML
 import Foundation
 import os
@@ -27,6 +28,8 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     private let policy: Policy
     private let cpuOnly: Bool
     private let concurrency: Int
+    private let batchedCPUDecoder: Bool
+    private let singleThreadedBLAS: Bool
     private let features: ParakeetFeatures
     private let decoder: ParakeetCPUDecoder
     private let progress: @Sendable (GranitePreparationProgress) async -> Void
@@ -41,7 +44,8 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     var recordingFixedChunks: Bool { metadata.vad == nil }
     var recordingBatchSize: Int { policy.recording_batch_size }
 
-    init(directory: URL, cpuOnly: Bool, concurrency: Int = 1,
+    init(directory: URL, cpuOnly: Bool, concurrency: Int = 1, batchedCPUDecoder: Bool = false,
+         singleThreadedBLAS: Bool = false,
          progress: @escaping @Sendable (GranitePreparationProgress) async -> Void,
          timing: @escaping @Sendable (String, Double) -> Void) throws {
         let metadata = try JSONDecoder().decode(Metadata.self,
@@ -83,6 +87,8 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
         }
         self.directory = directory; self.metadata = metadata; self.policy = policy
         self.cpuOnly = cpuOnly; self.concurrency = concurrency
+        self.batchedCPUDecoder = batchedCPUDecoder
+        self.singleThreadedBLAS = singleThreadedBLAS
         self.progress = progress; self.timing = timing
         features = try ParakeetFeatures(directory: directory, melBins: metadata.mel_bins)
         decoder = try ParakeetCPUDecoder(directory: directory, layerCount: metadata.decoder_layers)
@@ -167,13 +173,25 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
             for (index, result) in results { hidden[index] = result }
         }
         let decoderStart = ProcessInfo.processInfo.systemUptime
+        // This scope has no suspension points. Restore the thread-local policy
+        // before returning the actor's executor thread to other work.
+        let previousThreading = BLASGetThreading()
+        if singleThreadedBLAS && BLASSetThreading(BLAS_THREADING_SINGLE_THREADED) != 0 {
+            throw GraniteError.invalidBundle("single-threaded BLAS is unavailable")
+        }
+        defer { if singleThreadedBLAS { _ = BLASSetThreading(previousThreading) } }
+        let decodeIndices = pcm.indices.filter { !hidden[$0].isEmpty }
+        let decoded = batchedCPUDecoder && !decodeIndices.isEmpty
+            ? try decoder.decodeBatch(decodeIndices.map { (hidden[$0], valid[$0], capacity) })
+            : try decodeIndices.map { try decoder.decode(encoded: hidden[$0], frames: valid[$0], capacity: capacity) }
         var transcripts: [GraniteTranscript] = []
+        var decodedIndex = 0
         for index in pcm.indices {
             if hidden[index].isEmpty {
                 transcripts.append(GraniteTranscript(text: "", tokenIDs: [], audioSeconds: Double(pcm[index].count)/16000))
             } else {
-                let result = try decoder.decode(encoded: hidden[index], frames: valid[index], capacity: capacity)
-                transcripts.append(try decoder.transcript(result, sampleCount: pcm[index].count))
+                transcripts.append(try decoder.transcript(decoded[decodedIndex], sampleCount: pcm[index].count))
+                decodedIndex += 1
             }
         }
         timing("decoder", ProcessInfo.processInfo.systemUptime-decoderStart)

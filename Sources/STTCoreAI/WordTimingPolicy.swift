@@ -25,6 +25,9 @@ public protocol STTForcedAligning: Sendable {
     func prepare() async throws
     func unload() async throws
     func wordTimings(pcm: [Float], transcript: String, language: String) async throws -> [STTWordTiming]
+    /// Native bounds are available for window selection or a failure fallback.
+    func boundedWordTimings(pcm: [Float], transcript: String, native: [STTWordTiming]?,
+                           language: String) async throws -> [STTWordTiming]
 }
 
 extension STTForcedAligning {
@@ -137,7 +140,7 @@ actor STTRecordingAlignment {
 /// Use coarse native word bounds only to select bounded alignment windows.
 /// Recognition context, original transcript and recording offsets are preserved.
 extension STTForcedAligning {
-    func boundedWordTimings(pcm: [Float], transcript: String, native: [STTWordTiming]?,
+    public func boundedWordTimings(pcm: [Float], transcript: String, native: [STTWordTiming]?,
                            language: String) async throws -> [STTWordTiming] {
         let maximum = await maximumAudioSeconds
         let duration = Double(pcm.count) / 16000
@@ -160,6 +163,7 @@ extension STTForcedAligning {
 struct STTAlignmentWindow {
     let samples: Range<Int>
     let text: String
+    let words: [STTWordTiming]
     static func make(words: [STTWordTiming], sampleCount: Int, maximumSeconds: Double) throws -> [Self] {
         let duration = Double(sampleCount) / 16000
         guard maximumSeconds.isFinite, maximumSeconds > 1, !words.isEmpty,
@@ -177,7 +181,10 @@ struct STTAlignmentWindow {
             guard end > begin, Double(end) / 16000 >= words[last-1].endSeconds else {
                 throw GraniteError.invalidBundle("word exceeds the bounded alignment window")
             }
-            result.append(.init(samples: begin..<end, text: words[first..<last].map(\.text).joined(separator: " ")))
+            let offset = Double(begin) / 16000
+            result.append(.init(samples: begin..<end, text: words[first..<last].map(\.text).joined(separator: " "),
+                words: words[first..<last].map { .init(text: $0.text, startSeconds: $0.startSeconds - offset,
+                    endSeconds: $0.endSeconds - offset) }))
             first = last
         }
         return result

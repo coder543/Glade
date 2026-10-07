@@ -205,6 +205,18 @@ path supports the normal `--trace` option; it validates both acoustic call count
 Watch tracing continues to use `run_compute_probe.py` because its hardware table
 does not expose complete inference intervals.
 
+For a Mac-only Core ML TDT decoder experiment, add `--coreml-batched-decoder`
+to use the existing CPU matrix-matrix decoder over the bundle's bounded
+recording batch. Without the flag, chunks decode separately. This does not
+change shipping runtime defaults, model weights, encoder concurrency or cuts.
+The CLI records the selected path, thermal state and native token/word timings
+so a scalar/batched comparison can check more than text. Compare full recordings
+with the same `--coreml-strategy`, model directory and concurrency. The index of
+[runtime comparisons](../Comparisons/README.md) links the separate analyses.
+`--coreml-single-threaded-blas` additionally selects Accelerate's public
+thread-local single-thread policy only during synchronous decoder work, then
+restores the previous policy. It is a separate memory/throughput experiment.
+
 ### Watch GGUF experiment
 
 The Watch benchmark target links the sibling SwiftLlamaCPP package. Its Watch
