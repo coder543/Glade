@@ -1,0 +1,58 @@
+"""Mac-only placement capture, releasing warm synthesis after Instruments starts."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Device'))
+from run_device import RecordingStarted
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--binary', type=Path, required=True)
+    parser.add_argument('--model', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    ready, release = args.output/'ready', args.output/'release'
+    notification = RecordingStarted()
+    # Instruments records the target's environment. Pass only runtime basics;
+    # shell credentials and unrelated developer settings do not belong in traces.
+    environment = {key: value for key, value in os.environ.items()
+        if key in ['PATH', 'HOME', 'TMPDIR', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'LC_CTYPE']}
+    benchmark = tracer = None
+    try:
+        with (args.output/'benchmark.log').open('w') as log, (args.output/'trace.log').open('w') as trace_log:
+            benchmark = subprocess.Popen([str(args.binary.resolve()), '--model', str(args.model),
+                '--output', str(args.output/'benchmark.json'), '--runs', '20',
+                '--ready-file', str(ready), '--release-file', str(release)], stdout=log, stderr=subprocess.STDOUT, env=environment)
+            deadline = time.monotonic()+180
+            while not ready.exists():
+                if benchmark.poll() is not None:
+                    raise RuntimeError('Benchmark exited before ready; see benchmark.log')
+                if time.monotonic() > deadline:
+                    raise RuntimeError('Benchmark preparation exceeded three minutes')
+                time.sleep(.05)
+            tracer = subprocess.Popen(['xcrun', 'xctrace', 'record', '--template', 'Core AI',
+                '--instrument', 'os_signpost', '--attach', str(benchmark.pid), '--time-limit', '10s',
+                '--output', str(args.output/'placement.trace'),
+                '--notify-tracing-started', notification.name], stdout=trace_log, stderr=subprocess.STDOUT, env=environment)
+            seconds = notification.wait(tracer, args.output/'trace.log')
+            print(f'Instruments confirmed recording after {seconds:.2f}s; releasing warm synthesis', flush=True)
+            release.touch()
+            if benchmark.wait(timeout=60): raise RuntimeError('Benchmark failed; see benchmark.log')
+            if tracer.wait(timeout=60): raise RuntimeError('Trace failed; see trace.log')
+            print('Capture complete', flush=True)
+    finally:
+        notification.close()
+        for process in [benchmark,tracer]:
+            if process is not None and process.poll() is None:
+                process.terminate()
+                try: process.wait(timeout=5)
+                except subprocess.TimeoutExpired: process.kill();process.wait()
+
+
+if __name__ == '__main__': main()

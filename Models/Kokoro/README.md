@@ -1,0 +1,102 @@
+# Kokoro-82M Core AI prototype
+
+A specialized Swift **phonemes → 24 kHz mono PCM** runtime for
+[hexgrad/Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M).
+This is an unpublished Mac experiment. The repository/package names remain
+STTCoreAI; no app integration or iPhone qualification is included.
+
+Kokoro is non-autoregressive: ALBERT encodes phonemes, bidirectional LSTMs predict
+integer durations, duration expansion creates acoustic positions, and convolutional
+prosody/acoustic networks feed an iSTFTNet waveform generator. It has no generated
+text-token loop. It is predominantly convolutional, but LSTMs, utterance-wide
+instance normalization, periodic Snake activations and Fourier synthesis require
+more care than a plain CTC encoder.
+
+The qualified layout uses public Apple APIs:
+
+| Stage | Implementation |
+| --- | --- |
+| Text ALBERT and CNN | Core AI, ANE preferred |
+| Duration/text/shared bidirectional LSTMs | CPU Accelerate, FP32; input projections batched across positions |
+| F0/noise prediction and acoustic decoder | Core AI, ANE preferred |
+| Harmonic source and 20-point STFT | Native CPU |
+| Convolutional waveform generator | Core AI, explicitly GPU preferred |
+| 20-point inverse STFT / overlap-add | Native CPU |
+
+The generator's fully FP16 ANE experiments either produced large numerical
+errors or aborted inside Apple's runtime after successful preparation. The
+qualified generator uses FP16 kernels/inputs and FP32 normalization statistics
+on GPU. An ANE preference on that FP32-statistics graph produced correct output
+at essentially the GPU control's latency; preference alone establishes no
+placement. **This is not a qualified all-ANE vocoder.** See the
+[measurements and rejected experiments](../../Benchmarks/Kokoro/README.md).
+
+## Semantics
+
+- Original weights, vocabulary, length-dependent voice tables and 24 kHz output.
+- Durations retain ties-to-even rounding and the original minimum of one frame.
+- Global normalization excludes padding. Every convolution masks extra positions
+  before the next kernel. Independent waveform chunks are not substituted.
+- Large-stride transposed convolution uses an exactly equivalent polyphase
+  convolution. FP32 authoring comparisons against the original model pass below
+  `4e-6` relative RMS.
+- Four-dimensional conditioning projections preserve channel broadcast axes.
+  A linear/chunk/unsqueeze expression produced an incorrect temporal bias in
+  Core AI when channel and temporal dimensions were both 512.
+- The seeded native Gaussian source preserves the source distribution; it does
+  not promise PyTorch's exact RNG sequence. A matched Gaussian fixture is
+  available for numerical qualification.
+
+The general experiment has 128 token slots including the two boundary tokens,
+256 acoustic frames (up to 6.4 seconds generated audio), and the `af_heart` and
+`am_adam` voice tables. Smaller experiments use the same learned weights.
+Over-capacity input throws; it is not silently truncated or split.
+
+## Swift
+
+```swift
+let bundle = try KokoroModelBundle(directory: modelDirectory)
+let kokoro = try KokoroSynthesizer(bundle: bundle)
+try await kokoro.prepare()
+let speech = try await kokoro.synthesize(phonemes: "həlˈO.", voice: "af_heart")
+// speech.pcm: Float samples at speech.sampleRate == 24_000
+// speech.tokenDurations: original 25 ms acoustic-frame counts, including boundaries
+```
+
+`.automatic` follows the bundle's validated per-stage compute preferences.
+`.gpu` and `.cpu` are explicit control policies. The current library does not
+force an unqualified all-ANE generator.
+
+Grapheme-to-phoneme conversion is separate, as in upstream `KModel`. The export
+and reference scripts use the original Misaki `KPipeline(model=False)`. This
+prototype does not yet supply a Swift G2P frontend or paragraph scheduling.
+
+## Export and run
+
+Authoring dependencies tested: Python 3.11, PyTorch 2.9.0, transformers 5.12.1,
+coreai-torch 0.4.2, kokoro 0.9.4, misaki 0.9.4, and spaCy's `en_core_web_sm` 3.8.
+The source checkpoint directory supplies `config.json`, `kokoro-v1_0.pth`,
+`README.md` and `voices/{af_heart,am_adam}.pt`. Resolve/download one upstream
+snapshot, then verify its files against the Hub's recorded hashes.
+
+```sh
+python Models/Kokoro/export.py --checkpoint /path/to/upstream \
+  --output /path/to/bundle --tokens 128 --frames 256
+swift build -c release --product kokoro-coreai-bench
+.build/release/kokoro-coreai-bench --model /path/to/bundle \
+  --phonemes 'həlˈO.' --output /path/to/result.json --runs 5
+```
+
+The CLI writes a WAV alongside its report. Timed synthesis includes packing,
+CPU recurrence, all neural stages, harmonic synthesis and inverse STFT. G2P,
+preparation and WAV file writing are separate. `--clear-caches` invalidates only
+this bundle's entries through the public Core AI cache API. This does not prove
+that every underlying driver/compiler cache is cold.
+
+`--fixture` uses the source Gaussian samples and durations for comparisons;
+normal performance reports do not use that override. Graph fixtures and audio
+are research artifacts, not required distribution files. Retained assets and
+measurements live on aiscratch, outside Git.
+
+Weights and upstream Kokoro code use Apache-2.0; see [UPSTREAM-LICENSE](UPSTREAM-LICENSE).
+Kokoro acknowledges StyleTTS2/iSTFTNet in its upstream documentation.

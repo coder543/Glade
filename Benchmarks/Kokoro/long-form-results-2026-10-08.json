@@ -1,0 +1,195 @@
+{
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "voice": "af_heart",
+  "speed": 1,
+  "source": "https://github.com/coder543/stt-bench-matrix/blob/main/samples/jfk_rice_16k.txt",
+  "source_revision": "454f8edb6bf69b9c6630bafadda1da0c0a919614",
+  "source_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+  "source_words": 2201,
+  "g2p_seconds": 0.8286654589464888,
+  "ignored_unsupported_symbols": {
+    "[": 1
+  },
+  "protocol": "One complete sequential warm phonemes-to-PCM pass per runtime. Original Misaki, identical 240 chunks at <=64 IPA scalars, no word splits; no inserted gaps/crossfades. Cache clearing included for MLX, WAV I/O excluded; prep and G2P separate. Separate reference-sized control uses original KPipeline 41 chunks.",
+  "upstream_kokoro_revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+  "fluidaudio_revision": "0c0f113e8db4b862b19a99ce9fd7c9da73324f5f",
+  "cohere_hf_revision": "fe70d0d31095b1c02bd6c41a151be854948caa8d",
+  "normalization": "Whisper EnglishTextNormalizer reconciles spoken numbers; benchmark normalization also reported",
+  "memory_scope": "Client physical footprint plus neural no-footprint ledger at the same sample, every 20ms, including preparation/warmup. External compiler processes excluded.",
+  "batch4_correctness": {
+    "relative_wave_rms": 0.0,
+    "max_absolute_wave_error": 0,
+    "identical_chunk_coverage": true,
+    "identical_token_durations": true,
+    "identical_sample_counts": true
+  },
+  "mlx_cache_limit_bytes": 1073741824,
+  "mlx_memory_guideline_bytes": 4294967296,
+  "invalid_runs": [
+    "Initial uncapped low-level MLX loop interrupted amid memory pressure; lacks final report and is excluded. First Core AI pass rejected unsupported opening bracket; complete rerun filters it identically to the upstream KModel."
+  ],
+  "results": [
+    {
+      "runtime": "Core AI sequential",
+      "complete": true,
+      "rendered_chunks": 240,
+      "audio_seconds": 819.025,
+      "synthesis_seconds": 33.34300095879007,
+      "rtfx": 24.563625841965013,
+      "wall_seconds_with_wav": 33.392878083279356,
+      "preparation_seconds": 0.7523813750594854,
+      "sampled_peak_client_plus_neural_bytes": 480429256,
+      "scores": {
+        "whisper_english": {
+          "errors": 17,
+          "reference_words": 2220,
+          "hypothesis_words": 2220,
+          "wer": 0.0076576576576576575,
+          "substitutions": 11,
+          "deletions": 3,
+          "insertions": 3
+        },
+        "benchmark": {
+          "errors": 19,
+          "reference_words": 2219,
+          "hypothesis_words": 2217,
+          "wer": 0.008562415502478594,
+          "substitutions": 13,
+          "deletions": 4,
+          "insertions": 2
+        }
+      }
+    },
+    {
+      "runtime": "Core AI generator batch 4",
+      "complete": true,
+      "rendered_chunks": 240,
+      "audio_seconds": 819.025,
+      "synthesis_seconds": 34.03690049983561,
+      "rtfx": 24.062854959544733,
+      "wall_seconds_with_wav": 34.109677833272144,
+      "preparation_seconds": 1.0857155416160822,
+      "sampled_peak_client_plus_neural_bytes": 832668896,
+      "scores": {
+        "whisper_english": {
+          "errors": 17,
+          "reference_words": 2220,
+          "hypothesis_words": 2220,
+          "wer": 0.0076576576576576575,
+          "substitutions": 11,
+          "deletions": 3,
+          "insertions": 3
+        },
+        "benchmark": {
+          "errors": 19,
+          "reference_words": 2219,
+          "hypothesis_words": 2217,
+          "wer": 0.008562415502478594,
+          "substitutions": 13,
+          "deletions": 4,
+          "insertions": 2
+        }
+      }
+    },
+    {
+      "runtime": "FluidAudio v3 matched chunks",
+      "complete": true,
+      "rendered_chunks": 240,
+      "audio_seconds": 819.4,
+      "synthesis_seconds": 97.01995879225433,
+      "rtfx": 8.445684889998299,
+      "wall_seconds_with_wav": 97.07751124992501,
+      "preparation_seconds": 15.033843458397314,
+      "sampled_peak_client_plus_neural_bytes": 2065517496,
+      "scores": {
+        "whisper_english": {
+          "errors": 16,
+          "reference_words": 2220,
+          "hypothesis_words": 2221,
+          "wer": 0.007207207207207207,
+          "substitutions": 9,
+          "deletions": 3,
+          "insertions": 4
+        },
+        "benchmark": {
+          "errors": 18,
+          "reference_words": 2219,
+          "hypothesis_words": 2218,
+          "wer": 0.00811176205497972,
+          "substitutions": 11,
+          "deletions": 4,
+          "insertions": 3
+        }
+      },
+      "chunk_set": "chunks",
+      "fast_vocoder_chunks": 240
+    },
+    {
+      "runtime": "MLX-Audio FP16, cache clearing",
+      "complete": true,
+      "rendered_chunks": 240,
+      "audio_seconds": 819.175,
+      "synthesis_seconds": 68.9708368673455,
+      "rtfx": 11.877121363273488,
+      "wall_seconds_with_wav": 69.09572991600726,
+      "preparation_seconds": 0.09065895795356482,
+      "sampled_peak_client_plus_neural_bytes": 2283291824,
+      "scores": {
+        "whisper_english": {
+          "errors": 17,
+          "reference_words": 2220,
+          "hypothesis_words": 2217,
+          "wer": 0.0076576576576576575,
+          "substitutions": 8,
+          "deletions": 6,
+          "insertions": 3
+        },
+        "benchmark": {
+          "errors": 19,
+          "reference_words": 2219,
+          "hypothesis_words": 2215,
+          "wer": 0.008562415502478594,
+          "substitutions": 11,
+          "deletions": 6,
+          "insertions": 2
+        }
+      },
+      "chunk_set": "chunks"
+    },
+    {
+      "runtime": "FluidAudio v3 reference-sized chunks",
+      "complete": true,
+      "rendered_chunks": 41,
+      "audio_seconds": 732.55,
+      "synthesis_seconds": 467.89001549978275,
+      "rtfx": 1.565645719576891,
+      "wall_seconds_with_wav": 467.9188175832387,
+      "preparation_seconds": 16.122826958307996,
+      "sampled_peak_client_plus_neural_bytes": 8560451096,
+      "scores": {
+        "whisper_english": {
+          "errors": 10,
+          "reference_words": 2220,
+          "hypothesis_words": 2218,
+          "wer": 0.0045045045045045045,
+          "substitutions": 6,
+          "deletions": 3,
+          "insertions": 1
+        },
+        "benchmark": {
+          "errors": 12,
+          "reference_words": 2219,
+          "hypothesis_words": 2217,
+          "wer": 0.005407841369986481,
+          "substitutions": 8,
+          "deletions": 3,
+          "insertions": 1
+        }
+      },
+      "chunk_set": "native_chunks",
+      "fast_vocoder_chunks": 1
+    }
+  ]
+}

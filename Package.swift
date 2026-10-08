@@ -15,7 +15,8 @@ let package = Package(
         .executable(name: "diarization-coreai-bench", targets: ["DiarizationCoreAIBench"]),
         .executable(name: "qwen-aligner-coreai-bench", targets: ["QwenAlignerCoreAIBench"]),
         .executable(name: "qwen-asr-coreai-bench", targets: ["QwenASRCoreAIBench"]),
-        .executable(name: "mfa-align-bench", targets: ["MFAAlignBench"])
+        .executable(name: "mfa-align-bench", targets: ["MFAAlignBench"]),
+        .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"])
     ],
     targets: [
         .target(name: "STTMFA", exclude: ["vendor/provenance.json"], publicHeadersPath: "include", cxxSettings: [
@@ -38,6 +39,7 @@ let package = Package(
         .executableTarget(name: "QwenAlignerCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "QwenASRCoreAIBench", dependencies: ["STTCoreAI"]),
         .executableTarget(name: "MFAAlignBench", dependencies: ["STTCoreAI"]),
+        .executableTarget(name: "KokoroCoreAIBench", dependencies: ["STTCoreAI"]),
         .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"], resources: [.process("Fixtures")])
     ],
     cxxLanguageStandard: .cxx17

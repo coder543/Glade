@@ -1,6 +1,6 @@
 # STTCoreAI
 
-Swift speech transcription for macOS 27 and iOS 27, using Apple's Core AI
+Swift speech transcription and experimental synthesis for macOS 27 and iOS 27, using Apple's Core AI
 runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
 **Granite Speech 5.0 470M TurboCTC**, **Parakeet TDT V2/V3**, and
 **Cohere Transcribe**, **Parakeet Ultra**, and **Qwen3-ASR 1.7B**, each with its
@@ -8,9 +8,17 @@ own specialized graph/runtime.
 The smaller [Parakeet TDT–CTC 110M](Models/Parakeet110M/README.md) offers both
 decoding modes from one shared encoder, selected with the Swift API or the
 CLI's `--decoding tdt|ctc`. Both modes provide native word timings.
-The library prefers the Neural Engine. Explicit GPU scheduling is experimental
+Speech recognizers prefer the Neural Engine. Explicit GPU scheduling is experimental
 and opt-in; preference does not guarantee every operator's placement.
 The shipping library and CLI use public Apple APIs only.
+
+[Kokoro-82M](Models/Kokoro/README.md) adds an unpublished phonemes-to-PCM synthesis
+prototype: the tuned M3 experiment generates 4.575 seconds of audio in about
+142 ms (32.3×), versus 323 ms through MLX-Audio. Its text, prosody and acoustic
+stages prefer ANE, with CPU recurrent
+prediction and an explicitly GPU waveform generator. The current Mac work
+qualifies numerical outputs and measures input-profile padding separately;
+it does not establish an all-ANE generator or iPhone support.
 
 Apps can share on-device specializations by setting the Info.plist string
 `STTCoreAIModelCacheAppGroup` to an entitled App Group identifier and using the
