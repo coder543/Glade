@@ -9,8 +9,12 @@ struct KokoroCPU: Sendable {
     let weights: [Float]
     let layout: [String: Tensor]
 
-    init(directory: URL) throws {
-        weights = try ParakeetFeatures.floats(directory.appendingPathComponent("cpu.f32"))
+    init(directory: URL, float16Storage: Bool = false) throws {
+        if float16Storage {
+            let bytes = try Data(contentsOf:directory.appendingPathComponent("cpu.f16"))
+            guard bytes.count.isMultiple(of:2) else {throw KokoroError.invalidBundle("misaligned CPU weight storage")}
+            weights = bytes.withUnsafeBytes {$0.bindMemory(to:Float16.self).map(Float.init)}
+        } else { weights = try ParakeetFeatures.floats(directory.appendingPathComponent("cpu.f32")) }
         layout = try JSONDecoder().decode([String: Tensor].self, from: Data(contentsOf: directory.appendingPathComponent("cpu.json")))
         guard weights.count <= 30_000_000, layout.values.allSatisfy({ tensor in
             tensor.offset >= 0 && tensor.count > 0 && tensor.offset <= weights.count - tensor.count

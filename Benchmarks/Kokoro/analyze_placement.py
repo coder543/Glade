@@ -13,9 +13,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--directory',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--category',default='Kokoro')
+    p.add_argument('--process',default='kokoro-coreai-bench')
     args=p.parse_args();root=args.directory
     events=[e for e in rows(root/'signposts.xml') if e['subsystem']=='STTCoreAI'
-        and e['category']=='Kokoro' and e['process'].startswith('kokoro-coreai-bench (')]
+        and e['category']==args.category and e['process'].startswith(args.process+' (')]
     pending={};scopes=defaultdict(list)
     for event in sorted(events,key=lambda e:e['time']):
         key=event['identifier']
@@ -24,7 +26,7 @@ def main():
             name,start=pending.pop(key);scopes[name].append((start,event['time']))
     if pending:raise RuntimeError('Incomplete stage scopes')
     ane=[e for e in rows(root/'ane.xml') if e['event-label']=='Neural Engine Prediction']
-    gpu=[e for e in rows(root/'gpu.xml') if e['process'].startswith('kokoro-coreai-bench (')]
+    gpu=[e for e in rows(root/'gpu.xml') if e['process'].startswith(args.process+' (')]
     stages={}
     for name,intervals in scopes.items():
         ns=[];gs=[];nt=[]

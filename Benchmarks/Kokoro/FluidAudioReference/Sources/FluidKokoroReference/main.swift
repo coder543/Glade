@@ -8,6 +8,8 @@ import Synchronization
     static func main() async {
         do {
             let args = CommandLine.arguments
+            if args.contains("--paradee-stages") {try await ParadeeStages.run(args:args);return}
+            if args.contains("--paradee") {try await ParadeeControl.run(args:args);return}
             func option(_ key: String) -> String? {
                 guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
                 return args[i + 1]

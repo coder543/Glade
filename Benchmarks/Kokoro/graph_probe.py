@@ -48,12 +48,9 @@ async def main():
         lengths = dict(bert=reference['tokens'],text=reference['tokens'],f0=reference['frames']*2,
                        noise=reference['frames']*2,latent=reference['frames']*2,spectrum=reference['frames']*120+1)
         for key, value in outputs.items():
+            if key == 'text': continue
             actual = value.numpy().astype(np.float32)[...,:lengths[key]].reshape(-1)
             target = np.fromfile(args.model/'fixture'/(key+'.f32'), dtype=np.float32)
-            if key == 'text':
-                # Stored teacher text is after its LSTM; compare CNN separately
-                # in authoring, then compare LSTM outputs in the Swift benchmark.
-                continue
             errors[key] = float(np.linalg.norm(actual-target)/np.linalg.norm(target))
         row = dict(stage=name, device_preference=device, preparation_seconds=preparation, seconds=times,
                    median_seconds=statistics.median(times), relative_rms=errors)

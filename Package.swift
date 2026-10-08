@@ -16,7 +16,8 @@ let package = Package(
         .executable(name: "qwen-aligner-coreai-bench", targets: ["QwenAlignerCoreAIBench"]),
         .executable(name: "qwen-asr-coreai-bench", targets: ["QwenASRCoreAIBench"]),
         .executable(name: "mfa-align-bench", targets: ["MFAAlignBench"]),
-        .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"])
+        .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"]),
+        .executable(name: "tts-coreai-bench", targets: ["KokoroCoreAIBench"])
     ],
     targets: [
         .target(name: "STTMFA", exclude: ["vendor/provenance.json"], publicHeadersPath: "include", cxxSettings: [

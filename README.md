@@ -20,6 +20,14 @@ prediction and an explicitly GPU waveform generator. The current Mac work
 qualifies numerical outputs and measures input-profile padding separately;
 it does not establish an all-ANE generator or iPhone support.
 
+[Paradee-8M](Models/Paradee/README.md) adds a specialized single-voice English
+synthesis experiment. Its 12.3 MB mixed-precision bundle generates the full Moon
+speech reference in 8.43 seconds (95.6×), versus 47.37 seconds through the unchanged
+FluidAudio default on this M3. Text, prosody and acoustic decoding execute on ANE,
+with a GPU generator and native CPU recurrence/FFT/phase correction. Both outputs
+pass the complete-text Cohere check. This is Mac qualification; bundles remain
+unpublished. See [the measurements](Benchmarks/Paradee/README.md).
+
 Apps can share on-device specializations by setting the Info.plist string
 `STTCoreAIModelCacheAppGroup` to an entitled App Group identifier and using the
 same model files. All library loaders, retry invalidation and `STTModelCache`

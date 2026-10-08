@@ -43,20 +43,34 @@ import Synchronization
                 }
             }
             defer { sampler.cancel() }
-            let bundle = try KokoroModelBundle(directory: directory)
+            let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String:Any]
+            let isParadee = metadata?["model_family"] as? String == "paradee"
             if args.contains("--clear-caches") { try STTModelCache.deleteEntries(in: directory) }
             let begin = ProcessInfo.processInfo.systemUptime
-            let synth = try KokoroSynthesizer(bundle: bundle,
-                computePolicy: policy,
-                stageTiming: { name, seconds in cpuTimings.withLock { $0[name, default: []].append(seconds) } },
-                diagnosticOutput: diagnosticCallback)
+            let verbose = args.contains("--verbose-stages")
+            let stageTiming: @Sendable (String,Double)->Void = { name, seconds in
+                cpuTimings.withLock { $0[name,default:[]].append(seconds) }
+                if verbose {FileHandle.standardOutput.write(Data("Finished \(name): \(seconds)s\n".utf8))}
+            }
+            let synth: TTSRuntime
+            let stagePreferences: [String:String]
+            let batchSize: Int
+            if isParadee {
+                let bundle = try ParadeeModelBundle(directory:directory)
+                synth = .paradee(try ParadeeSynthesizer(bundle:bundle,computePolicy:policy,stageTiming:stageTiming,diagnosticOutput:diagnosticCallback))
+                stagePreferences=bundle.computeUnits;batchSize=1
+            } else {
+                let bundle = try KokoroModelBundle(directory:directory)
+                synth = .kokoro(try KokoroSynthesizer(bundle:bundle,computePolicy:policy,stageTiming:stageTiming,diagnosticOutput:diagnosticCallback))
+                stagePreferences=bundle.computeUnits;batchSize=bundle.vocoderBatchCapacity
+            }
             try await synth.prepare()
             let prepare = ProcessInfo.processInfo.systemUptime-begin
             let preparationStages = cpuTimings.withLock { $0.filter { $0.key.hasPrefix("prepare_") }.mapValues { median($0) } }
-            print("Prepared Kokoro in \(prepare) seconds")
+            print("Prepared \(synth.name) in \(prepare) seconds")
             if let plan = option("--chunks") {
                 try await KokoroLongForm.run(synth: synth, planURL: URL(filePath: plan), output: URL(filePath: outputPath),
-                    preparation: prepare, batchSize: bundle.vocoderBatchCapacity, memory: { peakMemory.withLock { $0 } })
+                    preparation: prepare, batchSize: batchSize, memory: { peakMemory.withLock { $0 } })
                 try await synth.unload()
                 return
             }
@@ -79,12 +93,13 @@ import Synchronization
             var errors: [String: Double] = [:]
             if args.contains("--fixture") {
                 for (name, value) in diagnostics.withLock({ $0 }) {
-                    let file = name == "text_lstm" ? "text" : name
+                    let file = !isParadee && name == "text_lstm" ? "text" : name
                     var expected = try floats(directory.appendingPathComponent("fixture/\(file).f32"))
-                    if ["bert", "text_lstm"].contains(name) {
-                        let count = expected.count/512
+                    if ["bert", "text_lstm", "cnn", "asr_tokens"].contains(name) && !(isParadee && name == "text_lstm") {
+                        let channels = isParadee ? (name == "asr_tokens" ? 512 : 192) : 512
+                        let count = expected.count/channels
                         var transposed = [Float](repeating: 0, count: expected.count)
-                        for c in 0..<512 { for t in 0..<count { transposed[t*512+c] = expected[c*count+t] } }
+                        for c in 0..<channels { for t in 0..<count { transposed[t*channels+c] = expected[c*count+t] } }
                         expected = transposed
                     }
                     if value.count == expected.count {
@@ -107,7 +122,7 @@ import Synchronization
                 "voice":voice,"phonemes":phonemes,"token_durations":result.tokenDurations,"stages":stages,
                 "relative_rms":errors,"memory":memory(),"sampled_peak_memory":peakMemory.withLock { $0 },
                 "waveform":waveformURL.path,"teacher_durations":teacherDurations != nil,
-                "device_preference":option("--device") ?? "automatic", "stage_preferences":bundle.computeUnits]
+                "device_preference":option("--device") ?? "automatic", "stage_preferences":stagePreferences,"model_family":isParadee ? "paradee" : "kokoro"]
             try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted,.sortedKeys])
                 .write(to: URL(filePath: outputPath), options: .atomic)
             print("\(result.audioSeconds) s audio in \(median(times)) s: \(result.audioSeconds/median(times))×")

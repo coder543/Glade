@@ -40,11 +40,22 @@ struct KokoroSignal: Sendable {
     }
 
     func harmonics(f0: [Float], seed: UInt64, gaussian: [Float]? = nil) throws -> [Float] {
-        let sampleCount = f0.count * 300, spectrumFrames = sampleCount/5+1
+        try spectrum(source(f0: f0, seed: seed, gaussian: gaussian))
+    }
+
+    func source(f0: [Float], seed: UInt64, gaussian: [Float]? = nil, compactNoise: Bool = false) throws -> [Float] {
+        let sampleCount = f0.count * 300
         guard !f0.isEmpty, f0.allSatisfy(\.isFinite) else { throw KokoroError.nonfiniteOutput }
         var source = [Float](repeating: 0, count: sampleCount)
-        let noise = gaussian ?? Self.gaussian(count: sampleCount*9, seed: seed)
-        guard noise.count == sampleCount*9, noise.allSatisfy(\.isFinite) else { throw KokoroError.invalidBundle("source noise length or values are invalid") }
+        let compact = compactNoise && gaussian == nil
+        let noiseCount = sampleCount*(compact ? 1 : 9)
+        let noise = gaussian ?? Self.gaussian(count: noiseCount, seed: seed)
+        guard noise.count == noiseCount, noise.allSatisfy(\.isFinite) else { throw KokoroError.invalidBundle("source noise length or values are invalid") }
+        // The learned source projects independent Gaussian channels to one
+        // scalar before tanh. Their weighted sum is exactly Gaussian with
+        // variance sigma² * sum(weight²). Preserve its distribution with one
+        // draw per sample; explicit nine-channel reference fixtures stay exact.
+        let noiseGain = sqrtf(sourceWeight.reduce(Float(0)) {$0+$1*$1})
         var phase = [Float](repeating: 0, count: f0.count*9)
         for harmonic in 0..<9 {
             var accumulated: Double = 0
@@ -71,9 +82,9 @@ struct KokoroSignal: Sendable {
             for offset in 0..<count {
                 let t = first+offset, voiced = f0[t/300] > 10
                 let amplitude: Float = voiced ? 0.003 : 0.1/3
-                var sum = sourceBias
+                var sum = sourceBias + (compact ? amplitude*noiseGain*noise[t] : 0)
                 for h in 0..<9 {
-                    let value = (voiced ? sines[offset*9+h] * 0.1 : 0) + amplitude * noise[t*9+h]
+                    let value = (voiced ? sines[offset*9+h] * 0.1 : 0) + (compact ? 0 : amplitude * noise[t*9+h])
                     sum += value * sourceWeight[h]
                 }
                 source[t] = sum
@@ -81,6 +92,12 @@ struct KokoroSignal: Sendable {
         }
         var length = Int32(source.count)
         vvtanhf(&source, source, &length)
+        return source
+    }
+
+    func spectrum(_ source: [Float]) throws -> [Float] {
+        guard source.count >= 20, source.allSatisfy(\.isFinite) else { throw KokoroError.nonfiniteOutput }
+        let spectrumFrames = source.count/5+1
         var frames = [Float](repeating: 0, count: spectrumFrames*20)
         for t in 0..<spectrumFrames { for n in 0..<20 {
             var sample = t*5+n-10

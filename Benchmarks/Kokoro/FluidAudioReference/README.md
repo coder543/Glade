@@ -41,3 +41,19 @@ For the full-transcript control, also pass `--chunks /path/to/plan.json` and
 optionally `--chunk-set native_chunks` for the original KPipeline's longer
 chunks. Audio is written incrementally. The [long-form report](../LongForm.md)
 describes the shared input and its coverage checks.
+
+## Paradee control
+
+Pass `--paradee --device cpu|ane` to call `ParadeeManager` with the same reference
+phonemes, optionally with `--chunks PLAN.json`. Its initialization is outside the
+clock and may retain English frontend assets, although phoneme synthesis bypasses
+G2P. Warm timing includes host expansion, noise generation and both models.
+
+`--paradee-stages` audits the CPU-only model predictions separately using the
+public `ParadeeModelStore` and public Core ML API. It also measures unpacking,
+expansion, packing and output copies. Optional `--variant fp32` and
+`--strategy fastPrediction` isolate those choices. The scope audit generates its
+own deterministic unit Gaussian for the input noise; waveform equality with the
+SDK's random generator is not asserted. No upstream SDK code is edited.
+
+See [Paradee's local measurements and M5 claim audit](../../Paradee/README.md).

@@ -167,6 +167,7 @@ class Text(nn.Module):
         self.project = copy.deepcopy(source.bert_encoder)
         self.convs = nn.ModuleList(Conv(block[0]) for block in source.text_encoder.cnn)
         self.norms = nn.ModuleList(copy.deepcopy(block[1]) for block in source.text_encoder.cnn)
+        self.channels = source.text_encoder.embedding.embedding_dim
 
     def forward(self, embeddings, text_embedding, valid):
         embeddings = self.embedding_norm(embeddings + self.token_type + self.position)
@@ -179,7 +180,7 @@ class Text(nn.Module):
         text = text_embedding * mask
         for conv, norm in zip(self.convs, self.norms):
             text = conv(text)
-            text = F.layer_norm(text.transpose(1, 3), (512,), norm.gamma, norm.beta, norm.eps).transpose(1, 3)
+            text = F.layer_norm(text.transpose(1, 3), (self.channels,), norm.gamma, norm.beta, norm.eps).transpose(1, 3)
             text = F.leaky_relu(text, .2) * mask
         return bert * mask, text
 

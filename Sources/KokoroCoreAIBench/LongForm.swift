@@ -4,7 +4,7 @@ import Foundation
 import STTCoreAI
 
 enum KokoroLongForm {
-    static func run(synth: KokoroSynthesizer, planURL: URL, output: URL, preparation: Double,
+    static func run(synth: TTSRuntime, planURL: URL, output: URL, preparation: Double,
                     batchSize: Int,
                     memory: @Sendable () -> [String: UInt64]) async throws {
         let data = try Data(contentsOf: planURL)
@@ -54,7 +54,7 @@ enum KokoroLongForm {
         print("Core AI \(Double(samples)/24000)s audio in \(inference)s: \(Double(samples)/24000/inference)x")
     }
 
-    private static func render(_ phonemes: String, synth: KokoroSynthesizer, seed: UInt64) async throws -> [(String, KokoroSynthesis)] {
+    private static func render(_ phonemes: String, synth: TTSRuntime, seed: UInt64) async throws -> [(String, KokoroSynthesis)] {
         do { return [(phonemes, try await synth.synthesize(phonemes: phonemes, seed: seed))] }
         catch KokoroError.audioTooLong {
             let scalars = Array(phonemes.unicodeScalars)
