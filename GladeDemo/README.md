@@ -28,15 +28,19 @@ Voice menus use the bundle's built-in voices and the included LibriSpeech/Kokoro
 examples. Complete generation saves a WAV; streaming starts playback and generates
 ahead of its playback position. Adaptive startup/refill targets use the observed
 source sequence rate, excluding initial preparation and full-buffer idle time.
-The player supports pause/resume and seeking once
-generation completes. Audio and input text can be copied/shared. Phased/resident
+Queued streaming audio drains through the same player after generation finishes;
+it is not interrupted to reopen the saved WAV. The player supports pause/resume
+and seeking once generation completes. Audio and input text can be copied/shared. Phased/resident
 execution, batching, speed where supported, and English MFA timings are selectable.
 
 Settings manages independent demo downloads through SwiftModelHub, resolving
 latest Hugging Face main once per transfer and verifying file hashes. Updates
 compare runtime files, so README-only changes do not request a weight download.
 Languages can be selected independently from the bundle's published file groups.
-An initial download uses the default language; adding a language and updating
+An initial download selects the user's current language when supported, or the
+sole language when there is only one. The language chooser appears only when a
+multilingual model has no matching language; its Languages action remains
+available for managing downloads afterward. Adding a language and updating
 reuse unchanged shared files after SwiftModelHub checks their HF checksums.
 Removing a language retains resources needed by other installed languages.
 Model actions include metadata, preparation/placement inspection, and clearing a

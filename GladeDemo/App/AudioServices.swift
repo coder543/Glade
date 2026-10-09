@@ -149,6 +149,23 @@ struct StreamPlaybackClock {
     }
 }
 
+/// Generation finishing must not interrupt PCM that is already playing.
+/// Tokens also reject callbacks belonging to a stopped/replaced stream.
+struct StreamPlaybackDrain {
+    private var pending = Set<UUID>()
+    private(set) var finishedFile: URL?
+    mutating func enqueue() -> UUID { let token = UUID(); pending.insert(token); return token }
+    mutating func played(_ queuedToken: UUID) -> URL? {
+        guard pending.remove(queuedToken) != nil else { return nil }
+        return pending.isEmpty ? finishedFile : nil
+    }
+    mutating func finish(_ file: URL) -> URL? {
+        finishedFile = file
+        return pending.isEmpty ? file : nil
+    }
+    mutating func reset() { self = .init() }
+}
+
 @MainActor @Observable final class AudioPlayer {
     private var filePlayer: AVAudioPlayer?
     private var streamEngine: AVAudioEngine?
@@ -157,6 +174,7 @@ struct StreamPlaybackClock {
     @ObservationIgnored private var startedStream = false
     @ObservationIgnored private var pausedByUser = false
     @ObservationIgnored private var streamClock = StreamPlaybackClock()
+    @ObservationIgnored private var streamDrain = StreamPlaybackDrain()
     @ObservationIgnored private var ticker: Task<Void,Never>?
     var isPlaying = false
     var position: Double = 0
@@ -221,7 +239,14 @@ struct StreamPlaybackClock {
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.pcm.count))!
         buffer.frameLength = buffer.frameCapacity
         audio.pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
-        node!.scheduleBuffer(buffer)
+        let token = streamDrain.enqueue()
+        node!.scheduleBuffer(buffer, completionCallbackType:.dataPlayedBack) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, let file = self.streamDrain.played(token) else { return }
+                do { try self.load(file, at:self.duration) }
+                catch { self.playbackError = error.localizedDescription }
+            }
+        }
         if startedStream, node!.isPlaying, let rendered = renderedSeconds {
             streamClock.enqueue(renderedSeconds:rendered,submittedThrough:duration)
         }
@@ -236,8 +261,13 @@ struct StreamPlaybackClock {
     }
     func completeStream(_ url: URL) throws {
         tick()
-        let offset = position, playing = isPlaying || (!startedStream && !pausedByUser)
-        try load(url, autoplay: playing, at: offset)
+        let autoplay = !pausedByUser
+        streaming = false; playbackBuffer = nil
+        if let ready = streamDrain.finish(url) {
+            try load(ready, autoplay:autoplay && !startedStream, at:startedStream ? duration : position)
+        } else if !startedStream && autoplay {
+            try node?.playAudio(); isPlaying = true; startedStream = true
+        }
     }
     func toggle() {
         if let player = filePlayer {
@@ -251,12 +281,18 @@ struct StreamPlaybackClock {
             }
         }
     }
-    func seek(_ seconds: Double) { guard let filePlayer else { return }; filePlayer.currentTime = min(duration,max(0,seconds)); position = filePlayer.currentTime }
+    func seek(_ seconds: Double) {
+        if let filePlayer { filePlayer.currentTime = min(duration,max(0,seconds)); position = filePlayer.currentTime }
+        else if let file = streamDrain.finishedFile {
+            do { try load(file, autoplay:isPlaying, at:seconds) }
+            catch { playbackError = error.localizedDescription }
+        }
+    }
     func stop() {
         filePlayer?.stop(); filePlayer = nil; node?.stop(); streamEngine?.stop(); node = nil; streamEngine = nil
         playbackBuffer = nil; streaming = false; isPlaying = false; position = 0; duration = 0
         playbackError = nil
         startedStream = false; pausedByUser = false
-        streamClock = StreamPlaybackClock(); startupTargetSeconds = 2
+        streamClock = StreamPlaybackClock(); streamDrain.reset(); startupTargetSeconds = 2
     }
 }

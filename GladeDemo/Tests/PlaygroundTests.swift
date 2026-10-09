@@ -4,6 +4,40 @@ import Glade
 import GladeTools
 @testable import GladeDemoCore
 
+private func languageCatalog(_ identifiers:[String], defaultLanguage:String) throws -> ModelLanguageDownloads {
+    let profiles = identifiers.map { ModelLanguageDownloads.Language(id:$0,name:$0,files:[$0+".bin"]) }
+    return try ModelLanguageDownloads(defaultLanguage:defaultLanguage,sharedFiles:["shared.bin"],languages:profiles,
+        fileSizes:Dictionary(uniqueKeysWithValues:(["shared.bin"]+identifiers.map{$0+".bin"}).map{($0,Int64(0))}))
+}
+
+@Test func initialDownloadSelectsTheSoleLanguageWithoutPrompting() throws {
+    #expect(InitialModelDownload.selection(catalog:nil,userLanguage:"ja-JP") == .bundle)
+    let catalog = try languageCatalog(["en-US"],defaultLanguage:"en-US")
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"ja-JP") == .language("en-US"))
+}
+
+@Test func initialDownloadMatchesLanguageAndRegionalVariants() throws {
+    let catalog = try languageCatalog(["en-GB","en-US","fr-FR","zh"],defaultLanguage:"en-US")
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"en-GB") == .language("en-GB"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"en-Latn-GB") == .language("en-GB"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"en_US") == .language("en-US"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"fr-CA") == .language("fr-FR"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"zh-Hant-TW") == .language("zh"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"en-AU") == .language("en-US"))
+    #expect(InitialModelDownload.selection(catalog:catalog,userLanguage:"ko-KR") == .chooseLanguage)
+}
+
+@MainActor @Test func pocketVoiceNamesUseConsistentCapitalization() {
+    let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at:root) }
+    let store = PlaygroundStore(root:root)
+    store.ttsModelID = "pocket"
+    #expect(store.voiceName("alba") == "Alba")
+    #expect(store.voiceName("anna") == "Anna")
+    #expect(store.voiceName("estelle") == "Estelle")
+    #expect(store.voiceName("rafael") == "Rafael")
+}
+
 @MainActor @Test func recorderReadinessReflectsProcessingAndModelAvailability() {
     let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
     defer { try? FileManager.default.removeItem(at:root) }
@@ -93,6 +127,35 @@ import GladeTools
     clock.resume(renderedSeconds:0,position:3)
     #expect(clock.position(renderedSeconds:0.5,submittedThrough:7)==3.5)
     #expect(clock.position(renderedSeconds:.nan,submittedThrough:7)==0)
+}
+
+@Test func finishedGenerationLeavesQueuedAudioPlayingUntilItDrains() {
+    var drain = StreamPlaybackDrain()
+    let first = drain.enqueue(), second = drain.enqueue()
+    let file = URL(filePath:"/unused/generated.wav")
+    #expect(drain.finish(file) == nil)
+    #expect(drain.finishedFile == file)
+    #expect(drain.played(first) == nil)
+    #expect(drain.played(first) == nil)
+    #expect(drain.played(second) == file)
+    #expect(drain.played(second) == nil)
+}
+
+@Test func oldStreamCallbacksCannotCompleteAReplacementStream() {
+    var drain = StreamPlaybackDrain()
+    let old = drain.enqueue()
+    drain.reset()
+    let replacement = drain.enqueue(), file = URL(filePath:"/unused/replacement.wav")
+    #expect(drain.finish(file) == nil)
+    #expect(drain.played(old) == nil)
+    #expect(drain.played(replacement) == file)
+}
+
+@Test func generationFinishingAfterAudioAlreadyDrainedMakesTheFileReady() {
+    var drain = StreamPlaybackDrain()
+    let queued = drain.enqueue(), file = URL(filePath:"/unused/generated.wav")
+    #expect(drain.played(queued) == nil)
+    #expect(drain.finish(file) == file)
 }
 
 private actor DemoASRFake {

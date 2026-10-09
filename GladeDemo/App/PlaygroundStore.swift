@@ -10,6 +10,30 @@ struct ASRTimingResult: Identifiable, Codable {
     let seconds: Double?
 }
 
+enum InitialModelDownload: Equatable {
+    case bundle, language(String), chooseLanguage
+
+    static func selection(catalog: ModelLanguageDownloads?, userLanguage: String) -> Self {
+        guard let catalog else { return .bundle }
+        if catalog.languages.count == 1 { return .language(catalog.languages[0].id) }
+        let normalized = userLanguage.replacingOccurrences(of:"_",with:"-").lowercased()
+        if let exact = catalog.languages.first(where: { $0.id.lowercased() == normalized }) {
+            return .language(exact.id)
+        }
+        let locale = Locale(identifier:userLanguage)
+        let code = locale.language.languageCode?.identifier
+        let matches = catalog.languages.filter {
+            Locale(identifier:$0.id).language.languageCode?.identifier == code
+        }
+        guard let first = matches.first else { return .chooseLanguage }
+        if let region = locale.region?.identifier,
+           let regional = matches.first(where:{ Locale(identifier:$0.id).region?.identifier == region }) {
+            return .language(regional.id)
+        }
+        return .language(matches.first(where:{ $0.id == catalog.defaultLanguage })?.id ?? first.id)
+    }
+}
+
 struct DemoASRServices: Sendable {
     var transcribe: @Sendable (URL, URL, ASROptions,
         @escaping @Sendable (String, Double?) async -> Void,
@@ -28,6 +52,8 @@ struct DemoASRServices: Sendable {
     var ttsModelID = "kokoro"
     var installed = Set<String>()
     var transfers: [String: TransferProgress] = [:]
+    var downloading = Set<String>()
+    var languageModel: ToolModel?
     var modelErrors: [String: String] = [:]
     var updates = Set<String>()
     var placements: [String: [ComponentPlacement]] = [:]
@@ -146,17 +172,33 @@ struct DemoASRServices: Sendable {
     func voiceName(_ id: String) -> String {
         if let voice = ExampleVoices.all.first(where: { $0.id == id }) { return voice.name }
         if ttsModel.family == .kokoro { return id.split(separator: "_").dropFirst().joined(separator: " ").capitalized }
-        switch id { case "af_heart": return "Heart"; case "alba": return "Alba"; default: return id }
+        if ttsModel.family == .pocket { return id.capitalized }
+        switch id { case "af_heart": return "Heart"; default: return id }
     }
     func download(_ model: ToolModel, languages: Set<String>? = nil) {
         guard downloadTasks[model.id] == nil else { return }
         modelErrors[model.id] = nil
+        downloading.insert(model.id)
         downloadTasks[model.id] = Task {
+            defer {
+                transfers[model.id] = nil; downloadTasks[model.id] = nil
+                downloading.remove(model.id)
+            }
             do {
-                try await models.download(model, languages:languages) { [self] progress in self.transfers[model.id] = progress }
+                var selection = languages
+                if selection == nil && !installed.contains(model.id) {
+                    let catalog = try await models.languageCatalog(model)
+                    try Task.checkCancellation()
+                    let userLanguage = Locale.preferredLanguages.first ?? Locale.autoupdatingCurrent.identifier
+                    switch InitialModelDownload.selection(catalog:catalog,userLanguage:userLanguage) {
+                    case .bundle: break
+                    case .language(let id): selection = [id]
+                    case .chooseLanguage: languageModel = model; return
+                    }
+                }
+                try await models.download(model, languages:selection) { [self] progress in self.transfers[model.id] = progress }
                 updates.remove(model.id); placements[model.id] = nil; await refresh()
             } catch { if !(error is CancellationError) { modelErrors[model.id] = Self.detail(error) } }
-            transfers[model.id] = nil; downloadTasks[model.id] = nil
         }
     }
     func removeLanguage(_ language: String, from model: ToolModel) async {

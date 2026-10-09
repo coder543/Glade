@@ -5,7 +5,6 @@ import GladeTools
 struct SettingsView: View {
     @Bindable var store: PlaygroundStore
     @State private var benchmark: ModelTask?
-    @State private var languageModel: ToolModel?
     @State private var deletion: ToolModel?
     @State private var notices = false
     @State private var inspected: ToolModel?
@@ -51,7 +50,7 @@ struct SettingsView: View {
         }
         .sheet(item:$benchmark) { kind in BenchmarkSheet(store:store,kind:kind).frame(minWidth:320,minHeight:500) }
         .sheet(isPresented:$notices) { NoticesView(store:store).frame(minWidth:320,minHeight:500) }
-        .sheet(item:$languageModel) { model in ModelLanguagesView(store:store,model:model).frame(minWidth:320,minHeight:420) }
+        .sheet(item:$store.languageModel) { model in ModelLanguagesView(store:store,model:model).frame(minWidth:320,minHeight:420) }
         .sheet(item:$inspected) { model in ModelInfoView(store:store,model:model).frame(minWidth:320,minHeight:500) }
         .confirmationDialog("Remove \(deletion?.name ?? "model")?",isPresented:Binding(get:{deletion != nil},set:{if !$0 {deletion = nil}}),titleVisibility:.visible) {
             Button("Remove model",role:.destructive) { if let model = deletion { store.delete(model) }; deletion = nil }
@@ -77,7 +76,7 @@ struct SettingsView: View {
                     else if model.family == .mfa { Text("Native CPU acoustic alignment").font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                if store.transfers[model.id] != nil {
+                if store.downloading.contains(model.id) {
                     Button { store.cancelDownload(model) } label: { Image(systemName:"xmark.circle") }.accessibilityLabel("Cancel \(model.name) download")
                 } else if store.installed.contains(model.id) {
                     if store.updates.contains(model.id) {
@@ -85,14 +84,14 @@ struct SettingsView: View {
                     } else { Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.glade).accessibilityLabel("Installed") }
                     Menu {
                         Link("Model source",destination:model.sourceURL)
-                        if model.task == .tts { Button("Languages") { languageModel = model } }
+                        if model.task == .tts { Button("Languages") { store.languageModel = model } }
                         Button("Bundle metadata") { inspected = model }
                         Button("Prepare & inspect") { inspected = model; store.prepare(model) }.disabled(store.busy)
                         if model.family != .mfa { Button("Clear preparation cache") { store.clearCache(model) }.disabled(store.busy) }
                         Button("Remove",role:.destructive) { deletion = model }.disabled(store.busy)
                     } label: { Image(systemName:"ellipsis.circle") }.accessibilityLabel("\(model.name) actions")
                 } else {
-                    Button { if model.task == .tts { languageModel = model } else { store.download(model) } } label: { Image(systemName:"arrow.down.circle") }.accessibilityLabel("Download \(model.name)")
+                    Button { store.download(model) } label: { Image(systemName:"arrow.down.circle") }.accessibilityLabel("Download \(model.name)")
                 }
             }
             if let progress = store.transfers[model.id] {
@@ -103,6 +102,8 @@ struct SettingsView: View {
                     Text(ByteCountFormatter.string(fromByteCount:Int64(progress.bytesPerSecond),countStyle:.file)+"/s")
                     if let left = progress.remainingSeconds { Text("· "+eta(left)+" left") }
                 }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            } else if store.downloading.contains(model.id) {
+                ProgressView("Preparing download").font(.caption)
             }
             if let error = store.modelErrors[model.id] { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
         }
@@ -213,21 +214,25 @@ struct ModelLanguagesView: View {
                         Text("Download the languages you need. Shared model files are stored once.").font(.callout).foregroundStyle(.secondary)
                         ForEach(catalog.languages) { language in
                             HStack {
+                                Text(language.name)
+                                Spacer()
                                 Toggle(language.name,isOn:Binding(get:{ selected.contains(language.id) },set:{ value in
                                     if value { selected.insert(language.id) } else { selected.remove(language.id) }
-                                })).disabled(installed.contains(language.id))
-                                if installed.contains(language.id) {
-                                    Button(role:.destructive) {
+                                })).labelsHidden().toggleStyle(.switch).disabled(installed.contains(language.id))
+                                Button(role:.destructive) {
                                         Task { await store.removeLanguage(language.id,from:model); installed = (try? await store.models.installedLanguages(model)) ?? []; selected = installed }
-                                    } label: { Image(systemName:"trash") }.accessibilityLabel("Remove \(language.name)").disabled(store.busy || store.transfers[model.id] != nil)
-                                }
+                                } label: { Image(systemName:"trash").frame(width:32,height:32) }
+                                    .buttonStyle(.plain).accessibilityLabel("Remove \(language.name)")
+                                    .disabled(store.busy || store.downloading.contains(model.id) || !installed.contains(language.id))
+                                    .opacity(installed.contains(language.id) ? 1 : 0)
+                                    .accessibilityHidden(!installed.contains(language.id))
                             }
                         }
                         if let bytes = try? catalog.bytes(for:selected) {
                             Text(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)+" selected, including shared files").font(.caption).foregroundStyle(.secondary)
                         }
                         Button("Download selected languages") { store.download(model,languages:selected); dismiss() }
-                            .buttonStyle(.borderedProminent).disabled(selected.isEmpty || selected.isSubset(of:installed) || store.transfers[model.id] != nil || (store.busy && store.installed.contains(model.id)))
+                            .buttonStyle(.borderedProminent).disabled(selected.isEmpty || selected.isSubset(of:installed) || store.downloading.contains(model.id) || (store.busy && store.installed.contains(model.id)))
                     } else if error == nil {
                         Text("This model uses one download.")
                         if !store.installed.contains(model.id) {
