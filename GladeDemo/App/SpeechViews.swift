@@ -210,8 +210,7 @@ struct TTSView: View {
                         HStack {
                             Button { PlatformServices.copyAudio(file) } label: { Label("Copy audio",systemImage:"doc.on.doc") }
                             ShareLink(item:AudioShare(url:file),preview:SharePreview("Generated speech",image:Image(systemName:"waveform"))) { Label("Share audio",systemImage:"square.and.arrow.up") }
-                            Button { PlatformServices.copy(store.ttsText) } label: { Label("Copy text",systemImage:"text.alignleft") }
-                        }.buttonStyle(.bordered)
+                        }.labelStyle(.iconOnly).buttonStyle(.bordered)
                     }
                     if !store.ttsWords.isEmpty {
                         DisclosureGroup("Word timings · \(store.ttsWords.reduce(0){$0+$1.words.count}) words") {
