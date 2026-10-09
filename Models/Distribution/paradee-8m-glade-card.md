@@ -13,10 +13,7 @@ Mixed-precision conversion of [Paradee-8M v1.0](https://huggingface.co/sahilmahe
 a single-voice English distillation of Kokoro. It accepts phonemes and generates
 mono 24 kHz Float PCM with its learned `af_heart` voice.
 
-Glade is a native Swift library for speech inference on Apple silicon, using
-Core AI, Core ML, and model-specific host implementations. Its runtime source is
-currently private. This repository distributes the model assets and runtime
-metadata used by that library. Python is export/measurement tooling, not an
+Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
 application dependency. Mac qualification is included; iPhone and Watch
 qualification is not claimed. Download weights and configuration from one snapshot.
 

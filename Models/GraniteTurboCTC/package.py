@@ -34,9 +34,7 @@ pipeline_tag: automatic-speech-recognition
 
 # Granite Speech 5.0 470M TurboCTC for Glade
 
-Glade is a native Swift library for on-device speech inference on Apple
-silicon. This repository supplies converted model assets and configuration for
-Glade's model-specific host runtime. Glade's runtime source is currently private.
+Converted model assets and runtime configuration for Glade.
 
 Glade conversion of IBM's English CTC speech recognizer, pinned to
 [{metadata['revision']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}).

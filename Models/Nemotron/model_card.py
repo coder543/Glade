@@ -60,9 +60,7 @@ tags: [core-ai, apple-neural-engine, streaming, quantized]
 
 # {title} for Glade
 
-Glade is a native Swift library for on-device speech inference on Apple
-silicon. This repository supplies converted model assets and configuration for
-Glade's model-specific host runtime. Glade's runtime source is currently private.
+Converted model assets and runtime configuration for Glade.
 
 Glade assets using Apple Core AI APIs, derived from [{metadata['repository']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}), revision `{metadata['revision']}`.
 Targets physical Apple silicon devices running macOS 27 or iOS 27. These are source `.aimodel` assets that specialize on the device, not Core ML models or precompiled device-specific binaries.

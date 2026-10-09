@@ -13,10 +13,7 @@ Native-context conversion of [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Ko
 It accepts phonemes and generates mono 24 kHz Float PCM. The bundle includes
 `af_heart` and `am_adam`; measurements use `af_heart` at speed 1.
 
-Glade is a native Swift library for speech inference on Apple silicon, using
-Core AI, Core ML, and model-specific host implementations. Its runtime source is
-currently private. This repository distributes the model assets and runtime
-metadata used by that library. Python is export/measurement tooling, not an
+Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
 application dependency. Mac qualification is included; iPhone and Watch
 qualification is not claimed. Download weights and configuration from one snapshot.
 

@@ -22,25 +22,25 @@
     {
       "repo": "coder543/kokoro-82m-glade",
       "result": {
-        "url": "https://huggingface.co/coder543/kokoro-82m-glade/commit/ef68da954074fc07d07ccdb4a65a1dbbd735b056"
+        "url": "https://huggingface.co/coder543/kokoro-82m-glade/commit/0f4ebe76b320b9ae3047c7e5fc9eb920f92d6b7b"
       }
     },
     {
       "repo": "coder543/paradee-8m-glade",
       "result": {
-        "url": "https://huggingface.co/coder543/paradee-8m-glade/commit/81944f3fbfd49f34102cf4800707e393578ab045"
+        "url": "https://huggingface.co/coder543/paradee-8m-glade/commit/55367b79b4aa91fae861b2f632473c9b87020914"
       }
     },
     {
       "repo": "coder543/pocket-tts-glade",
       "result": {
-        "url": "https://huggingface.co/coder543/pocket-tts-glade/commit/61cb164d2361cc5e3c606b0cafc8a16d75859b38"
+        "url": "https://huggingface.co/coder543/pocket-tts-glade/commit/3278cd7c1f5a472f347315717d73d9ce7e866a5b"
       }
     },
     {
       "repo": "coder543/moss-tts-v1.5-glade",
       "result": {
-        "url": "https://huggingface.co/coder543/moss-tts-v1.5-glade/commit/50f1447d2f48c57738306a68c872ec9055e5ee0b"
+        "url": "https://huggingface.co/coder543/moss-tts-v1.5-glade/commit/56d675e1cc1d836ec478ca3b124db800cc3252c3"
       }
     }
   ],
@@ -49,5 +49,6 @@
     "paradee": 18,
     "pocket": 17,
     "moss": 131
-  }
+  },
+  "card_history_corrected": "2026-10-09"
 }

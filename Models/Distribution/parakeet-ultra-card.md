@@ -7,9 +7,7 @@ pipeline_tag: automatic-speech-recognition
 
 # Parakeet Ultra for Glade
 
-Glade is a native Swift library for on-device speech inference on Apple
-silicon. This repository supplies converted model assets and configuration for
-Glade's model-specific host runtime. Glade's runtime source is currently private.
+Converted model assets and runtime configuration for Glade.
 
 Glade conversion of [Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra),
 a post-trained NVIDIA Parakeet TDT 0.6B V3 model. Source revision:

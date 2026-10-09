@@ -17,10 +17,7 @@ The 8.49B autoregressive language model runs on GPU through native Swift MLX;
 seventeen Core AI codec groups render mono 24 kHz PCM on ANE. English
 controls are qualified; other upstream languages are not qualified here.
 
-Glade is a native Swift library for speech inference on Apple silicon, using
-Core AI, Core ML, and model-specific host implementations. Its runtime source is
-currently private. This repository distributes the model assets and runtime
-metadata used by that library. Python is export/measurement tooling, not an
+Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
 application dependency. Mac qualification is included; iPhone and Watch
 qualification is not claimed. Download weights and configuration from one snapshot.
 

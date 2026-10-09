@@ -16,9 +16,7 @@ tags:
 
 # Phonon-2 for Glade
 
-Glade is a native Swift library for on-device speech inference on Apple
-silicon. This repository supplies converted model assets and configuration for
-Glade's model-specific host runtime. Glade's runtime source is currently private.
+Converted model assets and runtime configuration for Glade.
 
 Three experimental conversions of [Fermion Research's Phonon-2](https://huggingface.co/FermionResearch/Phonon-2)
 for Apple silicon and Core AI APIs on macOS/iOS 27. **LUT6 is recommended
