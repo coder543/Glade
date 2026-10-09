@@ -30,14 +30,14 @@ public actor KokoroSynthesizer {
     private let signposter = OSSignposter(subsystem: "Glade", category: "Kokoro")
 
     public init(bundle: KokoroModelBundle, computePolicy: ComputePolicy = .automatic,
-                frontendLanguage: MisakiLanguage = .americanEnglish,
+                frontendLanguage: MisakiLanguage? = nil,
                 maximumBatchSize: Int? = nil,
                 stageTiming: (@Sendable (String, Double) -> Void)? = nil,
                 diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil) throws {
         let batch = maximumBatchSize ?? bundle.vocoderBatchCapacity
         guard (1...bundle.vocoderBatchCapacity).contains(batch) else { throw TTSError.invalidRequest("Batch size exceeds the Kokoro bundle's capacity") }
         self.bundle = bundle; self.maximumBatchSize = batch
-        initialLanguage = frontendLanguage
+        initialLanguage = frontendLanguage ?? bundle.voiceLanguages[bundle.defaultVoice]!
         self.computePolicy = computePolicy; timing = stageTiming; diagnostic = diagnosticOutput
         cpu = try KokoroCPU(directory: bundle.directory)
         signal = try KokoroSignal(cpu: cpu)

@@ -5,11 +5,12 @@ import GladeTools
 struct SettingsView: View {
     @Bindable var store: PlaygroundStore
     @State private var benchmark: ModelTask?
+    @State private var languageModel: ToolModel?
     @State private var deletion: ToolModel?
     @State private var notices = false
     @State private var inspected: ToolModel?
     var body: some View {
-        DemoPage(title:"Settings",subtitle:"Models, measurements and licenses.",symbol:"slider.horizontal.3") {
+        DemoPage(title:"Settings",symbol:"slider.horizontal.3") {
             DemoCard {
                 Text("Benchmarks").font(.headline)
                 HStack(spacing:12) {
@@ -50,6 +51,7 @@ struct SettingsView: View {
         }
         .sheet(item:$benchmark) { kind in BenchmarkSheet(store:store,kind:kind).frame(minWidth:320,minHeight:500) }
         .sheet(isPresented:$notices) { NoticesView(store:store).frame(minWidth:320,minHeight:500) }
+        .sheet(item:$languageModel) { model in ModelLanguagesView(store:store,model:model).frame(minWidth:320,minHeight:420) }
         .sheet(item:$inspected) { model in ModelInfoView(store:store,model:model).frame(minWidth:320,minHeight:500) }
         .confirmationDialog("Remove \(deletion?.name ?? "model")?",isPresented:Binding(get:{deletion != nil},set:{if !$0 {deletion = nil}}),titleVisibility:.visible) {
             Button("Remove model",role:.destructive) { if let model = deletion { store.delete(model) }; deletion = nil }
@@ -83,13 +85,14 @@ struct SettingsView: View {
                     } else { Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.glade).accessibilityLabel("Installed") }
                     Menu {
                         Link("Model source",destination:model.sourceURL)
+                        if model.task == .tts { Button("Languages") { languageModel = model } }
                         Button("Bundle metadata") { inspected = model }
                         Button("Prepare & inspect") { inspected = model; store.prepare(model) }.disabled(store.busy)
                         if model.family != .mfa { Button("Clear preparation cache") { store.clearCache(model) }.disabled(store.busy) }
                         Button("Remove",role:.destructive) { deletion = model }.disabled(store.busy)
                     } label: { Image(systemName:"ellipsis.circle") }.accessibilityLabel("\(model.name) actions")
                 } else {
-                    Button { store.download(model) } label: { Image(systemName:"arrow.down.circle") }.accessibilityLabel("Download \(model.name)")
+                    Button { if model.task == .tts { languageModel = model } else { store.download(model) } } label: { Image(systemName:"arrow.down.circle") }.accessibilityLabel("Download \(model.name)")
                 }
             }
             if let progress = store.transfers[model.id] {
@@ -188,6 +191,59 @@ struct ModelInfoView: View {
                     let directory = store.models.directory(for:model)
                     metadata = (try? await Task.detached { try ModelPreparation.metadata(directory:directory) }.value) ?? "Metadata unavailable"
                 }
+        }
+    }
+}
+
+struct ModelLanguagesView: View {
+    @Bindable var store: PlaygroundStore
+    let model: ToolModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var catalog: ModelLanguageDownloads?
+    @State private var selected = Set<String>()
+    @State private var installed = Set<String>()
+    @State private var loaded = false
+    @State private var error: String?
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:20) {
+                    if !loaded { ProgressView("Loading languages") }
+                    else if let catalog {
+                        Text("Download the languages you need. Shared model files are stored once.").font(.callout).foregroundStyle(.secondary)
+                        ForEach(catalog.languages) { language in
+                            HStack {
+                                Toggle(language.name,isOn:Binding(get:{ selected.contains(language.id) },set:{ value in
+                                    if value { selected.insert(language.id) } else { selected.remove(language.id) }
+                                })).disabled(installed.contains(language.id))
+                                if installed.contains(language.id) {
+                                    Button(role:.destructive) {
+                                        Task { await store.removeLanguage(language.id,from:model); installed = (try? await store.models.installedLanguages(model)) ?? []; selected = installed }
+                                    } label: { Image(systemName:"trash") }.accessibilityLabel("Remove \(language.name)").disabled(store.busy || store.transfers[model.id] != nil)
+                                }
+                            }
+                        }
+                        if let bytes = try? catalog.bytes(for:selected) {
+                            Text(ByteCountFormatter.string(fromByteCount:bytes,countStyle:.file)+" selected, including shared files").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Button("Download selected languages") { store.download(model,languages:selected); dismiss() }
+                            .buttonStyle(.borderedProminent).disabled(selected.isEmpty || selected.isSubset(of:installed) || store.transfers[model.id] != nil || (store.busy && store.installed.contains(model.id)))
+                    } else if error == nil {
+                        Text("This model uses one download.")
+                        if !store.installed.contains(model.id) {
+                            Button("Download \(model.name)") { store.download(model); dismiss() }.buttonStyle(.borderedProminent)
+                        }
+                    }
+                    if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
+                }.padding(24)
+            }.navigationTitle(model.name).toolbar { Button("Done") { dismiss() } }
+        }.task {
+            do {
+                catalog = try await store.models.languageCatalog(model)
+                installed = try await store.models.installedLanguages(model)
+                selected = installed.isEmpty ? Set(catalog.map { [$0.defaultLanguage] } ?? []) : installed
+            } catch { self.error = PlaygroundStore.detail(error) }
+            loaded = true
         }
     }
 }

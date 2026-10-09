@@ -9,7 +9,7 @@ import GladeTools
     static let help = """
     Glade — native speech tools for Apple silicon
 
-    glade models list|status|download|update|delete|prepare|info [MODEL_ID] [--store DIR]
+    glade models list|status|languages|download|update|delete|prepare|info [MODEL_ID] [--store DIR] [--languages en-US,ja]
     glade asr AUDIO --model ID_OR_BUNDLE [--output FILE] [--json]
     glade live AUDIO --model ID_OR_BUNDLE [--realtime] [--quality-only]
     glade tts --model ID_OR_BUNDLE (--text TEXT | --text-file FILE | --texts-json FILE)
@@ -42,7 +42,7 @@ import GladeTools
     identical submissions at each real lane cap, including phased cache reloads.
     All diagnostics go to stderr; transcript/JSON output goes to stdout or FILE.
     """
-    static let valueOptions: Set<String> = ["--model","--store","--output","--language","--decoding","--chunk-seconds","--word-timings","--aligner","--vad","--transcript","--text","--text-file","--texts-json","--voice","--speed","--seed","--batch-size","--memory","--voice-file","--voice-encoder","--voice-codes","--mfa","--timings-output","--kv-mib","--prefill-size","--runs","--batches","--policies","--modes","--device","--compute","--qwen-decoder","--encoder-concurrency","--coreml-concurrency","--coreml-strategy","--scheduling","--handoff"]
+    static let valueOptions: Set<String> = ["--languages","--model","--store","--output","--language","--decoding","--chunk-seconds","--word-timings","--aligner","--vad","--transcript","--text","--text-file","--texts-json","--voice","--speed","--seed","--batch-size","--memory","--voice-file","--voice-encoder","--voice-codes","--mfa","--timings-output","--kv-mib","--prefill-size","--runs","--batches","--policies","--modes","--device","--compute","--qwen-decoder","--encoder-concurrency","--coreml-concurrency","--coreml-strategy","--scheduling","--handoff"]
     static let flagOptions: Set<String> = ["--json","--stream","--realtime","--quality-only","--phonemes"]
     static func main() async {
         let operation = Task { try await run(Array(CommandLine.arguments.dropFirst())) }
@@ -122,11 +122,24 @@ import GladeTools
         }
         let model = try GladeModelCatalog.model(args.positionals[1])
         switch action {
-        case "download": try await store.download(model) { update in diagnostic("\(model.name): \(Int(update.fraction*100))%") }
+        case "languages":
+            if let catalog = try await store.languageCatalog(model) {
+                let installed = try await store.installedLanguages(model)
+                for language in catalog.languages {
+                    let bytes = try catalog.bytes(for:[language.id])
+                    print("\(language.id)\t\(installed.contains(language.id) ? "installed" : "available")\t\(bytes) bytes including shared files\t\(language.name)")
+                }
+            } else { print("This model has a single download") }
+        case "download":
+            let languages = args.values["--languages"].map { Set($0.split(separator:",").map(String.init)) }
+            try await store.download(model, languages:languages) { update in diagnostic("\(model.name): \(Int(update.fraction*100))%") }
         case "update":
             guard installed.contains(model.id) else { throw ToolError.invalid("Model is not installed") }
             if try await store.checkUpdate(model) { try await store.download(model) } else { print("Already current") }
-        case "delete": try await store.delete(model)
+        case "delete":
+            if let languages = args.values["--languages"] {
+                for language in Set(languages.split(separator:",").map(String.init)).sorted() { try await store.removeLanguage(language, from:model) }
+            } else { try await store.delete(model) }
         default: throw ToolError.invalid("Unknown models action")
         }
     }

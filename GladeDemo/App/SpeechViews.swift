@@ -9,7 +9,7 @@ struct ASRView: View {
     @State private var importing = false
     @State private var jsonURL: URL?
     var body: some View {
-        DemoPage(title:"Speech to text",subtitle:"Record a thought or explore an audio file.",symbol:"waveform") {
+        DemoPage(title:"Speech to text",symbol:"waveform") {
             DemoCard {
                 if store.availableASR.isEmpty {
                     ContentUnavailableView("No downloaded transcription models",systemImage:"arrow.down.circle",description:Text("Download a model in Settings to record or transcribe audio."))
@@ -112,8 +112,8 @@ struct ASRView: View {
                 HStack(spacing:14) {
                     Image(systemName:store.recorder.isRecording ? "mic.fill" : "mic").font(.system(size:36)).foregroundStyle(store.recorder.isRecording ? .red : Color.glade)
                     VStack(alignment:.leading,spacing:5) {
-                        Text(store.recorder.isRecording ? String(format:"%d:%02d",Int(store.recorder.seconds)/60,Int(store.recorder.seconds)%60) : "Ready to record").font(.title2.monospacedDigit())
-                        Text(store.recorder.isRecording ? store.status : (store.asrModel.task == .liveASR ? "Live text appears as you speak" : "Transcription begins when you stop")).font(.caption).foregroundStyle(.secondary)
+                        Text(store.recorder.isRecording ? String(format:"%d:%02d",Int(store.recorder.seconds)/60,Int(store.recorder.seconds)%60) : store.recorderHeading).font(.title2.monospacedDigit())
+                        Text(store.recorder.isRecording ? store.status : store.recorderDetail).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                 }.padding(.vertical,8)
@@ -151,7 +151,7 @@ struct TTSView: View {
     @Bindable var store: PlaygroundStore
     @State private var importing = false
     var body: some View {
-        DemoPage(title:"Text to speech",subtitle:"Hear your words. Compare voices and delivery modes.",symbol:"speaker.wave.2") {
+        DemoPage(title:"Text to speech",symbol:"speaker.wave.2") {
             DemoCard {
                 if store.availableTTS.isEmpty {
                     ContentUnavailableView("No downloaded synthesis models",systemImage:"arrow.down.circle",description:Text("Download a model in Settings to generate speech."))
@@ -162,7 +162,7 @@ struct TTSView: View {
                 ModelTransfer(store:store,model:store.ttsModel)
                 if !store.synthesisLanguages.isEmpty {
                     Picker("Language", selection: Binding(get: { store.synthesisLanguage }, set: { store.selectSynthesisLanguage($0) })) {
-                        ForEach(store.synthesisLanguages) { Text($0.name).tag($0) }
+                        ForEach(store.synthesisLanguages) { Text($0.name).tag($0.id) }
                     }.pickerStyle(.menu).disabled(store.busy)
                 }
                 HStack {
@@ -183,7 +183,7 @@ struct TTSView: View {
                             HStack { Text("Speed"); Slider(value:$store.ttsSpeed,in:0.5...2,step:0.05); Text(String(format:"%.2f×",store.ttsSpeed)).monospacedDigit() }
                         }
                         if store.ttsModel.family == .moss { TextField("Language",text:$store.ttsLanguage).textFieldStyle(.roundedBorder) }
-                        Toggle("English word timings · MFA",isOn:$store.alignTTS).disabled(!store.installed.contains("mfa") || (store.ttsModel.family == .kokoro && ![.americanEnglish, .britishEnglish].contains(store.synthesisLanguage)))
+                        Toggle("English word timings · MFA",isOn:$store.alignTTS).disabled(!store.installed.contains("mfa") || (!store.synthesisLanguages.isEmpty && !store.synthesisLanguage.hasPrefix("en")))
                         Text("Phased execution releases weights between supported stages. Streaming generates ahead of playback and pauses when its buffer is full.").font(.caption).foregroundStyle(.secondary)
                     }.padding(.top,12)
                 }.disabled(store.busy)

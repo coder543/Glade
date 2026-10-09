@@ -3,80 +3,112 @@ license: cc-by-4.0
 base_model: kyutai/pocket-tts
 base_model_relation: quantized
 pipeline_tag: text-to-speech
-language: [en]
+language: [en, fr, de, pt, it, es, nl]
 tags: [glade, coreai, apple-silicon, neural-engine, pocket-tts, text-to-speech]
 ---
 
 # Pocket TTS for Glade
 
-Specialized conversion of [Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts).
-This profile supports English text with the predefined **alba** voice and returns
-mono 24 kHz Float PCM, including incremental audio.
+Model assets and runtime configuration for [Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts)
+in Glade. Ordinary text produces mono 24 kHz PCM, with complete and incremental
+synthesis interfaces. These are the standard six-layer checkpoints.
 
-Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
-application dependency. Mac and iPhone qualification are included; Watch
-qualification is not claimed. Download weights and configuration from one snapshot.
+## Languages and voices
 
-## Bundle and execution
+Languages are independent downloads. `languages.json` declares exact file groups,
+shared files and sizes; `metadata.json` declares the profile inventory. Each
+profile includes its original language weights, Mimi codec, tokenizer, text
+preparation rules and official preset conditioning. English is the default.
 
-The approximately 117.2 MB bundle uses W8A16 language weights and an FP16 Mimi
-codec. Both source `.aimodel` assets prefer ANE. The language graph contains six
-causal Transformer layers and the original one-step LSD flow head; each step
-produces an 80 ms latent. Mimi retains causal state across codec calls.
+| Language | Official presets | Download |
+| --- | --- | ---: |
+| English | Alba, Anna | 121 MB |
+| French | Estelle | 118 MB |
+| German | Juergen | 117 MB |
+| Portuguese | Rafael | 117 MB |
+| Italian | Giovanni | 116 MB |
+| Spanish | Lola | 117 MB |
+| Dutch | Daan | 116 MB |
 
-The 512-position language cache includes alba's 126-position prefix. Prefill uses
-32 positions. The codec shares weights across 1/2/4/8 consecutive-latent entrypoints;
-its native 250-position acoustic attention context is preserved. Tokenization,
-sentence splitting, 50-token target, EOS conventions and short fade-in match the
-source. Unsupported excess capacity fails explicitly instead of dropping history.
+All languages together total approximately **823 MB**. Adding a language does not
+require downloading the other profiles. Glade uses SwiftModelHub to verify files
+against Hugging Face's native checksums and reuse unchanged files during updates.
 
-`metadata.json` supplies the runtime geometry and sampling conventions. Tokenizer,
-embeddings/projections and alba conditioning arrays are included. This profile supplies precomputed Alba conditioning. No reference recordings or compiler caches are included.
+## Execution
 
-## Measured Mac performance
+Each profile contains two source `.aimodel` assets: W8A16 language inference and
+an FP16 Mimi audio decoder. Both prefer ANE. The language graph retains six causal
+Transformer layers and the original one-step LSD flow head, producing an 80 ms
+latent at each autoregressive step. The full-history language cache has 512
+positions, including the selected preset's prefix; prefill uses 32 positions.
 
-M3 MacBook Air, 16 GB, macOS 27.0.1; warmed Release runtime. The complete 2,201-word
-reference transcript of JFK's **“We choose to go to the Moon”** speech uses all 90
-original text chunks. Sampling is temperature 0.3, one-step LSD.
+The codec supports 1/2/4/8 consecutive latents with shared weights and preserves
+its native 250-position causal attention context and convolution state.
+Independent utterances are processed sequentially. Original tokenization,
+character replacements, sentence splitting, 50-token target, EOS conventions
+and short fade-in are retained. Unsupported excess capacity reports an error.
+No compiler specialization caches or reference recordings are included.
 
-| Runtime | Generated audio | Warm synthesis | RTFx |
+## Measured performance
+
+Complete reference text of JFK's **“We choose to go to the Moon”** speech:
+2,201 words, one submitted text request, all 90 native chunks, English/Alba,
+temperature 0.3, seed 42 and resident execution. Release common-session medians
+of three warmed passes include text planning, tokenization, all model calls
+and host state work; preparation, warmup and WAV writing are separate.
+
+| Device | Generated audio | Text-to-audio | RTFx |
 | --- | ---: | ---: | ---: |
-| Glade selected W8/FP16 profile | 10 min 39 s | 26.48 s | 24.1× |
-| Kyutai original PyTorch CPU, one thread | 10 min 37 s | 78.30 s | 8.1× |
+| M3 MacBook Air, 16 GB, macOS 27.0.1 | 10 min 42 s | 30.31 s | **21.2×** |
+| iPhone 15 Pro Max, A17 Pro, 8 GB, iOS 27.0.1 | 10 min 42 s | 40.71 s | **15.8×** |
 
-Timings include tokenization, all language/codec calls and host state work;
-preparation, warmup and WAV writing are excluded. Gaussian PRNG sequences differ,
-so equal seeds do not imply identical waveforms. A full traced pass contains ANE
-predictions in all 9,325 neural calls and zero GPU intervals. This establishes
-placement, not ALU occupancy or energy savings. Complete-text Cohere checks pass;
-general perceptual quality remains unqualified.
+RTFx is generated audio seconds divided by generation seconds. Phone runs stayed
+at nominal thermal state and produced identical PCM across repetitions. Its
+sampled client peak was **409 MiB**, including retained output PCM; compiler and
+external service memory is excluded. Seeds do not imply identical waveforms
+between devices or the original PyTorch sampler.
 
-Observed cached preparation for the short sentence was 0.385 s. An isolated
-pristine-cache specialization measurement is unavailable for this packaged profile.
-Authoring source locations are stripped, with graph signatures/statistics unchanged.
+Native-language short samples use the same text, seed and preset on both devices:
 
-## Measured iPhone performance
+| Language · preset | M3 RTFx | iPhone RTFx | iPhone client peak |
+| --- | ---: | ---: | ---: |
+| en · Alba | 23.8× | 12.8× | 286 MiB |
+| en · Anna | 22.9× | 13.0× | 268 MiB |
+| fr · Estelle | 22.4× | 11.1× | 270 MiB |
+| de · Juergen | 25.3× | 13.5× | 284 MiB |
+| pt · Rafael | 24.6× | 12.2× | 269 MiB |
+| it · Giovanni | 23.8× | 13.8× | 273 MiB |
+| es · Lola | 23.1× | 11.6× | 276 MiB |
+| nl · Daan | 23.3× | 12.8× | 276 MiB |
 
-iPhone 15 Pro Max (A17 Pro, 8 GB),iOS 27.0.1; Release, the same complete Moon-speech
-text, voice and seed as the Mac control above. Three measured passes generate
-10 min 43 s each; median synthesis is **38.07 s / 16.9× RTFx**. Thermal state ranges
-from fair to serious; an additional cooled control remains fair and measures
-**17.0×**, consistent with the first set. Preparation, warmup and WAV writing
-are excluded; tokenization and all language/codec calls are included.
+## Preparation and qualification
 
-A separate device trace confirms ANE language prefill/decode and every codec
-entrypoint (1, 2, 4 and 8 frames), with zero target GPU intervals. Initial
-observed preparation is **10.19 s**; a later cached load is about **0.14 s**, without
-purging underlying compiler caches. Sampled client peak is **422 MiB**, including
-about 62 MB of benchmark PCM. Client/Metal ledgers exclude unattributed kernel
-and compiler/service resources. Repeated phone PCM is byte-identical, and a
-full-output recognition check confirms speech coverage for this sample; general
-perceptual and voice-similarity equivalence are not established.
+Initial observed phone preparation for each language was **10.2–11.1 s**,
+approximately half language graph and half codec. This is separate from generation;
+no cache invalidation was performed, so it is not a pristine-cache measurement.
+Anna reuses the English assets and took **0.08 s** in a subsequent process.
+Full-speech cached loading measured **1.14 s** on Mac and **0.20 s** on phone.
 
-## Attribution and licenses
+Seven separate phone captures show one contained ANE prediction for every
+observed language/codec graph call and zero target GPU intervals. Short captures
+exercise codec batches 2/4/8; the full English control also exercises batch 1,
+whose placement was not separately traced in this candidate. Hardware intervals
+establish execution, not arithmetic occupancy or energy consumption.
 
-Weights: Kyutai, revision `983151f13aaeab1b13c1e5e3c2c383d49a9edf3f`, CC-BY-4.0 (`LICENSE`).
-Original code: revision `41cbc84af539ea78a804ffca5f9c6edc1a22ce44`, MIT (`CODE-LICENSE`).
-Tokenizer revision: `00eac05ed3d16bdc3f6b5d598874019c34a89214`.
-Alba conditioning revision: `1e08e6a23401048648a9fdcfde2f89348215c2a7`.
-See the original model card for its usage conditions. Conversion performs no training.
+Native text processing matches 70 original-source cases across all seven
+languages. FP32 graph rewrites match source controls below 3e-6 relative RMS.
+Post-quantization controls over 64 teacher-forced latents per preset, using each
+implementation's accumulated KV state, measure **1.7–2.4% aggregate latent RMS**
+against source FP32. They do not establish free-running waveform equivalence.
+Cohere checks of sample outputs were coherent with occasional recognition/word
+substitutions. General perceptual and voice-similarity scores are not claimed.
+Watch qualification is not claimed.
+
+## Attribution
+
+Weights: Kyutai, `3e82814a68665eec246ff649b14c71331f955c06`, CC-BY-4.0.
+Tokenizers and official preset states: `kyutai/pocket-tts-without-voice-cloning`,
+`1e08e6a23401048648a9fdcfde2f89348215c2a7`, CC-BY-4.0. Original implementation:
+Kyutai, `41cbc84af539ea78a804ffca5f9c6edc1a22ce44`, MIT. Licenses and preset
+attribution are included. Conversion and quantization change inference
+representation, not authorship or ownership.

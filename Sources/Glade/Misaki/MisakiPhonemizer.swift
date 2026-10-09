@@ -162,20 +162,35 @@ public struct MisakiFrontendReference: Decodable, Sendable {
     public func resolve(in modelDirectory:URL) throws -> URL {
         guard format == "misaki-v1", directory == "frontend", !languages.isEmpty,
               languages.allSatisfy({ MisakiLanguage(rawValue: $0) != nil }), Set(languages).count == languages.count else { throw TTSError.invalidRequest("Unsupported Misaki frontend reference") }
-        let result = modelDirectory.appending(path:directory)
-        var files = ["metadata.json"]
-        if languages.contains("en-US") || languages.contains("en-GB") { files += ["tensors.json", "weights.f32"] }
-        if languages.contains("en-US") { files += ["us_gold.json.zlib", "us_silver.json.zlib"] }
-        if languages.contains("en-GB") { files += ["gb_gold.json.zlib", "gb_silver.json.zlib"] }
-        if languages.contains("ja") { files += ["japanese/mapping.json", "japanese/dictionary.json", "japanese/sys.dic.zlib", "japanese/matrix.bin.zlib", "japanese/char.bin", "japanese/unk.dic", "japanese/dicrc", "japanese/mecabrc"] }
-        if languages.contains("zh") { files += ["chinese/lexicon.json.zlib"] }
-        if languages.contains(where: { !["en-US", "ja", "zh"].contains($0) }) { files += ["multilingual/config.json", "multilingual/tensors.json", "multilingual/weights.f32"] }
-        for language in languages where !["en-US", "en-GB", "ja", "zh"].contains(language) { files.append("multilingual/\(language).json.zlib") }
-        for file in files {
-            guard FileManager.default.fileExists(atPath:result.appending(path:file).path) else { throw TTSError.invalidRequest("Incomplete Misaki frontend: \(file)") }
-        }
-        return result
+        return modelDirectory.appending(path:directory)
     }
+    public func availableLanguages(in modelDirectory: URL) throws -> [MisakiLanguage] {
+        let root = try resolve(in: modelDirectory)
+        return languages.compactMap(MisakiLanguage.init(rawValue:)).filter { language in
+            Self.requiredFiles(for: language).allSatisfy { file in
+                var isDirectory: ObjCBool = false
+                return FileManager.default.fileExists(atPath: root.appending(path:file).path, isDirectory:&isDirectory) && !isDirectory.boolValue
+            }
+        }
+    }
+    public static func requiredFiles(for language: MisakiLanguage) -> [String] {
+        var files = ["metadata.json"]
+        switch language {
+        case .americanEnglish, .britishEnglish:
+            files += ["tensors.json", "weights.f32"]
+            let prefix = language == .americanEnglish ? "us" : "gb"
+            files += [prefix + "_gold.json.zlib", prefix + "_silver.json.zlib"]
+        case .japanese:
+            files += ["japanese/mapping.json", "japanese/dictionary.json", "japanese/sys.dic.zlib", "japanese/matrix.bin.zlib", "japanese/char.bin", "japanese/unk.dic", "japanese/dicrc", "japanese/mecabrc"]
+        case .mandarin: files += ["chinese/lexicon.json.zlib"]
+        default: files += ["multilingual/\(language.rawValue).json.zlib"]
+        }
+        if ![.americanEnglish, .japanese, .mandarin].contains(language) {
+            files += ["multilingual/config.json", "multilingual/tensors.json", "multilingual/weights.f32"]
+        }
+        return files
+    }
+
 }
 
 enum MisakiTTSInput {

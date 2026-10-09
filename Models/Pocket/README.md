@@ -2,23 +2,24 @@
 
 Published bundle: [coder543/pocket-tts-glade](https://huggingface.co/coder543/pocket-tts-glade).
 
-Specialized Swift/Core AI implementation of Kyutai's default
-English Pocket TTS model. The current bundle supports the predefined **alba**
-voice. Mac qualification is recorded in [the benchmark report](../../Benchmarks/Pocket/README.md).
-No phone or Watch qualification is claimed.
+Specialized Swift/Core AI implementation of Kyutai's default six-layer Pocket
+checkpoints for English, French, German, Portuguese, Italian, Spanish and Dutch.
+Languages are independent downloads. English includes **Alba** and **Anna**;
+the other profiles include **Estelle**, **Juergen**, **Rafael**, **Giovanni**,
+**Lola** and **Daan**, respectively. These are Kyutai's official precomputed
+conditioning states, matched to each language's weights.
 
-This conversion covers the English checkpoint, not the complete upstream model
-catalog. Kyutai also publishes separate French, German, Portuguese, Italian,
-Spanish and Dutch checkpoints with their own tokenizers and text preparation
-configuration. The supplied English weights match the current upstream default.
-The Swift tokenizer and chunk planner are checked against that English source.
-Pocket operates on text tokens; it does not have a Misaki-style phoneme frontend.
+Each profile retains its original tokenizer, character replacements, sentence
+planning and sampling conventions. Pocket works on text tokens and does not use
+Misaki. Neural language weights, codec parameters and latent normalization differ
+between languages and are kept separate. Root `metadata.json` declares the
+profile inventory; `languages.json` declares exact optional download groups.
+Each profile is approximately 116–121 MB; all seven total approximately 823 MB.
 
-The Alba-only restriction is in our resource export and voice-cache loading.
-Other preset voices can use the same graphs with different conditioning caches;
-those caches have not been packaged or qualified here. The audio encoder needed
-for arbitrary voice conditioning is also omitted. These are current conversion
-limits, not upstream Pocket TTS limits.
+Native text processing is checked against 70 original-source cases across all
+seven languages. FP32 export controls check every language/codec graph before
+quantization. Runtime qualification is recorded in
+[the benchmark report](../../Benchmarks/Pocket/README.md).
 
 ## Architecture and conventions
 
@@ -34,7 +35,7 @@ This is an autoregressive speech generator, rather than an encoder-heavy model:
 
 The exact checkpoint has 109.5 million parameters, including Mimi's unused
 voice-audio encoder. The shipped graphs omit that encoder and use the released
-alba conditioning cache. Arbitrary voice cloning is not implemented.
+matching preset conditioning caches. Arbitrary voice cloning is not implemented.
 
 Source sentence splitting, the 50-token chunk target, EOS threshold, extra
 frames after EOS, full language history, and 5 ms per-chunk fade-in are retained.
@@ -43,7 +44,7 @@ the configured full-history cache reports an error instead of truncating text
 or dropping history. The complete Moon reference uses the same 90 chunks and
 prepared token IDs as Kyutai's source.
 
-The language cache holds 512 positions, including alba's 126-position prefix.
+The language cache holds 512 positions, including the selected voice's prefix (126 positions for Alba, 159 for Anna).
 Mimi keeps its native 250-position attention context at 200 positions/second
 (1.25 seconds), along with the convolution histories and overlap-add tails.
 This audio-decoder window is part of the released model.
@@ -66,15 +67,14 @@ This audio-decoder window is part of the released model.
   copies, without retaining a second state snapshot. Fixed full-context codec
   masks and rotary frequencies are reused.
 
-The selected 117.5 MB bundle contains two shared-weight `.aimodel` packages,
-the tokenizer, embedding/projection resources, alba caches, metadata and licenses.
-Fixture inputs and reference outputs are qualification data, excluded from that
-download-size measurement. Both assets prefer ANE through public Core AI APIs.
-Hardware placement is verified separately with Instruments.
+Each profile contains two `.aimodel` packages, its tokenizer,
+embedding/projection resources, preset caches, metadata and licenses. Both assets
+prefer ANE. Fixture inputs and reference outputs are retained separately from
+published downloads. Hardware placement is verified separately with Instruments.
 
 ```swift
 let bundle = try PocketModelBundle(directory: modelDirectory)
-let synthesizer = try PocketSynthesizer(bundle: bundle) // codec batch 8
+let synthesizer = try PocketSynthesizer(bundle: bundle, language: "en", voice: "anna") // codec batch 8
 try await synthesizer.prepare()
 let audio = try await synthesizer.synthesize(text: text, seed: 42) { pcm in
     // Ordered 24 kHz mono audio buffers.
@@ -97,8 +97,13 @@ Use locally resolved upstream snapshots and the Core AI Python authoring tools:
 python Models/Pocket/export.py \
   --checkpoint /path/to/checkpoint --source /path/to/kyutai-source \
   --tokenizer /path/to/tokenizer.json --voice /path/to/alba.safetensors \
-  --output /path/to/bundle
+  --extra-voices /path/to/anna.safetensors --language english \
+  --output /path/to/english-export
 ```
+
+`Models/Pocket/package-languages.py --exports DIR --output DIR` packages all
+seven completed exports, strips authoring paths without altering graphs, and
+writes the profile and download manifests.
 
 Defaults select W8A16 language weights, FP16 codec/normalization/ELU, a
 512-position language cache, 32-position prefill and codec batches 1/2/4/8.
@@ -110,13 +115,13 @@ Use `--stage language|codec|resources` only with matching bundle configuration.
 ## Provenance and licensing
 
 - [Weights](https://huggingface.co/kyutai/pocket-tts):
-  `983151f13aaeab1b13c1e5e3c2c383d49a9edf3f`,
-  `languages/english/model.safetensors`; **CC-BY-4.0**.
+  `3e82814a68665eec246ff649b14c71331f955c06`,
+  per-language `model.safetensors`; **CC-BY-4.0**.
 - [Kyutai source](https://github.com/kyutai-labs/pocket-tts):
   `41cbc84af539ea78a804ffca5f9c6edc1a22ce44`; **MIT**.
 - Tokenizer from `kyutai/pocket-tts-without-voice-cloning`:
-  `00eac05ed3d16bdc3f6b5d598874019c34a89214`.
-- Predefined alba conditioning from that repository:
+  `1e08e6a23401048648a9fdcfde2f89348215c2a7`.
+- Official preset conditioning from that repository:
   `1e08e6a23401048648a9fdcfde2f89348215c2a7`.
 
 The bundle includes the weight license as `LICENSE`, code license as

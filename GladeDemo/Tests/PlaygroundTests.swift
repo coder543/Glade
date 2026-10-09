@@ -4,6 +4,23 @@ import Glade
 import GladeTools
 @testable import GladeDemoCore
 
+@MainActor @Test func recorderReadinessReflectsProcessingAndModelAvailability() {
+    let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at:root) }
+    let store = PlaygroundStore(root:root)
+    #expect(store.recorderHeading == "Speech model required")
+    store.installed = [store.asrModelID]
+    #expect(store.recorderHeading == "Ready to record")
+    store.asrFile = URL(filePath:"/unused/saved-recording.wav")
+    store.busy = true; store.status = "Preparing transcription"
+    #expect(store.recorderHeading == "Recorded audio")
+    #expect(store.recorderDetail == "Preparing transcription")
+    store.asrFile = nil
+    #expect(store.recorderHeading == "Recording unavailable")
+    store.busy = false
+    #expect(store.recorderHeading == "Ready to record")
+}
+
 @MainActor @Test func benchmarkHistorySurvivesReopening() throws {
     let root=FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
     defer { try? FileManager.default.removeItem(at:root) }

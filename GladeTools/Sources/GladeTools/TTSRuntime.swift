@@ -58,9 +58,25 @@ public enum TTSRuntime {
         switch try family(at: directory) {
         case .kokoro: try KokoroModelBundle(directory: directory).voices
         case .paradee: ["af_heart"]
-        case .pocket: ["alba"]
+        case .pocket: try PocketModelBundle(directory:directory).availableVoices
         case .moss: ExampleVoices.all.map(\.id)
         default: []
+        }
+    }
+    public struct Language: Sendable, Identifiable {
+        public let id, name: String
+        public let voices: [String]
+    }
+    public static func languages(at directory: URL) throws -> [Language] {
+        switch try family(at:directory) {
+        case .kokoro:
+            let bundle = try KokoroModelBundle(directory:directory)
+            return bundle.languages.map { language in
+                Language(id:language.rawValue,name:language.name,voices:bundle.voices.filter { bundle.voiceLanguages[$0] == language })
+            }
+        case .pocket:
+            return try PocketModelBundle(directory:directory).languages.map { Language(id:$0.id,name:$0.name,voices:$0.voices) }
+        default: return []
         }
     }
     public static func makeSynthesizer(directory: URL, options: SynthesisOptions = .init()) async throws -> any TTSSynthesizing {
@@ -75,7 +91,7 @@ public enum TTSRuntime {
             let language: MisakiLanguage
             if let identifier = options.language { language = try MisakiLanguage(identifier: identifier) }
             else {
-                guard let value = bundle.voiceLanguages[options.voice ?? "af_heart"] else { throw ToolError.invalid("Unknown Kokoro voice") }
+                guard let value = bundle.voiceLanguages[options.voice ?? bundle.defaultVoice] else { throw ToolError.invalid("Unknown Kokoro voice") }
                 language = value
             }
             return try KokoroSynthesizer(bundle:bundle,computePolicy:device,frontendLanguage:language,maximumBatchSize:options.batchSize)
@@ -85,7 +101,7 @@ public enum TTSRuntime {
             return try ParadeeSynthesizer(bundle:bundle,computePolicy:device)
         case .pocket:
             guard options.batchSize == 1 else { throw ToolError.invalid("Pocket has one synthesis lane") }
-            return try PocketSynthesizer(bundle: PocketModelBundle(directory: directory), computePolicy: device)
+            return try PocketSynthesizer(bundle: PocketModelBundle(directory: directory), computePolicy: device,language:options.language,voice:options.voice)
         case .moss:
             guard options.device == .automatic else { throw ToolError.invalid("MOSS uses its GPU language backend and ANE codec scheduling") }
             let codec = directory.appending(path: "codec")

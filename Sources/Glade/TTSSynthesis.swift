@@ -60,10 +60,24 @@ package protocol TTSLanguageResolving: Actor {
 
 #if canImport(CoreAI)
 extension KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
+    func requestVoice(_ request: TTSRequest) throws -> String {
+        let language = try request.language.map(MisakiLanguage.init(identifier:))
+        if let voice = request.voice {
+            guard bundle.voices.contains(voice), language == nil || bundle.voiceLanguages[voice] == language else {
+                throw TTSError.invalidRequest("Choose an installed Kokoro voice in the requested language")
+            }
+            return voice
+        }
+        if let language {
+            guard let voice = bundle.voices.first(where: { bundle.voiceLanguages[$0] == language }) else {
+                throw TTSError.invalidRequest("Download \(language.name) before synthesizing it")
+            }
+            return voice
+        }
+        return bundle.defaultVoice
+    }
     func requestLanguage(_ request: TTSRequest) throws -> MisakiLanguage {
-        if let language = request.language { return try MisakiLanguage(identifier: language) }
-        guard let language = bundle.voiceLanguages[request.voice ?? "af_heart"] else { throw TTSError.invalidRequest("Unknown Kokoro voice") }
-        return language
+        bundle.voiceLanguages[try requestVoice(request)]!
     }
     package func resolvedLanguage(for request: TTSRequest) throws -> String { try requestLanguage(request).rawValue }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
@@ -71,7 +85,7 @@ extension KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
         var normalized = request; normalized.language = frontend.language.rawValue
         return try await TTSBoundedRenderer.render(normalized) { [self] piece in
             let phonemes = try MisakiTTSInput.phonemes(piece,frontend:frontend)
-            let result = try await synthesize(phonemes: phonemes, voice: piece.voice ?? "af_heart", speed: piece.speed, seed: piece.seed)
+            let result = try await synthesize(phonemes: phonemes, voice: try requestVoice(piece), speed: piece.speed, seed: piece.seed)
             return TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate)
         }
     }
@@ -89,15 +103,16 @@ extension ParadeeSynthesizer: TTSSynthesizing {
         }
     }
 }
-extension PocketSynthesizer: TTSSynthesizing {
+extension PocketSynthesizer: TTSSynthesizing, TTSLanguageResolving {
+    package func resolvedLanguage(for request: TTSRequest) throws -> String { try requestLanguage(request) }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
         guard case .text(let text) = request.input else {
             throw TTSError.unsupportedInput("Pocket requires text.")
         }
-        guard request.speed == 1, request.voice == nil || request.voice == "alba" else {
-            throw TTSError.invalidRequest("This Pocket bundle supports the Alba voice at native speed.")
+        guard request.speed == 1 else {
+            throw TTSError.invalidRequest("Pocket supports native speed.")
         }
-        let result = try await synthesize(text: text, seed: request.seed)
+        let result = try await synthesize(text: text, language:request.language,voice:request.voice,seed: request.seed)
         return TTSAudio(pcm: result.pcm, sampleRate: 24000)
     }
 }

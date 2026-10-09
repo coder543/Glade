@@ -113,5 +113,21 @@ class TTSScopeTests(unittest.TestCase):
         values=self.arguments(extra=['--streaming'])
         self.assertEqual(benchmark_scope(values),'text-to-audio')
         self.assertIn('--tts-streaming',app_arguments(values,'result.json'))
+    def test_pocket_profile_and_voice_are_forwarded_to_phone(self):
+        values=self.arguments('pocket',['--language','fr','--voice','estelle'])
+        flags=app_arguments(values,'result.json')
+        self.assertEqual(flags[flags.index('--tts-language')+1],'fr')
+        self.assertEqual(flags[flags.index('--tts-voice')+1],'estelle')
+        report=self.report(values)
+        report.update(requested_language='fr',requested_voice='estelle',selected_language='fr',selected_voice='estelle')
+        validate_report_scope(values,report)
+    def test_pocket_silent_default_language_or_voice_is_rejected(self):
+        values=self.arguments('pocket',['--language','en','--voice','anna'])
+        correct=self.report(values)
+        correct.update(requested_language='en',requested_voice='anna',selected_language='en',selected_voice='anna')
+        for changed in ({'requested_language':None},{'requested_voice':None},{'selected_language':'fr'},{'selected_voice':'alba'}):
+            with self.subTest(changed=changed):
+                report=dict(correct);report.update(changed)
+                with self.assertRaises(RuntimeError):validate_report_scope(values,report)
 
 if __name__=='__main__':unittest.main()

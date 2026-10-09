@@ -14,8 +14,7 @@ struct PocketTokenizer: Sendable {
               let model = spec["model"] as? [String: Any], model["type"] as? String == "Unigram",
               model["byte_fallback"] as? Bool == true,
               let vocab = model["vocab"] as? [[Any]], vocab.count == 4000,
-              let normalizer = spec["normalizer"] as? [String: Any], normalizer["type"] as? String == "Prepend",
-              normalizer["prepend"] as? String == "▁",
+              let normalizer = spec["normalizer"] as? [String: Any], Self.isPrependNormalizer(normalizer),
               let pre = spec["pre_tokenizer"] as? [String: Any], pre["type"] as? String == "Metaspace",
               pre["replacement"] as? String == "▁", pre["prepend_scheme"] as? String == "always",
               pre["split"] as? Bool == true else { throw PocketError.invalidBundle("unsupported tokenizer") }
@@ -40,6 +39,13 @@ struct PocketTokenizer: Sendable {
         unknownScore = (scores.min() ?? -20) - 10
     }
 
+    private static func isPrependNormalizer(_ normalizer: [String:Any]) -> Bool {
+        if normalizer["type"] as? String == "Sequence" {
+            guard let stages = normalizer["normalizers"] as? [[String:Any]], stages.count == 1 else { return false }
+            return stages[0]["type"] as? String == "Prepend" && stages[0]["prepend"] as? String == "▁"
+        }
+        return normalizer["type"] as? String == "Prepend" && normalizer["prepend"] as? String == "▁"
+    }
     func encode(_ text: String) -> [Int] {
         let normalized = ("▁" + text).replacingOccurrences(of: " ", with: "▁")
         var parts = [String](), current = ""

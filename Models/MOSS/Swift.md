@@ -30,6 +30,13 @@ texts, ordered delivery, playback buffering and execution policy. See
 [the common Swift synthesis contract](../TTS.md). The same client code also works
 with Kokoro, Paradee and Pocket, using each model's native input representation.
 
+The multilingual v1.5 checkpoint shares its tokenizer, transformer and audio
+codec across all 31 upstream languages. Set `TTSRequest.language` to the upstream
+language name, such as `"French"`; no extra phonemizer or language weights are
+needed. English synthesis is qualified here. Other languages need pronunciation
+and long-input budget qualification. MFA timings and prefix recovery are
+English-specific.
+
 Each MOSS unit keeps its entire prompt and generated language history. Units
 share weight reads during batched decoding; they never share attention history.
 Finished lanes leave the actual tensor batch and new units enter while other

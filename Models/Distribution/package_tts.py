@@ -22,7 +22,8 @@ def package(source: Path, output: Path):
     elif family == "pocket":
         assets = ["language", "codec"]
         resources += ["tokenizer.json", "embeddings.f16", "input-projection.f32",
-                      "bos.f32", "alba-keys.f16", "alba-values.f16"]
+                      "bos.f32"]
+        resources += [voice + suffix for voice in metadata["voices"] for suffix in ["-keys.f16", "-values.f16"]]
     elif family == "moss_audio_tokenizer_decoder":
         assets = [group["name"] for group in metadata["groups"]]
         resources += ["boundary.json", "boundary.f32"]

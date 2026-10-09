@@ -52,13 +52,13 @@ extension KokoroSynthesizer: TTSBatchSessionBackend {
             guard case .text(let text) = request.input else { throw TTSError.invalidRequest("Expected synthesis text") }
             return try ensureTextFrontend(language: requestLanguage(request)).plan(text, capacity: capacity)
         }) { request in
-            guard bundle.voices.contains(request.voice ?? "af_heart") else { throw TTSError.invalidRequest("Unknown Kokoro voice") }
+            _ = try requestVoice(request)
         }
     }
     package func batchCount(for units: ArraySlice<TTSWorkUnit>) -> Int {
         guard let first = units.first else { return 0 }
         return units.prefix(maximumBatchSize).prefix {
-            ($0.request.voice ?? "af_heart") == (first.request.voice ?? "af_heart") && $0.request.speed == first.request.speed
+            (try? requestVoice($0.request)) == (try? requestVoice(first.request)) && $0.request.speed == first.request.speed
         }.count
     }
     package func renderBatch(_ units: [TTSWorkUnit]) async throws -> [TTSOutputChunk] {
@@ -68,7 +68,7 @@ extension KokoroSynthesizer: TTSBatchSessionBackend {
             return try MisakiTTSInput.phonemes(unit.request, frontend: frontend)
         }
         do {
-            let results = try await synthesizeBatch(phonemes: phonemes, voice: units[0].request.voice ?? "af_heart",
+            let results = try await synthesizeBatch(phonemes: phonemes, voice: try requestVoice(units[0].request),
                 speed: units[0].request.speed, seeds: units.map { $0.request.seed })
             return zip(units, results).map { unit, result in
                 TTSOutputChunk(order: unit.order, input: unit.request.input, audio: TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate))
@@ -107,10 +107,10 @@ extension PocketSynthesizer: TTSBatchSessionBackend, TTSIncrementalUnitBackend {
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
         try requests.enumerated().flatMap { index, request in
             guard case .text(let text) = request.input else { throw TTSError.unsupportedInput("Pocket requires text") }
-            guard request.speed == 1, request.voice == nil || request.voice == "alba" else {
-                throw TTSError.invalidRequest("This Pocket bundle supports the Alba voice at native speed")
+            guard request.speed == 1 else {
+                throw TTSError.invalidRequest("Pocket supports native speed")
             }
-            return try textChunks(text).enumerated().map { part, text in
+            return try textChunks(text,language:request.language,voice:request.voice).enumerated().map { part, text in
                 var piece = request; piece.input = .text(text); piece.seed = request.seed &+ UInt64(part)
                 return TTSWorkUnit(order: [index, part], request: piece)
             }
@@ -124,7 +124,7 @@ extension PocketSynthesizer: TTSBatchSessionBackend, TTSIncrementalUnitBackend {
     package func streamUnit(_ request: TTSRequest,
                             receive: @escaping @Sendable (TTSAudio) async throws -> Void) async throws {
         guard case .text(let text) = request.input else { throw TTSError.unsupportedInput("Pocket requires text") }
-        _ = try await synthesize(text: text, seed: request.seed) { pcm in
+        _ = try await synthesize(text: text,language:request.language,voice:request.voice,seed: request.seed) { pcm in
             try await receive(TTSAudio(pcm: pcm, sampleRate: 24000))
         }
     }

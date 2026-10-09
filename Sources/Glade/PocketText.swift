@@ -1,26 +1,41 @@
 import Foundation
 
+public struct PocketTextConfiguration: Codable, Sendable {
+    public let pad_with_spaces_for_short_inputs, remove_semicolons: Bool
+    public let append_terminal_punctuation, capitalize_first_letter: Bool
+    public let replace_characters: [String:String]
+    static let english = Self(pad_with_spaces_for_short_inputs:false,remove_semicolons:false,
+        append_terminal_punctuation:true,capitalize_first_letter:true,replace_characters:[:])
+}
+
 enum PocketText {
-    static func prepare(_ input: String) throws -> (text: String, framesAfterEOS: Int) {
+    static func prepare(_ input: String, configuration: PocketTextConfiguration = .english) throws -> (text: String, framesAfterEOS: Int) {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+        if !configuration.replace_characters.isEmpty {
+            text = text.map { configuration.replace_characters[String($0)] ?? String($0) }.joined()
+            text = text.split(whereSeparator: \.isWhitespace).joined(separator:" ")
+            text = text.replacingOccurrences(of:"([.!?…])\\s*[,;:]",with:"$1",options:.regularExpression)
+        }
+        text = text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
             .replacingOccurrences(of: "  ", with: " ")
         guard !text.isEmpty else { throw PocketError.invalidBundle("empty text") }
+        if configuration.remove_semicolons { text = text.replacingOccurrences(of:";",with:",") }
         let after = text.split(whereSeparator: \.isWhitespace).count <= 4 ? 5 : 3
-        text = text.prefix(1).uppercased() + text.dropFirst()
+        if configuration.capitalize_first_letter { text = text.prefix(1).uppercased() + text.dropFirst() }
         let closers = Set("\"'”’)]» "), ends = Set(".!?…"), weak = Set(",;:-–—")
         let core = String(text.reversed().drop(while: { closers.contains($0) }).reversed())
-        if let last = core.last, !ends.contains(last) {
+        if configuration.append_terminal_punctuation, let last = core.last, !ends.contains(last) {
             if weak.contains(last) {
                 let trimmed = String(core.reversed().drop(while: { weak.contains($0) || $0 == " " }).reversed())
                 text = trimmed + "." + text.dropFirst(core.count)
             } else { text += "." }
         }
+        if configuration.pad_with_spaces_for_short_inputs, text.split(whereSeparator: \.isWhitespace).count < 5 { text = String(repeating:" ",count:8) + text }
         return (text, after)
     }
 
-    static func chunks(_ input: String, tokenizer: PocketTokenizer) throws -> [String] {
-        let prepared = try prepare(input).text
+    static func chunks(_ input: String, tokenizer: PocketTokenizer, configuration: PocketTextConfiguration = .english) throws -> [String] {
+        let prepared = try prepare(input,configuration:configuration).text.trimmingCharacters(in:.whitespacesAndNewlines)
         func segments(_ ids: [Int], boundaries: Set<Int>, decimals: Bool) -> [(Int, String)] {
             var cuts = [0], wasBoundary = false
             for i in ids.indices {

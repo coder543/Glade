@@ -9,10 +9,11 @@ from reference import load,REVISION,SOURCE_REVISION
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['checkpoint','source','tokenizer','voice','output']:p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--language',default='english')
     p.add_argument('--text',default='Hello, this is a test of speech synthesis on the Apple Neural Engine.')
     p.add_argument('--text-file',type=Path);p.add_argument('--runs',type=int,default=5)
     a=p.parse_args();torch.set_num_threads(1)
-    begin=time.perf_counter();model=load(a.checkpoint,a.source,a.tokenizer)
+    begin=time.perf_counter();model=load(a.checkpoint,a.source,a.tokenizer,a.language)
     state=model.get_state_for_audio_prompt(a.voice);prepare=time.perf_counter()-begin
     text=a.text_file.read_text() if a.text_file else a.text
     torch.manual_seed(42);model.generate_audio(state,'Hello world.')

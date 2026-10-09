@@ -3,6 +3,7 @@
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
 
 FILES = ["metadata.json", "tensors.json", "weights.f32", "us_gold.json.zlib", "us_silver.json.zlib",
@@ -51,3 +52,8 @@ if __name__ == "__main__":
     languages = metadata["voice_languages"].values() if metadata["model_family"] == "kokoro" else ["en-US"]
     metadata["frontend"] = attach(args.frontend, args.model, languages)
     (args.model / "metadata.json").write_text(json.dumps(metadata, indent=2)+"\n")
+
+    if metadata["model_family"] == "kokoro":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Distribution"))
+        from languages import kokoro
+        kokoro(args.model)

@@ -4,6 +4,9 @@ A SwiftUI speech playground for iOS 27 and macOS 27 on Apple silicon. Open
 `GladeDemo.xcodeproj`, select the GladeDemo scheme, and choose My Mac or an iPhone.
 SwiftModelHub is resolved as a package dependency. Core AI inference needs a
 physical iPhone; simulator builds support the interface and portable Core ML.
+The default iOS target uses ordinary development signing; it does not require an
+Increased Memory Limit provisioning capability. MOSS remains unqualified on the
+8 GB iPhone tested here; its Mac path is supported.
 
 ASR records into a disk spool or opens an audio file. Offline models transcribe
 when recording stops; Nemotron provides inline live updates, using quality-only
@@ -17,6 +20,8 @@ TTS accepts direct text or UTF-8/UTF-16 files. All models use the normal text AP
 Kokoro includes all eight trained languages and 54 voices. English, Japanese and
 Mandarin use native Misaki paths; the other languages use permissive pronunciation
 data and Charsiu inference. Paradee uses the American English Misaki path.
+Pocket offers independent downloads for its seven languages, with official preset
+voices; English includes Alba and Anna.
 Streaming RTFx uses
 active generation time, with initial preparation and playback waits separate.
 Voice menus use the bundle's built-in voices and the included LibriSpeech/Kokoro
@@ -30,6 +35,10 @@ execution, batching, speed where supported, and English MFA timings are selectab
 Settings manages independent demo downloads through SwiftModelHub, resolving
 latest Hugging Face main once per transfer and verifying file hashes. Updates
 compare runtime files, so README-only changes do not request a weight download.
+Languages can be selected independently from the bundle's published file groups.
+An initial download uses the default language; adding a language and updating
+reuse unchanged shared files after SwiftModelHub checks their HF checksums.
+Removing a language retains resources needed by other installed languages.
 Model actions include metadata, preparation/placement inspection, and clearing a
 single model's preparation cache. Source weights and the demo's outputs are kept
 in its own Application Support directory. No App Group is required.

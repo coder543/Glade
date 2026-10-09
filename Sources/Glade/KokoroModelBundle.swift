@@ -21,6 +21,8 @@ public struct KokoroModelBundle: Sendable {
     public let vocoderBatchCapacity: Int
     public var spectrumCapacity: Int { (frameCapacity*120+32)/32*32 }
     public let voices: [String]
+    public let supportedLanguages: [MisakiLanguage]
+    public var defaultVoice: String { voices.contains("af_heart") ? "af_heart" : voices[0] }
     public let voiceLanguages: [String: MisakiLanguage]
     public let languages: [MisakiLanguage]
     public let vocabulary: [String: Int]
@@ -55,7 +57,7 @@ public struct KokoroModelBundle: Sendable {
               metadata.compute_units.values.allSatisfy({ ["neural_engine", "gpu", "cpu"].contains($0) }) else {
             throw KokoroError.invalidBundle("unsupported architecture or shape metadata")
         }
-        for file in ["cpu.f32", "cpu.json"] + metadata.voices.map({ $0 + ".f32" }) {
+        for file in ["cpu.f32", "cpu.json"] {
             guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(file).path) else {
                 throw KokoroError.invalidBundle("missing \(file)")
             }
@@ -63,9 +65,16 @@ public struct KokoroModelBundle: Sendable {
         for name in metadata.model_names { _ = try CoreAIModelAsset.required(in: directory, named: name) }
         self.directory = directory; tokenCapacity = metadata.token_capacity; frameCapacity = metadata.frame_capacity
         vocoderBatchCapacity = metadata.vocoder_batch_capacity
-        voices = metadata.voices; vocabulary = metadata.vocabulary; modelNames = metadata.model_names
+        let available = try metadata.frontend.availableLanguages(in: directory)
+        voices = metadata.voices.filter { voice in
+            available.contains(MisakiLanguage(rawValue: metadata.voice_languages[voice]!)!)
+                && FileManager.default.fileExists(atPath: directory.appending(path: voice + ".f32").path)
+        }
+        guard !voices.isEmpty else { throw KokoroError.invalidBundle("no complete language and voice installed") }
+        vocabulary = metadata.vocabulary; modelNames = metadata.model_names
         voiceLanguages = metadata.voice_languages.mapValues { MisakiLanguage(rawValue: $0)! }
-        languages = metadata.frontend.languages.compactMap(MisakiLanguage.init(rawValue:))
+        supportedLanguages = metadata.frontend.languages.compactMap(MisakiLanguage.init(rawValue:))
+        languages = available.filter { language in metadata.voices.contains { metadata.voice_languages[$0] == language.rawValue && FileManager.default.fileExists(atPath: directory.appending(path: $0 + ".f32").path) } }
         computeUnits = metadata.compute_units
         frontendDirectory = try metadata.frontend.resolve(in:directory)
     }

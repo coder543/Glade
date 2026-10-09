@@ -26,6 +26,9 @@ glade models update parakeet-v2-fast
 glade models info parakeet-v2-fast
 glade models prepare parakeet-v2-fast
 glade models voices kokoro
+glade models languages kokoro
+glade models download kokoro --languages en-US,ja
+glade models delete kokoro --languages ja
 glade cache inspect --model parakeet-v2-fast
 glade cache clear --model parakeet-v2-fast
 glade models delete parakeet-v2-fast
@@ -34,7 +37,11 @@ glade models delete parakeet-v2-fast
 Every command accepts `--store /path/to/models` for independent model storage.
 Downloads resolve one current Hugging Face `main` snapshot, verify the downloaded
 files, and validate the bundle before replacing that model's directory. README
-changes alone do not require weight updates. `--model` accepts either a catalog
+changes alone do not require weight updates. Models with independent language
+assets use publisher-owned file groups: a download defaults to one language,
+`--languages` adds the requested languages, and updates keep the installed
+selection. SwiftModelHub verifies each existing file against HF's checksum
+before deciding whether to transfer it. `--model` accepts either a catalog
 ID or a complete local bundle directory. Clearing a cache affects only the
 selected bundle; inspection reports compiler placement for successful loads,
 not hardware utilization.

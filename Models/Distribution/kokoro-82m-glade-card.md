@@ -17,7 +17,13 @@ Voice/language inventory and runtime conventions are in `metadata.json`.
 
 ## Text and execution
 
-The frontend is included in the approximately **767 MB** download. English ports
+Language downloads are optional. `languages.json` declares exact file groups,
+shared resources and sizes. The default US English download is approximately
+**210 MB**; all languages and voices together are approximately **767 MB**.
+Adding a language reuses unchanged shared neural and frontend files. Japanese's
+approximately 446 MB packed dictionary is downloaded only when Japanese is selected.
+
+The frontend is part of each selected language. English ports
 Misaki's context processing, trained spaCy tagger and original American English
 BART fallback. Japanese uses Cutlet and BSD-licensed MeCab/UniDic; Mandarin uses
 native normalization, Jieba and pinyin transcription. The other language paths

@@ -2,7 +2,9 @@
 
 October 8, 2026; M3 MacBook Air, 16 GB, macOS 27.0.1 (26A434), Swift 6.4
 Release. Specialized implementation and original-author control; no FluidAudio
-source was used to develop Pocket. Bundles are experimental and unpublished.
+source was used to develop Pocket. The selected conversion is distributed for Glade.
+Current multilingual/common-session qualification is in [the October 9 report](Multilingual-2026-10-09.md).
+The measurements below record the October 8 optimization controls.
 
 ## Complete-text synthesis
 

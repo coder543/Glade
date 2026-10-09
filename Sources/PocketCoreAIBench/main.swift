@@ -27,7 +27,7 @@ import Synchronization
             if args.contains("--clear-cache") { try STTModelCache.deleteEntries(in: bundle.directory) }
             let begin = ProcessInfo.processInfo.systemUptime
             let runtime = try PocketSynthesizer(bundle: bundle, computePolicy: policy,
-                codecBatchSize: Int(option("--codec-batch") ?? "8") ?? 8,
+                codecBatchSize: Int(option("--codec-batch") ?? "8") ?? 8, language:option("--language"),voice:option("--voice"),
                 stageTiming: { name, time in timings.withLock { $0[name,default:[]].append(time) } })
             try await runtime.prepare(); let preparation = ProcessInfo.processInfo.systemUptime - begin
             let preparationMemory = peaks.withLock { $0 }
@@ -43,7 +43,7 @@ import Synchronization
             for _ in 0..<max(1, Int(option("--runs") ?? "1") ?? 1) {
                 result = nil
                 let start = ProcessInfo.processInfo.systemUptime
-                result = try await runtime.synthesize(text: text)
+                result = try await runtime.synthesize(text:text,language:option("--language"),voice:option("--voice"))
                 seconds.append(ProcessInfo.processInfo.systemUptime - start)
             }
             guard let result else { throw PocketError.invalidBundle("missing synthesis result") }

@@ -74,6 +74,7 @@ enum TTSDeviceBenchmark {
             throw TTSError.invalidRequest("Empty synthesis benchmark input")
         }
         let args = ProcessInfo.processInfo.arguments
+        let voice = DeviceBenchmark.option("--tts-voice"), language = DeviceBenchmark.option("--tts-language")
         let phonemes = args.contains("--tts-phonemes"), streaming = args.contains("--tts-streaming")
         // The default accepts original text and times the common session's
         // frontend, planning and audio delivery. Direct native calls are an
@@ -138,7 +139,8 @@ enum TTSDeviceBenchmark {
             backend = .paradee(try ParadeeSynthesizer(bundle: ParadeeModelBundle(directory: directory), stageTiming: stage))
         case "pocket":
             guard batch == 1 else { throw TTSError.invalidRequest("Pocket is single-lane") }
-            backend = .pocket(try PocketSynthesizer(bundle: PocketModelBundle(directory: directory), stageTiming: stage))
+            backend = .pocket(try PocketSynthesizer(bundle: PocketModelBundle(directory: directory),
+                language: language, voice: voice, stageTiming: stage))
         case "moss":
             guard !phonemes else { throw TTSError.invalidRequest("MOSS takes text") }
             let codec = directory.appending(path: "codec")
@@ -179,6 +181,18 @@ enum TTSDeviceBenchmark {
             "preparation_stage_seconds":timings.withLock{$0.filter{$0.key.hasPrefix("prepare_")}.mapValues{$0.reduce(0,+)}},
             "memory_scope":"50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded."]
         report["memory_after_preparation"] = DeviceBenchmark.memorySnapshot()
+        if let language { report["requested_language"] = language }
+        if let voice { report["requested_voice"] = voice }
+        if case .pocket(let runtime) = backend {
+            let selected = await runtime.bundle
+            let selectedVoice = voice ?? selected.defaultVoice
+            report["selected_language"] = selected.language
+            report["selected_voice"] = selectedVoice
+            report["voice_prefix_positions"] = selected.voicePrefixes[selectedVoice]
+            report["available_languages"] = selected.languages.map(\.id)
+            report["available_voices"] = selected.availableVoices
+            report["expected_compute_units"] = selected.computeUnits
+        }
         if case .moss = backend { report["mlx_after_preparation"] = ["active_bytes":Memory.activeMemory,"cache_bytes":Memory.cacheMemory,"peak_bytes":Memory.peakMemory] }
         report["complete"] = args.contains("--prepare-only")
         try DeviceBenchmark.write(report,to:output)
@@ -191,12 +205,13 @@ enum TTSDeviceBenchmark {
             try await Task.sleep(for:.seconds(settle))
         }
         let session = TTSSynthesisSession(synth)
-        let voice = DeviceBenchmark.option("--tts-voice")
-        let requests = strings.map { text in TTSRequest(phonemes ? .phonemes(text) : .text(text),voice:voice,seed:42) }
+        let requests = strings.map { text in TTSRequest(phonemes ? .phonemes(text) : .text(text),voice:voice,language:language,seed:42) }
         phase.withLock { $0 = "Warmup" }
         await progress("Warming synthesis model…")
-        // The warmup is one short utterance, not a full long-form pass.
-        let warmup = TTSRequest(phonemes ? .phonemes(strings[0]) : .text("Hello world."),voice:voice)
+        // Use a bounded native-language excerpt for Pocket qualification.
+        // Other long-form controls keep a short warmup.
+        let warmupText = family == "pocket" && language != nil ? String(strings[0].prefix(160)) : "Hello world."
+        let warmup = TTSRequest(phonemes ? .phonemes(strings[0]) : .text(warmupText),voice:voice,language:language)
         let warmupCheckpoint = Task.detached {
             while !Task.isCancelled {
                 try? DeviceBenchmark.write(["phase":"Warmup","memory":DeviceBenchmark.memorySnapshot(),
@@ -235,7 +250,7 @@ enum TTSDeviceBenchmark {
                     case .paradee(let runtime):
                         let result = try await runtime.synthesize(phonemes:text,seed:42 &+ UInt64(i)); audio = TTSAudio(pcm:result.pcm,sampleRate:24000)
                     case .pocket(let runtime):
-                        let result = try await runtime.synthesize(text:text,seed:42); audio = TTSAudio(pcm:result.pcm,sampleRate:24000)
+                        let result = try await runtime.synthesize(text:text,language:language,voice:voice,seed:42); audio = TTSAudio(pcm:result.pcm,sampleRate:24000)
                     case .moss: fatalError("MOSS is always session-based")
                     }
                     inference += ProcessInfo.processInfo.systemUptime-before

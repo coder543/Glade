@@ -1,0 +1,2 @@
+Reference tokenizer resources from Kyutai pocket-tts-without-voice-cloning, revision 1e08e6a23401048648a9fdcfde2f89348215c2a7, CC-BY-4.0. Expected text processing from Kyutai pocket-tts source revision 41cbc84af539ea78a804ffca5f9c6edc1a22ce44, MIT.
+Tokenizer JSON is compacted losslessly; vocabulary, scores and normalization configuration are unchanged. License: https://creativecommons.org/licenses/by/4.0/

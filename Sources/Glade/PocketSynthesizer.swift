@@ -13,10 +13,12 @@ public struct PocketSynthesis: Sendable {
 
 /// Pocket's autoregressive one-step LSD and stateful Mimi audio decoder.
 public actor PocketSynthesizer {
-    public let bundle: PocketModelBundle
-    private let tokenizer: PocketTokenizer
-    private let embeddings: [Float16], projection: [Float], bos: [Float]
-    private let voiceKeys, voiceValues: [Float16]
+    public private(set) var bundle: PocketModelBundle
+    private var tokenizer: PocketTokenizer
+    private var embeddings: [Float16], projection: [Float], bos: [Float]
+    private var voiceKeys, voiceValues: [Float16]
+    private var activeVoice: String
+    private var voicePrefixPositions: Int { bundle.voicePrefixes[activeVoice]! }
     private let policy: KokoroSynthesizer.ComputePolicy
     private let codecBatchSize: Int
     private let timing: (@Sendable (String, Double) -> Void)?
@@ -26,25 +28,51 @@ public actor PocketSynthesizer {
     private let signposter = OSSignposter(subsystem: "Glade", category: "Pocket")
 
     public init(bundle: PocketModelBundle, computePolicy: KokoroSynthesizer.ComputePolicy = .automatic,
-                codecBatchSize: Int = 8,
+                codecBatchSize: Int = 8, language: String? = nil, voice: String? = nil,
                 stageTiming: (@Sendable (String, Double) -> Void)? = nil) throws {
-        self.bundle = bundle; policy = computePolicy; timing = stageTiming
+        let selection = try bundle.selection(language:language,voice:voice)
+        let bundle = try bundle.selecting(selection.language)
+        self.bundle = bundle; activeVoice = selection.voice; policy = computePolicy; timing = stageTiming
         guard bundle.codecBatches.contains(codecBatchSize) else { throw PocketError.invalidBundle("unsupported codec batch") }
         self.codecBatchSize = codecBatchSize
-        tokenizer = try PocketTokenizer(data: Data(contentsOf: bundle.directory.appending(path: "tokenizer.json")))
-        func load<T>(_ name: String, _ type: T.Type, count: Int) throws -> [T] {
-            let data = try Data(contentsOf: bundle.directory.appending(path: name))
-            guard data.count == count * MemoryLayout<T>.stride else { throw PocketError.invalidBundle("invalid resource \(name)") }
-            return data.withUnsafeBytes { Array($0.bindMemory(to: T.self)) }
-        }
-        embeddings = try load("embeddings.f16", Float16.self, count: 4001 * 1024)
-        projection = try load("input-projection.f32", Float.self, count: 1024 * 32)
-        bos = try load("bos.f32", Float.self, count: 32)
-        voiceKeys = try load("alba-keys.f16", Float16.self, count: 6 * 16 * bundle.voicePrefixPositions * 64)
-        voiceValues = try load("alba-values.f16", Float16.self, count: voiceKeys.count)
+        let resources = try Self.resources(bundle:bundle,voice:selection.voice)
+        tokenizer = resources.tokenizer; embeddings = resources.embeddings; projection = resources.projection
+        bos = resources.bos; voiceKeys = resources.keys; voiceValues = resources.values
     }
-
-    func textChunks(_ text: String) throws -> [String] { try PocketText.chunks(text, tokenizer: tokenizer) }
+    private struct Resources {
+        let tokenizer: PocketTokenizer
+        let embeddings, keys, values: [Float16]
+        let projection, bos: [Float]
+    }
+    private static func resources(bundle: PocketModelBundle, voice: String) throws -> Resources {
+        func load<T>(_ name: String, _ type: T.Type, count: Int) throws -> [T] {
+            let data = try Data(contentsOf:bundle.directory.appending(path:name))
+            guard data.count == count * MemoryLayout<T>.stride else { throw PocketError.invalidBundle("invalid resource \(name)") }
+            return data.withUnsafeBytes { Array($0.bindMemory(to:T.self)) }
+        }
+        let count = 6 * 16 * bundle.voicePrefixes[voice]! * 64
+        return Resources(tokenizer:try PocketTokenizer(data:Data(contentsOf:bundle.directory.appending(path:"tokenizer.json"))),
+            embeddings:try load("embeddings.f16",Float16.self,count:4001*1024),
+            keys:try load(voice + "-keys.f16",Float16.self,count:count),
+            values:try load(voice + "-values.f16",Float16.self,count:count),
+            projection:try load("input-projection.f32",Float.self,count:1024*32),bos:try load("bos.f32",Float.self,count:32))
+    }
+    private func select(language: String?, voice: String?) throws {
+        let selection = try bundle.selection(language:language,voice:voice ?? (language == nil ? activeVoice : nil))
+        guard selection.language.id != bundle.language || selection.voice != activeVoice else { return }
+        let next = try bundle.selecting(selection.language)
+        let resources = try Self.resources(bundle:next,voice:selection.voice)
+        if next.language != bundle.language { functions.removeAll(); fullCodecMasks.removeAll() }
+        bundle = next; activeVoice = selection.voice
+        tokenizer = resources.tokenizer; embeddings = resources.embeddings; projection = resources.projection
+        bos = resources.bos; voiceKeys = resources.keys; voiceValues = resources.values
+    }
+    func requestLanguage(_ request: TTSRequest) throws -> String { try bundle.selection(language:request.language,voice:request.voice).language.id }
+    func textChunks(_ text: String, language: String? = nil, voice: String? = nil) throws -> [String] {
+        guard !busy else { throw PocketError.busy }
+        try select(language:language,voice:voice)
+        return try PocketText.chunks(text,tokenizer:tokenizer,configuration:bundle.preprocessing)
+    }
 
     public func prepare() async throws {
         guard !busy else { throw PocketError.busy }
@@ -72,20 +100,20 @@ public actor PocketSynthesizer {
         }
     }
 
-    public func synthesize(text: String, seed: UInt64 = 42,
+    public func synthesize(text: String, language: String? = nil, voice: String? = nil, seed: UInt64 = 42,
                            audioChunk: (@Sendable ([Float]) async throws -> Void)? = nil) async throws -> PocketSynthesis {
         guard !busy else { throw PocketError.busy }
-        busy = true; defer { busy = false }; try await load()
-        let chunks = try PocketText.chunks(text, tokenizer: tokenizer)
+        busy = true; defer { busy = false }; try select(language:language,voice:voice); try await load()
+        let chunks = try PocketText.chunks(text, tokenizer: tokenizer, configuration:bundle.preprocessing)
         var pcm = [Float](), frames = 0, rng = PocketNoise(seed: seed)
         for text in chunks {
-            let prepared = try PocketText.prepare(text), ids = tokenizer.encode(prepared.text)
+            let prepared = try PocketText.prepare(text,configuration:bundle.preprocessing), ids = tokenizer.encode(prepared.text)
             let maximumFrames = Int(ceil((Double(ids.count) / 3 + 2) * 12.5))
-            guard !ids.isEmpty, bundle.voicePrefixPositions + ids.count + maximumFrames <= bundle.contextCapacity else {
+            guard !ids.isEmpty, voicePrefixPositions + ids.count + maximumFrames <= bundle.contextCapacity else {
                 throw PocketError.invalidBundle("utterance exceeds the full-history cache; supply sentence-sized text")
             }
             var keys = cache(layers: 6, heads: 16, capacity: bundle.contextCapacity, prefix: voiceKeys), values = cache(layers: 6, heads: 16, capacity: bundle.contextCapacity, prefix: voiceValues)
-            var offset = bundle.voicePrefixPositions
+            var offset = voicePrefixPositions
             for start in stride(from: 0, to: ids.count, by: bundle.prefillPositions) {
                 let count = min(bundle.prefillPositions, ids.count - start), q = bundle.prefillPositions
                 var hidden = [Float16](repeating: 0, count: 1024 * q)
@@ -198,8 +226,8 @@ public actor PocketSynthesizer {
     }
     private func cache(layers: Int, heads: Int, capacity: Int, prefix: [Float16]) -> NDArray {
         var result = Self.zeros([layers,heads,capacity,64])
-        let source = Self.array(prefix, [layers,heads,bundle.voicePrefixPositions,64])
-        Self.append(source, to: &result, at: 0, count: bundle.voicePrefixPositions); return result
+        let source = Self.array(prefix, [layers,heads,voicePrefixPositions,64])
+        Self.append(source, to: &result, at: 0, count: voicePrefixPositions); return result
     }
     private func updateCache(_ source: NDArray, to target: inout NDArray, at position: Int, count: Int) {
         guard let timing else { Self.append(source, to: &target, at: position, count: count); return }

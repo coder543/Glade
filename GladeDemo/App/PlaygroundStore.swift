@@ -88,6 +88,15 @@ struct DemoASRServices: Sendable {
     var ttsModel: ToolModel { GladeModelCatalog.models.first { $0.id == ttsModelID }! }
     var availableASR: [ToolModel] { GladeModelCatalog.models.filter { $0.supportsRecorder && installed.contains($0.id) } }
     var availableTTS: [ToolModel] { GladeModelCatalog.models.filter { $0.task == .tts && installed.contains($0.id) } }
+    var recorderHeading: String {
+        if busy { return asrFile != nil ? "Recorded audio" : "Recording unavailable" }
+        return installed.contains(asrModelID) ? "Ready to record" : "Speech model required"
+    }
+    var recorderDetail: String {
+        if busy { return status }
+        if !installed.contains(asrModelID) { return "Download a speech model in Settings" }
+        return asrModel.task == .liveASR ? "Live text appears as you speak" : "Transcription begins when you stop"
+    }
     var selectedTimingResult: ASRTimingResult? { timingResults.first { $0.id == selectedTimingID } }
     var usesNativeChunking: Bool {
         guard asrModel.family == .parakeet else { return false }
@@ -104,22 +113,20 @@ struct DemoASRServices: Sendable {
         return 1
     }
     var voices: [String] {
-        (try? TTSRuntime.voices(at: models.directory(for: ttsModel))) ?? (ttsModel.family == .pocket ? ["alba"] : ttsModel.family == .moss ? ExampleVoices.all.map(\.id) : ["af_heart"])
+        (try? TTSRuntime.voices(at: models.directory(for: ttsModel))) ?? (ttsModel.family == .moss ? ExampleVoices.all.map(\.id) : [])
     }
-    var synthesisLanguages: [MisakiLanguage] {
-        guard ttsModel.family == .kokoro else { return [] }
-        return (try? KokoroModelBundle(directory: models.directory(for: ttsModel)).languages) ?? []
+    var synthesisLanguages: [TTSRuntime.Language] {
+        (try? TTSRuntime.languages(at:models.directory(for:ttsModel))) ?? []
     }
-    var synthesisLanguage: MisakiLanguage {
-        (try? MisakiLanguage.language(forVoice: ttsVoice)) ?? .americanEnglish
+    var synthesisLanguage: String {
+        synthesisLanguages.first(where:{ $0.voices.contains(ttsVoice) })?.id ?? "en"
     }
     var languageVoices: [String] {
-        guard ttsModel.family == .kokoro else { return voices }
-        return voices.filter { (try? MisakiLanguage.language(forVoice: $0)) == synthesisLanguage }
+        synthesisLanguages.first(where:{ $0.id == synthesisLanguage })?.voices ?? voices
     }
-    func selectSynthesisLanguage(_ language: MisakiLanguage) {
-        if let voice = voices.first(where: { (try? MisakiLanguage.language(forVoice: $0)) == language }) { ttsVoice = voice }
-        if language != .americanEnglish && language != .britishEnglish { alignTTS = false }
+    func selectSynthesisLanguage(_ identifier: String) {
+        if let voice = synthesisLanguages.first(where:{ $0.id == identifier })?.voices.first { ttsVoice = voice }
+        if !identifier.hasPrefix("en") { alignTTS = false }
     }
     func refresh() async { installed = await models.installed(); reconcileModelSelections() }
     func reconcileModelSelections() {
@@ -129,6 +136,7 @@ struct DemoASRServices: Sendable {
         if !installed.contains("mfa") { alignTTS = false }
         if !installed.contains(asrModelID), let first = availableASR.first { asrModelID = first.id; changeASRModel() }
         if !installed.contains(ttsModelID), let first = availableTTS.first { ttsModelID = first.id; changeTTSModel() }
+        if installed.contains(ttsModelID), !voices.contains(ttsVoice) { changeTTSModel() }
     }
     func changeASRModel() {
         if !canUseSileroPlanning { useVAD = false }
@@ -140,16 +148,21 @@ struct DemoASRServices: Sendable {
         if ttsModel.family == .kokoro { return id.split(separator: "_").dropFirst().joined(separator: " ").capitalized }
         switch id { case "af_heart": return "Heart"; case "alba": return "Alba"; default: return id }
     }
-    func download(_ model: ToolModel) {
+    func download(_ model: ToolModel, languages: Set<String>? = nil) {
         guard downloadTasks[model.id] == nil else { return }
         modelErrors[model.id] = nil
         downloadTasks[model.id] = Task {
             do {
-                try await models.download(model) { [self] progress in self.transfers[model.id] = progress }
+                try await models.download(model, languages:languages) { [self] progress in self.transfers[model.id] = progress }
                 updates.remove(model.id); placements[model.id] = nil; await refresh()
             } catch { if !(error is CancellationError) { modelErrors[model.id] = Self.detail(error) } }
             transfers[model.id] = nil; downloadTasks[model.id] = nil
         }
+    }
+    func removeLanguage(_ language: String, from model: ToolModel) async {
+        guard !busy, downloadTasks[model.id] == nil else { return }
+        do { try await models.removeLanguage(language, from:model); placements[model.id] = nil; await refresh() }
+        catch { modelErrors[model.id] = Self.detail(error) }
     }
     func cancelDownload(_ model: ToolModel) { downloadTasks[model.id]?.cancel() }
     func delete(_ model: ToolModel) {

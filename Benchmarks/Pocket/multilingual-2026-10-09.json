@@ -1,0 +1,2264 @@
+{
+  "date": "2026-10-09",
+  "scope": "Complete text-to-audio; three warmed common-session medians; excludes preparation, warmup and WAV writing.",
+  "model_revision": "3e82814a68665eec246ff649b14c71331f955c06",
+  "source_revision": "41cbc84af539ea78a804ffca5f9c6edc1a22ce44",
+  "conditioning_revision": "1e08e6a23401048648a9fdcfde2f89348215c2a7",
+  "mac_short": {
+    "en-alba": {
+      "actualBatchSize": 1,
+      "audioSeconds": 5.44,
+      "batchSize": 1,
+      "date": "2026-10-09T18:58:26Z",
+      "firstAudioSeconds": 0.22856045828666538,
+      "id": "5B33D8BD-A72E-4043-8941-4BD181D7115F",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.36423204164020717,
+      "repetitions": 3,
+      "seconds": 0.2285639166366309
+    },
+    "en-anna": {
+      "actualBatchSize": 1,
+      "audioSeconds": 6.56,
+      "batchSize": 1,
+      "date": "2026-10-09T18:58:28Z",
+      "firstAudioSeconds": 0.2867634166032076,
+      "id": "4A9A6E4D-DD30-490A-8D8F-0AB396492F34",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.0335840416373685,
+      "repetitions": 3,
+      "seconds": 0.28676699998322874
+    },
+    "fr-estelle": {
+      "actualBatchSize": 1,
+      "audioSeconds": 5.92,
+      "batchSize": 1,
+      "date": "2026-10-09T18:58:41Z",
+      "firstAudioSeconds": 0.2637628334341571,
+      "id": "5E2401E6-2F11-411A-A517-C8BA3D98D063",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.3083183750277385,
+      "repetitions": 3,
+      "seconds": 0.2637666667578742
+    },
+    "de-juergen": {
+      "actualBatchSize": 1,
+      "audioSeconds": 7.04,
+      "batchSize": 1,
+      "date": "2026-10-09T18:58:56Z",
+      "firstAudioSeconds": 0.2777772917179391,
+      "id": "7B8891CD-1E3B-47A4-B440-00A052702687",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.04097166657447815,
+      "repetitions": 3,
+      "seconds": 0.27778025006409734
+    },
+    "pt-rafael": {
+      "actualBatchSize": 1,
+      "audioSeconds": 6.4,
+      "batchSize": 1,
+      "date": "2026-10-09T18:59:09Z",
+      "firstAudioSeconds": 0.26025637495331466,
+      "id": "63212E6A-2BEB-45E9-8AA3-A1838315BEF4",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.17249750008340925,
+      "repetitions": 3,
+      "seconds": 0.2602603333070874
+    },
+    "it-giovanni": {
+      "actualBatchSize": 1,
+      "audioSeconds": 7.04,
+      "batchSize": 1,
+      "date": "2026-10-09T18:59:22Z",
+      "firstAudioSeconds": 0.2962416249793023,
+      "id": "1480ED63-7AF0-4FC0-8FAB-4B30ACC9E9BC",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.31326808338053524,
+      "repetitions": 3,
+      "seconds": 0.2962447083555162
+    },
+    "es-lola": {
+      "actualBatchSize": 1,
+      "audioSeconds": 7.52,
+      "batchSize": 1,
+      "date": "2026-10-09T18:59:36Z",
+      "firstAudioSeconds": 0.32567095838021487,
+      "id": "2B57F78B-D11B-4498-913E-B74E27DA846B",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.19504616665653884,
+      "repetitions": 3,
+      "seconds": 0.32567570835817605
+    },
+    "nl-daan": {
+      "actualBatchSize": 1,
+      "audioSeconds": 6.56,
+      "batchSize": 1,
+      "date": "2026-10-09T18:59:49Z",
+      "firstAudioSeconds": 0.2820740833412856,
+      "id": "057919A7-C3B8-403E-AA30-B1A7620F91AA",
+      "mode": "text-to-audio · complete · overlapped",
+      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "preparationSeconds": 0.22019462496973574,
+      "repetitions": 3,
+      "seconds": 0.2820782082853839
+    }
+  },
+  "mac_moon": {
+    "actualBatchSize": 1,
+    "audioSeconds": 641.6800000000001,
+    "batchSize": 1,
+    "date": "2026-10-09T19:13:44Z",
+    "firstAudioSeconds": 0.7781599583104253,
+    "id": "FF1D1545-CD98-486E-A11C-74C9EFE4BE70",
+    "mode": "text-to-audio · complete · overlapped",
+    "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+    "preparationSeconds": 1.1448254582937807,
+    "repetitions": 3,
+    "seconds": 30.308838499942794
+  },
+  "teacher_forced": {
+    "en-alba": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.02438080497086048,
+      "median_step_relative_rms": 0.014120640233159065,
+      "maximum_step_relative_rms": 0.13983890414237976,
+      "maximum_eos_absolute_error": 0.207244873046875,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "en-anna": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.017809821292757988,
+      "median_step_relative_rms": 0.013048835098743439,
+      "maximum_step_relative_rms": 0.06276927143335342,
+      "maximum_eos_absolute_error": 0.20166969299316406,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "fr-estelle": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.017932428047060966,
+      "median_step_relative_rms": 0.01239597937092185,
+      "maximum_step_relative_rms": 0.042253267019987106,
+      "maximum_eos_absolute_error": 0.20698070526123047,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "de-juergen": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.02213713712990284,
+      "median_step_relative_rms": 0.0166117986664176,
+      "maximum_step_relative_rms": 0.08658836036920547,
+      "maximum_eos_absolute_error": 0.21809101104736328,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "pt-rafael": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.01990930363535881,
+      "median_step_relative_rms": 0.01736116036772728,
+      "maximum_step_relative_rms": 0.04571712389588356,
+      "maximum_eos_absolute_error": 0.9033961296081543,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "it-giovanni": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.016893552616238594,
+      "median_step_relative_rms": 0.01373047474771738,
+      "maximum_step_relative_rms": 0.05332719162106514,
+      "maximum_eos_absolute_error": 0.45785558223724365,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "es-lola": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.02217702567577362,
+      "median_step_relative_rms": 0.01179508538916707,
+      "maximum_step_relative_rms": 0.07478510588407516,
+      "maximum_eos_absolute_error": 0.5797805786132812,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    },
+    "nl-daan": {
+      "frames": 64,
+      "precision": "w8a16",
+      "latent_relative_rms": 0.020106345415115356,
+      "median_step_relative_rms": 0.013799787033349276,
+      "maximum_step_relative_rms": 0.061032477766275406,
+      "maximum_eos_absolute_error": 0.4222097396850586,
+      "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+    }
+  },
+  "phone": {
+    "device": "iPhone 15 Pro Max",
+    "soc": "A17 Pro",
+    "memory_gib": 8,
+    "system": "Version 27.0.1 (Build 24A446)",
+    "scope": "Complete text-to-audio common session; preparation, warmup and WAV writing excluded.",
+    "repetitions": 3,
+    "seed": 42,
+    "policy": "resident/overlapped",
+    "memory_scope": "50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded.",
+    "candidate_provenance": "candidate-provenance.json",
+    "cases": [
+      {
+        "language": "en",
+        "voice": "alba",
+        "selected_language": "en",
+        "selected_voice": "alba",
+        "input_sha256": "2f1468ce72640b4eac0a39d01d7ea496a429e3641f1d4fb345a76667f0e37806",
+        "audio_seconds": 5.44,
+        "median_seconds": 0.4260853750165552,
+        "median_rtfx": 12.767394327459922,
+        "preparation_seconds": 10.608968791668303,
+        "preparation_stage_seconds": {
+          "prepare_codec": 4.892313999996986,
+          "prepare_language": 5.684679833357222
+        },
+        "warmup_seconds": 0.2916800416423939,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 299861832,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 5.44,
+            "first_audio_seconds": 0.36011212499579415,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 280102752,
+              "client_peak_bytes": 280102752,
+              "minimum_available_app_bytes": 6162348192,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6160169120,
+              "client_footprint_bytes": 282281824,
+              "client_peak_bytes": 282298208,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "733040c75d9300eaf87b9e452279411980db97ef8d13133690301f6e97c43377",
+            "recording_scope_seconds": 0.36048070836113766,
+            "rtfx": 15.105582887386046,
+            "samples": 130560,
+            "seconds": 0.3601317499997094,
+            "stage_calls": {
+              "codec/batch_4": 1,
+              "codec/batch_8": 8,
+              "host/cache_append_in_place": 142,
+              "host/codec_state": 9,
+              "language/decode": 69,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_4": 0.002640708349645138,
+              "codec/batch_8": 0.04814158345106989,
+              "host/cache_append_in_place": 0.0007333749090321362,
+              "host/codec_state": 0.001215500000398606,
+              "language/decode": 0.2614434582646936,
+              "language/prefill": 0.014719333266839385
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 5.44,
+            "first_audio_seconds": 0.42607245832914487,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 299861832,
+              "client_peak_bytes": 300025672,
+              "minimum_available_app_bytes": 6142589112,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6165608632,
+              "client_footprint_bytes": 276842312,
+              "client_peak_bytes": 300025672,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "733040c75d9300eaf87b9e452279411980db97ef8d13133690301f6e97c43377",
+            "recording_scope_seconds": 0.4261355000198819,
+            "rtfx": 12.767394327459922,
+            "samples": 130560,
+            "seconds": 0.4260853750165552,
+            "stage_calls": {
+              "codec/batch_4": 1,
+              "codec/batch_8": 8,
+              "host/cache_append_in_place": 142,
+              "host/codec_state": 9,
+              "language/decode": 69,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_4": 0.0027788750012405217,
+              "codec/batch_8": 0.05648129159817472,
+              "host/cache_append_in_place": 0.0006454583490267396,
+              "host/codec_state": 0.001060416572727263,
+              "language/decode": 0.3141367499483749,
+              "language/prefill": 0.01568354165647179
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 5.44,
+            "first_audio_seconds": 0.4433051666710526,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 291686240,
+              "client_peak_bytes": 300025672,
+              "minimum_available_app_bytes": 6150764704,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6165756064,
+              "client_footprint_bytes": 276694880,
+              "client_peak_bytes": 300025672,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "733040c75d9300eaf87b9e452279411980db97ef8d13133690301f6e97c43377",
+            "recording_scope_seconds": 0.44338070834055543,
+            "rtfx": 12.271057279631599,
+            "samples": 130560,
+            "seconds": 0.443319583311677,
+            "stage_calls": {
+              "codec/batch_4": 1,
+              "codec/batch_8": 8,
+              "host/cache_append_in_place": 142,
+              "host/codec_state": 9,
+              "language/decode": 69,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_4": 0.0037951249978505075,
+              "codec/batch_8": 0.054349083453416824,
+              "host/cache_append_in_place": 0.000995582842733711,
+              "host/codec_state": 0.0009602915961295366,
+              "language/decode": 0.3250497916014865,
+              "language/prefill": 0.016254541696980596
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "en",
+        "voice": "anna",
+        "selected_language": "en",
+        "selected_voice": "anna",
+        "input_sha256": "2f1468ce72640b4eac0a39d01d7ea496a429e3641f1d4fb345a76667f0e37806",
+        "audio_seconds": 6.56,
+        "median_seconds": 0.5047797916922718,
+        "median_rtfx": 12.995765892306487,
+        "preparation_seconds": 0.07888354168972,
+        "preparation_stage_seconds": {
+          "prepare_codec": 0.013647999963723123,
+          "prepare_language": 0.02319279167568311
+        },
+        "warmup_seconds": 0.4483886249945499,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 281331480,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.5113030833308585,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 281331480,
+              "client_peak_bytes": 281331480,
+              "minimum_available_app_bytes": 6161119464,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6204356840,
+              "client_footprint_bytes": 238094104,
+              "client_peak_bytes": 283576088,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "b5ea0ec7f1107cd90422ede5cfe21bd70546f43fd3ef90d73b68748da36d58cb",
+            "recording_scope_seconds": 0.5117959583876655,
+            "rtfx": 12.828583754599132,
+            "samples": 157440,
+            "seconds": 0.5113580832839943,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.0023102500126697123,
+              "codec/batch_8": 0.07001170836156234,
+              "host/cache_append_in_place": 0.0008906248840503395,
+              "host/codec_state": 0.0009844998712651432,
+              "language/decode": 0.3745828332612291,
+              "language/prefill": 0.015265999943949282
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.500884416687768,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 262932248,
+              "client_peak_bytes": 283576088,
+              "minimum_available_app_bytes": 6179518696,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6197311720,
+              "client_footprint_bytes": 245139224,
+              "client_peak_bytes": 283576088,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "b5ea0ec7f1107cd90422ede5cfe21bd70546f43fd3ef90d73b68748da36d58cb",
+            "recording_scope_seconds": 0.5009553333511576,
+            "rtfx": 13.09632402900821,
+            "samples": 157440,
+            "seconds": 0.5009039166616276,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.002333083364646882,
+              "codec/batch_8": 0.06498095841379836,
+              "host/cache_append_in_place": 0.000733041379135102,
+              "host/codec_state": 0.0011080000549554825,
+              "language/decode": 0.36935720837209374,
+              "language/prefill": 0.015632333350367844
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.5047585833235644,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 276530968,
+              "client_peak_bytes": 283576088,
+              "minimum_available_app_bytes": 6165919976,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6179191016,
+              "client_footprint_bytes": 263259928,
+              "client_peak_bytes": 283576088,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "b5ea0ec7f1107cd90422ede5cfe21bd70546f43fd3ef90d73b68748da36d58cb",
+            "recording_scope_seconds": 0.5048392083263025,
+            "rtfx": 12.995765892306487,
+            "samples": 157440,
+            "seconds": 0.5047797916922718,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.002906458335928619,
+              "codec/batch_8": 0.06721941666910425,
+              "host/cache_append_in_place": 0.0006971248658373952,
+              "host/codec_state": 0.0010832917178049684,
+              "language/decode": 0.3710777503438294,
+              "language/prefill": 0.015400291653349996
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "fr",
+        "voice": "estelle",
+        "selected_language": "fr",
+        "selected_voice": "estelle",
+        "input_sha256": "db987b5309cb1b914ffbd8642db5a92c3433a7c936600092469cb14a5427c73b",
+        "audio_seconds": 5.92,
+        "median_seconds": 0.5334003749885596,
+        "median_rtfx": 11.098604870922657,
+        "preparation_seconds": 10.202823958359659,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.025446708314121,
+          "prepare_language": 5.131457708310336
+        },
+        "warmup_seconds": 0.4763585000182502,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 283625288,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 5.92,
+            "first_audio_seconds": 0.5033599166781642,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 273188680,
+              "client_peak_bytes": 276285256,
+              "minimum_available_app_bytes": 6169262264,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6199916728,
+              "client_footprint_bytes": 242534216,
+              "client_peak_bytes": 276285256,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "1653a4488ef6518285834035643b6ca4e71da28ad4394ddbea6e64b36c336ed3",
+            "recording_scope_seconds": 0.5038410417037085,
+            "rtfx": 11.760211862692058,
+            "samples": 142080,
+            "seconds": 0.5033922916627489,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 9,
+              "host/cache_append_in_place": 154,
+              "host/codec_state": 10,
+              "language/decode": 75,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.002473500033374876,
+              "codec/batch_8": 0.06735666666645557,
+              "host/cache_append_in_place": 0.0007548336288891733,
+              "host/codec_state": 0.0011945416335947812,
+              "language/decode": 0.3669164581806399,
+              "language/prefill": 0.01639999996405095
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 5.92,
+            "first_audio_seconds": 0.533316166664008,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 267634528,
+              "client_peak_bytes": 276285256,
+              "minimum_available_app_bytes": 6174816416,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6176864416,
+              "client_footprint_bytes": 265586528,
+              "client_peak_bytes": 276285256,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "1653a4488ef6518285834035643b6ca4e71da28ad4394ddbea6e64b36c336ed3",
+            "recording_scope_seconds": 0.5334569583064876,
+            "rtfx": 11.098604870922657,
+            "samples": 142080,
+            "seconds": 0.5334003749885596,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 9,
+              "host/cache_append_in_place": 154,
+              "host/codec_state": 10,
+              "language/decode": 75,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.004446750041097403,
+              "codec/batch_8": 0.07524241658393294,
+              "host/cache_append_in_place": 0.0007342915050685406,
+              "host/codec_state": 0.0011412083986215293,
+              "language/decode": 0.38721208315109834,
+              "language/prefill": 0.016033541643992066
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 5.92,
+            "first_audio_seconds": 0.539921666670125,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 283625288,
+              "client_peak_bytes": 283625288,
+              "minimum_available_app_bytes": 6158825656,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6168410296,
+              "client_footprint_bytes": 274040648,
+              "client_peak_bytes": 283625288,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "1653a4488ef6518285834035643b6ca4e71da28ad4394ddbea6e64b36c336ed3",
+            "recording_scope_seconds": 0.5399997083004564,
+            "rtfx": 10.964255662661605,
+            "samples": 142080,
+            "seconds": 0.539936333312653,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 9,
+              "host/cache_append_in_place": 154,
+              "host/codec_state": 10,
+              "language/decode": 75,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.0040695000207051635,
+              "codec/batch_8": 0.07134958333335817,
+              "host/cache_append_in_place": 0.0008330836426466703,
+              "host/codec_state": 0.0011448750155977905,
+              "language/decode": 0.3963363753282465,
+              "language/prefill": 0.01525620830943808
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "de",
+        "voice": "juergen",
+        "selected_language": "de",
+        "selected_voice": "juergen",
+        "input_sha256": "5fee40f1f7b2193fd9d79b96301fccdb042e3b01a02473922b2afc0ad7a19ee7",
+        "audio_seconds": 7.04,
+        "median_seconds": 0.5196651666774414,
+        "median_rtfx": 13.547184709360673,
+        "preparation_seconds": 11.082766750012524,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.544960708357394,
+          "prepare_language": 5.493130500020925
+        },
+        "warmup_seconds": 0.5611012916779146,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 297961288,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.46425587497651577,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 282101576,
+              "client_peak_bytes": 285689672,
+              "minimum_available_app_bytes": 6160349368,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6171834552,
+              "client_footprint_bytes": 270616392,
+              "client_peak_bytes": 285689672,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "651e050d888a3dc7dc12c7341fb256830b651cfa3aeb3c93d3bb4e65ddb9ec66",
+            "recording_scope_seconds": 0.4653035416267812,
+            "rtfx": 15.163394188454715,
+            "samples": 168960,
+            "seconds": 0.4642759999842383,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.06409812509082258,
+              "host/cache_append_in_place": 0.0009334583883173764,
+              "host/codec_state": 0.0012684999383054674,
+              "language/decode": 0.34515600034501404,
+              "language/prefill": 0.009778624982573092
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.5196500416495837,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 297961288,
+              "client_peak_bytes": 298485576,
+              "minimum_available_app_bytes": 6144489656,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6161479864,
+              "client_footprint_bytes": 280971080,
+              "client_peak_bytes": 298485576,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "651e050d888a3dc7dc12c7341fb256830b651cfa3aeb3c93d3bb4e65ddb9ec66",
+            "recording_scope_seconds": 0.5197332917014137,
+            "rtfx": 13.547184709360673,
+            "samples": 168960,
+            "seconds": 0.5196651666774414,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.07058241666527465,
+              "host/cache_append_in_place": 0.0006714999326504767,
+              "host/codec_state": 0.0012049166834913194,
+              "language/decode": 0.40005112503422424,
+              "language/prefill": 0.008565374999307096
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.5996272916672751,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 295880520,
+              "client_peak_bytes": 298714952,
+              "minimum_available_app_bytes": 6146570424,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6155122872,
+              "client_footprint_bytes": 287328072,
+              "client_peak_bytes": 298714952,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "651e050d888a3dc7dc12c7341fb256830b651cfa3aeb3c93d3bb4e65ddb9ec66",
+            "recording_scope_seconds": 0.5996932499692775,
+            "rtfx": 11.740311481599207,
+            "samples": 168960,
+            "seconds": 0.5996433749678545,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.08404037496075034,
+              "host/cache_append_in_place": 0.0008672083495184779,
+              "host/codec_state": 0.001551291614305228,
+              "language/decode": 0.4504683750565164,
+              "language/prefill": 0.009174666658509523
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "pt",
+        "voice": "rafael",
+        "selected_language": "pt",
+        "selected_voice": "rafael",
+        "input_sha256": "8edadf0bc929472dc420389dd3d59fa287b79553e776256e9d776539ddad84a6",
+        "audio_seconds": 6.4,
+        "median_seconds": 0.5248712916509248,
+        "median_rtfx": 12.19346552536624,
+        "preparation_seconds": 10.959136791643687,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.318612416682299,
+          "prepare_language": 5.594998791639227
+        },
+        "warmup_seconds": 0.4399931249790825,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 282560352,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 6.4,
+            "first_audio_seconds": 0.523723499965854,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 282560352,
+              "client_peak_bytes": 282609504,
+              "minimum_available_app_bytes": 6159890592,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6200113312,
+              "client_footprint_bytes": 242337632,
+              "client_peak_bytes": 282609504,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "5eaa2ff0a8157ea9303788ecbe5f94e752ece6e7e374231c9af8caf0bdd2f09a",
+            "recording_scope_seconds": 0.5241946666501462,
+            "rtfx": 12.219716225645874,
+            "samples": 153600,
+            "seconds": 0.5237437500036322,
+            "stage_calls": {
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 164,
+              "host/codec_state": 10,
+              "language/decode": 81,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.07190191664267331,
+              "host/cache_append_in_place": 0.0011096664820797741,
+              "host/codec_state": 0.0013537082122638822,
+              "language/decode": 0.3870105835958384,
+              "language/prefill": 0.00981849996605888
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.4,
+            "first_audio_seconds": 0.5364893333753571,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 266504056,
+              "client_peak_bytes": 282609504,
+              "minimum_available_app_bytes": 6175946888,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6183090312,
+              "client_footprint_bytes": 259360632,
+              "client_peak_bytes": 282609504,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "5eaa2ff0a8157ea9303788ecbe5f94e752ece6e7e374231c9af8caf0bdd2f09a",
+            "recording_scope_seconds": 0.5365602083038539,
+            "rtfx": 11.929107549903275,
+            "samples": 153600,
+            "seconds": 0.5365028333617374,
+            "stage_calls": {
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 164,
+              "host/codec_state": 10,
+              "language/decode": 81,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.07440445822430775,
+              "host/cache_append_in_place": 0.0008072499767877162,
+              "host/codec_state": 0.001314666762482375,
+              "language/decode": 0.3996386668877676,
+              "language/prefill": 0.008835916640236974
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.4,
+            "first_audio_seconds": 0.5248575833393261,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 277055328,
+              "client_peak_bytes": 282609504,
+              "minimum_available_app_bytes": 6165395616,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6170884256,
+              "client_footprint_bytes": 271566688,
+              "client_peak_bytes": 282609504,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "5eaa2ff0a8157ea9303788ecbe5f94e752ece6e7e374231c9af8caf0bdd2f09a",
+            "recording_scope_seconds": 0.5249355832929723,
+            "rtfx": 12.19346552536624,
+            "samples": 153600,
+            "seconds": 0.5248712916509248,
+            "stage_calls": {
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 164,
+              "host/codec_state": 10,
+              "language/decode": 81,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.0735331250471063,
+              "host/cache_append_in_place": 0.0009288753499276936,
+              "host/codec_state": 0.0014341248315759003,
+              "language/decode": 0.39354545809328556,
+              "language/prefill": 0.008819499984383583
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "it",
+        "voice": "giovanni",
+        "selected_language": "it",
+        "selected_voice": "giovanni",
+        "input_sha256": "88ca9ef5b0966e2bcb606988a99cde39658b9ced5b7a4a3e9d0fe8f19484917e",
+        "audio_seconds": 7.04,
+        "median_seconds": 0.5118301250040531,
+        "median_rtfx": 13.75456358678429,
+        "preparation_seconds": 10.6416379166767,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.134906374965794,
+          "prepare_language": 5.461120499996468
+        },
+        "warmup_seconds": 0.45773783331969753,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 286508872,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.511805375048425,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 285067080,
+              "client_peak_bytes": 287639368,
+              "minimum_available_app_bytes": 6157383864,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6194886840,
+              "client_footprint_bytes": 247564104,
+              "client_peak_bytes": 287639368,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "0e3f2d9b348a4bf7e4367ad3f4d3d6a918eb3f2f54c791048036edfb72fbca60",
+            "recording_scope_seconds": 0.5122732916497625,
+            "rtfx": 13.75456358678429,
+            "samples": 168960,
+            "seconds": 0.5118301250040531,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.07561679161153734,
+              "host/cache_append_in_place": 0.0009669582359492779,
+              "host/codec_state": 0.0012005417956970632,
+              "language/decode": 0.3704799165134318,
+              "language/prefill": 0.009239541657734662
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.45243716664845124,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 272484192,
+              "client_peak_bytes": 287639368,
+              "minimum_available_app_bytes": 6169966752,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6177618080,
+              "client_footprint_bytes": 264832864,
+              "client_peak_bytes": 287639368,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "0e3f2d9b348a4bf7e4367ad3f4d3d6a918eb3f2f54c791048036edfb72fbca60",
+            "recording_scope_seconds": 0.45250362501246855,
+            "rtfx": 15.55966014419301,
+            "samples": 168960,
+            "seconds": 0.45245204167440534,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.06062591663794592,
+              "host/cache_append_in_place": 0.0006852083024568856,
+              "host/codec_state": 0.0009904999169521034,
+              "language/decode": 0.34392041648970917,
+              "language/prefill": 0.0048831666936166584
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.04,
+            "first_audio_seconds": 0.5190531249972992,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 286508872,
+              "client_peak_bytes": 289441608,
+              "minimum_available_app_bytes": 6155942072,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6172424376,
+              "client_footprint_bytes": 270026568,
+              "client_peak_bytes": 289441608,
+              "neural_footprint_bytes": 147423232,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "0e3f2d9b348a4bf7e4367ad3f4d3d6a918eb3f2f54c791048036edfb72fbca60",
+            "recording_scope_seconds": 0.5191361249890178,
+            "rtfx": 13.562740800588298,
+            "samples": 168960,
+            "seconds": 0.5190691250027157,
+            "stage_calls": {
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 180,
+              "host/codec_state": 11,
+              "language/decode": 89,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_8": 0.06961645826231688,
+              "host/cache_append_in_place": 0.0007325412589125335,
+              "host/codec_state": 0.001089458295609802,
+              "language/decode": 0.39358441659715027,
+              "language/prefill": 0.009265541622880846
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "es",
+        "voice": "lola",
+        "selected_language": "es",
+        "selected_voice": "lola",
+        "input_sha256": "06937942215bc3fcd37622c1043c17386863586487dae47116c245c101e48480",
+        "audio_seconds": 7.52,
+        "median_seconds": 0.6497379166539758,
+        "median_rtfx": 11.57389742425152,
+        "preparation_seconds": 10.513534625002649,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.120772875030525,
+          "prepare_language": 5.350259333325084
+        },
+        "warmup_seconds": 0.48642229166580364,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 289572704,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 7.52,
+            "first_audio_seconds": 0.5681027083774097,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 289572704,
+              "client_peak_bytes": 289900384,
+              "minimum_available_app_bytes": 6152878240,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6189463712,
+              "client_footprint_bytes": 252987232,
+              "client_peak_bytes": 289900384,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "f9470f1aa267b51e8db5cb357dc86a82b3dd775e7e4bfbd740eb046afeb9c63c",
+            "recording_scope_seconds": 0.5686157916788943,
+            "rtfx": 13.23652462223503,
+            "samples": 180480,
+            "seconds": 0.5681249583722092,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_4": 1,
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 192,
+              "host/codec_state": 13,
+              "language/decode": 95,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.0031385833281092346,
+              "codec/batch_4": 0.0033030416816473007,
+              "codec/batch_8": 0.07445737486705184,
+              "host/cache_append_in_place": 0.0009599999175406992,
+              "host/codec_state": 0.0012804167927242815,
+              "language/decode": 0.426080500066746,
+              "language/prefill": 0.009734833321999758
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.52,
+            "first_audio_seconds": 0.6661738333641551,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 275171168,
+              "client_peak_bytes": 289900384,
+              "minimum_available_app_bytes": 6167279776,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6165346464,
+              "client_footprint_bytes": 277104480,
+              "client_peak_bytes": 289900384,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "f9470f1aa267b51e8db5cb357dc86a82b3dd775e7e4bfbd740eb046afeb9c63c",
+            "recording_scope_seconds": 0.6662784166401252,
+            "rtfx": 11.287667148144784,
+            "samples": 180480,
+            "seconds": 0.6662138333194889,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_4": 1,
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 192,
+              "host/codec_state": 13,
+              "language/decode": 95,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.004903000022750348,
+              "codec/batch_4": 0.005330166663043201,
+              "codec/batch_8": 0.08893333340529352,
+              "host/cache_append_in_place": 0.0014510423061437905,
+              "host/codec_state": 0.0016312501393258572,
+              "language/decode": 0.49809699977049604,
+              "language/prefill": 0.0098149583209306
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 7.52,
+            "first_audio_seconds": 0.6497079583350569,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 278742880,
+              "client_peak_bytes": 289900384,
+              "minimum_available_app_bytes": 6163708064,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6190430368,
+              "client_footprint_bytes": 252020576,
+              "client_peak_bytes": 289900384,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "f9470f1aa267b51e8db5cb357dc86a82b3dd775e7e4bfbd740eb046afeb9c63c",
+            "recording_scope_seconds": 0.6497947916504927,
+            "rtfx": 11.57389742425152,
+            "samples": 180480,
+            "seconds": 0.6497379166539758,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_4": 1,
+              "codec/batch_8": 11,
+              "host/cache_append_in_place": 192,
+              "host/codec_state": 13,
+              "language/decode": 95,
+              "language/prefill": 1
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.0033411249751225114,
+              "codec/batch_4": 0.003925208351574838,
+              "codec/batch_8": 0.08640954172005877,
+              "host/cache_append_in_place": 0.0018383340211585164,
+              "host/codec_state": 0.001457208301872015,
+              "language/decode": 0.48496166634140536,
+              "language/prefill": 0.00938879163004458
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      },
+      {
+        "language": "nl",
+        "voice": "daan",
+        "selected_language": "nl",
+        "selected_voice": "daan",
+        "input_sha256": "e646f5ec47a43bad4d43bcf9caa34f3e4254f5c90505736f038e66a4dab6b1bf",
+        "audio_seconds": 6.56,
+        "median_seconds": 0.5117527500260621,
+        "median_rtfx": 12.81869027507115,
+        "preparation_seconds": 10.731875541678164,
+        "preparation_stage_seconds": {
+          "prepare_codec": 5.179790708352812,
+          "prepare_language": 5.5112818333436735
+        },
+        "warmup_seconds": 0.43914287496590987,
+        "pcm_identical": true,
+        "peak_client_footprint_bytes": 289294152,
+        "thermal": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "runs": [
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.5010466667008586,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 289294152,
+              "client_peak_bytes": 292718408,
+              "minimum_available_app_bytes": 6153156792,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6190987448,
+              "client_footprint_bytes": 251463496,
+              "client_peak_bytes": 292718408,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "a46108de42907a4f7b03bb463616c93a37f899e828eeb5149f77912a139ed0da",
+            "recording_scope_seconds": 0.501535999996122,
+            "rtfx": 13.09202887916543,
+            "samples": 157440,
+            "seconds": 0.5010682500433177,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.0021251250291243196,
+              "codec/batch_8": 0.06431429169606417,
+              "host/cache_append_in_place": 0.000770499580539763,
+              "host/codec_state": 0.0013172084582038224,
+              "language/decode": 0.37044141645310447,
+              "language/prefill": 0.01524525007698685
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.5117373749963008,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 282412896,
+              "client_peak_bytes": 292718408,
+              "minimum_available_app_bytes": 6160038048,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6169131168,
+              "client_footprint_bytes": 273319776,
+              "client_peak_bytes": 292718408,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "a46108de42907a4f7b03bb463616c93a37f899e828eeb5149f77912a139ed0da",
+            "recording_scope_seconds": 0.5118182083242573,
+            "rtfx": 12.81869027507115,
+            "samples": 157440,
+            "seconds": 0.5117527500260621,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.002559916698373854,
+              "codec/batch_8": 0.06889533333014697,
+              "host/cache_append_in_place": 0.0007130418089218438,
+              "host/codec_state": 0.0010802916949614882,
+              "language/decode": 0.3752807080745697,
+              "language/prefill": 0.01579112495528534
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          },
+          {
+            "audio_seconds": 6.56,
+            "first_audio_seconds": 0.5180650833644904,
+            "lifecycle": {
+              "events": [],
+              "initial_state": "active",
+              "uninterrupted_foreground": true
+            },
+            "memory": {
+              "client_footprint_bytes": 288196424,
+              "client_peak_bytes": 292718408,
+              "minimum_available_app_bytes": 6154254520,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "memory_at_end": {
+              "available_app_bytes": 6165264568,
+              "client_footprint_bytes": 277186376,
+              "client_peak_bytes": 292718408,
+              "neural_footprint_bytes": 147406848,
+              "neural_footprint_compressed_bytes": 0,
+              "neural_nofootprint_bytes": 0,
+              "neural_nofootprint_peak_bytes": 0,
+              "neural_nofootprint_total_bytes": 0
+            },
+            "output_chunks": 1,
+            "pcm_sha256": "a46108de42907a4f7b03bb463616c93a37f899e828eeb5149f77912a139ed0da",
+            "recording_scope_seconds": 0.5181569583364762,
+            "rtfx": 12.66198538755664,
+            "samples": 157440,
+            "seconds": 0.5180862083798274,
+            "stage_calls": {
+              "codec/batch_2": 1,
+              "codec/batch_8": 10,
+              "host/cache_append_in_place": 170,
+              "host/codec_state": 11,
+              "language/decode": 83,
+              "language/prefill": 2
+            },
+            "stage_seconds": {
+              "codec/batch_2": 0.002923124993685633,
+              "codec/batch_8": 0.06889412499731407,
+              "host/cache_append_in_place": 0.000842416484374553,
+              "host/codec_state": 0.0011217083083465695,
+              "language/decode": 0.38028975029010326,
+              "language/prefill": 0.015204083290882409
+            },
+            "thermal_end": 0,
+            "thermal_start": 0
+          }
+        ]
+      }
+    ],
+    "full_moon": {
+      "language": "en",
+      "voice": "alba",
+      "input_count": 1,
+      "input_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "preparation_seconds": 0.19870220829034224,
+      "warmup_seconds": 0.7433400832815096,
+      "runs": [
+        {
+          "audio_seconds": 642.16,
+          "first_audio_seconds": 0.7870232083369046,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 407095160,
+            "client_peak_bytes": 409405328,
+            "minimum_available_app_bytes": 6035355784,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6094829752,
+            "client_footprint_bytes": 347621192,
+            "client_peak_bytes": 409405328,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 90,
+          "pcm_sha256": "f7edc175831e8684393eaf7d5ac971c5591be5fb3f438ae2c03561f16b7707d5",
+          "recording_scope_seconds": 44.8872695833561,
+          "rtfx": 14.306573051866074,
+          "samples": 15411840,
+          "seconds": 44.88566183333751,
+          "stage_calls": {
+            "codec/batch_2": 43,
+            "codec/batch_4": 59,
+            "codec/batch_8": 957,
+            "codec/main": 49,
+            "host/cache_append_in_place": 16552,
+            "host/codec_state": 1108,
+            "language/decode": 8118,
+            "language/prefill": 158
+          },
+          "stage_seconds": {
+            "codec/batch_2": 0.14115554169984534,
+            "codec/batch_4": 0.23825620824936777,
+            "codec/batch_8": 5.89608199999202,
+            "codec/main": 0.15131058322731405,
+            "host/cache_append_in_place": 0.050393748620990664,
+            "host/codec_state": 0.1041974994004704,
+            "language/decode": 35.333509253687225,
+            "language/prefill": 0.8036984165664762
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 642.16,
+          "first_audio_seconds": 0.9370056666666642,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 408815504,
+            "client_peak_bytes": 412239760,
+            "minimum_available_app_bytes": 6033635440,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6096320648,
+            "client_footprint_bytes": 346130296,
+            "client_peak_bytes": 412239760,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 90,
+          "pcm_sha256": "f7edc175831e8684393eaf7d5ac971c5591be5fb3f438ae2c03561f16b7707d5",
+          "recording_scope_seconds": 40.71180658333469,
+          "rtfx": 15.773332525007422,
+          "samples": 15411840,
+          "seconds": 40.71175187500194,
+          "stage_calls": {
+            "codec/batch_2": 43,
+            "codec/batch_4": 59,
+            "codec/batch_8": 957,
+            "codec/main": 49,
+            "host/cache_append_in_place": 16552,
+            "host/codec_state": 1108,
+            "language/decode": 8118,
+            "language/prefill": 158
+          },
+          "stage_seconds": {
+            "codec/batch_2": 0.12333354208385572,
+            "codec/batch_4": 0.21131787513149902,
+            "codec/batch_8": 5.396807375305798,
+            "codec/main": 0.1399700833717361,
+            "host/cache_append_in_place": 0.048470824491232634,
+            "host/codec_state": 0.0967780000064522,
+            "language/decode": 32.07498220785055,
+            "language/prefill": 0.7061667495290749
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 642.16,
+          "first_audio_seconds": 0.9480019166367128,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 429377424,
+            "client_peak_bytes": 444647312,
+            "minimum_available_app_bytes": 6013073520,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6112475272,
+            "client_footprint_bytes": 329975672,
+            "client_peak_bytes": 444647312,
+            "neural_footprint_bytes": 147406848,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 90,
+          "pcm_sha256": "f7edc175831e8684393eaf7d5ac971c5591be5fb3f438ae2c03561f16b7707d5",
+          "recording_scope_seconds": 40.226305624993984,
+          "rtfx": 15.963711145447622,
+          "samples": 15411840,
+          "seconds": 40.22623525001109,
+          "stage_calls": {
+            "codec/batch_2": 43,
+            "codec/batch_4": 59,
+            "codec/batch_8": 957,
+            "codec/main": 49,
+            "host/cache_append_in_place": 16552,
+            "host/codec_state": 1108,
+            "language/decode": 8118,
+            "language/prefill": 158
+          },
+          "stage_seconds": {
+            "codec/batch_2": 0.13536454155109823,
+            "codec/batch_4": 0.22717670851852745,
+            "codec/batch_8": 5.2210488329292275,
+            "codec/main": 0.1293830836075358,
+            "host/cache_append_in_place": 0.04680524271680042,
+            "host/codec_state": 0.09370974922785535,
+            "language/decode": 31.740766254020855,
+            "language/prefill": 0.6924104589270428
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "median": {
+        "audio_seconds": 642.16,
+        "first_audio_seconds": 0.9370056666666642,
+        "lifecycle": {
+          "events": [],
+          "initial_state": "active",
+          "uninterrupted_foreground": true
+        },
+        "memory": {
+          "client_footprint_bytes": 408815504,
+          "client_peak_bytes": 412239760,
+          "minimum_available_app_bytes": 6033635440,
+          "neural_footprint_bytes": 147406848,
+          "neural_footprint_compressed_bytes": 0,
+          "neural_nofootprint_bytes": 0,
+          "neural_nofootprint_peak_bytes": 0,
+          "neural_nofootprint_total_bytes": 0
+        },
+        "memory_at_end": {
+          "available_app_bytes": 6096320648,
+          "client_footprint_bytes": 346130296,
+          "client_peak_bytes": 412239760,
+          "neural_footprint_bytes": 147406848,
+          "neural_footprint_compressed_bytes": 0,
+          "neural_nofootprint_bytes": 0,
+          "neural_nofootprint_peak_bytes": 0,
+          "neural_nofootprint_total_bytes": 0
+        },
+        "output_chunks": 90,
+        "pcm_sha256": "f7edc175831e8684393eaf7d5ac971c5591be5fb3f438ae2c03561f16b7707d5",
+        "recording_scope_seconds": 40.71180658333469,
+        "rtfx": 15.773332525007422,
+        "samples": 15411840,
+        "seconds": 40.71175187500194,
+        "stage_calls": {
+          "codec/batch_2": 43,
+          "codec/batch_4": 59,
+          "codec/batch_8": 957,
+          "codec/main": 49,
+          "host/cache_append_in_place": 16552,
+          "host/codec_state": 1108,
+          "language/decode": 8118,
+          "language/prefill": 158
+        },
+        "stage_seconds": {
+          "codec/batch_2": 0.12333354208385572,
+          "codec/batch_4": 0.21131787513149902,
+          "codec/batch_8": 5.396807375305798,
+          "codec/main": 0.1399700833717361,
+          "host/cache_append_in_place": 0.048470824491232634,
+          "host/codec_state": 0.0967780000064522,
+          "language/decode": 32.07498220785055,
+          "language/prefill": 0.7061667495290749
+        },
+        "thermal_end": 0,
+        "thermal_start": 0
+      },
+      "pcm_identical": true,
+      "peak_client_footprint_bytes": 429377424
+    },
+    "placement": {
+      "en": {
+        "runs": [
+          {
+            "recording_seconds": 0.430129292,
+            "ane_predictions": 81,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.322167174,
+            "stages": {
+              "language/prefill": {
+                "calls": 2,
+                "ane_predictions": 2,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.0109655,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 69,
+                "ane_predictions": 69,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.201962629,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 8,
+                "ane_predictions": 8,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.039725336,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_4": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.001394542,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "fr": {
+        "runs": [
+          {
+            "recording_seconds": 0.466799292,
+            "ane_predictions": 87,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.26997713,
+            "stages": {
+              "language/prefill": {
+                "calls": 2,
+                "ane_predictions": 2,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.010905666,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 75,
+                "ane_predictions": 75,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.21480879800000005,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 9,
+                "ane_predictions": 9,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.043185166000000004,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_2": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.0010775,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "de": {
+        "runs": [
+          {
+            "recording_seconds": 0.5380295,
+            "ane_predictions": 101,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.311976287,
+            "stages": {
+              "language/prefill": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.006096083,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 89,
+                "ane_predictions": 89,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.253233287,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 11,
+                "ane_predictions": 11,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.052646917,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "pt": {
+        "runs": [
+          {
+            "recording_seconds": 1.894542834,
+            "ane_predictions": 100,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 1.669110084,
+            "stages": {
+              "language/prefill": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.005143708,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 81,
+                "ane_predictions": 81,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.253785,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 10,
+                "ane_predictions": 10,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.051869084,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "it": {
+        "runs": [
+          {
+            "recording_seconds": 0.473722125,
+            "ane_predictions": 101,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.300950001,
+            "stages": {
+              "language/prefill": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.006234167,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 89,
+                "ane_predictions": 89,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.24959329000000002,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 11,
+                "ane_predictions": 11,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.04512254400000001,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "es": {
+        "runs": [
+          {
+            "recording_seconds": 0.609973542,
+            "ane_predictions": 109,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.342215295,
+            "stages": {
+              "language/prefill": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.006132916,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 95,
+                "ane_predictions": 95,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.2789375039999999,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 11,
+                "ane_predictions": 11,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.0536535,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_4": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.002012042,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_2": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.001479333,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "nl": {
+        "runs": [
+          {
+            "recording_seconds": 0.523539041,
+            "ane_predictions": 96,
+            "target_gpu_intervals": 0,
+            "ane_seconds": 0.30185559,
+            "stages": {
+              "language/prefill": {
+                "calls": 2,
+                "ane_predictions": 2,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.011075917000000001,
+                "gpu_seconds": 0.0
+              },
+              "language/decode": {
+                "calls": 83,
+                "ane_predictions": 83,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.24203059000000007,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_8": {
+                "calls": 10,
+                "ane_predictions": 10,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.047309000000000004,
+                "gpu_seconds": 0.0
+              },
+              "codec/batch_2": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.001440083,
+                "gpu_seconds": 0.0
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      }
+    },
+    "qualification_note": "Eight short native-language/preset cases passed with finite nonempty PCM, selected profile validation, uninterrupted foreground and repeated PCM identity. Seven independent Instruments launches confirmed one contained ANE prediction per observed language/codec graph call and zero target GPU intervals. Natural short cases did not exercise codec/main (batch1); observed batches were2,4,8. Global ANE totals may include additional events outside target graph intervals; traced speed is diagnostic only. The full English/Alba Moon control functionally exercised codec/main 49 times in each pass; its batch1 placement was not traced in this candidate qualification.",
+    "preparation_note": "Initial observed preparation is separate from warmup and measured generation. No cache invalidation was performed. Anna reuses the English assets and reports cached preparation.",
+    "harness_executable_sha256": "feccd38ae4c5384a02bf84add015cd9babac3873a9839d92974ab210aaf9e874"
+  }
+}

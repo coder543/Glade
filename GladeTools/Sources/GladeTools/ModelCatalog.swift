@@ -35,6 +35,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
             return ["metadata.json", "LICENSE", "NOTICE", "README.md"].contains(path)
         }
         if [.kokoro,.paradee].contains(family),first == "frontend" { return true }
+        if family == .pocket, first == "profiles" { return true }
         if components.count > 1 { return first.hasSuffix(".aimodel") || first.hasSuffix(".aimodelc") || family == .hybridCoreML && first.hasSuffix(".mlpackage") }
         return ["json", "f16", "f32", "bin", "safetensors"].contains(URL(filePath: path).pathExtension)
             || ["LICENSE", "NOTICE", "CODE-LICENSE", "README.md"].contains(path)

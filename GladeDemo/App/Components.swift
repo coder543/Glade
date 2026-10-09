@@ -14,7 +14,7 @@ struct AudioShare: Transferable {
     }
 }
 struct DemoPage<Content: View>: View {
-    let title, subtitle, symbol: String
+    let title, symbol: String
     @ViewBuilder let content: () -> Content
     var body: some View {
         ScrollView {
@@ -22,10 +22,7 @@ struct DemoPage<Content: View>: View {
                 HStack(spacing: 16) {
                     Image(systemName: symbol).font(.system(size:32,weight:.medium)).foregroundStyle(Color.glade)
                         .frame(width:64,height:64).background(Color.glade.opacity(0.10),in:RoundedRectangle(cornerRadius:20))
-                    VStack(alignment:.leading,spacing:5) {
-                        Text(title).font(.largeTitle.bold())
-                        Text(subtitle).foregroundStyle(.secondary)
-                    }
+                    Text(title).font(.largeTitle.bold())
                 }
                 content()
             }.padding(24).frame(maxWidth:960,alignment:.leading).frame(maxWidth:.infinity)

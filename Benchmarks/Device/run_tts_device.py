@@ -95,6 +95,7 @@ def argument_parser():
     p.add_argument('--backend-only',action='store_true',help='Native backend calls only; excludes common planning and callbacks')
     p.add_argument('--streaming',action='store_true');p.add_argument('--memory',choices=['phased','resident'],default='resident')
     p.add_argument('--batch',type=int,default=1);p.add_argument('--kv-mib',type=int,default=256);p.add_argument('--prefill',type=int,choices=range(1,129),default=128)
+    p.add_argument('--language',help='Canonical language profile ID from the model metadata')
     p.add_argument('--voice');p.add_argument('--voice-audio');p.add_argument('--voice-codes')
     p.add_argument('--runs',type=int,default=3);p.add_argument('--settle',type=float,default=0)
     p.add_argument('--transfer-ready',help='Unique marker inside Documents; wait before preparation');p.add_argument('--prepare-only',action='store_true');p.add_argument('--output',type=Path,required=True)
@@ -117,7 +118,7 @@ def app_arguments(a,remote):
         '--settle',str(a.settle),'--output',remote,'--exit-after-run']
     for attr,flag in [('phonemes','--tts-phonemes'),('backend_only','--tts-backend-only'),('streaming','--tts-streaming'),('prepare_only','--prepare-only')]:
         if getattr(a,attr): appargs.append(flag)
-    for attr,flag in [('voice','--tts-voice'),('voice_audio','--tts-voice-audio'),('voice_codes','--tts-voice-codes'),('transfer_ready','--tts-transfer-ready')]:
+    for attr,flag in [('language','--tts-language'),('voice','--tts-voice'),('voice_audio','--tts-voice-audio'),('voice_codes','--tts-voice-codes'),('transfer_ready','--tts-transfer-ready')]:
         if getattr(a,attr): appargs += [flag,getattr(a,attr)]
     return appargs
 
@@ -136,6 +137,15 @@ def validate_report_scope(a,report):
         raise RuntimeError('Phone report excluded requested chunk planning or used an unexpected native control')
     if expected == 'text-to-audio' and report.get('includes_text_frontend') is not True:
         raise RuntimeError('Text-to-audio measurement must include the text frontend')
+    if a.language and report.get('requested_language') != a.language:
+        raise RuntimeError('Phone report did not confirm requested language')
+    if a.voice and report.get('requested_voice') != a.voice:
+        raise RuntimeError('Phone report did not confirm requested voice')
+    if a.family == 'pocket':
+        if a.language and report.get('selected_language') != a.language:
+            raise RuntimeError('Phone prepared a different Pocket language profile')
+        if a.voice and report.get('selected_voice') != a.voice:
+            raise RuntimeError('Phone prepared a different Pocket voice preset')
 
 
 def main():

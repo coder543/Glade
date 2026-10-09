@@ -24,6 +24,8 @@ def mask(count,past,capacity,context=None):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['checkpoint','source','tokenizer','voice','output']:p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--language',choices=['english','french','german','portuguese','italian','spanish','dutch'],default='english')
+    p.add_argument('--extra-voices',type=Path,nargs='*',default=[])
     p.add_argument('--context',type=int,default=512);p.add_argument('--prefill',type=int,default=32)
     p.add_argument('--precision',choices=['fp16','w8a16'],default='w8a16',help='Language weights; codec stays FP16')
     p.add_argument('--attention-layout',choices=['batched','headwise'],default='batched')
@@ -43,7 +45,12 @@ def main():
         global LanguageModel
         from gpu import LanguageModel
     a.output.mkdir(parents=True,exist_ok=True);fixture=a.output/'fixture';fixture.mkdir(exist_ok=True)
-    model=load(a.checkpoint,a.source,a.tokenizer)
+    model=load(a.checkpoint,a.source,a.tokenizer,a.language)
+    from pocket_tts.utils.config import load_config
+    config=load_config(a.source/f'pocket_tts/config/{a.language}.yaml')
+    preprocessing=dict(pad_with_spaces_for_short_inputs=config.pad_with_spaces_for_short_inputs,
+        remove_semicolons=config.remove_semicolons,append_terminal_punctuation=config.append_terminal_punctuation,
+        capitalize_first_letter=config.capitalize_first_letter,replace_characters=config.replace_characters)
     from pocket_tts.modules.stateful_module import init_states,increment_steps
     from pocket_tts.models.text_chunking import prepare_text_prompt
     from pocket_tts.models.model_state import _import_model_state
@@ -70,8 +77,8 @@ def main():
             row['inputs'][k]=dict(path=path,shape=list(v.shape))
         rows.append(row);print('Authored',name,entry,time.perf_counter()-begin,flush=True)
         del ep;gc.collect();return row
-    text='Hello, this is a test of speech synthesis on the Apple Neural Engine.'
-    prepared,after=prepare_text_prompt(text,False,False)
+    text=dict(english='Hello, welcome to Glade.',french='Bonjour et bienvenue.',german='Hallo und willkommen.',portuguese='Olá e bem-vindo.',italian='Ciao e benvenuto.',spanish='Hola y bienvenido.',dutch='Hallo en welkom.')[a.language]
+    prepared,after=prepare_text_prompt(text,**preprocessing)
     ids=model.flow_lm.conditioner.prepare(prepared)
     assert ids.shape[1]<=a.prefill,ids.shape
     def caches(states,layers,capacity,heads):
@@ -87,7 +94,12 @@ def main():
         model.flow_lm.input_linear.weight.numpy().tofile(a.output/'input-projection.f32')
         model.flow_lm.bos_emb.numpy().tofile(a.output/'bos.f32')
         vk,vv=caches(state,6,prefix,16)
-        vk.half().numpy().tofile(a.output/'alba-keys.f16');vv.half().numpy().tofile(a.output/'alba-values.f16')
+        vk.half().numpy().tofile(a.output/(a.voice.stem+'-keys.f16'));vv.half().numpy().tofile(a.output/(a.voice.stem+'-values.f16'))
+        for path in a.extra_voices:
+            extra=_import_model_state(path,torch.device('cpu'))
+            n=int(next(iter(extra.values()))['offset'][0])
+            ek,ev=caches(extra,6,n,16)
+            ek.half().numpy().tofile(a.output/(path.stem+'-keys.f16'));ev.half().numpy().tofile(a.output/(path.stem+'-values.f16'))
         shutil.copy2(a.tokenizer,a.output/'tokenizer.json')
     if a.stage in ['all','language']:
         k,v=caches(state,6,a.context,16);cos,sin=rope(a.prefill,prefix,64)
@@ -138,7 +150,11 @@ def main():
             export('codec',codec,args,['pcm','next_keys','next_values','next_state'],converter,'batch_'+str(batch))
         program=converter.to_coreai();program.optimize();program.save_asset(a.output/'codec.aimodel')
         del program,converter;gc.collect()
-    metadata=dict(schema_version=1,model_family='pocket',repository=REPOSITORY,revision=REVISION,source_revision=SOURCE_REVISION,
+    voices={a.voice.stem:prefix}
+    for path in a.extra_voices:
+        extra=_import_model_state(path,torch.device('cpu'))
+        voices[path.stem]=int(next(iter(extra.values()))['offset'][0])
+    metadata=dict(schema_version=2,model_family='pocket',repository=REPOSITORY,revision=REVISION,source_revision=SOURCE_REVISION,
         tokenizer_revision=TOKENIZER_REVISION,voice_revision=VOICE_REVISION,precision=a.precision,sample_rate=24000,
         latent_dimension=32,hidden_size=1024,layers=6,heads=16,head_dimension=64,context_capacity=a.context,
         prefill_positions=a.prefill,codec_positions=16,codec_context_capacity=256,codec_attention_context=250,
@@ -146,8 +162,9 @@ def main():
         sampler_decode_steps=1,minimum_frames_before_eos=6,maximum_tokens_per_chunk=50,attention_layout=a.attention_layout,
         gpu_language=a.gpu_language,codec_batches=a.codec_batches,normalization=a.normalization,
         codec_activation_precision=a.codec_activation_precision,
-        tokens_per_second_estimate=3.,generation_seconds_padding=2.,voice_prefix_positions=prefix,
-        voices=['alba'],codec_state_layout=codec.layout,compute_units=dict(language='gpu' if a.gpu_language else 'neural_engine',codec='neural_engine'))
+        tokens_per_second_estimate=3.,generation_seconds_padding=2.,voice_prefix_positions=voices,
+        language=dict(english='en',french='fr',german='de',portuguese='pt',italian='it',spanish='es',dutch='nl')[a.language],preprocessing=preprocessing,model_recommended_frames_after_eos=config.model_recommended_frames_after_eos,
+        voices=list(voices),codec_state_layout=codec.layout,compute_units=dict(language='gpu' if a.gpu_language else 'neural_engine',codec='neural_engine'))
     (a.output/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     ref_path=a.output/'reference.json'
     if a.stage!='all' and ref_path.exists():

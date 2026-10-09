@@ -109,3 +109,40 @@ import Glade
     #expect(model.includes("encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin"))
     #expect(!model.includes("coreml-watch/bundle.tar"))
 }
+
+@Test func removingLanguageKeepsSharedFrontendAndUnrelatedModel() async throws {
+    let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at:root) }
+    let store = GladeModelStore(root:root), model = try GladeModelCatalog.model("kokoro")
+    let directory = store.directory(for:model), names = ["text","prosody","acoustic","vocoder"]
+    let frontend = MisakiFrontendReference.requiredFiles(for:.americanEnglish).map { "frontend/" + $0 }
+    let british = MisakiFrontendReference.requiredFiles(for:.britishEnglish).map { "frontend/" + $0 }
+    let common = ["metadata.json","cpu.f32","cpu.json"] + names.map { $0 + ".aimodel/main.mlirb" }
+    for path in Set(common + frontend + british + ["af_test.f32","bf_test.f32"]) {
+        let file = directory.appending(path:path)
+        try FileManager.default.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try Data().write(to:file)
+    }
+    let metadata: [String:Any] = ["schema_version":1,"model_family":"kokoro","sample_rate":24000,
+        "token_capacity":512,"frame_capacity":1280,"style_dimension":256,"vocoder_batch_capacity":1,
+        "voices":["af_test","bf_test"],"voice_languages":["af_test":"en-US","bf_test":"en-GB"],
+        "model_names":names,"normalization":"masked_full_utterance","vocabulary":["a":1],
+        "compute_units":Dictionary(uniqueKeysWithValues:names.map { ($0,"neural_engine") }),
+        "frontend":["format":"misaki-v1","directory":"frontend","languages":["en-US","en-GB"]]]
+    try JSONSerialization.data(withJSONObject:metadata).write(to:directory.appending(path:"metadata.json"))
+    let all = Set(common + frontend + british + ["af_test.f32","bf_test.f32"])
+    let manifest = try ModelLanguageDownloads(defaultLanguage:"en-US",sharedFiles:common,languages:[
+        .init(id:"en-US",name:"English US",files:frontend + ["af_test.f32"]),
+        .init(id:"en-GB",name:"English UK",files:british + ["bf_test.f32"])
+    ],fileSizes:Dictionary(uniqueKeysWithValues:all.map { ($0,Int64(0)) }))
+    try JSONEncoder().encode(manifest).write(to:directory.appending(path:ModelLanguageDownloads.filename))
+    let sibling = root.appending(path:"pocket/user-data")
+    try FileManager.default.createDirectory(at:sibling.deletingLastPathComponent(),withIntermediateDirectories:true)
+    try Data("untouched".utf8).write(to:sibling)
+    try await store.removeLanguage("en-GB",from:model)
+    #expect(try await store.installedLanguages(model) == ["en-US"])
+    #expect(try KokoroModelBundle(directory:directory).voices == ["af_test"])
+    #expect(FileManager.default.fileExists(atPath:directory.appending(path:"frontend/weights.f32").path))
+    #expect(!FileManager.default.fileExists(atPath:directory.appending(path:"frontend/multilingual/weights.f32").path))
+    #expect(try String(contentsOf:sibling,encoding:.utf8) == "untouched")
+}

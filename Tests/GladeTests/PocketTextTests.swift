@@ -2,6 +2,30 @@ import Foundation
 import Testing
 @testable import Glade
 
+@Test func pocketEveryLanguageMatchesOriginalTextPreparationAndTokenization() throws {
+    struct Row: Decodable {
+        let language, text, decoded, prepared: String
+        let ids: [Int]
+        let framesAfterEOS: Int
+        let chunks: [String]
+        let configuration: PocketTextConfiguration
+    }
+    let file = try #require(Bundle.module.url(forResource:"pocket-multilingual-golden",withExtension:"json"))
+    let rows = try JSONDecoder().decode([Row].self,from:Data(contentsOf:file))
+    for language in Set(rows.map(\.language)) {
+        let path = try #require(Bundle.module.url(forResource:"pocket-\(language)-tokenizer",withExtension:"json"))
+        let tokenizer = try PocketTokenizer(data:Data(contentsOf:path))
+        for row in rows where row.language == language {
+            #expect(tokenizer.encode(row.text) == row.ids,"\(language): \(row.text)")
+            #expect(tokenizer.decode(row.ids) == row.decoded)
+            let prepared = try PocketText.prepare(row.text,configuration:row.configuration)
+            #expect(prepared.text == row.prepared)
+            #expect(prepared.framesAfterEOS == row.framesAfterEOS)
+            #expect(try PocketText.chunks(row.text,tokenizer:tokenizer,configuration:row.configuration) == row.chunks,"\(language) chunk plan")
+        }
+    }
+}
+
 @Test func pocketTextMatchesKyutaiTokenizerAndChunking() throws {
     struct Row: Decodable {
         let text, decoded, prepared: String

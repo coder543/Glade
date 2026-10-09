@@ -49,6 +49,7 @@ public struct ParadeeModelBundle: Sendable {
         self.directory = directory; tokenCapacity = m.token_capacity; frameCapacity = m.frame_capacity
         vocabulary = m.vocabulary; computeUnits = m.compute_units
         cpuFloat16Storage = m.cpu_storage == "float16"
+        guard try m.frontend.availableLanguages(in:directory).contains(.americanEnglish) else { throw KokoroError.invalidBundle("missing American English frontend") }
         frontendDirectory = try m.frontend.resolve(in:directory)
     }
     public func tokens(for phonemes: String) throws -> [Int32] {
