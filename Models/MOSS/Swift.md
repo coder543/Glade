@@ -33,9 +33,12 @@ with Kokoro, Paradee and Pocket, using each model's native input representation.
 The multilingual v1.5 checkpoint shares its tokenizer, transformer and audio
 codec across all 31 upstream languages. Set `TTSRequest.language` to the upstream
 language name, such as `"French"`; no extra phonemizer or language weights are
-needed. English synthesis is qualified here. Other languages need pronunciation
-and long-input budget qualification. MFA timings and prefix recovery are
-English-specific.
+needed. English synthesis is qualified here. Small French, Spanish, German and
+Arabic [functional checks](../../Benchmarks/MOSS/Multilingual-2026-10-09.md)
+exercise the same Swift path, with additional Mandarin, Japanese and Thai
+samples. Some foreign-language number readings remain ambiguous through ASR;
+pronunciation and long-input budgets are not comprehensively qualified. MFA
+timings and prefix recovery are English-specific.
 
 Each MOSS unit keeps its entire prompt and generated language history. Units
 share weight reads during batched decoding; they never share attention history.
