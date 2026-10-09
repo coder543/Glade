@@ -1,7 +1,9 @@
 # Glade README banner
 
 Generated with the built-in imagegen tool on October 8, 2026.
-The selected image is `glade-banner.png` (2048 × 683 pixels).
+The original image is `glade-banner.png` (2172 × 724 pixels).
+The README uses `glade-banner.jpg` (1600 × 533 pixels), resized and encoded
+with macOS `sips` at JPEG quality 80. The original PNG is retained.
 
 Prompt:
 

@@ -1,0 +1,166 @@
+# Performance and preparation
+
+These are recorded qualification results for specific model bundles, hardware,
+and runtime policies. Their source revisions and raw reports live in the linked
+benchmarks. A later bundle update may have different performance. Preparation,
+cached loading, and inference are measured separately.
+
+## Offline transcription on Mac
+
+
+M3 MacBook Air, 16 GB, macOS 27. Medians after preparation and warmup; timings
+include the frontend, encoder and decoding. File I/O and chunk planning are
+excluded except where noted; model preparation is excluded throughout. The audio is JFK's **“We choose to go to the Moon”**
+speech: the full recording is **18 minutes 15 seconds**, and the short excerpt
+is **20 seconds**. Larger RTFx means faster.
+
+| Bundle / policy | 20s JFK | 18:15 JFK | Long RTFx |
+| --- | ---: | ---: | ---: |
+| Granite 4.1 NAR, shared shapes + CPU Silero¹ | 0.408 s | 21.90 s | 50.0× |
+| Granite 5.0 TurboCTC, one shape, quiet chunks ≤60s | 0.123 s | 2.433 s | 450.3× |
+| Parakeet V2 fast, fixed 15s chunks | 0.150 s | 1.876 s | 584.0× |
+| Parakeet V2 quality, fixed 240s chunks, 45s/240s shapes | 0.153 s | 6.257 s | 175.0× |
+| Parakeet V3 fast, fixed 15s chunks | 0.129 s | 1.942 s | 563.9× |
+| Parakeet V3 quality, fixed 240s chunks, 45s/240s shapes | 0.189 s | 7.973 s | 137.4× |
+| Cohere Transcribe, quiet chunks ≤35s | 0.411 s | 11.949 s | 91.7× |
+| Parakeet Ultra, native VAD cuts ≤30s² | 0.192 s | 2.462 s | 444.9× |
+| Qwen3-ASR 1.7B, fixed 30s chunks³ | 1.645 s | 38.354 s | 28.6× |
+| Parakeet 110M TDT, fixed 15s chunks⁴ | 0.073 s | 0.684 s | 1,602× |
+| Parakeet 110M CTC, fixed 15s chunks⁴ | 0.019 s | 0.613 s | 1,787× |
+
+The quality bundles select the smallest available shape that fits each chunk.
+These policies use different contexts and decoder placements;
+the table compares useful transcription workloads rather than isolating model
+architecture. It is one recording on one Mac, not an accuracy ranking.
+¹ The Granite 4.1 row reuses the earlier paired test at fair thermal state;
+its CPU Silero planning is included. The newer rows use normal thermal state.
+² Ultra's full-recording VAD adds 0.325 s, for about 2.79 s including planning.
+³ Qwen's full row is one final-package verification pass; its prior three-run
+median was 39.37 s with identical tokens. Word alignment is excluded.
+⁴ Published Fast profile, 144.7 MB, remeasured with bounded file reading and chunk
+planning included. TDT uses CPU
+decoding for at most two chunks and batched ANE decoding for longer recordings.
+The iPhone 15 Pro Max processes the full recording in 0.849 s (TDT) and
+0.700 s (CTC), including file reading. See [110M accuracy and placement](../Benchmarks/Parakeet110M/README.md).
+A 120-second Quality profile and portable Core ML bonus are also
+[published](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai).
+See [release evidence](../Benchmarks/RELEASES.md) and the individual model benchmarks.
+The [runtime comparisons](../Benchmarks/Comparisons/README.md) separate differences
+in graph execution from chunking, accuracy and postprocessing tradeoffs.
+
+Device specialization is a separate startup cost. These observed preparation
+times include loading and any compilation requested by Core AI, before warmup
+or transcription. The compiler's underlying cache state is not fully observable;
+these are measurements on this Mac, not guaranteed fresh-install times.
+
+| Bundle | Observed preparation with specialization | Subsequent cached preparation |
+| --- | ---: | ---: |
+| Granite 4.1 NAR, 59 shared-shape assets (includes cache recovery) | 24 min 2 s | 0.775 s |
+| Granite 5.0 TurboCTC, one shape | 1 min 30 s | 0.037 s |
+| Parakeet V2 fast, one encoder shape | 33 s | 0.060 s |
+| Parakeet V2 quality, two encoder shapes | 6 min 2 s | 0.041 s |
+| Parakeet V3 fast, one encoder shape | 34 s | 0.10–0.21 s |
+| Parakeet V3 quality, two encoder shapes | encoder 5 min 32 s; subsampling 32 s | 0.02–0.05 s |
+| Cohere Transcribe, complete published bundle | 3 min 0.5 s | 0.110 s |
+
+V3 quality's component specialization measurements sum to approximately 6 min
+4 s, but were recorded in separate processes, not one cold whole-bundle load.
+Active caches were preserved. On this recording V3 fast scores 3.56% WER and
+quality 3.65% under Whisper normalization; the longer context is not a guaranteed
+accuracy improvement. See the release report for independently matched FP32
+source results and numerical qualification.
+
+The Granite 4.1 preparation included recovery of missing editor caches;
+it is not an isolated clean-install compile. Granite 4.1 measurements preceded
+removal of authoring debug metadata, which preserves computation but changes
+artifact identity. Granite 5.0, Parakeet and Cohere measurements use the published
+source assets. Cohere's complete preparation was remeasured
+after invalidating all seven assets through the public Core AI cache API,
+followed by a new cached process. These timings exclude warmup and transcription.
+See [preparation evidence](../Benchmarks/RELEASES.md) and
+[Granite 4.1 startup experiments](../Benchmarks/Granite/RESULTS.md#ahead-of-time-compilation-on-m3).
+
+## Measured iPhone performance
+
+iPhone 15 Pro Max, iOS 27 build 24A437, Release runtime. Three-run medians on the
+same **“We choose to go to the Moon”** clips, after preparation and warmup. Phone
+times include bounded WAV reading/conversion, chunking, features, inference and
+output delivery; writing reports is excluded. Streaming models process the file
+without real-time pauses. These include more host work than the Mac table above.
+
+| Bundle / profile | 20-second clip | 18 min 15 s | Long RTFx |
+| --- | ---: | ---: | ---: |
+| Granite 5.0 TurboCTC | 0.145 s | 3.029 s | 361.6× |
+| Parakeet V2 fast | 0.166 s | 2.418 s | 453.0× |
+| Parakeet V2 quality | 0.171 s | 7.189 s | 152.4× |
+| Parakeet V3 fast | 0.162 s | 2.498 s | 438.5× |
+| Parakeet V3 quality | 0.212 s | 8.767 s | 124.9× |
+| Nemotron English, live 1.12s | 0.356 s | 18.894 s | 58.0× |
+| Nemotron 3.5, live 1.12s | 0.386 s | 21.785 s | 50.3× |
+| Nemotron 3 Diarization, fast32 | 0.104 s | 5.532 s | 198.0× |
+| Nemotron 3 Diarization, fast128 | 0.041 s | 2.129 s | 514.4× |
+
+Separate complete-recording traces recover all expected encoder/update scopes,
+with ANE predictions and zero target-process GPU intervals. Both quality shapes
+were checked. Quality decoding uses the CPU; fast Parakeet and the streaming ASR
+bundles request ANE decoding. Tiny English joint and diarization embedding calls
+have incomplete individual hardware-event coverage, so these traces do not prove
+the execution device for every tiny invocation. Placement does not measure ALU
+utilization or energy. All timing passes remained foregrounded; nominal/fair
+thermals were recorded, and hot post-compilation runs were excluded.
+
+| Bundle / profile | Observed preparation with specialization | Cached preparation |
+| --- | ---: | ---: |
+| Granite 5.0 TurboCTC | 5.7 s² | 0.051 s |
+| Parakeet V2 fast | 47.7 s | 0.115 s |
+| Parakeet V2 quality | encoder 446.9 s; subsampling 41.4 s¹ | 0.063 s |
+| Parakeet V3 fast | 46.6 s | 0.622 s |
+| Parakeet V3 quality | 489.9 s | 0.089 s |
+| Nemotron English, live 1.12s | 28.6 s | 0.082 s |
+| Nemotron 3.5, live 1.12s | 29.4 s | 0.082 s |
+| Nemotron 3 Diarization, fast32 | 24.5 s | 0.135 s |
+| Nemotron 3 Diarization, fast128 | 26.2 s | 0.038 s |
+
+¹ Components measured separately: a targeted rebuild of subsampling recovered
+ANE placement after an OS compiler-service failure, preserving the encoder cache.
+² Granite reused underlying caches from related graph tests; this is not a cold
+compilation measurement. All preparation values reflect observed cache histories,
+not guaranteed fresh-install times. See [phone qualification](../Benchmarks/Device/release-qualification-2026-09-27.json)
+and each linked model card for accuracy checks, preparation scope and limitations.
+
+## Streaming transcription on Mac
+
+The [Nemotron benchmark](../Benchmarks/Nemotron/README.md) records source
+accuracy, decoder placement, and the measured update cadence.
+
+| Streaming bundle (1.12s updates) | 20s JFK | 18:15 JFK | Long RTFx |
+| --- | ---: | ---: | ---: |
+| [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai), ANE decoder | 0.265 s | 14.676 s | 74.6× |
+| [Nemotron 3.5 Multilingual](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-coreai), ANE decoder | 0.300 s | 17.097 s | 64.1× |
+
+These are three-run medians on the same M3, processing preloaded PCM without
+realtime waits; features, decoding, partial text and final flush are included.
+Packaged preparation took 25.72 / 26.54 seconds, then 0.054 / 0.061 seconds in
+cached processes. Related driver caches may have been reused. Bounded traces
+cover encoder and decoder: 414 / 435 ANE predictions, zero observed GPU
+intervals. Phone qualification is reported in the linked benchmark; energy use
+remains unmeasured. See the linked
+benchmark for source accuracy, the multilingual context difference versus
+FluidAudio, and the distinction between placement and occupancy.
+
+## Diarization, alignment, and synthesis
+
+| Task | Measurement evidence |
+| --- | --- |
+| Nemotron 3 Diarization | [Mac comparison and source accuracy](../Benchmarks/NemotronDiarization/README.md) |
+| Native and forced word timings | [Alignment qualification](../Benchmarks/Alignment/README.md) |
+| Qwen3 ForcedAligner | [Export, numerical controls, runtime and preparation](../Models/QwenForcedAligner/README.md) |
+| Kokoro synthesis | [Runtime and long-form controls](../Benchmarks/Kokoro/README.md) |
+| Paradee synthesis | [Mac speed, placement, memory and intelligibility](../Benchmarks/Paradee/README.md) |
+| Apple Watch Core ML profiles | [Preparation, inference, and scheduling comparisons](../Benchmarks/WatchCoreML/README.md) |
+
+For comparisons with other runtimes, start with
+[the comparative analysis](../Benchmarks/Comparisons/README.md). It distinguishes
+execution speed from differences in chunking, decoder work, accuracy and
+postprocessing. ANE activity in a trace establishes execution, not ALU occupancy
+or energy consumption.
