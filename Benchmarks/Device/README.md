@@ -1,7 +1,7 @@
 # Physical device benchmark
 
-STT Core AI Benchmark is a disposable SwiftUI test app for iPhone and Apple Watch.
-It runs the public STTCoreAI recording API on an installed model, separately from
+Glade Benchmark is a disposable SwiftUI test app for iPhone and Apple Watch.
+It runs the public Glade recording API on an installed model, separately from
 Lexeme and routine unit tests. On iOS, its only UIKit use is `ScreenSleepService`,
 which disables automatic screen lock for preparation and testing and restores
 the idle timer afterward. Keep the app in the foreground; this does not override
@@ -22,10 +22,10 @@ For a matched TurboCTC comparison, `--native --model MODEL_Q8_0.gguf` selects
 Lexeme's packaged transcribe.cpp with Metal and four CPU threads. The same
 recording reader, chunker and timing scopes wrap both runtimes. This opt-in
 benchmark project therefore needs the sibling `Lexeme/Packages/TranscribeCpp`
-package; the STTCoreAI shipping library has no transcribe.cpp dependency.
+package; the Glade shipping library has no transcribe.cpp dependency.
 
 Build sequentially using the project's signing team (or supply your own team).
-The standalone harness uses `@testable import STTCoreAI` to exercise our own
+The standalone harness uses `@testable import Glade` to exercise our own
 internal two-pass stage boundary; build with `ENABLE_TESTABILITY=YES` even in
 Release. This does not enable private Apple APIs or change Lexeme's build.
 
@@ -48,12 +48,12 @@ It does not reserve memory or prevent an OS termination.
 
 ```sh
 STT_DEVICE='your-connected-device-UDID'
-xcodebuild -project Benchmarks/Device/STTCoreAIBenchmark.xcodeproj \
-  -scheme STTCoreAIBenchmark -configuration Release -destination "id=$STT_DEVICE" \
-  -derivedDataPath /tmp/sttcoreai-iphone-build -allowProvisioningUpdates \
+xcodebuild -project Benchmarks/Device/GladeBenchmark.xcodeproj \
+  -scheme GladeBenchmark -configuration Release -destination "id=$STT_DEVICE" \
+  -derivedDataPath /tmp/glade-iphone-build -allowProvisioningUpdates \
   -collect-test-diagnostics never ENABLE_TESTABILITY=YES build
 xcrun devicectl device install app --device "$STT_DEVICE" \
-  /tmp/sttcoreai-iphone-build/Build/Products/Release-iphoneos/STTCoreAIBenchmark.app
+  /tmp/glade-iphone-build/Build/Products/Release-iphoneos/GladeBenchmark.app
 ```
 
 Copy the verified source bundle and mono 16-kHz benchmark audio into the app's
@@ -63,21 +63,21 @@ or committed to Git. These commands preserve other contents of the container:
 ```sh
 xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/verified-release --destination Documents/granite-w8a16 \
-  --domain-type appDataContainer --domain-identifier zeropascals.STTCoreAIBenchmark
+  --domain-type appDataContainer --domain-identifier zeropascals.GladeBenchmark
 xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/jfk_rice_16k.wav --destination Documents/jfk_rice_16k.wav \
   --domain-type appDataContainer \
-  --domain-identifier zeropascals.STTCoreAIBenchmark
+  --domain-identifier zeropascals.GladeBenchmark
 xcrun devicectl device copy to --device "$STT_DEVICE" \
   --source /path/to/jfk_rice_16k_20s.wav --destination Documents/jfk_rice_16k_20s.wav \
   --domain-type appDataContainer \
-  --domain-identifier zeropascals.STTCoreAIBenchmark
+  --domain-identifier zeropascals.GladeBenchmark
 python3 Benchmarks/Device/run_device.py --device "$STT_DEVICE" \
   --model granite-w8a16 --audio jfk_rice_16k_20s.wav --verify-bundle --runs 3 \
   --reference /path/to/mac-short-result.json --output /path/to/new-short-results
 ```
 
-For Apple Watch, use the standalone `STTCoreAIBenchmarkWatch` scheme and the
+For Apple Watch, use the standalone `GladeBenchmarkWatch` scheme and the
 Watch's device UDID. This target has no transcribe.cpp or increased-memory
 entitlement. Its App Group allows explicit probes of shared model directories;
 normal benchmark models can remain in the app's Documents folder. The library builds against
@@ -85,17 +85,17 @@ the public watchOS 27 SDK.
 
 ```sh
 STT_WATCH='your-connected-watch-UDID'
-xcodebuild -project Benchmarks/Device/STTCoreAIBenchmark.xcodeproj \
-  -scheme STTCoreAIBenchmarkWatch -configuration Release -destination "id=$STT_WATCH" \
-  -derivedDataPath /tmp/sttcoreai-watch-build -allowProvisioningUpdates \
+xcodebuild -project Benchmarks/Device/GladeBenchmark.xcodeproj \
+  -scheme GladeBenchmarkWatch -configuration Release -destination "id=$STT_WATCH" \
+  -derivedDataPath /tmp/glade-watch-build -allowProvisioningUpdates \
   -allowProvisioningDeviceRegistration -collect-test-diagnostics never \
   ENABLE_TESTABILITY=YES build
 xcrun devicectl device install app --device "$STT_WATCH" \
-  /tmp/sttcoreai-watch-build/Build/Products/Release-watchos/STTCoreAIBenchmark.app
+  /tmp/glade-watch-build/Build/Products/Release-watchos/GladeBenchmark.app
 ```
 
 Copy inputs as above, using the Watch bundle identifier
-`zeropascals.STTCoreAIBenchmark.watch`, then run:
+`zeropascals.GladeBenchmark.watch`, then run:
 
 ```sh
 python3 Benchmarks/Device/run_device.py --platform watch --device "$STT_WATCH" \
@@ -225,7 +225,7 @@ Install the chosen GGUF into this benchmark app's Documents directory, then laun
 
 ```sh
 xcrun devicectl device process launch --device "$STT_WATCH" --terminate-existing --console \
-  zeropascals.STTCoreAIBenchmark.watch \
+  zeropascals.GladeBenchmark.watch \
   --run-benchmark --llm-model LFM2.5-230M-QAD-Q4_0.gguf \
   --output watch-llama.json --exit-after-run
 ```
@@ -335,11 +335,11 @@ by the Core AI template; `--trace-template "Core AI"` retains that diagnostic
 option. All capture uses public Xcode tools. Traced timings are diagnostic;
 report clean timing runs separately. Export and analyze the relevant tables with
 `Benchmarks/Granite/analyze_signposts.py`, using process name
-`STTCoreAIBenchmark`. Keep traces outside Git, archive with verified hashes, and
+`GladeBenchmark`. Keep traces outside Git, archive with verified hashes, and
 remove local diagnostic intermediates after analysis.
 Device traces launch a new benchmark process, then stop when it exits.
 Analysis filters signposts and GPU activity by
-`--process-name STTCoreAIBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
+`--process-name GladeBenchmark`; ANE intervals have temporal attribution only. Review trace data-loss warnings and confirm
 that the recording and expected model scopes are complete. The driver rejects
 a disconnected trace even when xctrace exits with status zero, exports the
 hardware/signpost tables, and requires a complete timed recording scope matching

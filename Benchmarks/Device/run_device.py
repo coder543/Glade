@@ -17,14 +17,14 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-APP = 'zeropascals.STTCoreAIBenchmark'
-WATCH_APP = 'zeropascals.STTCoreAIBenchmark.watch'
+APP = 'zeropascals.GladeBenchmark'
+WATCH_APP = 'zeropascals.GladeBenchmark.watch'
 
 
 class RecordingStarted:
     """Public Darwin notification emitted by xctrace when recording starts."""
     def __init__(self):
-        self.name = 'org.sttcoreai.trace-started.'+uuid.uuid4().hex
+        self.name = 'org.glade.trace-started.'+uuid.uuid4().hex
         self.library = ctypes.CDLL('/usr/lib/libSystem.B.dylib')
         self.token = ctypes.c_int()
         self.library.notify_register_check.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
@@ -243,7 +243,7 @@ def main():
         subprocess.run(preflight,check=True)
         options = args.output/'trace-options.json'
         options.write_text(json.dumps({'os_signpost': {
-            'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI','STTCoreAI'],
+            'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI','Glade'],
             'recordAllProcessesInSingleProcessMode': False}}))
         notification = RecordingStarted()
         command = device_trace_command(args.device,args.trace_template,options,args.trace,
@@ -399,7 +399,7 @@ def main():
         process_name = traced_process.get('name')
         assert process_name, 'trace did not identify the launched process'
         selectors = {'ane': '@schema="ane-hw-intervals"', 'gpu': '@schema="metal-gpu-intervals"',
-            'signposts': '@schema="os-signpost" and contains(@dynamic-tracing-enabled-subsystems,"STTCoreAI")'}
+            'signposts': '@schema="os-signpost" and contains(@dynamic-tracing-enabled-subsystems,"Glade")'}
         for name, selector in selectors.items():
             subprocess.run(['xcrun', 'xctrace', 'export', '--input', str(args.trace),
                 '--xpath', f'/trace-toc/run[@number="1"]/data/table[{selector}]',

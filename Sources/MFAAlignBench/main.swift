@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import STTCoreAI
+import Glade
 
 @main struct MFAAlignmentBenchmark {
     struct Input: Decodable { let id: String; let audio: String; let text: String }

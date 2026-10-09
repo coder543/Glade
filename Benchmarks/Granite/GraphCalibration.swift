@@ -17,7 +17,7 @@ import os
         let function: String?
         let output_name: String?
     }
-    static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "Calibration")
+    static let signposter = OSSignposter(subsystem: "Glade", category: "Calibration")
     static func values(_ array: NDArray) -> [Float16] {
         array.view(as: Float16.self).withUnsafePointer { p, shape, strides in
             var result: [Float16] = []

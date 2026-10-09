@@ -1,5 +1,5 @@
 import Foundation
-import STTCoreAI
+import Glade
 
 /// Benchmark dispatch only; each model retains its own specialized runtime.
 enum TTSRuntime: Sendable {

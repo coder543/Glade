@@ -11,7 +11,7 @@ import os
         let steps: [Step]; let repository: String; let revision: String
         let history_positions: Int; let prompt_id: Int?
     }
-    static let signposter = OSSignposter(subsystem: "STTCoreAI.NemotronProbe", category: .pointsOfInterest)
+    static let signposter = OSSignposter(subsystem: "Glade.NemotronProbe", category: .pointsOfInterest)
 
     static func tensor(_ shape: [Int], values: [Float16]? = nil) -> NDArray {
         var result = NDArray(shape: shape, scalarType: .float16)

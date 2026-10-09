@@ -1,6 +1,6 @@
 import CoreAI
 import Foundation
-import STTCoreAI
+import Glade
 
 enum GraphProbe {
     static func run(manifest: URL, output: URL) async throws {

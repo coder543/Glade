@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Build alongside Sources/STTCoreAI/*.swift for explicit placement/quality checks.
+/// Build alongside Sources/Glade/*.swift for explicit placement/quality checks.
 @main struct VADNative {
     static func main() async throws {
         setbuf(stdout, nil)

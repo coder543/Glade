@@ -244,7 +244,7 @@ See the [CPU receipt](iphone15pro-cpu-2026-10-01.json).
 
 ## Apple Watch Ultra 4
 
-The standalone STT Core AI Benchmark runs both heads on Apple Watch Ultra 4 (Watch8,1) with
+The standalone Glade Benchmark runs both heads on Apple Watch Ultra 4 (Watch8,1) with
 watchOS 27.0.1. This uses an **experimental public Core ML backend** because
 Core AI's watchOS compiler fails before inference. The shipping Mac/iPhone
 Core AI bundle and runtime are unchanged.

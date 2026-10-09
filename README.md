@@ -1,7 +1,13 @@
-# STTCoreAI
+![Glade — a sunlit woodland clearing stirred by a gentle breeze](Documentation/Assets/glade-banner.png)
 
-Swift speech transcription and experimental synthesis for macOS 27 and iOS 27, using Apple's Core AI
-runtime on Apple silicon. Recognizers include **Granite Speech 4.1 2B NAR**,
+# Glade
+
+Speech and audio for Swift apps on Apple silicon. Glade provides transcription,
+experimental synthesis, word alignment, voice activity detection, and speaker
+diarization through specialized Core AI and Core ML runtimes. It targets
+macOS 27 and iOS 27, with Core ML speech support on watchOS 27.
+
+Recognizers include **Granite Speech 4.1 2B NAR**,
 **Granite Speech 5.0 470M TurboCTC**, **Parakeet TDT V2/V3**, and
 **Cohere Transcribe**, **Parakeet Ultra**, and **Qwen3-ASR 1.7B**, each with its
 own specialized graph/runtime.
@@ -29,7 +35,7 @@ pass the complete-text Cohere check. This is Mac qualification; bundles remain
 unpublished. See [the measurements](Benchmarks/Paradee/README.md).
 
 Apps can share on-device specializations by setting the Info.plist string
-`STTCoreAIModelCacheAppGroup` to an entitled App Group identifier and using the
+`GladeModelCacheAppGroup` to an entitled App Group identifier and using the
 same model files. All library loaders, retry invalidation and `STTModelCache`
 cleanup use that group cache. A declared but unavailable group reports an error
 instead of silently compiling into a private cache. Without the key, command-line
@@ -235,9 +241,9 @@ available, while `makeTranscriber` throws `GraniteError.unsupportedPlatform`.
 Inference requires a physical Apple device.
 
 ```sh
-swift build -c release --product sttcoreai
-swift run -c release sttcoreai --model /path/to/granite-bundle recording.m4a
-swift run -c release sttcoreai --model /path/to/granite-bundle \
+swift build -c release --product glade
+swift run -c release glade --model /path/to/granite-bundle recording.m4a
+swift run -c release glade --model /path/to/granite-bundle \
   --vad /path/to/silero-bundle --output transcript.txt recording.wav
 ```
 
@@ -328,11 +334,11 @@ extracted directory, not an archive. See the [AoT and preparation experiments](B
 
 ## Swift library
 
-Add `.package(path: "../sttcoreai")` and the `STTCoreAI` library product to a
+Add `.package(path: "../Glade")` and the `Glade` library product to a
 Swift package, or add the local package in Xcode. Lexeme uses this sibling path.
 
 ```swift
-import STTCoreAI
+import Glade
 
 let bundle = try GraniteModelBundle(directory: modelDirectory)
 let runtime = try bundle.makeTranscriber() // .ane is the default
@@ -499,7 +505,7 @@ New source-only releases (no AoT compiled assets):
 hf download coder543/parakeet-v2-coreai \
   --revision a2bf033b82f0c6f019b4e1b70a0f0398dc7af32e \
   --include 'fast/*' --local-dir ./parakeet-v2
-.build/release/sttcoreai --model ./parakeet-v2/fast recording.wav
+.build/release/glade --model ./parakeet-v2/fast recording.wav
 ```
 
 AoT is excluded because the successful offline builds still required roughly

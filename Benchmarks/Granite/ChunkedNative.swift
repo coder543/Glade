@@ -5,7 +5,7 @@ import Foundation
 import os
 
 /// Explicit real-model benchmark of the same runtime and chunker used by Lexeme.
-/// Build with the STTCoreAI sources; not part of routine app/unit tests.
+/// Build with the Glade sources; not part of routine app/unit tests.
 @main struct ChunkedNative {
     static let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Recording")
     static func memory() -> [String: UInt64] {

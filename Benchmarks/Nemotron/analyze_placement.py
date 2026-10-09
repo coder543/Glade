@@ -26,7 +26,7 @@ def main():
     events = rows(prefix + "-signposts.xml")
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
     for event in sorted(events, key=lambda r: r["time"]):
-        if (event["subsystem"] != "STTCoreAI" or event["category"] != args.category
+        if (event["subsystem"] != "Glade" or event["category"] != args.category
                 or not event["process"].startswith(process)
                 or (args.name is not None and event["name"] != args.name)):
             continue

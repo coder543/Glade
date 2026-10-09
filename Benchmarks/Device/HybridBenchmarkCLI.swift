@@ -4,7 +4,7 @@ import CryptoKit
 import Darwin
 import Foundation
 import Synchronization
-@testable import STTCoreAI
+@testable import Glade
 
 /// Matches the device harness's bounded recording path, including file reads.
 @main struct HybridBenchmarkCLI {

@@ -27,7 +27,7 @@ These are timing errors, not WER or a score charging every ASR mistake.
 | Native recognizer timings | — | 69.2 ms | 251.9 ms |
 | Common correctly matched words / 315 | 314 | 293 | 289 |
 
-Native recognition uses the current shared STTCoreAI Core ML runtimes used by
+Native recognition uses the current shared Glade Core ML runtimes used by
 the Watch. Nemotron uses 1.12-second updates. Its times are raw RNN-T emission
 frame positions, not corrected acoustic boundaries. The large delay here does
 not measure the diarization model's timing. Recognition errors and alternative

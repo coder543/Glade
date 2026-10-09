@@ -179,7 +179,7 @@ Sources: [specialization options](https://developer.apple.com/documentation/core
 Reproduce with `export_shape_probe.py`, `export_dynamic_editor.py`,
 `ShapeProbe.swift`, `run_clean.py`, `record_placement.py`, and
 `analyze_signposts.py --process-name stt-shape-probe`. Compile the Swift probe
-with `Sources/STTCoreAI/CTC.swift`. Keep source models, tensor fixtures, traces
+with `Sources/Glade/CTC.swift`. Keep source models, tensor fixtures, traces
 and runtime caches outside Git. Raw experiment reports are under
 `public-shape-probe/` in the scratch artifact root.
 
@@ -190,7 +190,7 @@ python3 Models/GraniteNAR/export_dynamic_editor.py \
   --checkpoint /path/to/checkpoint --padding-root /path/to/padding-sweep \
   --output /path/to/new-shape-probe
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/CTC.swift Benchmarks/Granite/ShapeProbe.swift \
+  Sources/Glade/CTC.swift Benchmarks/Granite/ShapeProbe.swift \
   -o /tmp/stt-shape-probe
 python3 Benchmarks/Granite/run_clean.py /tmp/stt-shape-probe \
   /path/to/new-shape-probe/granite-exact.json /path/to/exact-results.json

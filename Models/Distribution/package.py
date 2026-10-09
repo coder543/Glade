@@ -82,7 +82,7 @@ def main():
         result = program.save_asset(a.output/(name+'.aimodel'), metadata=asset.metadata)
         assert before == str(result.summary()), name
         raw = (a.output/(name+'.aimodel')/'main.mlirb').read_bytes()
-        for forbidden in [b'/users/', b'lexeme', b'sttcoreai']:
+        for forbidden in [b'/users/', b'lexeme', b'glade']:
             assert forbidden not in raw.lower(), (name, forbidden)
         assert hashlib.sha256(raw).digest() == (a.output/(name+'.aimodel')/'main.hash').read_bytes()
         print(name, len(raw), 'bytes; signatures and operation statistics unchanged', flush=True)

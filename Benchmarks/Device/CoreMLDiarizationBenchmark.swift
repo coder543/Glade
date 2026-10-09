@@ -1,7 +1,7 @@
 import CoreML
 import Foundation
 import os
-@testable import STTCoreAI
+@testable import Glade
 
 /// Experimental portable Core ML backend with the qualified source frontend
 /// and arrival-order speaker cache. The graph is independent of Core AI assets.
@@ -44,7 +44,7 @@ actor CoreMLDiarizationBenchmark {
     private var busy = false
     private let timing: (@Sendable (String, Double) -> Void)?
     private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
-    private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "WatchCoreMLDiarization")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "WatchCoreMLDiarization")
 
     init(directory: URL, cpuOnly: Bool,
          stageTiming: (@Sendable (String, Double) -> Void)? = nil,

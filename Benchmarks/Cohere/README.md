@@ -135,7 +135,7 @@ benchmark. The source assets are
 
 ## Complete CLI file pass
 
-The regular `sttcoreai` CLI was tested using the portable bundle alone, with
+The regular `glade` CLI was tested using the portable bundle alone, with
 no CPU decoder weights or authoring files available in that bundle. Its first
 20-second transcription took 192.27 s including first-use compilation in the
 CLI's separate process cache. The output exactly matched the FP32 reference.

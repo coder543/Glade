@@ -1,6 +1,6 @@
 import CoreAI
 import Foundation
-import STTCoreAI
+import Glade
 
 /// Clears only these three source assets' ANE-preferred entries through the
 /// public API. This does not claim to purge Apple's lower-level compiler caches.

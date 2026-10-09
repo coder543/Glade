@@ -3,7 +3,7 @@
 A specialized Swift **phonemes → 24 kHz mono PCM** runtime for
 [hexgrad/Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M).
 This is an unpublished Mac experiment. The repository/package names remain
-STTCoreAI; no app integration or iPhone qualification is included.
+Glade; no app integration or iPhone qualification is included.
 
 Kokoro is non-autoregressive: ALBERT encodes phonemes, bidirectional LSTMs predict
 integer durations, duration expansion creates acoustic positions, and convolutional

@@ -4,9 +4,9 @@ Model authoring, reference execution and packaging are in
 [`Models/GraniteNAR`](../../Models/GraniteNAR/README.md). This directory contains
 benchmark drivers, diagnostics and measured results.
 
-The runtime now lives in the `STTCoreAI` library at this repository's root.
-Lexeme imports the sibling `../sttcoreai` package. The public audio-file CLI is
-`swift run -c release sttcoreai`; the commands below include earlier diagnostic
+The runtime now lives in the `Glade` library at this repository's root.
+Lexeme imports the sibling `../Glade` package. The public audio-file CLI is
+`swift run -c release glade`; the commands below include earlier diagnostic
 harnesses retained for reproducibility. The production recording session supports
 bounded 60-second chunks and optional Silero VAD, retaining every sample.
 
@@ -81,7 +81,7 @@ python Models/GraniteNAR/export_whole_encoder.py \
   --audio /path/to/jfk_rice_16k.wav --output /path/to/whole-encoder \
   --frames 3200 --attention-window-batch 4 --layers 16
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/{MemoryLog,AssetMemoryProbe,ChunkedNative}.swift \
+  Sources/Glade/*.swift Benchmarks/Granite/{MemoryLog,AssetMemoryProbe,ChunkedNative}.swift \
   -o /tmp/granite-tiled-native
 python Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
   --model /path/to/whole-encoder --audio /path/to/jfk_rice_16k.wav \
@@ -159,7 +159,7 @@ and four-layer encoder prefixes as described below, then run:
 
 ```sh
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/EncoderFusion.swift \
+  Sources/Glade/*.swift Benchmarks/Granite/EncoderFusion.swift \
   -o /tmp/granite-encoder-compilation
 python Benchmarks/Granite/benchmark_encoder_compilation.py \
   --binary /tmp/granite-encoder-compilation \
@@ -182,7 +182,7 @@ separate diagnostic executable:
 
 ```sh
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/PreparationConcurrency.swift \
+  Sources/Glade/*.swift Benchmarks/Granite/PreparationConcurrency.swift \
   -o /tmp/granite-preparation-concurrency
 python Benchmarks/Granite/benchmark_preparation_concurrency.py \
   --binary /tmp/granite-preparation-concurrency \
@@ -262,7 +262,7 @@ python Models/GraniteNAR/export_encoder_fusion_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --layers 2 --output /path/to/encoder-prefix
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/EncoderFusion.swift \
+  Sources/Glade/*.swift Benchmarks/Granite/EncoderFusion.swift \
   -o /tmp/granite-encoder-fusion
 python Benchmarks/Granite/run_clean.py /tmp/granite-encoder-fusion \
   /path/to/encoder-prefix/manifest.json /path/to/encoder-prefix-results.json
@@ -283,7 +283,7 @@ python Models/GraniteNAR/export_encoder_shapes_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --output /path/to/encoder-shapes
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
-  Sources/STTCoreAI/*.swift Benchmarks/Granite/ShapeProbe.swift \
+  Sources/Glade/*.swift Benchmarks/Granite/ShapeProbe.swift \
   -o /tmp/granite-shape-probe
 python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
   /path/to/encoder-shapes/manifest.json /path/to/encoder-shapes/results.json
@@ -335,7 +335,7 @@ to extend that learned capability. See the completed experiment in RESULTS.md.
 
 ```sh
 xcrun swiftc -O -parse-as-library \
-  Sources/STTCoreAI/*.swift \
+  Sources/Glade/*.swift \
   Benchmarks/Granite/TiledNative.swift -o /tmp/granite-tiled-native
 /tmp/granite-tiled-native --self-test
 /tmp/granite-tiled-native --model /path/to/fp16-tiled \
@@ -426,7 +426,7 @@ neither a partial repair nor a mixture of cache hits and misses is a cold-load
 benchmark. Keep compilation, inference and other model jobs sequential.
 
 ```sh
-xcrun swiftc -swift-version 6 -O -g -parse-as-library Sources/STTCoreAI/*.swift \
+xcrun swiftc -swift-version 6 -O -g -parse-as-library Sources/Glade/*.swift \
   Benchmarks/Granite/{MemoryLog,AssetMemoryProbe,ChunkedNative}.swift -o /tmp/granite-tiled-native
 python3 Benchmarks/Granite/run_clean.py /tmp/granite-tiled-native \
   --model /path/to/w8a16-tiled-ane --audio /path/to/mono-16k.wav \
@@ -549,7 +549,7 @@ python3 Models/GraniteNAR/package.py --source /path/to/validated-bundle \
   remains reproducible but is excluded from Lexeme imports.
 - `benchmark_reference.py`: IBM `model.transcribe`, including the frontend and
   transcript decoding, with synchronized PyTorch MPS work.
-- `Sources/STTCoreAI`: native Swift frontend, runtime, and benchmark executable.
+- `Sources/Glade`: native Swift frontend, runtime, and benchmark executable.
   Its timing includes host operations and complete transcription, excluding model
   loading and one warmup. Memory is sampled process physical footprint, not total
   system/driver memory.

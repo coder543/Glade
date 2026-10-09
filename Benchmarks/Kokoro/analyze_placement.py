@@ -16,7 +16,7 @@ def main():
     p.add_argument('--category',default='Kokoro')
     p.add_argument('--process',default='kokoro-coreai-bench')
     args=p.parse_args();root=args.directory
-    events=[e for e in rows(root/'signposts.xml') if e['subsystem']=='STTCoreAI'
+    events=[e for e in rows(root/'signposts.xml') if e['subsystem']=='Glade'
         and e['category']==args.category and e['process'].startswith(args.process+' (')]
     pending={};scopes=defaultdict(list)
     for event in sorted(events,key=lambda e:e['time']):

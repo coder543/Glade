@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// Black-box benchmark only. The STTCoreAI library has no FluidAudio dependency.
+// Black-box benchmark only. The Glade library has no FluidAudio dependency.
 let package = Package(
     name: "FluidAudioReference",
     platforms: [.macOS("27.0")],

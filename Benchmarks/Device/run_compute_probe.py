@@ -46,7 +46,7 @@ def main():
     if args.trace:
         options = args.output / 'trace-options.json'
         options.write_text(json.dumps({'os_signpost': {
-            'dynamicTracingEnabledSubsystems': ['STTCoreAI'],
+            'dynamicTracingEnabledSubsystems': ['Glade'],
             'recordAllProcessesInSingleProcessMode': False}}))
         command = ['xcrun', 'xctrace', 'record', '--device', trace_device_identifier(args.device),
                    '--template', 'Logging', '--instrument', 'Neural Engine',

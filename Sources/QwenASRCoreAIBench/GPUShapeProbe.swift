@@ -1,6 +1,6 @@
 import CoreAI
 import Foundation
-import STTCoreAI
+import Glade
 
 /// Explicit real-model diagnostic, never part of routine model-free tests.
 enum GPUShapeProbe {

@@ -10,7 +10,7 @@ import os
         let asset: String; let base: String; let layers: Int
         let inputs: [String: Input]; let expected: String; let output_shape: [Int]
     }
-    static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "EncoderFusion")
+    static let signposter = OSSignposter(subsystem: "Glade", category: "EncoderFusion")
 
     static func main() async {
         do { try await run() }

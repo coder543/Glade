@@ -44,9 +44,9 @@ python Models/Parakeet110M/export.py \
   --audio /path/to/reference.wav \
   --output /path/to/new-bundle --accurate-silu
 
-swift run -c release sttcoreai --model /path/to/bundle \
+swift run -c release glade --model /path/to/bundle \
   --decoding tdt --json recording.wav
-swift run -c release sttcoreai --model /path/to/bundle \
+swift run -c release glade --model /path/to/bundle \
   --decoding ctc --json recording.wav
 ```
 

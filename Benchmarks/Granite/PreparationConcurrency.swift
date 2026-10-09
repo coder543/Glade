@@ -8,7 +8,7 @@ import os
 /// The task group still bounds model preparations; this executor only chooses
 /// where those jobs run. No private Swift or Core AI scheduling hooks are used.
 final class PreparationExecutor: TaskExecutor {
-    private let queue = DispatchQueue(label: "STTCoreAI.preparation-probe", attributes: .concurrent)
+    private let queue = DispatchQueue(label: "Glade.preparation-probe", attributes: .concurrent)
 
     func enqueue(_ executorJob: consuming ExecutorJob) {
         let job = UnownedJob(executorJob)
@@ -29,7 +29,7 @@ final class PreparationExecutor: TaskExecutor {
         let index: Int; let function: InferenceFunction
         let started: Double; let modelReady: Double; let finished: Double
     }
-    static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "PreparationConcurrency")
+    static let signposter = OSSignposter(subsystem: "Glade", category: "PreparationConcurrency")
 
     static func main() async {
         do { try await run() }

@@ -3,7 +3,7 @@ import CoreAI
 import CryptoKit
 import Darwin
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 
 extension DeviceBenchmark {

@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "STTCoreAI",
+    name: "Glade",
     platforms: [.macOS("27.0"), .iOS("27.0"), .watchOS("27.0")],
     products: [
-        .library(name: "STTCoreAI", targets: ["STTCoreAI"]),
-        .executable(name: "sttcoreai", targets: ["STTCoreAICLI"]),
+        .library(name: "Glade", targets: ["Glade"]),
+        .executable(name: "glade", targets: ["GladeCLI"]),
         .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
         .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"]),
         .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
@@ -29,19 +29,19 @@ let package = Package(
         .target(name: "STTAccelerate", cSettings: [
             .define("ACCELERATE_NEW_LAPACK"), .define("ACCELERATE_LAPACK_ILP64")
         ], linkerSettings: [.linkedFramework("Accelerate")]),
-        .target(name: "STTCoreAI", dependencies: ["STTAccelerate", "STTMFA"]),
-        .executableTarget(name: "STTCoreAICLI", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "GraniteCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "CohereCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "NemotronCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "DiarizationCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "QwenAlignerCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "QwenASRCoreAIBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "MFAAlignBench", dependencies: ["STTCoreAI"]),
-        .executableTarget(name: "KokoroCoreAIBench", dependencies: ["STTCoreAI"]),
-        .testTarget(name: "STTCoreAITests", dependencies: ["STTCoreAI", "STTAccelerate"], resources: [.process("Fixtures")])
+        .target(name: "Glade", dependencies: ["STTAccelerate", "STTMFA"]),
+        .executableTarget(name: "GladeCLI", dependencies: ["Glade"]),
+        .executableTarget(name: "GraniteCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "CohereCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "NemotronCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "DiarizationCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "QwenAlignerCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "QwenASRCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "MFAAlignBench", dependencies: ["Glade"]),
+        .executableTarget(name: "KokoroCoreAIBench", dependencies: ["Glade"]),
+        .testTarget(name: "GladeTests", dependencies: ["Glade", "STTAccelerate"], resources: [.process("Fixtures")])
     ],
     cxxLanguageStandard: .cxx17
 )

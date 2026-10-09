@@ -17,7 +17,7 @@ import os
         let asset: String; let kind: String; let channels: Int; let depth: Int
         let cases: [Case]; let source_bytes: Int
     }
-    static let signposter = OSSignposter(subsystem: "STTCoreAI", category: "ShapeProbe")
+    static let signposter = OSSignposter(subsystem: "Glade", category: "ShapeProbe")
     static func main() async {
         do { try await run() }
         catch { FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8)); exit(1) }

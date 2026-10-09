@@ -2,7 +2,7 @@ import Accelerate
 import CoreML
 import Foundation
 import os
-@testable import STTCoreAI
+@testable import Glade
 
 /// Core ML comparison for the unchanged 0.6B TDT encoder/predictor weights.
 /// Stage boundaries bound loaded weights, without cutting attention context.
@@ -35,7 +35,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     private let progress: @Sendable (GranitePreparationProgress) async -> Void
     private let timing: @Sendable (String, Double) -> Void
     private var resident: [String: CoreMLTDTGraph] = [:]
-    private var vadGraph: STTCoreAI.CoreMLTDTGraph?
+    private var vadGraph: Glade.CoreMLTDTGraph?
     private var prepared = false
     private var busy = false
 
@@ -122,7 +122,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
             let start = ProcessInfo.processInfo.systemUptime
             let configuration = try coreMLBenchmarkConfiguration(cpuOnly: cpuOnly)
             let model = try MLModel(contentsOf: directory.appendingPathComponent("vad.mlmodelc"), configuration: configuration)
-            vadGraph = try STTCoreAI.CoreMLTDTGraph(name: name, model: model,
+            vadGraph = try Glade.CoreMLTDTGraph(name: name, model: model,
                 inputShapes: ["mel": [1,1,128,capacity*8], "mask1": [1,1,capacity*4,1],
                     "mask2": [1,1,capacity*2,1], "mask3": [1,1,capacity,1], "valid": [1,1,1,capacity]],
                 outputName: "probabilities", outputShape: [1,1,1,capacity], timing: timing)
@@ -239,7 +239,7 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
     private let name: String
     private let model: MLModel
     private let timing: @Sendable (String, Double) -> Void
-    private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "WatchCoreML")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "WatchCoreML")
 
     init(name: String, model: MLModel, timing: @escaping @Sendable (String, Double) -> Void) {
         self.name = name; self.model = model; self.timing = timing

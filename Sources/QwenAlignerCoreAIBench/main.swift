@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 
 private func footprint() -> UInt64 {

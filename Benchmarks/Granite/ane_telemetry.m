@@ -1,5 +1,5 @@
 // Research-only, read-only IOReport sampler. Private telemetry APIs are not
-// linked into STTCoreAI or Lexeme. Channel meanings must be checked per chip.
+// linked into Glade or Lexeme. Channel meanings must be checked per chip.
 // API signatures cross-checked against vladkens/macmon src_lib/sources.rs.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>

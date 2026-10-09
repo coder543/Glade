@@ -1,6 +1,6 @@
-# STTCoreAI and FluidAudio performance comparison
+# Glade and FluidAudio performance comparison
 
-STTCoreAI's measured advantages come from specialized model graphs, decoder
+Glade's measured advantages come from specialized model graphs, decoder
 batching and reuse, and differences in long-recording processing policy.
 Their relative importance depends on the model. Parakeet V2's large default
 pipeline gap mostly reflects additional boundary-quality work in FluidAudio;
@@ -21,11 +21,11 @@ and fresh predictor state per cut. Both retain all 17,525,122 audio samples.
 
 | Configuration | Median time | RTFx | Word errors | WER |
 | --- | ---: | ---: | ---: | ---: |
-| STTCoreAI Fast, Core AI | 1.89 s | 579× | 79 | 3.56% |
+| Glade Fast, Core AI | 1.89 s | 579× | 79 | 3.56% |
 | FluidAudio, identical fixed cuts, four workers | 2.11 s | 518× | 79 | 3.56% |
 | FluidAudio file API, overlap retained, seam repairs disabled | 2.44 s | 448× | 56 | 2.52% |
 | FluidAudio default file API | 4.10 s | 267× | 47 | 2.12% |
-| STTCoreAI Watch-oriented Core ML V2 export on Mac | 4.22 s | 260× | 77 | 3.47% |
+| Glade Watch-oriented Core ML V2 export on Mac | 4.22 s | 260× | 77 | 3.47% |
 
 WER uses Transformers' Whisper English normalizer with an empty spelling
 mapping and word-level Levenshtein distance over 2,220 reference words. Equal
@@ -43,20 +43,20 @@ state; the Core ML CLI did not record thermals in this first control.
 FluidAudio repairs selected seams after merging overlapping transcripts.
 Turning off only its public `seamGapRepair` option saves 1.65 seconds while
 increasing word errors from 47 to 56. This removes about 75% of the elapsed
-gap between FluidAudio's default pipeline and STTCoreAI Fast. Overlap and
+gap between FluidAudio's default pipeline and Glade Fast. Overlap and
 merging account for additional work; the overlap-to-fixed comparison also
 changes file-reading scope.
 
-With identical cuts, STTCoreAI delivers about 12% higher throughput, or 10.6%
+With identical cuts, Glade delivers about 12% higher throughput, or 10.6%
 less elapsed time. FluidAudio's default policy delivers better accuracy on
-this speech. STTCoreAI's separately qualified four-minute V2 Quality policy
+this speech. Glade's separately qualified four-minute V2 Quality policy
 took 6.26 seconds and produced 45 word errors in September; it is a different
 context/quality choice, not the same workload as either short-window pipeline.
 [Quality qualification](../Parakeet/v2-quality-release-2026-09-27.json).
 
 ## Graph authoring and decoder scheduling
 
-STTCoreAI reauthors Conformer computation for ANE execution using channels-first
+Glade reauthors Conformer computation for ANE execution using channels-first
 tensors, pointwise convolution projections, per-head attention and an exact
 Fourier representation of relative-position attention. The representation
 retains every learned relative offset and the complete attention context.
@@ -74,7 +74,7 @@ also documents the importance of layout and weight reuse.
 The fixed-cut FluidAudio profile records 4,493 predictor and 5,661 joint
 synchronous Core ML calls. Its decoder models run on CPU in the inspected
 compute plan, while four independent workers overlap recording processing.
-STTCoreAI Fast uses a 128-lane ANE decoder for the 74 independent utterances,
+Glade Fast uses a 128-lane ANE decoder for the 74 independent utterances,
 with separate recurrent states, precomputed embedding projections and reusable
 strided buffers. FluidAudio already uses concurrency and output backings;
 the granularity and organization of the work differ. Concurrent profiling
@@ -86,7 +86,7 @@ The September streaming measurements use each model's 1.12-second tier,
 persistent state, preloaded audio and no real-time sleeps. They include
 frontend work, greedy decoding, partial transcript retrieval and final flush.
 
-| Model and comparison date | STTCoreAI | FluidAudio | Throughput ratio |
+| Model and comparison date | Glade | FluidAudio | Throughput ratio |
 | --- | ---: | ---: | ---: |
 | English streaming, September 27 | 14.68 s / 74.6× | 22.48 s / 48.7× | 1.53× |
 | Multilingual streaming, September 27 | 17.10 s / 64.1× | 25.26 s / 43.4× | 1.48× |
@@ -94,16 +94,16 @@ frontend work, greedy decoding, partial transcript retrieval and final flush.
 | Diarization fast32, October 7, FluidAudio prediction profiling enabled | 5.08 s / 216× | 6.14 s / 178× | 1.21× |
 
 These streaming comparisons do not use Parakeet's seam-repair pipeline.
-STTCoreAI caches the unchanged RNNT predictor output while advancing across
+Glade caches the unchanged RNNT predictor output while advancing across
 blank frames and evaluates joint decisions across multiple frames. A nonblank
 invalidates subsequent speculative decisions before decoding continues.
 The inspected FluidAudio English pipeline invokes predictor/joint computation
-inside each frame/symbol loop. That code difference and STTCoreAI's buffer/cache
+inside each frame/symbol loop. That code difference and Glade's buffer/cache
 experiments support an execution-efficiency explanation. They do not isolate
 every contribution to the cross-runtime difference.
 
 The multilingual comparison has a material configuration difference:
-STTCoreAI preserves 56 semantic history positions, while the inspected
+Glade preserves 56 semantic history positions, while the inspected
 FluidAudio metadata specifies 42. The current English dual-preview mode also
 performs additional 160 ms encoder updates. Its throughput must be compared
 with another dual-preview implementation, not with the single-tier times above.
@@ -114,7 +114,7 @@ The October diarization control uses current FluidAudio at
 `monolithic/v2` FP16-I/O, gather-free exports. The earlier exports had M3
 compilation problems. [Upstream correction](https://github.com/FluidInference/FluidAudio/pull/960).
 The two implementations retain the same speaker-cache, FIFO and context
-policies; STTCoreAI's physical encoder capacity is slightly larger.
+policies; Glade's physical encoder capacity is slightly larger.
 
 FluidAudio fast128 takes 3.36 seconds with `.all`, or 3.06 seconds with
 CPU+ANE. Separate 60-second-prefix captures include all 12 warmup/measured
@@ -180,17 +180,17 @@ for these candidates remain separate qualification work.
 
 The October 7 control uses current FluidAudio at the same `ea63ac36…` revision
 as the diarization comparison, its recommended sparse/eight-row encoder, and
-the unchanged published STTCoreAI LUT6 bundle. Each configuration has three
+the unchanged published Glade LUT6 bundle. Each configuration has three
 Release measurements after warmup. The complete speech lasts 1,095.32 seconds.
 [Detailed results and asset hashes](../Phonon/fluid-comparison-2026-10-07.json).
 [Public reference harness](../Phonon/FluidAudioReference/README.md).
 
 | Configuration | 20-second clip | Full speech | Full RTFx | Full WER | Attributed full-pass memory |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| STTCoreAI published LUT6, native pause cuts | 265 ms | 2.51 s | 437× | 2.93% | 1.09 GB |
+| Glade published LUT6, native pause cuts | 265 ms | 2.51 s | 437× | 2.93% | 1.09 GB |
 | FluidAudio default file API | 131 ms | 4.48 s | 245× | 3.06% | 0.44 GB |
 | FluidAudio file API, seam repairs disabled | — | 2.71 s | 404× | 5.14% | See JSON |
-| STTCoreAI LUT6, forced fixed 15-second cuts | — | 4.74 s | 231× | 9.28% | See JSON |
+| Glade LUT6, forced fixed 15-second cuts | — | 4.74 s | 231× | 9.28% | See JSON |
 | FluidAudio, identical fixed cuts, four workers | — | 2.25 s | 487× | 9.46% | See JSON |
 | Fermion/MLX publisher CLI, September 30 | — | 12.54 s | 87× | 3.02%¹ | 11.34 GB¹ |
 
@@ -199,31 +199,31 @@ the CLI supplies the 12.54-second time. Its API memory control took 12.59 second
 at the median. That large figure includes the MLX reusable cache, rather than
 only active tensors. The publisher was not rerun for this audit.
 
-The native STTCoreAI policy retains every sample in 37 pause-aligned chunks of
+The native Glade policy retains every sample in 37 pause-aligned chunks of
 25–35 seconds. Its encoder has a 448-position, approximately 35.8-second shape.
 FluidAudio uses a 15-second shape with overlap, silence-aligned boundaries,
 merging, silent-tail handling and optional seam redecoding. The native full-file
 results therefore compare useful application behaviors, not identical graphs
-or chunk contexts. FluidAudio's file timer also includes I/O, while STTCoreAI
+or chunk contexts. FluidAudio's file timer also includes I/O, while Glade
 reports file reading/planning separately. All timed runs were thermally nominal.
 
 The memory figures describe these harnesses, including their retained buffers
-and model caches. STTCoreAI preloads PCM, retains CPU decoder weights and runs
+and model caches. Glade preloads PCM, retains CPU decoder weights and runs
 a scalar GPU reference warmup before measurement; FluidAudio's file API reads
 bounded windows. They are not isolated graph-residency or shipping-app peaks.
 
 Disabling seam repairs saves 1.77 seconds, accounting for about 90% of the
-elapsed default-pipeline gap, while increasing errors from 68 to 114. STTCoreAI's
+elapsed default-pipeline gap, while increasing errors from 68 to 114. Glade's
 native cuts produce 65 errors. That small 65-versus-68 difference does not
 establish a general accuracy advantage. FluidAudio's 15-second shape wins the
 short clip by roughly twofold; both short transcripts normalize identically.
 
 The fixed-cut control covers the same 74 cuts and all 17,525,122 samples, with
 preloaded PCM. It exposes the cost of misusing the existing larger export:
-STTCoreAI pads every 15-second cut to 448 positions and performs twice as many
+Glade pads every 15-second cut to 448 positions and performs twice as many
 encoder passes as its native policy. FluidAudio is roughly twice as fast in
 this control. Both lose substantial accuracy at the fixed boundaries. One
-STTCoreAI batched chunk differs from its scalar reference due to decoder
+Glade batched chunk differs from its scalar reference due to decoder
 rounding; repeatability and the resulting WER are recorded rather than hidden.
 The native-cut batch matches its scalar reference exactly.
 
@@ -258,9 +258,9 @@ the whole answer. Profiling and tracing are separate from headline timings.
 | Bundle | Published download | Extracted files | Local lossless LZRAVEN archive |
 | --- | ---: | ---: | ---: |
 | FluidAudio recommended sparse/eight-row bundle | 357.6 MB | 357.6 MB | 210.6 MB |
-| STTCoreAI LUT6 | 283.2 MB archive | 583.4 MB | 283.2 MB |
-| STTCoreAI LUT4 | 235.0 MB archive | 438.6 MB | 235.0 MB |
-| STTCoreAI size-focused | 178.6 MB archive | 217.2 MB | 178.6 MB |
+| Glade LUT6 | 283.2 MB archive | 583.4 MB | 283.2 MB |
+| Glade LUT4 | 235.0 MB archive | 438.6 MB | 235.0 MB |
+| Glade size-focused | 178.6 MB archive | 217.2 MB | 178.6 MB |
 | Original Fermion checkpoint | 163.5 MB compressed | 177.4 MB container | — |
 
 Sizes use decimal MB. FluidAudio's required payload is 357,573,278 bytes;
@@ -272,7 +272,7 @@ every extracted file was verified byte-for-byte. LZFSE instead produces
 alone would conflate graph representation and delivery compression.
 
 FluidAudio combines a sparsity mask with palettes for the nonzero weights;
-STTCoreAI LUT6 uses dense palettes. Both preserve the upstream five-value
+Glade LUT6 uses dense palettes. Both preserve the upstream five-value
 encoder weights, with FP16 execution. Their smaller 176 MB encoder brings
 the complete required bundle to 212.7 MB, but is a different speed/size choice
 that was not benchmarked here. Upstream reports it substantially slower on ANE.

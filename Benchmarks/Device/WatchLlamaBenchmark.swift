@@ -1,6 +1,6 @@
 #if os(watchOS)
   import Foundation
-  @testable import STTCoreAI
+  @testable import Glade
   import SwiftLlamaCPP
   import Synchronization
 

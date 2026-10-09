@@ -164,7 +164,7 @@ Build the explicit benchmark with the existing cache namespace:
 
 ```sh
 xcrun swiftc -parse-as-library -O -whole-module-optimization \
-  -target arm64-apple-macos27.0 Sources/STTCoreAI/*.swift \
+  -target arm64-apple-macos27.0 Sources/Glade/*.swift \
   Benchmarks/Granite/MemoryLog.swift Benchmarks/Granite/TwoPass.swift \
   -o /tmp/granite-two-pass/granite-tiled-native
 ```
@@ -937,7 +937,7 @@ Reports outside Git: `encoder-relative-probe/{manifest,results}.json` and
 
 ## Earlier library baselines (September 25)
 
-The runtime now lives in the standalone STTCoreAI Swift package; Lexeme imports
+The runtime now lives in the standalone Glade Swift package; Lexeme imports
 that package. Default Granite scheduling prefers ANE, while encoder GPU overlap
 and encoder-plus-attention overlap are explicit experiments. Silero defaults to
 Core AI CPU-only. The CLI supports arbitrary recording durations through bounded,

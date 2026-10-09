@@ -2,7 +2,7 @@
 
 Model implementation, reference execution, conversion and packaging live here,
 alongside `Models/GraniteTurboCTC` and `Models/Parakeet`. Swift inference remains
-in `Sources/STTCoreAI`; measurement drivers, traces analysis and results remain
+in `Sources/Glade`; measurement drivers, traces analysis and results remain
 in [`Benchmarks/Granite`](../../Benchmarks/Granite/README.md).
 
 The pinned source is `ibm-granite/granite-speech-4.1-2b-nar`, revision

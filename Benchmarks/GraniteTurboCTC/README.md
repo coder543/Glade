@@ -42,7 +42,7 @@ native comparison; the native runtime receives identical samples and boundaries.
 Process footprint excludes allocations held by system inference services.
 
 Build the native comparison against **Lexeme's packaged framework**, not a
-different upstream revision, from the sttcoreai directory:
+different upstream revision, from the Glade directory:
 
 ```sh
 c++ -std=c++17 -O3 -DNDEBUG -arch arm64 \

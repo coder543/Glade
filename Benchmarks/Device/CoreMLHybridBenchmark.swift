@@ -1,7 +1,7 @@
 import CoreML
 import Foundation
 import os
-@testable import STTCoreAI
+@testable import Glade
 
 /// Experimental watchOS comparison while Core AI's compiler cannot prepare
 /// this model there. Both policies use the same graphs, cuts and CPU decoder.
@@ -131,7 +131,7 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
     private let capacity: Int
     private let mode: ParakeetDecodingMode
     private let timing: @Sendable (String, Double) -> Void
-    private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "WatchCoreML")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "WatchCoreML")
 
     init(subsampling: MLModel, encoder: MLModel, capacity: Int, mode: ParakeetDecodingMode,
          timing: @escaping @Sendable (String, Double) -> Void) {

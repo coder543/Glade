@@ -1,7 +1,7 @@
 import AVFoundation
 import CoreAI
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 import Darwin
 

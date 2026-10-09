@@ -268,7 +268,7 @@ python Models/Parakeet/export_probe.py --checkpoint SOURCE_CHECKPOINT \
   --head-group 1 --query-tiles 32 64 128 160 192 \
   --out-chunk 128 --separate-qkv
 xcrun swiftc -O -parse-as-library -target arm64-apple-macos27.0 \
-  Benchmarks/Granite/GraphCalibration.swift Sources/STTCoreAI/CTC.swift \
+  Benchmarks/Granite/GraphCalibration.swift Sources/Glade/CTC.swift \
   -o /tmp/stt-graph-calibration
 /tmp/stt-graph-calibration \
   /tmp/parakeet-scratch-probe/block-s192-q160-b1/manifest.json \

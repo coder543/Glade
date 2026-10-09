@@ -78,7 +78,7 @@ qualified. Explicit speech-weight release saves substantially more memory.
 
 ## Regression coverage and installation
 
-Two model-free STTCoreAI tests verify full decoder release/reload and streaming
+Two model-free Glade tests verify full decoder release/reload and streaming
 suspend/state retention. The complete 97-test suite passes. The 25 SwiftLlamaCPP,
 507 Lexeme macOS, and 116 Compendium macOS checks also pass; native XCFramework
 slices and iOS/Watch Release consumers build successfully.

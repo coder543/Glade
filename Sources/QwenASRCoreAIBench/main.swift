@@ -1,7 +1,7 @@
 import Darwin
 import CoreAI
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 
 private struct MemoryCheckpoint: Codable, Sendable {

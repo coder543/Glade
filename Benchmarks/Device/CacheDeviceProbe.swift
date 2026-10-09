@@ -2,7 +2,7 @@ import CoreAI
 import CoreML
 import CryptoKit
 import Foundation
-@testable import STTCoreAI
+@testable import Glade
 import Synchronization
 
 extension DeviceBenchmark {

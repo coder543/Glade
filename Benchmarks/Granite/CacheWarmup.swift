@@ -6,7 +6,7 @@ import Foundation
 /// Explicit benchmark maintenance, not production preparation. Run under the
 /// same executable name as the benchmark to reuse its public Core AI cache.
 private final class CacheExecutor: TaskExecutor {
-    let queue = DispatchQueue(label: "STTCoreAI.cache-warmup", attributes: .concurrent)
+    let queue = DispatchQueue(label: "Glade.cache-warmup", attributes: .concurrent)
     func enqueue(_ executorJob: consuming ExecutorJob) {
         let job = UnownedJob(executorJob)
         queue.async { job.runSynchronously(on: self.asUnownedTaskExecutor()) }

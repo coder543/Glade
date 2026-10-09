@@ -1,7 +1,7 @@
 import CoreML
 import Foundation
 import os
-@testable import STTCoreAI
+@testable import Glade
 
 /// Experimental public Core ML backend for the qualified English 1.12-s tier.
 /// All streaming caches persist across updates; graph cuts only bound weights.
@@ -41,7 +41,7 @@ actor CoreMLNemotronStreamingBenchmark {
     private var ended = false
     private var failed = false
     private var busy = false
-    private let signposter = OSSignposter(subsystem: "STTCoreAI", category: "WatchCoreMLStreamingASR")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "WatchCoreMLStreamingASR")
 
     init(directory: URL, cpuOnly: Bool,
          stageTiming: (@Sendable (String, Double) -> Void)? = nil,

@@ -1,5 +1,5 @@
 import Foundation
-import STTCoreAI
+import Glade
 import TranscribeCpp
 
 /// Benchmark-only adapter for Lexeme's exact packaged transcribe.cpp build.

@@ -1,7 +1,7 @@
 #if os(watchOS)
 import CryptoKit
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 
 /// Controlled resident-model replay. The second pass rereads the original file;

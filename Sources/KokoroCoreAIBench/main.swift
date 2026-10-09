@@ -1,7 +1,7 @@
 import AVFoundation
 import Darwin
 import Foundation
-import STTCoreAI
+import Glade
 import Synchronization
 
 @main struct KokoroBenchmark {

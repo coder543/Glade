@@ -4,7 +4,7 @@ Comparisons separate model execution improvements from changes in audio
 coverage, chunk boundaries, context, numerical precision and postprocessing.
 Results describe the named hardware, model revisions and runtime settings.
 
-- [STTCoreAI and FluidAudio](../FluidAudio/README.md): Parakeet V2 boundary
+- [Glade and FluidAudio](../FluidAudio/README.md): Parakeet V2 boundary
   repair ablation, decoder scheduling, Nemotron streaming and diarization,
   and the Core ML decoder optimization opportunity. Measurements from
   September and October 2026 are identified separately.
