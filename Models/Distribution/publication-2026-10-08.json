@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-08",
+  "asr_collection": "coder543/glade-asr-6ab9c1c4380cbd8c03fd58f0",
+  "tts_collection": "coder543/glade-tts-6ac8595f3da87be66fa135aa",
+  "renames": {
+    "coder543/granite-speech-4.1-2b-nar-coreai": "coder543/granite-speech-4.1-2b-nar-glade",
+    "coder543/granite-speech-5.0-470m-turboctc-coreai": "coder543/granite-speech-5.0-470m-turboctc-glade",
+    "coder543/cohere-transcribe-coreai": "coder543/cohere-transcribe-glade",
+    "coder543/parakeet-v2-coreai": "coder543/parakeet-v2-glade",
+    "coder543/nemotron-speech-streaming-en-0.6b-coreai": "coder543/nemotron-speech-streaming-en-0.6b-glade",
+    "coder543/nemotron-3.5-asr-streaming-0.6b-coreai": "coder543/nemotron-3.5-asr-streaming-0.6b-glade",
+    "coder543/parakeet-v3-coreai": "coder543/parakeet-v3-glade",
+    "coder543/nemotron-3-diarization-coreai": "coder543/nemotron-3-diarization-glade",
+    "coder543/silero-vad-coreai": "coder543/silero-vad-glade",
+    "coder543/qwen3-forced-aligner-coreai": "coder543/qwen3-forced-aligner-glade",
+    "coder543/parakeet-ultra-coreai": "coder543/parakeet-ultra-glade",
+    "coder543/qwen3-asr-1.7b-coreai": "coder543/qwen3-asr-1.7b-glade",
+    "coder543/phonon-2-coreai-experimental": "coder543/phonon-2-glade-experimental",
+    "coder543/parakeet-tdt-ctc-110m-coreai": "coder543/parakeet-tdt-ctc-110m-glade"
+  },
+  "tts_cards": [
+    {
+      "repo": "coder543/kokoro-82m-glade",
+      "result": {
+        "url": "https://huggingface.co/coder543/kokoro-82m-glade/commit/ef68da954074fc07d07ccdb4a65a1dbbd735b056"
+      }
+    },
+    {
+      "repo": "coder543/paradee-8m-glade",
+      "result": {
+        "url": "https://huggingface.co/coder543/paradee-8m-glade/commit/81944f3fbfd49f34102cf4800707e393578ab045"
+      }
+    },
+    {
+      "repo": "coder543/pocket-tts-glade",
+      "result": {
+        "url": "https://huggingface.co/coder543/pocket-tts-glade/commit/61cb164d2361cc5e3c606b0cafc8a16d75859b38"
+      }
+    },
+    {
+      "repo": "coder543/moss-tts-v1.5-glade",
+      "result": {
+        "url": "https://huggingface.co/coder543/moss-tts-v1.5-glade/commit/50f1447d2f48c57738306a68c872ec9055e5ee0b"
+      }
+    }
+  ],
+  "verified_payload_files": {
+    "kokoro": 20,
+    "paradee": 18,
+    "pocket": 17,
+    "moss": 131
+  }
+}

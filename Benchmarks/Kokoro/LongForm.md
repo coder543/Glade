@@ -81,7 +81,7 @@ changes speaking duration. The shared-plan table is the direct runtime control.
 ## Cohere coherence check
 
 Every completed waveform was transcribed in English with the published
-`coder543/cohere-transcribe-coreai` bundle at
+`coder543/cohere-transcribe-glade` bundle at
 `fe70d0d31095b1c02bd6c41a151be854948caa8d`. The recognizer processes the entire
 audio with its normal up-to-35-second chunking and batch-eight decoder. This
 check asks whether the complete output is coherent and covers the input text.

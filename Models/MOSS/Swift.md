@@ -4,7 +4,7 @@
 language model through Apple's Swift MLX API on the GPU and renders audio through
 the qualified Core AI codec groups on the ANE. It does not invoke Python or a
 subprocess. Existing `Glade` clients do not link the optional MLX runtime.
-The model remains experimental and unpublished.
+Mac qualification is recorded in the linked benchmark reports.
 
 ```swift
 import Glade
@@ -125,8 +125,7 @@ bit for bit in the 20.48-second control, with higher render latency.
 ## Mapped language weights
 
 The original safetensors loader allocates MLX buffers and reads every shard into
-them. It also fuses and rescales arrays at load time. The experimental mapped
-export writes those exact runtime tensors once, without further quantization:
+them. It also fuses and rescales arrays at load time. The mapped export writes those exact runtime tensors once, without further quantization:
 
 ```sh
 swift run -c release moss-tts-bench \

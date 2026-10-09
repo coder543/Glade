@@ -98,7 +98,7 @@ Boundary validity does not establish human-annotated word-boundary accuracy.
 
 See [Mac/iPhone performance and accuracy](../../Benchmarks/Parakeet110M/README.md)
 for measurements and their limits. Mac and iPhone qualification passed;
-the [published repository](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai)
+the [published repository](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade)
 contains Fast and Quality profiles plus the portable Core ML bonus. The latter
 uses the same source graphs on all three qualified devices and host CPU TDT
 decoding; it is a tensor-graph distribution, not a second public library backend.

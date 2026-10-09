@@ -13,17 +13,17 @@ reference tensors, audio or instrument traces are included in the model repos.
 
 | Model | Public repository | Pinned commit |
 | --- | --- | --- |
-| Granite 5.0 TurboCTC | [coder543/granite-speech-5.0-470m-turboctc-coreai](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-coreai) | `ac4a39c1bb2c4312bfa8f8887b39231c48a056a5` |
-| Cohere Transcribe | [coder543/cohere-transcribe-coreai](https://huggingface.co/coder543/cohere-transcribe-coreai) | `5277734f3a59cb6997caea8b05451191d518d775` |
-| Nemotron English, 1.12s | [coder543/nemotron-speech-streaming-en-0.6b-coreai](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai) | `87cff932fee0549a495b7e177c04478c9fe62f28` |
-| Nemotron 3.5 Multilingual, 1.12s | [coder543/nemotron-3.5-asr-streaming-0.6b-coreai](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-coreai) | `1013e47d6ef04437298775550eda616d13852f0f` |
+| Granite 5.0 TurboCTC | [coder543/granite-speech-5.0-470m-turboctc-glade](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-glade) | `ac4a39c1bb2c4312bfa8f8887b39231c48a056a5` |
+| Cohere Transcribe | [coder543/cohere-transcribe-glade](https://huggingface.co/coder543/cohere-transcribe-glade) | `5277734f3a59cb6997caea8b05451191d518d775` |
+| Nemotron English, 1.12s | [coder543/nemotron-speech-streaming-en-0.6b-glade](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade) | `87cff932fee0549a495b7e177c04478c9fe62f28` |
+| Nemotron 3.5 Multilingual, 1.12s | [coder543/nemotron-3.5-asr-streaming-0.6b-glade](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-glade) | `1013e47d6ef04437298775550eda616d13852f0f` |
 
 HF CLI verified all 8 Granite 5 files and all 33 Cohere files against the pinned
 remote commits. The only remote file absent locally is HF's `.gitattributes`.
 The releases are approximately 509 MB and 2.24 GB, respectively.
 
 Parakeet V2 fast and quality are published at
-[coder543/parakeet-v2-coreai](https://huggingface.co/coder543/parakeet-v2-coreai),
+[coder543/parakeet-v2-glade](https://huggingface.co/coder543/parakeet-v2-glade),
 revision `a2bf033b82f0c6f019b4e1b70a0f0398dc7af32e`, under CC-BY-4.0.
 All 42 distributed files match their remote sizes and Git/LFS hashes. Fast
 payloads are unchanged. Quality shares weights across 45-second/four-minute
@@ -38,7 +38,7 @@ CPU decoding is intentional. The CLI and library read the 15/240-second
 policies from the bundles. [Quality qualification](Parakeet/v2-quality-release-2026-09-27.json).
 
 Parakeet V3 fast and quality are published at
-[coder543/parakeet-v3-coreai](https://huggingface.co/coder543/parakeet-v3-coreai),
+[coder543/parakeet-v3-glade](https://huggingface.co/coder543/parakeet-v3-glade),
 revision `3bb52787a26e0c4fed2000949bb5682f822497f6`, under CC-BY-4.0.
 All 42 distributed files match the remote sizes and Git/LFS hashes. Three-run
 short/full medians are 0.129 / 1.942 s for fast and 0.189 / 7.973 s for quality.

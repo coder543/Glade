@@ -68,7 +68,7 @@ def main():
         score = scores['whisper_english']
         print(f'{path.name}: {score["errors"]}/{score["reference_words"]} = {100*score["wer"]:.2f}% normalized WER', flush=True)
     report = dict(reference_sha256=hashlib.sha256(args.reference.read_bytes()).hexdigest(),
-                  recognizer='coder543/cohere-transcribe-coreai', cohere_revision=args.cohere_revision,
+                  recognizer='coder543/cohere-transcribe-glade', cohere_revision=args.cohere_revision,
                   normalization='Whisper EnglishTextNormalizer reconciles spoken numbers; benchmark normalization also reported',
                   interpretation='ASR round-trip error includes recognizer mistakes and frontend pronunciation errors; it is not MOS',
                   results=records)

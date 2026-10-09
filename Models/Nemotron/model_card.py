@@ -58,9 +58,13 @@ language: {json.dumps(languages)}
 tags: [core-ai, apple-neural-engine, streaming, quantized]
 ---
 
-# {title} — Core AI
+# {title} for Glade
 
-Public Apple Core AI assets derived from [{metadata['repository']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}), revision `{metadata['revision']}`.
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
+
+Glade assets using Apple Core AI APIs, derived from [{metadata['repository']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}), revision `{metadata['revision']}`.
 Targets physical Apple silicon devices running macOS 27 or iOS 27. These are source `.aimodel` assets that specialize on the device, not Core ML models or precompiled device-specific binaries.
 
 The bundle contains an ANE-oriented W8A16 streaming encoder, FP16 causal subsampling, {decoder_description}, vocabulary and frontend coefficients. Each update consumes **1.12 seconds** of new 16 kHz mono audio. Attention, convolution, subsampling and recurrent decoder state persist across updates. The selected encoder has one input shape; the smaller subsampling asset shares weights between initial and subsequent entry points. Runtime geometry and language prompts are in `metadata.json`.
@@ -73,7 +77,7 @@ M3 MacBook Air, 16 GB, macOS 27, Release host runtime. JFK's **“We choose to g
 
 | Runtime | 20s excerpt | Full speech | Full RTFx |
 | --- | ---: | ---: | ---: |
-| This Core AI bundle | {elapsed(short):.3f} s | {elapsed(full):.3f} s | {full['audio_seconds']/elapsed(full):.1f}× |
+| Glade | {elapsed(short):.3f} s | {elapsed(full):.3f} s | {full['audio_seconds']/elapsed(full):.1f}× |
 | FluidAudio 1.12s | {short_fluid} | {elapsed(fluid):.3f} s | {fluid['audio_seconds']/elapsed(fluid):.1f}× |
 
 Observed complete preparation: **{short['load_seconds']:.2f} s**, followed by **{full['load_seconds']:.3f} s** cached preparation in a new process. These include loading and any requested specialization, before warmup. Opaque driver caches may reuse related work; these are not guaranteed pristine-install compilation times.

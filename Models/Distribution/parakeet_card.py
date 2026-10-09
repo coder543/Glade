@@ -68,9 +68,13 @@ base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 
-# Parakeet TDT 0.6B {version} — Core AI
+# Parakeet TDT 0.6B {version} for Glade
 
-Apple Core AI conversion of [NVIDIA Parakeet {version}](https://huggingface.co/{source}),
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
+
+Glade conversion of [NVIDIA Parakeet {version}](https://huggingface.co/{source}),
 pinned to `{revision}`. Converted weights retain the upstream
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) license.
 See LICENSE and NOTICE. This conversion is not endorsed by NVIDIA.

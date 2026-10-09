@@ -1,12 +1,14 @@
-# MOSS-TTS-v1.5 experiments
+# MOSS-TTS-v1.5 for Glade
 
-Experimental Mac authoring and inference work for
+Published bundle: [coder543/moss-tts-v1.5-glade](https://huggingface.co/coder543/moss-tts-v1.5-glade).
+
+Native Swift synthesis and authoring for
 [`OpenMOSS-Team/MOSS-TTS-v1.5`](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5),
 revision `cdd3b911b1585e3f2dbc7775ef10f9926f58850a` (Apache-2.0).
 The optional `GladeMOSS` product exposes native Swift synthesis, budgeting
 and batched language generation, with Python export/measurement controls.
-See [the Swift interface](Swift.md). This is not yet an application download
-option; no bundles are published.
+See [the Swift interface](Swift.md). Mac qualification is recorded separately
+from application integration and phone qualification.
 
 The 8.49B model combines a Qwen3-8B causal backbone with 32 delayed audio
 codebooks and a text/control stream. MOSS Audio Tokenizer, revision

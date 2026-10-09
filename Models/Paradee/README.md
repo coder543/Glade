@@ -1,9 +1,10 @@
-# Paradee-8M Core AI prototype
+# Paradee-8M for Glade
+
+Published bundle: [coder543/paradee-8m-glade](https://huggingface.co/coder543/paradee-8m-glade).
 
 Specialized Swift phonemes-to-24-kHz-PCM synthesis for
 [sahilmahendrakar/Paradee-8M-v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0).
-English, one learned voice (`af_heart`). This is a Mac-qualified experiment;
-no bundles have been published and no iPhone qualification is claimed.
+English, one learned voice (`af_heart`). The native Swift runtime is Mac-qualified; iPhone qualification is not claimed.
 
 The released text student has 4.23M parameters; its decoder has 3.85M. The
 ALBERT/CNN/recurrent architecture is inherited from Kokoro with smaller widths,

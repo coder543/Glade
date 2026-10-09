@@ -3,9 +3,8 @@
 # Glade
 
 On-device speech for Swift apps: transcription, live captions, speaker
-diarization, word alignment, voice activity detection, and experimental speech
-synthesis. Glade provides model-specific runtimes built around public Apple
-Core AI and Core ML APIs, with optional Swift MLX for MOSS generation, a Swift
+diarization, word alignment, voice activity detection, and speech synthesis. Glade provides model-specific runtimes built around Apple
+Core AI and Core ML, with optional Swift MLX for MOSS generation, a Swift
 library, and command-line tools.
 
 Each model has its own optimized execution path. Model bundles carry the shapes,
@@ -67,7 +66,7 @@ git clone https://github.com/coder543/Glade.git
 cd Glade
 swift build -c release --product glade
 
-hf download coder543/parakeet-v2-coreai \
+hf download coder543/parakeet-v2-glade \
   --include 'fast/*' --local-dir ./parakeet-v2
 .build/release/glade --model ./parakeet-v2/fast recording.m4a
 ```
@@ -80,6 +79,9 @@ profile so its weights and metadata come from the same snapshot.
 
 ## Models
 
+Published bundles are grouped in [Glade ASR](https://huggingface.co/collections/coder543/glade-asr-6ab9c1c4380cbd8c03fd58f0)
+and [Glade TTS](https://huggingface.co/collections/coder543/glade-tts-6ac8595f3da87be66fa135aa).
+
 ### Transcription
 
 The model names link to published bundles. Export and qualification details are
@@ -88,15 +90,15 @@ licenses are listed in each model card.
 
 | Model | Available profiles | Word timings |
 | --- | --- | --- |
-| [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-coreai) | Multilingual, chunks up to 35 seconds | Separate alignment pass |
-| [Qwen3-ASR 1.7B](https://huggingface.co/coder543/qwen3-asr-1.7b-coreai) | Multilingual, 30-second chunks | Separate alignment pass |
-| [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-coreai) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |
-| [Parakeet TDT V2](https://huggingface.co/coder543/parakeet-v2-coreai) | English, `fast/` and `quality/` | Native TDT |
-| [Parakeet TDT V3](https://huggingface.co/coder543/parakeet-v3-coreai) | Multilingual, `fast/` and `quality/` | Native TDT |
-| [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-coreai) | English, pause-aware chunks up to 60 seconds | Native CTC |
-| [Granite Speech 4.1 2B NAR](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-coreai) | Multilingual, staged encoder/editor processing | Separate alignment pass |
-| [Parakeet TDT–CTC 110M](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai) | English, Fast/Quality; TDT or CTC from one encoder | Native TDT or CTC |
-| [Phonon-2](https://huggingface.co/coder543/phonon-2-coreai-experimental) | Experimental size/speed profiles with lossless palette storage | Native TDT |
+| [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-glade) | Multilingual, chunks up to 35 seconds | Separate alignment pass |
+| [Qwen3-ASR 1.7B](https://huggingface.co/coder543/qwen3-asr-1.7b-glade) | Multilingual, 30-second chunks | Separate alignment pass |
+| [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-glade) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |
+| [Parakeet TDT V2](https://huggingface.co/coder543/parakeet-v2-glade) | English, `fast/` and `quality/` | Native TDT |
+| [Parakeet TDT V3](https://huggingface.co/coder543/parakeet-v3-glade) | Multilingual, `fast/` and `quality/` | Native TDT |
+| [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-glade) | English, pause-aware chunks up to 60 seconds | Native CTC |
+| [Granite Speech 4.1 2B NAR](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-glade) | Multilingual, staged encoder/editor processing | Separate alignment pass |
+| [Parakeet TDT–CTC 110M](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade) | English, Fast/Quality; TDT or CTC from one encoder | Native TDT or CTC |
+| [Phonon-2](https://huggingface.co/coder543/phonon-2-glade-experimental) | Experimental size/speed profiles with lossless palette storage | Native TDT |
 
 Parakeet V2/V3 `fast/` uses 15-second chunks; `quality/` uses up to four minutes
 with 45-second and four-minute input shapes. Longer context costs throughput
@@ -108,12 +110,12 @@ policies, so speed measurements should be read alongside their accuracy controls
 
 | Task | Model or implementation | Swift entrypoint |
 | --- | --- | --- |
-| English live transcription | [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai), 1.12-second updates with optional 160 ms previews | `NemotronLiveTranscriber` |
-| Multilingual live transcription | [Nemotron 3.5](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-coreai), 1.12-second updates | `NemotronStreamingTranscriber` |
-| Speaker diarization | [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-coreai), live/final profiles, up to eight speakers | `NemotronDiarizer` |
-| Voice activity detection | [Silero VAD](https://huggingface.co/coder543/silero-vad-coreai), CPU by default | `SileroVAD` |
+| English live transcription | [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade), 1.12-second updates with optional 160 ms previews | `NemotronLiveTranscriber` |
+| Multilingual live transcription | [Nemotron 3.5](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-glade), 1.12-second updates | `NemotronStreamingTranscriber` |
+| Speaker diarization | [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-glade), live/final profiles, up to eight speakers | `NemotronDiarizer` |
+| Voice activity detection | [Silero VAD](https://huggingface.co/coder543/silero-vad-glade), CPU by default | `SileroVAD` |
 | English word alignment | [MFA acoustic model and dictionary](https://huggingface.co/MontrealCorpusTools/english_us_arpa), native CPU runtime | `MFAForcedAlignerBundle` |
-| Multilingual word alignment | [Qwen3 ForcedAligner](https://huggingface.co/coder543/qwen3-forced-aligner-coreai) | `QwenForcedAlignerBundle` |
+| Multilingual word alignment | [Qwen3 ForcedAligner](https://huggingface.co/coder543/qwen3-forced-aligner-glade) | `QwenForcedAlignerBundle` |
 
 Word timing policy is explicit: `.notRequested` avoids a second pass, `.requested`
 uses native timings when available, and `.highQuality` prefers a supplied forced
@@ -124,22 +126,25 @@ Selected repositories also include `coreml-watch/` bundles for Apple Watch.
 These use separate `CoreML…` runtime types and retain the model-specific frontend
 and state handling. See [Watch Core ML qualification](Benchmarks/WatchCoreML/README.md).
 
-### Experimental synthesis
+### Speech synthesis
 
-All four models have native Swift runtimes. Their bundles remain unpublished;
-Mac qualification, export instructions, and numerical limitations are recorded
-in the linked model pages.
+All four models have native Swift runtimes. Mac qualification, export
+instructions, and numerical limitations are recorded in the linked model pages.
 
 | Model | Input | Swift product | Execution |
 | --- | --- | --- | --- |
-| [Kokoro-82M](Models/Kokoro/README.md) | Phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
-| [Paradee-8M](Models/Paradee/README.md) | English phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
-| [Pocket TTS](Models/Pocket/README.md) | English text, alba voice | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
-| [MOSS-TTS-v1.5](Models/MOSS/Swift.md) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
+| [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade) | Phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | English text, alba voice | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
+| [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
 
 Kokoro and Paradee require a compatible client phonemizer. Pocket and MOSS
 tokenize text internally. The optional `GladeMOSS` product links MLX; clients
 using only `Glade` do not link that runtime.
+
+Export and native usage guides: [Kokoro](Models/Kokoro/README.md),
+[Paradee](Models/Paradee/README.md), [Pocket](Models/Pocket/README.md), and
+[MOSS](Models/MOSS/Swift.md).
 
 [`TTSSynthesisSession`](Models/TTS.md) provides a shared interface: `offline`
 generates eagerly, while `online` generates ahead of a reported playback position
@@ -161,9 +166,9 @@ _ = try await session.offline(requests, execution: .phased()) { chunk in
 
 See [the synthesis API](Models/TTS.md) for online playback buffering and timing
 semantics, and [the shared-interface controls](Benchmarks/TTS/SharedInterfaces.md)
-for ordering, recovery, phase-switching, and PCM comparisons. MOSS remains
-experimental: its converted codec is not numerically lossless against the
-original FP32 decoder, and phone qualification is not claimed.
+for ordering, recovery, phase-switching, and PCM comparisons. MOSS codec outputs
+retain the measured FP16 conversion differences from the original FP32 decoder;
+phone qualification is not claimed.
 
 ## Performance
 

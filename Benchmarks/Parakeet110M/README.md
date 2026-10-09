@@ -1,6 +1,6 @@
 # Parakeet TDT–CTC 110M
 
-Published [Core AI and Core ML bundles](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai)
+Published [Core AI and Core ML bundles](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade)
 from NVIDIA's original [Parakeet TDT–CTC 110M checkpoint](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m).
 Both Core AI profiles support TDT and CTC with native word timings. The selected
 configurations are fixed 15-second Fast (144.7 MB) and 120-second Quality

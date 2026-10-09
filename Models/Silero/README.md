@@ -38,7 +38,7 @@ use both ANE and GPU. On the M3, full-file VAD over 1,095 seconds of audio took
 (one run each, excluding preparation, including audio reads and probability
 collection). This is not a comparison against hand-tuned CPU libraries.
 
-The [public live bundle](https://huggingface.co/coder543/silero-vad-coreai)
+The [public live bundle](https://huggingface.co/coder543/silero-vad-glade)
 uses eight frames per call, preserving the original 32 ms decisions and state.
 The Swift `batchSampleCount` property exposes its buffering latency.
 `STTSpeechActivity` provides sample-based onset/offset hysteresis independently

@@ -22,7 +22,7 @@ and supplies reconstructed FP16 weights as ordinary Core AI tensor inputs.
 ## Experimental distribution
 
 All three variants are published in
-[coder543/phonon-2-coreai-experimental](https://huggingface.co/coder543/phonon-2-coreai-experimental)
+[coder543/phonon-2-glade-experimental](https://huggingface.co/coder543/phonon-2-glade-experimental)
 under CC-BY-4.0. **LUT6 is recommended for speed.** LUT4 offers a smaller
 download and lower working memory; the size-focused design reduces the
 download further with more load-time work and memory. The latter has Mac

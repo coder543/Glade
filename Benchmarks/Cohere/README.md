@@ -131,7 +131,7 @@ propagates a second failure rather than silently changing placement.
 The initial quality corpus is English JFK. Multilingual quality, word timing,
 iPhone performance and Lexeme UI integration are separate from this runtime
 benchmark. The source assets are
-[published on Hugging Face](https://huggingface.co/coder543/cohere-transcribe-coreai).
+[published on Hugging Face](https://huggingface.co/coder543/cohere-transcribe-glade).
 
 ## Complete CLI file pass
 

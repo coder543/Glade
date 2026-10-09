@@ -19,7 +19,7 @@ evidence live under:
 /Volumes/aiscratch/sttcoreai-work/experiments/watch-coreml-2026-10-05
 ```
 
-The resident Watch bundles are published in [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai/tree/main/coreml-watch), [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-coreai/tree/main/coreml-watch) and [Parakeet V2](https://huggingface.co/coder543/parakeet-v2-coreai/tree/main/coreml-watch). Uploaded archive sizes and SHA-256 values were verified against Hub metadata. Source revisions below record
+The resident Watch bundles are published in [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade/tree/main/coreml-watch), [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-glade/tree/main/coreml-watch) and [Parakeet V2](https://huggingface.co/coder543/parakeet-v2-glade/tree/main/coreml-watch). Uploaded archive sizes and SHA-256 values were verified against Hub metadata. Source revisions below record
 experiment provenance; they are not application download pins.
 
 ## Candidate graphs and sizes

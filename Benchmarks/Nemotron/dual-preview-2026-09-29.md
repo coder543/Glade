@@ -102,7 +102,7 @@ start notification still gates inference; complete scope duration and both
 encoder call counts are mandatory. The updated default succeeded on its first
 invocation; no special retry flag was used. ANE attribution is temporal.
 
-The qualified dual bundle is published at [a8c91d5](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai/commit/a8c91d5fc16d70f4590f4ae7946dae410a680323).
+The qualified dual bundle is published at [a8c91d5](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade/commit/a8c91d5fc16d70f4590f4ae7946dae410a680323).
 The local evaluation receipt and authoring qualification JSON were excluded.
 All 17 published payload/card files match the Hub checksums. Installed-model
 update checks compare runtime payloads and ignore README-only changes. Phone

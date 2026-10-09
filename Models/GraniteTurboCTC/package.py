@@ -32,9 +32,13 @@ base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 
-# Granite Speech 5.0 470M TurboCTC — Core AI
+# Granite Speech 5.0 470M TurboCTC for Glade
 
-Apple Core AI conversion of IBM's English CTC speech recognizer, pinned to
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
+
+Glade conversion of IBM's English CTC speech recognizer, pinned to
 [{metadata['revision']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}).
 The upstream model and these converted weights use Apache License 2.0.
 

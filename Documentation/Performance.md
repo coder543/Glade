@@ -43,7 +43,7 @@ decoding for at most two chunks and batched ANE decoding for longer recordings.
 The iPhone 15 Pro Max processes the full recording in 0.849 s (TDT) and
 0.700 s (CTC), including file reading. See [110M accuracy and placement](../Benchmarks/Parakeet110M/README.md).
 A 120-second Quality profile and portable Core ML bonus are also
-[published](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai).
+[published](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade).
 See [release evidence](../Benchmarks/RELEASES.md) and the individual model benchmarks.
 The [runtime comparisons](../Benchmarks/Comparisons/README.md) separate differences
 in graph execution from chunking, accuracy and postprocessing tradeoffs.
@@ -135,8 +135,8 @@ accuracy, decoder placement, and the measured update cadence.
 
 | Streaming bundle (1.12s updates) | 20s JFK | 18:15 JFK | Long RTFx |
 | --- | ---: | ---: | ---: |
-| [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai), ANE decoder | 0.265 s | 14.676 s | 74.6× |
-| [Nemotron 3.5 Multilingual](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-coreai), ANE decoder | 0.300 s | 17.097 s | 64.1× |
+| [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade), ANE decoder | 0.265 s | 14.676 s | 74.6× |
+| [Nemotron 3.5 Multilingual](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-glade), ANE decoder | 0.300 s | 17.097 s | 64.1× |
 
 These are three-run medians on the same M3, processing preloaded PCM without
 realtime waits; features, decoding, partial text and final flush are included.

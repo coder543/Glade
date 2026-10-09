@@ -1,9 +1,11 @@
 # Pocket TTS
 
-Experimental specialized Swift/Core AI implementation of Kyutai's default
+Published bundle: [coder543/pocket-tts-glade](https://huggingface.co/coder543/pocket-tts-glade).
+
+Specialized Swift/Core AI implementation of Kyutai's default
 English Pocket TTS model. The current bundle supports the predefined **alba**
 voice. Mac qualification is recorded in [the benchmark report](../../Benchmarks/Pocket/README.md).
-Weights remain unpublished; no phone or Watch qualification is claimed.
+No phone or Watch qualification is claimed.
 
 ## Architecture and conventions
 

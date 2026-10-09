@@ -143,7 +143,7 @@ The clean release has 38 files totaling approximately 1.11 GB.
 packages only runtime files. Verify uploads against the committed Hugging Face
 checksums as described in [the distribution guide](../Distribution/README.md). It excludes private fixtures
 and never publishes automatically. The public bundle is
-[coder543/qwen3-forced-aligner-coreai](https://huggingface.co/coder543/qwen3-forced-aligner-coreai).
+[coder543/qwen3-forced-aligner-glade](https://huggingface.co/coder543/qwen3-forced-aligner-glade).
 
 ## Swift and CLI interface
 

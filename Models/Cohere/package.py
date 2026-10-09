@@ -32,7 +32,7 @@ def main():
         shutil.copy2(a.source/name, target)
     shutil.copy2(a.license, a.output/'LICENSE')
     (a.output/'NOTICE').write_text(
-        f"Core AI conversion of {metadata['repository']}\n"
+        f"Glade conversion of {metadata['repository']}\n"
         f"Upstream revision: {metadata['revision']}\n"
         "Upstream and converted weights: Apache License 2.0.\n"
         "Changes: channels-first encoder, complete Fourier relative-position formulation,\n"

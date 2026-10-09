@@ -1,5 +1,31 @@
 # Pending model uploads
 
+## Glade publication — October 8, 2026
+
+All 14 speech/audio repositories use `-glade` identifiers. Old API and download
+URLs redirect, with source revisions unchanged by the rename. The ASR collection
+is [Glade ASR](https://huggingface.co/collections/coder543/glade-asr-6ab9c1c4380cbd8c03fd58f0).
+ASR model cards describe Glade integration; runtime weights were unchanged.
+
+[Glade TTS](https://huggingface.co/collections/coder543/glade-tts-6ac8595f3da87be66fa135aa)
+contains four published, Mac-qualified conversions:
+
+- [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade): native
+  510-phoneme context, 20 payload/card files verified against HF hashes.
+- [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade): mixed
+  INT8/FP16 profile, 18 payload/card files verified.
+- [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade): W8 language,
+  FP16 Mimi, alba voice, 17 payload/card files verified.
+- [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade): mapped
+  GPU language weights, ANE codec, optional FP32 voice encoder; all 131
+  payload/card files verified. No private reference voice/audio was uploaded.
+
+Core AI packaging strips source locations while checking unchanged graph
+signatures and operation statistics. Cards include the measured runtime,
+preparation scope and numerical limits, with `base_model_relation: quantized`.
+No separate checksum inventories or compiled device caches are distributed.
+There are no pending uploads for these four TTS models.
+
 Parakeet TDT–CTC 110M is published with 15-second Fast and 120-second Quality
 Core AI profiles, both offering native TDT/CTC decoding and word timings, plus
 one portable 15-second Core ML source bundle. Both Core AI profiles are
@@ -39,7 +65,7 @@ All updated cards were checked against their new uploaded commits.
   qualified Mac tokens after compiler source-location metadata stripping.
   Quality phone qualification is stable across three passes in each mode,
   with complete ANE tracing and no app GPU intervals. Published at
-  [8daffb5](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-coreai/commit/8daffb505da4116bcb517dfb1adddcca49660a60).
+  [8daffb5](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade/commit/8daffb505da4116bcb517dfb1adddcca49660a60).
   File verification uses the Hub's recorded hashes; no checksum manifest is
   distributed. See the [publication checks](../Benchmarks/Parakeet110M/publication-2026-10-01.json).
 
@@ -50,26 +76,26 @@ All updated cards were checked against their new uploaded commits.
   unchanged. The final packages reproduced every full-speech chunk boundary,
   token, transcript and timing value from their qualified source variants;
   every archive extracted byte-for-byte. Published at
-  [57106e7](https://huggingface.co/coder543/phonon-2-coreai-experimental/commit/57106e71fab76e7aae8e39ad883a9087e9a00d5f).
+  [57106e7](https://huggingface.co/coder543/phonon-2-glade-experimental/commit/57106e71fab76e7aae8e39ad883a9087e9a00d5f).
   All 114 repository files were verified against Hub hashes, including its
-  generated `.gitattributes`, and the repository was added to STT Core AI.
+  generated `.gitattributes`, and the repository was added to Glade ASR.
   See the [publication checks](../Benchmarks/Phonon/publication-2026-09-30.json).
 - Parakeet Ultra: native VAD, up-to-30-second chunks and batched ANE decoding.
   Full phone token/boundary parity, 3.447-second median, 65.88-second initial
   preparation; complete trace with 278 ANE intervals and no app GPU intervals.
-  Published at [9ddf123](https://huggingface.co/coder543/parakeet-ultra-coreai/commit/9ddf123d4fc05f81901e53252fb6d5119d79b6dc).
+  Published at [9ddf123](https://huggingface.co/coder543/parakeet-ultra-glade/commit/9ddf123d4fc05f81901e53252fb6d5119d79b6dc).
   All 25 repository files verified against Hub hashes, including its generated
   `.gitattributes` file.
 - Qwen3-ASR 1.7B: the phone-qualified 30-second/eight-lane compact-cache runtime,
   with an additional final-package Mac regression preserving every token.
-  Published at [2cca592](https://huggingface.co/coder543/qwen3-asr-1.7b-coreai/commit/2cca59264acf1f2ae6395bbfd63e9973d7bb390b).
+  Published at [2cca592](https://huggingface.co/coder543/qwen3-asr-1.7b-glade/commit/2cca59264acf1f2ae6395bbfd63e9973d7bb390b).
   All 31 repository files verified against Hub hashes. Both repositories were
-  added to the STT Core AI collection without changing its description.
+  added to the Glade ASR collection without changing its description.
 
 - Nemotron English: shared-weight 160 ms preview and 1.12 s quality entrypoints,
   qualified on M3 and iPhone 15 Pro Max. Updated current-bundle performance,
   preparation, placement and accuracy documentation. Published at
-  [a8c91d5](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-coreai/commit/a8c91d5fc16d70f4590f4ae7946dae410a680323).
+  [a8c91d5](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade/commit/a8c91d5fc16d70f4590f4ae7946dae410a680323).
   All 17 payload/card files verified against Hub checksums. Local evaluation
   receipts, authoring qualification JSON and quad-shape experiments were excluded.
 
@@ -77,12 +103,12 @@ All updated cards were checked against their new uploaded commits.
   four layers per text asset, dense shapes 512/1024/1536, 512-position prefill and
   8192-position context. Published qualified runtime assets, metadata, checksums,
   and updated Mac/iPhone performance and preparation measurements in
-  [c3c0435](https://huggingface.co/coder543/qwen3-forced-aligner-coreai/commit/c3c0435cdb68b7fbc36cf77d35e64b4e63230691).
+  [c3c0435](https://huggingface.co/coder543/qwen3-forced-aligner-glade/commit/c3c0435cdb68b7fbc36cf77d35e64b4e63230691).
   Failed AoT fallback artifacts were excluded.
 - Parakeet V3: model card now includes the measured Apple Core AI implementation
   comparison, methodology, accuracy limits and runtime feature differences.
   Updated README checksum in
-  [d887e5d](https://huggingface.co/coder543/parakeet-v3-coreai/commit/d887e5d6af18faab5126d603a4dcaf4b8b49a1a2).
+  [d887e5d](https://huggingface.co/coder543/parakeet-v3-glade/commit/d887e5d6af18faab5126d603a4dcaf4b8b49a1a2).
   Runtime weights were unchanged.
 
 Qualification details remain in the

@@ -5,9 +5,13 @@ base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 
-# Qwen3-ASR 1.7B — Core AI
+# Qwen3-ASR 1.7B for Glade
 
-Apple Core AI conversion of [Qwen3-ASR-1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B)
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
+
+Glade conversion of [Qwen3-ASR-1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B)
 by the Qwen Team, Alibaba Cloud, at source revision
 `7278e1e70fe206f11671096ffdd38061171dd6e5`.
 The converted weights retain **Apache-2.0** licensing; see LICENSE and NOTICE.
@@ -18,7 +22,7 @@ This repository contains one offline transcription bundle, approximately
 lanes**. It prefers ANE for both the audio encoder and autoregressive text
 decoder. W8A16 quantization retains selected sensitive tensors in FP16.
 
-Requires physical Apple silicon with macOS 27 or iOS 27 and a model-specific
+Requires physical Apple silicon with macOS 27 or iOS 27 and Glade's model-specific
 host runtime. The `.aimodel` functions accept features, embeddings and KV
 caches, not audio files. The host must implement the frontend, prompt assembly,
 greedy generation and tokenization described by the metadata and sidecars.
@@ -47,7 +51,7 @@ and recording regression coverage, not a comprehensive evaluation of all
 languages and dialects.
 
 No native word timestamps are produced. Applications that need them can run
-[Qwen3 ForcedAligner](https://huggingface.co/coder543/qwen3-forced-aligner-coreai)
+[Qwen3 ForcedAligner](https://huggingface.co/coder543/qwen3-forced-aligner-glade)
 as a separate, optional pass. Its download, preparation, memory and inference
 costs are excluded from the ASR measurements below.
 

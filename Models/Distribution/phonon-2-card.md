@@ -6,6 +6,7 @@ language:
 - en
 pipeline_tag: automatic-speech-recognition
 tags:
+- glade
 - core-ai
 - apple-silicon
 - neural-engine
@@ -13,10 +14,14 @@ tags:
 - experimental
 ---
 
-# Phonon-2 · experimental Core AI bundles
+# Phonon-2 for Glade
+
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
 
 Three experimental conversions of [Fermion Research's Phonon-2](https://huggingface.co/FermionResearch/Phonon-2)
-for Apple silicon and public Core AI APIs on macOS/iOS 27. **LUT6 is recommended
+for Apple silicon and Core AI APIs on macOS/iOS 27. **LUT6 is recommended
 for speed.** The other variants expose the tradeoff between download size,
 working memory, and inference time.
 
@@ -132,7 +137,7 @@ Download one variant. On macOS 27, the smaller archive can be extracted with
 Apple's `aa` tool:
 
 ```sh
-hf download coder543/phonon-2-coreai-experimental archives/phonon-2-lut6.aar --local-dir phonon-download
+hf download coder543/phonon-2-glade-experimental archives/phonon-2-lut6.aar --local-dir phonon-download
 mkdir -p phonon-2-lut6
 aa extract -i phonon-download/archives/phonon-2-lut6.aar -d phonon-2-lut6
 ```
@@ -140,7 +145,7 @@ aa extract -i phonon-download/archives/phonon-2-lut6.aar -d phonon-2-lut6
 For individual runtime files:
 
 ```sh
-hf download coder543/phonon-2-coreai-experimental --include 'lut6/*' --local-dir phonon-download
+hf download coder543/phonon-2-glade-experimental --include 'lut6/*' --local-dir phonon-download
 ```
 
 Choose `lut4` or `size` in those paths for another design. Applications using

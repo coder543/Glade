@@ -9,7 +9,7 @@ The pinned source is `ibm-granite/granite-speech-4.1-2b-nar`, revision
 `a1e3416e25ce29ab3852778e54fa8b3bd59c4bf2`, Apache-2.0. Generated weights belong
 outside this repository.
 
-The [public model card](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-coreai)
+The [public model card](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-glade)
 reports M3 measurements for JFK's “We choose to go to the Moon” speech:
 **0.408 s** for the 20-second excerpt and **21.90 s** for the 18-minute
 15-second recording. Observed full-bundle preparation took **24 min 2 s**,

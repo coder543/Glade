@@ -22,7 +22,7 @@ adapter used by the app. It does not modify the model or its state updater.
 
 ## Measured comparison
 
-Final stripped assets: [public model repository](https://huggingface.co/coder543/nemotron-3-diarization-coreai).
+Final stripped assets: [public model repository](https://huggingface.co/coder543/nemotron-3-diarization-glade).
 Machine-readable evidence: [release-qualification-2026-09-27.json](release-qualification-2026-09-27.json).
 
 M3 MacBook Air, 16 GB, macOS 27 build 26A428. Median of three runs after

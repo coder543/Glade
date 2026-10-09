@@ -1,9 +1,10 @@
-# Kokoro-82M Core AI prototype
+# Kokoro-82M for Glade
+
+Published bundle: [coder543/kokoro-82m-glade](https://huggingface.co/coder543/kokoro-82m-glade).
 
 A specialized Swift **phonemes → 24 kHz mono PCM** runtime for
 [hexgrad/Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M).
-This is an unpublished Mac experiment. The repository/package names remain
-Glade; no app integration or iPhone qualification is included.
+The native Swift runtime is Mac-qualified; iPhone qualification is not included.
 
 Kokoro is non-autoregressive: ALBERT encodes phonemes, bidirectional LSTMs predict
 integer durations, duration expansion creates acoustic positions, and convolutional

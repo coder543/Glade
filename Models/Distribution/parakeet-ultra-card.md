@@ -5,9 +5,13 @@ base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
 ---
 
-# Parakeet Ultra — Core AI
+# Parakeet Ultra for Glade
 
-Apple Core AI conversion of [Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra),
+Glade is a native Swift library for on-device speech inference on Apple
+silicon. This repository supplies converted model assets and configuration for
+Glade's model-specific host runtime. Glade's runtime source is currently private.
+
+Glade conversion of [Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra),
 a post-trained NVIDIA Parakeet TDT 0.6B V3 model. Source revision:
 `73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b`.
 The weights retain the upstream **CC-BY-4.0** license. See LICENSE and NOTICE.
@@ -19,7 +23,7 @@ All audio is retained, including silence. The speech head runs on CPU over ANE
 subsampling features; the acoustic encoder and batched TDT decoder prefer ANE.
 No separate VAD model is needed.
 
-Requires physical Apple silicon with macOS 27 or iOS 27 and a model-specific
+Requires physical Apple silicon with macOS 27 or iOS 27 and Glade's model-specific
 host runtime. These graphs accept features and recurrent states, not audio
 files. The host implements the frontend, chunk planning, greedy TDT loop and
 tokenizer using the supplied metadata and sidecars.
@@ -99,3 +103,25 @@ fully observable, and OS updates or eviction can cause recompilation.
 Download the complete repository snapshot. Source locations, evaluation audio,
 reference tensors and compiled device caches are excluded. Hugging Face's
 snapshot metadata supplies file hashes for integrity verification.
+
+
+## Experimental Core ML bundle for Apple Watch
+
+`coreml-watch/bundle.tar` contains compiled watchOS 27 Core ML graphs, the host frontend and TDT decoder, runtime metadata, license files and `loading.json` with measured per-file loading estimates. Extract this uncompressed POSIX ustar archive into one model directory. The Core AI bundle remains available separately.
+
+The public Core ML runtime requests CPU and Neural Engine execution with the default specialization strategy. Six encoder stages remain loaded; the frontend and TDT decoder run on CPU. The native speech head selects pauses for chunks up to 30 seconds, retaining all audio including silence. Recording replay uses up to eight independent chunks per decoder batch. Native word timings are available; they are not forced-aligned boundaries.
+
+Measured on Apple Watch Ultra 4, watchOS 27.0.1, Release runtime, resident graphs, one warmup and three uninterrupted foreground runs without real-time pauses. The input is JFK’s **“We choose to go to the Moon”** speech.
+
+| Measurement | Apple Watch Ultra 4 |
+| --- | ---: |
+| 20-second excerpt | 0.98 s · 20.3× real time |
+| Complete 18.3-minute speech | 42.7 s · 25.6× real time |
+| Observed first preparation | 85.4 s |
+| Cached load in a new process | 2.3 s |
+| Download size | 789.5 MB |
+| Peak app footprint, full speech | 197 MiB |
+
+Processing includes audio reads, the frontend, native VAD/chunk planning, encoder, decoder and transcript delivery; it excludes preparation, warmup and result serialization. Preparation is an observed first strategy-specific load with existing caches preserved, not a guaranteed globally cold measurement. Cache reuse is demonstrated across these two launches, not guaranteed after eviction or OS updates.
+
+The full recording’s 39 native VAD cuts match the independent FP32 source. Three Watch runs produce identical tokens, and their transcripts match the source after lowercasing and removing punctuation. This single recording does not establish a general accuracy ranking. Full-recording hardware tracing confirmed ANE predictions for subsampling, native VAD and all six encoder stages. The separate Neural Engine allocation ledger reports about 1 GiB during inference; that accounting does not prove all bytes are physically resident at once.
