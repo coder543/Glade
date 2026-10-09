@@ -146,7 +146,7 @@ instructions, and numerical limitations are recorded in the linked model pages.
 | --- | --- | --- | --- |
 | [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade) | Text or phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
 | [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English text or phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
-| [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | English text, alba voice | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
+| [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | Text in seven languages, eight official preset voices | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
 | [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
 
 All four accept `.text` through the normal synthesis interfaces. Kokoro and

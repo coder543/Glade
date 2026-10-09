@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 def write(directory, default, shared, languages):
+    # Documentation can change independently of the installed language assets.
+    # Do not make its byte length a condition for downloading runtime files.
+    shared = set(shared) - {'README.md'}
+    languages = [dict(language, files=[p for p in language['files'] if p != 'README.md'])
+                 for language in languages]
     all_files = set(shared).union(*(set(language['files']) for language in languages))
     assert all((directory / name).is_file() for name in all_files)
     result = dict(schemaVersion=1, defaultLanguage=default, sharedFiles=sorted(shared),
@@ -16,7 +21,8 @@ def write(directory, default, shared, languages):
 def kokoro(directory):
     metadata = json.loads((directory / 'metadata.json').read_text())
     files = {p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()
-             and not any(part.startswith('.') for part in p.relative_to(directory).parts)}
+             and not any(part.startswith('.') for part in p.relative_to(directory).parts)
+             and p.name != 'README.md'}
     shared = {p for p in files if not p.startswith('frontend/') and not p.endswith('.f32') and p != 'languages.json'}
     shared |= {'cpu.f32', 'frontend/metadata.json', 'frontend/MISAKI-LICENSE', 'frontend/NOTICE'}
     names = {'en-US': 'English (US)', 'en-GB': 'English (UK)', 'es': 'Spanish', 'fr-FR': 'French',

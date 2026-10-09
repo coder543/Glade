@@ -31,3 +31,8 @@ compares local content with the published snapshot and requires neither a
 second weight download nor a public checksum manifest. Keep the result with
 local qualification evidence. Local transfer/experiment inventories remain
 useful for device-copy verification, but are not runtime distribution files.
+
+Optional language groups list the files required by the runtime, with their
+expected byte sizes. Exclude `README.md` from these groups: documentation changes
+must not invalidate an otherwise unchanged model download. Generate Kokoro's
+groups with `languages.py`, and Pocket's with `Models/Pocket/package-languages.py`.
