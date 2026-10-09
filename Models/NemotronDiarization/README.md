@@ -54,7 +54,7 @@ let tail = try await diarizer.finish()
 The CLI detects this bundle format and requires `--json`:
 
 ```sh
-glade --model /path/to/fast32 --json --output speakers.jsonl audio.wav
+glade diarize audio.wav --model /path/to/fast32 --output speakers.jsonl
 ```
 
 ## Validation and conversion

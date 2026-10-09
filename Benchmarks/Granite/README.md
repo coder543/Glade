@@ -6,7 +6,7 @@ benchmark drivers, diagnostics and measured results.
 
 The runtime now lives in the `Glade` library at this repository's root.
 Lexeme imports the sibling `../Glade` package. The public audio-file CLI is
-`swift run -c release glade`; the commands below include earlier diagnostic
+`swift run --package-path GladeCLI -c release glade`; the commands below include earlier diagnostic
 harnesses retained for reproducibility. The production recording session supports
 bounded 60-second chunks and optional Silero VAD, retaining every sample.
 

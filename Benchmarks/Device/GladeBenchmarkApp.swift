@@ -311,6 +311,9 @@ enum DeviceBenchmark {
             return try await WatchCatchupBenchmark.run(progress: progress)
         }
         #endif
+        #if os(iOS)
+        if option("--tts-family") != nil { return try await TTSDeviceBenchmark.run(progress: progress) }
+        #endif
         if option("--mfa-model") != nil { return try await runMFA(progress: progress) }
         #if os(watchOS)
         if option("--llm-model") != nil { return try await WatchLlamaBenchmark.run(progress: progress) }

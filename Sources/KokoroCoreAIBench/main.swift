@@ -16,7 +16,10 @@ import Synchronization
                 throw KokoroError.invalidBundle("kokoro-coreai-bench --model DIR --output JSON [--phonemes IPA] [--runs 5] [--device automatic|gpu|cpu] [--fixture]")
             }
             let directory = URL(filePath: path)
-            let reference = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("reference.json"))) as? [String: Any]
+            let reference: [String: Any]?
+            if option("--phonemes") == nil || args.contains("--fixture") {
+                reference = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("reference.json"))) as? [String: Any]
+            } else { reference = nil }
             guard let phonemes = option("--phonemes") ?? reference?["phonemes"] as? String else {
                 throw KokoroError.invalidBundle("provide phonemes or a reference fixture")
             }

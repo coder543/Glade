@@ -1,4 +1,5 @@
 import Foundation
+import os
 #if canImport(CoreAI)
 import CoreAI
 import STTAccelerate
@@ -15,6 +16,7 @@ public struct MOSSCodecStreamID: Hashable, Sendable {
 /// MOSS's stateful audio codec. The 17 qualified Core AI groups prefer ANE;
 /// the small original FP32 codebook/projection operations run on the CPU.
 public actor MOSSAudioDecoder {
+    private let signposter = OSSignposter(subsystem:"Glade",category:"MOSSCodec")
     private struct Group: Decodable, Sendable {
         let name: String
         let stage, group, layers, channels, heads, positions, window, cache_capacity: Int
@@ -171,6 +173,8 @@ public actor MOSSAudioDecoder {
                         let delta = offset + q - position
                         if valid && delta >= 0 && delta < group.window { mask[k*t+q] = 0 }
                     } }
+                    let interval = signposter.beginInterval("MOSS codec group",id:signposter.makeSignpostID(),"\(group.name,privacy:.public)")
+                    defer { signposter.endInterval("MOSS codec group",interval) }
                     var output = try await function.run(inputs: [
                         "hidden": Self.array(packed, [1,group.channels,1,t]),
                         "cos": Self.array(cosine,[1,64,1,t]), "sin": Self.array(sine,[1,64,1,t]),

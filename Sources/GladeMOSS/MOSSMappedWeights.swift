@@ -2,6 +2,25 @@ import Darwin
 import Foundation
 import MLX
 
+/// The MLX pointer initializer can silently copy if Metal cannot wrap a mapping.
+/// Its finalizer then runs during construction, rather than at array destruction.
+private final class MOSSMappingLifetime: @unchecked Sendable {
+    private let lock = NSLock()
+    private let pointer: UnsafeMutableRawPointer
+    private let length: Int
+    private var released = false
+    init(pointer: UnsafeMutableRawPointer, length: Int) { self.pointer = pointer; self.length = length }
+    var isReleased: Bool { lock.withLock { released } }
+    func release() {
+        lock.withLock {
+            guard !released else { return }
+            released = true
+            _ = munmap(pointer,length)
+        }
+    }
+    deinit { release() }
+}
+
 /// Read-only model data in the exact runtime layout. Metal buffers borrow file
 /// mappings through MLX's public pointer-backed initializer. File-backed memory
 /// is accounted differently from MLX-owned buffers; logical size is not residency.
@@ -63,8 +82,12 @@ struct MOSSMappedWeights {
         }
         // Metal requires both the base address and allocation length to be page
         // aligned. The public tensor is a contiguous view of the valid prefix.
+        let lifetime = MOSSMappingLifetime(pointer: pointer, length: length)
         let allocation = MLXArray(rawPointer: pointer, [length/dtype.size], dtype: dtype) {
-            _ = munmap(pointer, length)
+            lifetime.release()
+        }
+        guard !lifetime.isReleased else {
+            throw MOSSError.invalidBundle("The GPU runtime copied mapped tensor \(name) instead of wrapping its file-backed memory")
         }
         return allocation[0..<count].reshaped(shape)
     }

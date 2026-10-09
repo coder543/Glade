@@ -236,5 +236,5 @@ python3 Benchmarks/Granite/run_clean.py \
 
 Use `--paced` for realtime waits; `--allocate-outputs` disables output reuse as
 a control. Normal library/CLI behavior enables reuse. The CLI recognizes the
-bundle with `glade --model ... audio.wav`; JSON includes final text, token IDs
+bundle with `glade asr audio.wav --model ... --json`; JSON includes final text, token IDs
 and emission frames. All 51 current model-free library tests pass. Lexeme integration passes 72 targeted macOS tests and builds for arm64 iOS Simulator. iPhone execution remains unqualified for these Nemotron bundles.

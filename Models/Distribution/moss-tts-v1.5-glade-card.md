@@ -77,6 +77,22 @@ Mapped load time can also defer work to the first GPU call. Memory accounting
 must include mapped clean pages, GPU allocations, codec allocations and KV caches.
 No phone memory allowance, general MOS or power-efficiency claim is made.
 
+## iPhone memory qualification
+
+This bundle is **not qualified on the 8 GB iPhone 15 Pro Max**. On iOS 27.0.1,
+Release, first observed preparation succeeds in 45.89 s (later cached preparation
+about 1.5 s), but GPU warmup is killed by the OS before a timed synthesis pass.
+Both phase-switched tests use one decoder lane and a 256 MiB KV allowance;
+reducing prefill from 128 to 16 positions does not avoid the failure. The reports
+identify system-wide `vm-pageshortage`, not a returned Swift error.
+
+The runtime verifies that Metal wraps the mapped weights rather than silently
+copying them. That check passes. Before the kill, logical MLX allocation is near
+the 5.04 GB language file, with only about 80 MB additional peak allocation and
+zero client neural footprint after codec release. These ledgers do not establish
+that the GPU/system working set fits, and do not fully attribute kernel resources.
+No iPhone end-to-end RTFx or complete MOSS device-placement claim is made.
+
 ## Attribution
 
 Language source revision: `cdd3b911b1585e3f2dbc7775ef10f9926f58850a`.

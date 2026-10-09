@@ -160,8 +160,8 @@ the bundle's `supported_locales` list records advertised coverage, not an input
 restriction.
 
 ```sh
-glade --model /models/qwen-coreai --transcript /private/transcript.txt \
-  --language en --json /private/input.wav
+glade align /path/to/input.wav --model /models/qwen-coreai \
+  --transcript /path/to/transcript.txt --language en
 ```
 
 The returned words follow Qwen's alignment units rather than preserving original

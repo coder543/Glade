@@ -67,6 +67,43 @@ private actor TimingProgress {
     func append(_ value: STTRecordingProgress) { values.append(value) }
 }
 
+private actor FileTimingAligner: STTForcedAligning {
+    let maximumAudioSeconds = 2.0
+    var inputs: [[Float]] = []
+    var unloads = 0
+    func prepare() {}
+    func unload() { unloads += 1 }
+    func wordTimings(pcm:[Float],transcript:String,language:String) -> [STTWordTiming] {
+        inputs.append(pcm)
+        return transcript.split(separator:" ").map { .init(text:String($0),startSeconds:0.1,endSeconds:0.2) }
+    }
+}
+
+@Test func independentFileAlignmentUsesBoundedOverlappingWindowsAndAbsoluteOffsets() async throws {
+    let url=FileManager.default.temporaryDirectory.appending(path:"alignment-\(UUID()).wav")
+    defer { try? FileManager.default.removeItem(at:url) }
+    let pcm=(0..<80000).map { Float($0)/80000 }
+    let format=try #require(AVAudioFormat(standardFormatWithSampleRate:16000,channels:1))
+    let buffer=try #require(AVAudioPCMBuffer(pcmFormat:format,frameCapacity:AVAudioFrameCount(pcm.count)))
+    buffer.frameLength=buffer.frameCapacity
+    pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from:$0.baseAddress!,count:pcm.count) }
+    do { let file=try AVAudioFile(forWriting:url,settings:format.settings); try file.write(from:buffer) }
+    let native:[STTWordTiming]=[.init(text:"One",startSeconds:0.5,endSeconds:0.8),.init(text:"two",startSeconds:1.1,endSeconds:1.4),.init(text:"three",startSeconds:1.5,endSeconds:1.8),.init(text:"four",startSeconds:2.4,endSeconds:2.8)]
+    let segment=STTTranscriptSegment(text:"One two three four",startSample:16000,sampleCount:64000,wordTimings:native)
+    let aligner=FileTimingAligner()
+    let words=try await aligner.wordTimings(fileURL:url,segments:[segment],language:"en")
+    #expect(words.map(\.text)==["One","two","three","four"])
+    #expect(words.first?.startSeconds==1.1)
+    let windows=try STTAlignmentWindow.make(words:native,sampleCount:64000,maximumSeconds:2)
+    let inputs=await aligner.inputs
+    #expect(inputs.count==windows.count)
+    for (input,window) in zip(inputs,windows) {
+        #expect(input.count<=32000)
+        #expect(input==Array(pcm[(16000+window.samples.lowerBound)..<(16000+window.samples.upperBound)]))
+    }
+    #expect(await aligner.unloads==1)
+}
+
 @Test(arguments: STTWordTimingPolicy.allCases, [false, true])
 func requestedTimingsKeepRecognitionSchedulingAndUnloadBeforeAlignment(policy: STTWordTimingPolicy, native: Bool) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("timing-policy-\(UUID()).wav")

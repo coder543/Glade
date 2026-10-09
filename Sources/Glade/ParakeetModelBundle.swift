@@ -164,7 +164,8 @@ public struct ParakeetModelBundle: Sendable {
         }
     }
 
-    public func makeTranscriber(preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
+    public func makeTranscriber(encoderConcurrency: Int? = nil,
+        preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
         #if canImport(CoreAI)
         var options: ParakeetDecoderOptions = []
         if runtimePolicy?.decoderReuseOutputs == true { options.insert(.reuseOutputs) }
@@ -172,7 +173,7 @@ public struct ParakeetModelBundle: Sendable {
         return try ParakeetTranscriber(bundle: self,
             decoderPlacement: runtimePolicy?.decoder == "ane" ? .ane : .cpu,
             decoderOptions: options,
-            encoderConcurrency: runtimePolicy?.encoderConcurrency ?? 1, preparationProgress: preparationProgress)
+            encoderConcurrency: encoderConcurrency ?? runtimePolicy?.encoderConcurrency ?? 1, preparationProgress: preparationProgress)
         #else
         throw GraniteError.unsupportedPlatform
         #endif

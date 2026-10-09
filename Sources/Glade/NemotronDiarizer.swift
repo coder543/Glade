@@ -71,6 +71,12 @@ public actor NemotronDiarizer {
         emittedFrames = 0; finished = false; failed = false
     }
 
+    /// Release graph functions and recording state between independent runs.
+    public func unload() throws {
+        try reset()
+        embedding = nil; encoder = nil
+    }
+
     public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
         guard !busy, !finished, !failed else { throw GraniteError.invalidBundle("diarizer requires reset") }
         busy = true; defer { busy = false }

@@ -6,7 +6,6 @@ let package = Package(
     platforms: [.macOS("27.0"), .iOS("27.0"), .watchOS("27.0")],
     products: [
         .library(name: "Glade", targets: ["Glade"]),
-        .executable(name: "glade", targets: ["GladeCLI"]),
         .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
         .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"]),
         .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
@@ -27,6 +26,9 @@ let package = Package(
         .package(url: "https://github.com/ml-explore/mlx-swift", from: "0.32.3")
     ],
     targets: [
+        .target(name: "MisakiMeCab", exclude: ["vendor/LICENSE", "vendor/provenance.json"],
+            publicHeadersPath: "include", cxxSettings: [.headerSearchPath("vendor"), .define("HAVE_CONFIG_H")],
+            linkerSettings: [.linkedLibrary("iconv")]),
         .target(name: "STTMFA", exclude: ["vendor/provenance.json"], publicHeadersPath: "include", cxxSettings: [
             .headerSearchPath("vendor/kaldi"), .headerSearchPath("vendor/openfst"),
             .define("HAVE_CLAPACK"), .define("ACCELERATE_NEW_LAPACK"),
@@ -36,8 +38,7 @@ let package = Package(
         .target(name: "STTAccelerate", cSettings: [
             .define("ACCELERATE_NEW_LAPACK"), .define("ACCELERATE_LAPACK_ILP64")
         ], linkerSettings: [.linkedFramework("Accelerate")]),
-        .target(name: "Glade", dependencies: ["STTAccelerate", "STTMFA"]),
-        .executableTarget(name: "GladeCLI", dependencies: ["Glade"]),
+        .target(name: "Glade", dependencies: ["STTAccelerate", "STTMFA", "MisakiMeCab"], resources: [.process("Resources")]),
         .executableTarget(name: "GraniteCoreAIBench", dependencies: ["Glade"]),
         .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["Glade"]),
         .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["Glade"]),

@@ -8,14 +8,22 @@ import Testing
     defer { try? FileManager.default.removeItem(at: directory) }
     let names = ["text", "prosody", "acoustic", "vocoder"]
     for name in names { try FileManager.default.createDirectory(at: directory.appendingPathComponent(name + ".aimodel"), withIntermediateDirectories: true) }
-    for name in ["cpu.f32", "cpu.json", "test.f32"] { try Data().write(to: directory.appendingPathComponent(name)) }
+    for name in ["cpu.f32", "cpu.json", "af_test.f32"] { try Data().write(to: directory.appendingPathComponent(name)) }
+    let frontend = directory.appendingPathComponent("frontend")
+    try FileManager.default.createDirectory(at: frontend, withIntermediateDirectories: true)
+    for name in ["metadata.json", "tensors.json", "weights.f32", "us_gold.json.zlib", "us_silver.json.zlib"] {
+        try Data().write(to: frontend.appendingPathComponent(name))
+    }
     let metadata: [String: Any] = ["schema_version":1,"model_family":"kokoro","sample_rate":24000,
-        "token_capacity":4,"frame_capacity":16,"style_dimension":256,"voices":["test"],
+        "token_capacity":4,"frame_capacity":16,"style_dimension":256,"voices":["af_test"],
+        "vocoder_batch_capacity":1,"voice_languages":["af_test":"en-US"],
         "model_names":names,"normalization":"masked_full_utterance","vocabulary":["a":1,"\u{301}":2],
-        "compute_units":Dictionary(uniqueKeysWithValues: names.map { ($0,"neural_engine") })]
+        "compute_units":Dictionary(uniqueKeysWithValues: names.map { ($0,"neural_engine") }),
+        "frontend":["format":"misaki-v1","directory":"frontend","languages":["en-US"]]]
     try JSONSerialization.data(withJSONObject: metadata).write(to: directory.appendingPathComponent("metadata.json"))
     let bundle = try KokoroModelBundle(directory: directory)
     #expect(try bundle.tokens(for: "a\u{301}") == [0,1,2,0])
+    #expect(try bundle.tokens(for: "a«") == [0,1,0])
     #expect(throws: KokoroError.self) { try bundle.tokens(for: "a\u{301}a") }
     #expect(throws: KokoroError.self) { try bundle.tokens(for: "x") }
 }

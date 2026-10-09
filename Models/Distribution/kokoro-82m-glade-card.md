@@ -3,59 +3,71 @@ license: apache-2.0
 base_model: hexgrad/Kokoro-82M
 base_model_relation: quantized
 pipeline_tag: text-to-speech
-language: [en]
+language: [en, es, fr, hi, it, pt, ja, zh]
 tags: [glade, coreai, apple-silicon, neural-engine, kokoro, text-to-speech]
 ---
 
 # Kokoro-82M for Glade
 
-Native-context conversion of [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M).
-It accepts phonemes and generates mono 24 kHz Float PCM. The bundle includes
-`af_heart` and `am_adam`; measurements use `af_heart` at speed 1.
+Model assets and runtime configuration for [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M)
+in Glade. Accepts ordinary text or explicit phonemes and produces mono 24 kHz PCM.
+The bundle contains all 54 original voices across American/British English,
+Spanish, French, Hindi, Italian, Brazilian Portuguese, Japanese and Mandarin.
+Voice/language inventory and runtime conventions are in `metadata.json`.
 
-Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
-application dependency. Mac qualification is included; iPhone and Watch
-qualification is not claimed. Download weights and configuration from one snapshot.
+## Text and execution
 
-## Bundle and execution
+The frontend is included in the approximately **767 MB** download. English ports
+Misaki's context processing, trained spaCy tagger and original American English
+BART fallback. Japanese uses Cutlet and BSD-licensed MeCab/UniDic; Mandarin uses
+native normalization, Jieba and pinyin transcription. The other language paths
+and British out-of-dictionary words use permissive pronunciation data and Charsiu
+inference. Those substitutions have their own pronunciation behavior.
 
-The profile retains up to 510 phoneme symbols, with 512 text positions including
-boundaries and 1,280 acoustic frames (32 seconds). It preserves full-utterance
-normalization with padding excluded. Over-capacity input reports an error rather
-than truncating or independently windowing an utterance.
+English planning retains upstream's up-to-510-phoneme context, with 512 text
+positions and 1,280 acoustic frames. Utterance normalization excludes padding.
+The ordinary-text interface preserves the complete input and splits capacity
+failures before delivering audio. Explicit phonemes are also available for controls.
 
-Text runs on ANE; prosody/acoustic graphs and waveform generation use GPU. Native
-CPU code handles bidirectional recurrence, harmonic synthesis and FFT/overlap-add.
-A compatible client phonemizer is required. Runtime preferences, capacities,
-vocabulary and voice inventory are in `metadata.json`; CPU weights/layout are
-`cpu.f32`/`cpu.json`. There are four source `.aimodel` assets and two voice tables.
-No compiled specialization cache or generated audio is included.
+The text graph runs on ANE. Prosody, acoustic and waveform graphs use GPU;
+bidirectional recurrence, harmonic synthesis and FFT/overlap-add run on CPU.
+Four shared-weight `.aimodel` assets, CPU parameters, voice tables and frontend
+data are included. Japanese dictionaries expand losslessly into a disposable
+memory-mapped cache on first use. No compiled specialization cache is supplied.
 
-## Measured Mac performance
+## Measured performance
 
-M3 MacBook Air, 16 GB, macOS 27.0.1; warmed Release runtime. The complete text of
-JFK's **“We choose to go to the Moon”** speech uses the same 41 original Kokoro/Misaki
-chunks, up to 509 phonemes, in both implementations.
+Complete reference text of JFK's **“We choose to go to the Moon”** speech:
+2,201 words, Heart voice, speed 1, seed 42, one synthesis lane, resident execution.
+These are warmed Release **text-to-audio** medians of three measured passes.
+Phonemization, planning and all synthesis work are included; initial preparation,
+warmup and WAV writing are separate.
 
-| Runtime | Generated audio | Synthesis | RTFx |
+| Device | Generated audio | Text-to-audio | RTFx |
 | --- | ---: | ---: | ---: |
-| Glade native-context profile | 12 min 13 s | 34.44 s | 21.3× |
-| MLX-Audio FP16, same native chunk plan | 12 min 13 s | 53.37 s | 13.7× |
+| M3 MacBook Air, 16 GB, macOS 27.0.1 | 12 min 13 s | 38.24 s | **19.2×** |
+| iPhone 15 Pro Max, A17 Pro, 8 GB, iOS 27.0.1 | 12 min 13 s | 96.34 s | **7.6×** |
 
-RTFx is generated audio divided by synthesis time. G2P, preparation and WAV writing
-are excluded; recurrence, signal work, cache cleanup and neural calls are included.
-Sampled simultaneous client footprint plus neural accounting peaked at 1.31 GiB.
-Only one Mac/input/voice is represented. Source RNG distributions match, but RNG
-sequences differ. Numerical controls and full-text recognition checks do not
-establish general perceptual or voice-similarity equivalence.
+RTFx is generated audio seconds divided by generation seconds. The phone's first
+pass took 66.46 s (**11.0×**); later passes reached fair thermal state. Its sampled
+client peak was **1,159 MiB**, including benchmark PCM. Compiler/service memory is
+excluded. Repeated phone outputs were byte-identical. Separate traces confirm
+ANE text and GPU prosody/acoustic/waveform execution.
 
-Source assets require device specialization. No isolated pristine-cache preparation
-measurement is available for this packaged profile. Packaging removes source-location
-metadata and checks unchanged graph signatures and operation statistics; it does
-not distribute an AoT cache or imply an all-ANE vocoder.
+Observed cached preparation was **0.62 s** on each device, including native frontend
+initialization. Compiler caches were not purged; this is **not a cold specialization
+measurement**. Source assets require device specialization on first use.
+
+Original frontend reference checks cover English context/numbers/fallback and
+chunk planning, Japanese and Mandarin transcription, and Charsiu numerical output.
+Phone functional checks cover all nine language profiles. These checks and sample
+recognition controls do not establish general perceptual or voice-similarity scores.
+Watch qualification is not claimed.
 
 ## Attribution
 
-Upstream weights/source revision: `f3ff3571791e39611d31c381e3a41a3af07b4987`.
-Weights and original Kokoro code use Apache-2.0; see `LICENSE` and the upstream card.
-Kokoro acknowledges StyleTTS2 and iSTFTNet. No additional training is performed.
+Upstream weights/source: `f3ff3571791e39611d31c381e3a41a3af07b4987`, Apache-2.0.
+Kokoro acknowledges StyleTTS2 and iSTFTNet. Misaki, trained frontend components,
+pronunciation data and Japanese dictionaries retain their bundled license notices.
+No additional training is performed. Download weights and configuration from one
+repository snapshot.

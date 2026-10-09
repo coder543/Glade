@@ -8,6 +8,15 @@ public struct MOSSVoiceConditioning: Sendable {
     public let audioCodes: [Int32]
     public let codecRevision: String
     public let audioSeconds: Double
+    public init(voice: TTSVoiceReference, audioCodes: [Int32], codecRevision: String, audioSeconds: Double) throws {
+        guard !audioCodes.isEmpty, audioCodes.count.isMultiple(of: 32), audioCodes.count <= 32 * 125 * 60,
+              audioCodes.allSatisfy({ (0..<1024).contains($0) }),
+              codecRevision.count == 40, codecRevision.allSatisfy(\.isHexDigit),
+              audioSeconds.isFinite, (0.08...600).contains(audioSeconds) else {
+            throw MOSSError.invalidBundle("Invalid encoded voice conditioning")
+        }
+        self.voice = voice; self.audioCodes = audioCodes; self.codecRevision = codecRevision; self.audioSeconds = audioSeconds
+    }
 }
 
 /// Import a voice before loading the large language model. The original FP32
@@ -43,7 +52,7 @@ public actor MOSSVoiceEncoder {
                   stored.codes.count.isMultiple(of: 32), stored.codes.allSatisfy({ (0..<1024).contains($0) }) else {
                 throw MOSSError.invalidBundle("invalid cached voice encoding")
             }
-            return MOSSVoiceConditioning(voice: voice, audioCodes: stored.codes,
+            return try MOSSVoiceConditioning(voice: voice, audioCodes: stored.codes,
                                          codecRevision: stored.codecRevision, audioSeconds: stored.audioSeconds)
         }
         // The official processor applies a whole-reference RMS gain, limited to
@@ -96,7 +105,7 @@ public actor MOSSVoiceEncoder {
             try JSONEncoder().encode(Cache(schemaVersion: 1, audioFingerprint: fingerprint,
                 codecRevision: metadata.source_revision, audioSeconds: reader.duration, codes: codes)).write(to: cacheURL, options: .atomic)
         }
-        return MOSSVoiceConditioning(voice: voice, audioCodes: codes, codecRevision: metadata.source_revision, audioSeconds: reader.duration)
+        return try MOSSVoiceConditioning(voice: voice, audioCodes: codes, codecRevision: metadata.source_revision, audioSeconds: reader.duration)
     }
 }
 

@@ -26,9 +26,24 @@ try await buffer.updatePlaybackPosition(seconds: playbackPosition)
 // Observe updates in the UI; generation.cancel() joins backend work and stops.
 ```
 
-`TTSInput.text` and `.phonemes` are distinct. Kokoro and Paradee require the
-upstream phoneme representation from a compatible client phonemizer; Pocket and
-MOSS tokenize text internally. `TTSRequest` also supplies voice, language, speed
+Every supported model accepts `TTSInput.text`. Kokoro and Paradee include the
+Misaki frontend assets in their distributions. English includes spaCy
+tokenization/POS, contextual lexical processing, number handling and the original
+American English BART fallback. Kokoro also supplies Japanese and Mandarin native
+paths and permissive pronunciation backends for its other trained languages.
+English pronunciations are resolved before choosing chunk cuts. Pocket and MOSS
+tokenize text internally.
+Explicit `.phonemes` remains an input option for Kokoro/Paradee diagnostics.
+
+Headline TTS benchmarks start from ordinary text and include phonemization,
+chunk planning and audio generation. Preparation and deliberate playback waits
+are reported separately. Precomputed-phoneme controls measure the backend only.
+
+The common session plans source-preserving chunks within native token capacities.
+Kokoro/Paradee retry only token/acoustic-capacity failures with smaller parts,
+before delivering PCM for that unit. Ordinary inputs retain their full context;
+numerical failures still propagate. Low-level `synthesize(phonemes:)` retains its
+strict shape behavior for authoring controls. `TTSRequest` also supplies voice, language, speed
 and seed. Unsupported voice/speed/input combinations produce explicit errors.
 `TTSAudio` is mono Float PCM plus sample rate. A session rejects invalid PCM,
 changing sample rates, duplicated or unordered output, and late callbacks.
@@ -51,6 +66,18 @@ playback, and seeks within retained audio. The library does not invent timestamp
 for future chunks whose preceding durations are unknown. A controller belongs to
 one run; cancelling or completing the run closes its status sequence.
 
+`TTSPlaybackBuffer(adaptive: .standard)` opts into bounded throughput-aware
+startup and refill targets. Status includes `startupReady`,
+`recommendedStartupSeconds`, current watermarks, and `observedPlayableRTFx`.
+The app can wait for readiness before starting playback. Observations use the
+source sequence's playable output rather than aggregate batch throughput, exclude
+initial preparation and playback-demand waits, and include recurring phase loads.
+Slower production raises the cushion; faster production relaxes it gradually.
+Custom `TTSAdaptiveBufferPolicy` ranges bound latency and storage. The original
+fixed-watermark initializer, including its 60/300-second defaults, is unchanged.
+Below 1× production, a bounded cushion cannot guarantee uninterrupted playback
+without an estimate of remaining audio duration.
+
 `.overlapped` keeps weights resident and permits stage overlap where implemented.
 `.phased(minimumAudioSeconds: 10.24)` releases weights at a supported boundary.
 For MOSS this is a block of codec frames, with a smaller flush allowed at the end
@@ -61,8 +88,8 @@ identical execution machinery or a speedup on every backend.
 
 | Runtime | Product | Native input | Batching | Online audio | Phased boundary |
 | --- | --- | --- | --- | --- | --- |
-| Kokoro | `Glade` | Phonemes | Exported vocoder batch capacity | Completed utterances | Utterance batch |
-| Paradee | `Glade` | Phonemes | One utterance | Completed utterances | Utterance |
+| Kokoro | `Glade` | Text / phonemes | Exported vocoder batch capacity | Completed utterances | Utterance batch |
+| Paradee | `Glade` | Text / phonemes | One utterance | Completed utterances | Utterance |
 | Pocket | `Glade` | Text | One utterance, native codec frame blocks | Incremental PCM | Utterance |
 | MOSS | `GladeMOSS` | Text | Dynamic GPU lanes, bounded by KV budget | Incremental PCM with recoverable tail | Codec blocks |
 

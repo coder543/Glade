@@ -66,9 +66,7 @@ struct CohereCPUDecoder: Sendable {
     }
 
     func text(_ tokens: [Int]) -> String {
-        // The released SentencePiece vocabulary has no byte fallback tokens.
-        tokens.map { vocabulary[$0] }.filter { !$0.hasPrefix("<|") && $0 != "<pad>" && $0 != "<unk>" }.joined()
-            .replacingOccurrences(of: "▁", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        CohereText.decode(tokens.map { vocabulary[$0] })
     }
 
     func decode(_ inputs: [Input], language: String) throws -> [[Int]] {

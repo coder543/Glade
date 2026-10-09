@@ -13,6 +13,13 @@ public actor ParadeeSynthesizer {
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private var functions: [String: InferenceFunction] = [:]
+    var textFrontend: MisakiPhonemizer?
+    func ensureTextFrontend() throws -> MisakiPhonemizer {
+        if let textFrontend { return textFrontend }
+        let frontend = try MisakiPhonemizer(directory:bundle.frontendDirectory)
+        textFrontend = frontend
+        return frontend
+    }
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "Paradee")
     public init(bundle: ParadeeModelBundle, computePolicy: KokoroSynthesizer.ComputePolicy = .automatic,
@@ -29,6 +36,7 @@ public actor ParadeeSynthesizer {
         try await load()
     }
     private func load() async throws {
+        _ = try ensureTextFrontend()
         for name in bundle.modelNames where functions[name] == nil {
             let options: SpecializationOptions
             switch policy {

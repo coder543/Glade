@@ -9,6 +9,7 @@ public struct ParadeeModelBundle: Sendable {
     public let vocabulary: [String: Int]
     public let computeUnits: [String: String]
     public let cpuFloat16Storage: Bool
+    public let frontendDirectory: URL
     public let modelNames = ["text", "prosody", "acoustic", "vocoder"]
     public var spectrumCapacity: Int { (frameCapacity*120+32)/32*32 }
     private struct PhaseLock: Decodable {
@@ -18,11 +19,12 @@ public struct ParadeeModelBundle: Sendable {
         let schema_version, sample_rate, token_capacity, frame_capacity: Int
         let text_width, text_style_width, decoder_style_width, acoustic_channels: Int
         let model_family, normalization: String
-        let cpu_storage: String?
+        let cpu_storage: String
         let vocabulary: [String: Int]
         let compute_units: [String: String]
         let model_names: [String]
         let phase_lock: PhaseLock
+        let frontend: MisakiFrontendReference
     }
     public init(directory: URL) throws {
         let m = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
@@ -30,7 +32,7 @@ public struct ParadeeModelBundle: Sendable {
               m.normalization == "masked_full_utterance", (4...512).contains(m.token_capacity),
               (16...4096).contains(m.frame_capacity), m.text_width == 192, m.text_style_width == 32,
               m.decoder_style_width == 16, m.acoustic_channels == 128, m.model_names == modelNames,
-              ["float16","float32"].contains(m.cpu_storage ?? "float32"),
+              ["float16","float32"].contains(m.cpu_storage), m.frontend.languages == ["en-US"],
               m.phase_lock.fft_size == 1024, m.phase_lock.hop_size == 256, m.phase_lock.smoothing_frames == 33,
               m.phase_lock.lower_bin == 86, m.phase_lock.upper_bin_exclusive == 342, m.phase_lock.voiced_threshold == 60,
               m.vocabulary.values.allSatisfy({ (1..<178).contains($0) }),
@@ -47,6 +49,7 @@ public struct ParadeeModelBundle: Sendable {
         self.directory = directory; tokenCapacity = m.token_capacity; frameCapacity = m.frame_capacity
         vocabulary = m.vocabulary; computeUnits = m.compute_units
         cpuFloat16Storage = m.cpu_storage == "float16"
+        frontendDirectory = try m.frontend.resolve(in:directory)
     }
     public func tokens(for phonemes: String) throws -> [Int32] {
         guard !phonemes.isEmpty, phonemes.unicodeScalars.count+2 <= tokenCapacity else { throw KokoroError.inputTooLong }

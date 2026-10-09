@@ -1,6 +1,7 @@
 """Specialized Paradee graph stages; original recurrence and FFTs stay native."""
 import argparse
 import gc
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -21,6 +22,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint',type=Path,required=True);p.add_argument('--source',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--tokens',type=int,default=96)
+    p.add_argument('--misaki',type=Path,required=True,help='Qualified Misaki frontend assets to include in the model')
     p.add_argument('--frames',type=int,default=192);p.add_argument('--fp32-normalization',action='store_true')
     p.add_argument('--precision',choices=['fp16','w8a16'],default='fp16')
     p.add_argument('--vocoder-precision',choices=['same','fp16','w8a16'],default='same')
@@ -102,6 +104,9 @@ def main():
                   phase_lock=dict(fft_size=1024,hop_size=256,smoothing_frames=33,lower_bin=86,upper_bin_exclusive=342,voiced_threshold=60),
                   vocabulary=vocabulary,model_names=list(modules),normalization='masked_full_utterance',
                   compute_units=dict(text='neural_engine',prosody='neural_engine',acoustic='neural_engine',vocoder='gpu' if args.vocoder_device=='gpu' else 'neural_engine'))
+    spec = importlib.util.spec_from_file_location('misaki_package',Path(__file__).resolve().parents[1]/'Misaki/package.py')
+    packaging = importlib.util.module_from_spec(spec); spec.loader.exec_module(packaging)
+    metadata['frontend'] = packaging.attach(args.misaki,args.output)
     (args.output/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     if args.only_stage and (args.output/'reference.json').exists():
         previous=json.loads((args.output/'reference.json').read_text())

@@ -1,0 +1,70 @@
+# GladeDemo
+
+A SwiftUI speech playground for iOS 27 and macOS 27 on Apple silicon. Open
+`GladeDemo.xcodeproj`, select the GladeDemo scheme, and choose My Mac or an iPhone.
+SwiftModelHub is resolved as a package dependency. Core AI inference needs a
+physical iPhone; simulator builds support the interface and portable Core ML.
+
+ASR records into a disk spool or opens an audio file. Offline models transcribe
+when recording stops; Nemotron provides inline live updates, using quality-only
+catch-up while behind. Results include selectable/copyable text, sharing, JSON,
+independent results from every downloaded word aligner, TDT/CTC for 110M, optional
+Silero VAD and speaker analysis. Ultra keeps its native VAD/chunking. Recorded
+audio stays available for Transcribe Again with other models and options. Model
+selectors show downloaded models; Settings contains the full download catalog.
+
+TTS accepts direct text or UTF-8/UTF-16 files. All models use the normal text API.
+Kokoro includes all eight trained languages and 54 voices. English, Japanese and
+Mandarin use native Misaki paths; the other languages use permissive pronunciation
+data and Charsiu inference. Paradee uses the American English Misaki path.
+Streaming RTFx uses
+active generation time, with initial preparation and playback waits separate.
+Voice menus use the bundle's built-in voices and the included LibriSpeech/Kokoro
+examples. Complete generation saves a WAV; streaming starts playback and generates
+ahead of its playback position. Adaptive startup/refill targets use the observed
+source sequence rate, excluding initial preparation and full-buffer idle time.
+The player supports pause/resume and seeking once
+generation completes. Audio and input text can be copied/shared. Phased/resident
+execution, batching, speed where supported, and English MFA timings are selectable.
+
+Settings manages independent demo downloads through SwiftModelHub, resolving
+latest Hugging Face main once per transfer and verifying file hashes. Updates
+compare runtime files, so README-only changes do not request a weight download.
+Model actions include metadata, preparation/placement inspection, and clearing a
+single model's preparation cache. Source weights and the demo's outputs are kept
+in its own Application Support directory. No App Group is required.
+
+ASR benchmarks use a chosen file or download the 18-minute JFK “We choose to go
+to the Moon” speech. TTS uses the same ordered text submissions at each real lane
+cap. Both warm up and save the median of three measured passes. TTS can compare
+complete/streaming and resident/phased policies; streaming benchmark demand
+consumes PCM immediately, without playback sleeps. MOSS records peak actual lanes
+and KV allocation bounds. Initial preparation is separate; phase reloads remain
+inside the phased runtime. Previous measurements persist and can be shared as JSON.
+
+The portable Core ML 110M profile is included. The other published Core ML
+archives target watchOS and are not selected by this iOS/macOS catalog.
+
+## Example resources
+
+[`../GladeTools/Sources/GladeTools/Resources/Voices`](../GladeTools/Sources/GladeTools/Resources/Voices) contains two unmodified CC-BY-4.0 LibriSpeech
+utterances and two newly generated Kokoro examples. The manifest includes reader,
+corpus, license and source attribution; Kokoro's example input texts are recorded.
+MOSS codec conditioning is pre-encoded against its declared codec revision and
+verified against the reference audio fingerprint when loaded. Model weights are
+not bundled with the app. Notices are available in Settings.
+
+## Validation
+
+```sh
+# From the repository root, run these sessions sequentially.
+swift test -c release --no-parallel --jobs 4
+swift test --package-path GladeTools -c release --no-parallel --jobs 4
+# Demo lifecycle, history and disk audio: model-free native tests.
+swift test --package-path GladeDemo --no-parallel --jobs 4
+```
+
+These tests do not start microphones, download weights or run inference.
+`Scripts/generate-project.py` reproduces the checked-in project. Build/test/model
+sessions run sequentially. Real-model qualification is explicitly invoked from
+the separate `glade` CLI; the app does not depend on that executable.

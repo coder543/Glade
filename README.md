@@ -64,11 +64,22 @@ installed:
 ```sh
 git clone https://github.com/coder543/Glade.git
 cd Glade
-swift build -c release --product glade
+swift build --package-path GladeCLI -c release --product glade
 
 hf download coder543/parakeet-v2-glade \
   --include 'fast/*' --local-dir ./parakeet-v2
-.build/release/glade --model ./parakeet-v2/fast recording.m4a
+GladeCLI/.build/release/glade asr recording.m4a --model ./parakeet-v2/fast
+```
+
+The CLI also downloads/manages models through SwiftModelHub, synthesizes speech,
+replays live ASR, aligns words, detects speakers and speech activity, and
+benchmarks ASR/TTS. Run `glade --help` for commands and options:
+
+```sh
+glade models download pocket
+glade tts --model pocket --text "Welcome to the glade." --output welcome.wav
+glade benchmark tts --model moss --texts-json passages.json \
+  --batches 1,2,4 --modes complete,streaming --policies overlapped,phased
 ```
 
 Pass `--output transcript.txt` to write text or `--json` for JSON Lines containing
@@ -133,13 +144,15 @@ instructions, and numerical limitations are recorded in the linked model pages.
 
 | Model | Input | Swift product | Execution |
 | --- | --- | --- | --- |
-| [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade) | Phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
-| [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade) | Text or phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English text or phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
 | [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | English text, alba voice | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
 | [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
 
-Kokoro and Paradee require a compatible client phonemizer. Pocket and MOSS
-tokenize text internally. The optional `GladeMOSS` product links MLX; clients
+All four accept `.text` through the normal synthesis interfaces. Kokoro and
+Paradee include the original Misaki pipeline and frontend assets; explicit `.phonemes` input
+remains available for controlled pronunciation and numerical research. Pocket
+and MOSS tokenize text internally. The optional `GladeMOSS` product links MLX; clients
 using only `Glade` do not link that runtime.
 
 Export and native usage guides: [Kokoro](Models/Kokoro/README.md),
@@ -208,6 +221,14 @@ contain source assets. See [preparation measurements](Documentation/Performance.
 and [AoT experiments](Benchmarks/AOT.md).
 
 ## Development and evidence
+
+[`GladeDemo/`](GladeDemo) is a separate SwiftUI playground for iOS and macOS.
+Its ASR, TTS and Settings tabs exercise recording/file transcription, selectable
+voices, streaming and complete synthesis, analysis models, downloads, and ASR/TTS
+benchmarks. TTS comparisons cover real lane limits and phased/resident policies.
+Open `GladeDemo/GladeDemo.xcodeproj`; SwiftModelHub resolves as a package dependency.
+See the [demo](GladeDemo/README.md) and [CLI](GladeCLI/README.md) guides for usage and validation.
+
 
 - [Swift integration](Documentation/Integration.md): bundle types, live audio,
   progress, alignment, memory scheduling, and cache placement reports.

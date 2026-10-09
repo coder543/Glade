@@ -44,10 +44,10 @@ python Models/Parakeet110M/export.py \
   --audio /path/to/reference.wav \
   --output /path/to/new-bundle --accurate-silu
 
-swift run -c release glade --model /path/to/bundle \
-  --decoding tdt --json recording.wav
-swift run -c release glade --model /path/to/bundle \
-  --decoding ctc --json recording.wav
+swift run --package-path GladeCLI -c release glade asr recording.wav \
+  --model /path/to/bundle --decoding tdt --json
+swift run --package-path GladeCLI -c release glade asr recording.wav \
+  --model /path/to/bundle --decoding ctc --json
 ```
 
 Authoring needs `coreai_torch`, its quantization tools, PyTorch, Transformers,

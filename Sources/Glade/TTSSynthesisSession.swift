@@ -67,6 +67,18 @@ public struct TTSRunMetrics: Sendable {
     public let firstAudioSeconds: Double?
     /// Time inside MFA calls, including its initial model load, if requested.
     public let wordAlignmentSeconds: Double
+    /// Active generation and recurring phase/callback work. Adaptive online
+    /// sessions exclude initial preparation and deliberate playback-buffer waits.
+    /// Other sessions retain the full session wall time.
+    public let generationSeconds: Double
+    /// Initial preparation reported by a host that prepares before the session.
+    public let preparationSeconds: Double
+    public init(audioSeconds: Double, wallSeconds: Double, firstAudioSeconds: Double?, wordAlignmentSeconds: Double,
+                generationSeconds: Double? = nil, preparationSeconds: Double = 0) {
+        self.audioSeconds = audioSeconds; self.wallSeconds = wallSeconds; self.firstAudioSeconds = firstAudioSeconds
+        self.wordAlignmentSeconds = wordAlignmentSeconds; self.generationSeconds = generationSeconds ?? wallSeconds
+        self.preparationSeconds = preparationSeconds
+    }
 }
 
 /// One common online/offline contract. The app owns PCM storage and playback.
@@ -92,6 +104,7 @@ public actor TTSSynthesisSession {
                         wordAlignment: TTSWordAlignment? = nil,
                         receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void) async throws -> TTSRunMetrics {
         try begin(requests, execution: execution); defer { busy = false }
+        let requests = try await resolveLanguages(requests)
         let sink = TTSDeliverySink(requests: requests, delivery: delivery, alignment: wordAlignment, receiveChunk: receive)
         do {
             if let native = backend as? any TTSNativeSessionBackend {
@@ -118,6 +131,7 @@ public actor TTSSynthesisSession {
                        wordAlignment: TTSWordAlignment? = nil,
                        receive: @escaping @Sendable (TTSAudio) async throws -> Void) async throws -> TTSRunMetrics {
         try begin(requests, execution: execution); defer { busy = false }
+        let requests = try await resolveLanguages(requests)
         // A failed attempt to reuse a buffer must not close its existing run.
         try await buffer.attach()
         let sink = TTSDeliverySink(requests: requests, buffer: buffer, alignment: wordAlignment, receiveAudio: receive)
@@ -159,9 +173,25 @@ public actor TTSSynthesisSession {
         busy = true
     }
 
+    private func resolveLanguages(_ requests: [TTSRequest]) async throws -> [TTSRequest] {
+        var result = requests
+        for index in result.indices {
+            if let resolver = backend as? any TTSLanguageResolving {
+                result[index].language = try await resolver.resolvedLanguage(for: requests[index])
+            } else { result[index].language = requests[index].language ?? "English" }
+        }
+        return result
+    }
+
     private func runBatches(_ requests: [TTSRequest], execution: TTSExecutionPolicy,
                             delivery: TTSAudioDelivery, buffer: TTSPlaybackBuffer?, sink: TTSDeliverySink) async throws {
         let batch = backend as? any TTSBatchSessionBackend
+        if let buffer, await buffer.usesAdaptivePolicy {
+            // Prepare before planning so the generation clock includes text
+            // processing while excluding only the initial model load.
+            try await backend.prepare()
+            await buffer.productionStarted()
+        }
         let units: [TTSWorkUnit]
         if let batch { units = try await batch.planRequests(requests) }
         else { units = requests.enumerated().map { TTSWorkUnit(order: [$0.offset], request: $0.element) } }
@@ -180,6 +210,9 @@ public actor TTSSynthesisSession {
                 throw TTSError.invalidRequest("Synthesis backend returned an invalid batch size")
             }
             let admitted = Array(units[index..<index+count])
+            if let buffer, await buffer.usesAdaptivePolicy {
+                await buffer.productionStarted()
+            }
             if let buffer, let streaming = backend as? any TTSIncrementalUnitBackend, count == 1 {
                 try await streaming.streamUnit(admitted[0].request) { try await sink.audio($0, requestIndex: admitted[0].order[0]) }
                 if execution.isPhased { try await backend.unload() }
@@ -202,6 +235,7 @@ public actor TTSSynthesisSession {
             // Phased backends release before a callback can suspend for a writer.
             if execution.isPhased { try await backend.unload() }
             let ready = delivery == .sourceOrder ? chunks.sorted { $0.order.lexicographicallyPrecedes($1.order) } : chunks
+            if let first = ready.first { await buffer?.producedBatch(firstSourceAudioSeconds: first.audio.audioSeconds) }
             for chunk in ready {
                 try Task.checkCancellation()
                 try await sink.chunk(chunk)
@@ -288,24 +322,27 @@ private actor TTSDeliverySink {
         if timingRequest != requestIndex { timingRequest = requestIndex; timingOffset = seconds }
         rate = audio.sampleRate; seconds += audio.audioSeconds
         if first == nil { first = arrival }
-        await buffer?.receivedAudio(seconds: audio.audioSeconds)
+        await buffer?.receivedAudio(seconds: audio.audioSeconds, requestIndex: requestIndex,
+                                    measureProduction: chunk == nil)
         let request = requests[requestIndex]
         if let chunk, delivery == .completionOrder {
             let text: String?
             if case .text(let value) = chunk.input { text = value }
             else { text = chunk.input == request.input ? request.spokenText : nil }
-            try await timing?.append(audio, order: chunk.order, text: text, language: request.language, offset: nil)
+            try await timing?.append(audio, order: chunk.order, text: text, language: request.language!, offset: nil)
             try await timing?.endScope()
         } else {
-            try await timing?.append(audio, order: [requestIndex], text: request.alignmentText, language: request.language, offset: timingOffset)
+            try await timing?.append(audio, order: [requestIndex], text: request.alignmentText, language: request.language!, offset: timingOffset)
         }
         try Task.checkCancellation()
     }
     func finish() async -> TTSRunMetrics {
         open = false
         await timing?.close()
-        return TTSRunMetrics(audioSeconds: seconds, wallSeconds: ProcessInfo.processInfo.systemUptime-begin,
-                            firstAudioSeconds: first, wordAlignmentSeconds: await timing?.inferenceSeconds ?? 0)
+        let wall = ProcessInfo.processInfo.systemUptime-begin
+        return TTSRunMetrics(audioSeconds: seconds, wallSeconds: wall,
+                            firstAudioSeconds: first, wordAlignmentSeconds: await timing?.inferenceSeconds ?? 0,
+                            generationSeconds: await buffer?.activeGenerationSeconds)
     }
     func finishWordTimings() async throws { try await timing?.endScope() }
     func validateCompletion() throws {

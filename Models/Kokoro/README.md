@@ -2,7 +2,7 @@
 
 Published bundle: [coder543/kokoro-82m-glade](https://huggingface.co/coder543/kokoro-82m-glade).
 
-A specialized Swift **phonemes → 24 kHz mono PCM** runtime for
+A specialized Swift **text → Misaki → 24 kHz mono PCM** runtime for
 [hexgrad/Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M).
 The native Swift runtime is Mac-qualified; iPhone qualification is not included.
 
@@ -66,18 +66,25 @@ Over-capacity input throws; it is not silently truncated or split.
 let bundle = try KokoroModelBundle(directory: modelDirectory)
 let kokoro = try KokoroSynthesizer(bundle: bundle)
 try await kokoro.prepare()
-let speech = try await kokoro.synthesize(phonemes: "həlˈO.", voice: "af_heart")
+let speech = try await kokoro.synthesize(TTSRequest(.text("A gentle breeze moves through the trees."), voice: "af_heart"))
 // speech.pcm: Float samples at speech.sampleRate == 24_000
-// speech.tokenDurations: original 25 ms acoustic-frame counts, including boundaries
+try await kokoro.unload()
 ```
 
 `.automatic` follows the bundle's validated per-stage compute preferences.
 `.gpu` and `.cpu` are explicit control policies. The current library does not
 force an unqualified all-ANE generator.
 
-Grapheme-to-phoneme conversion is separate, as in upstream `KModel`. The export
-and reference scripts use the original Misaki `KPipeline(model=False)`. This
-prototype does not yet supply a Swift G2P frontend or paragraph scheduling.
+The common `TTSSynthesizing` and `TTSSynthesisSession` APIs accept ordinary text
+with all eight Kokoro languages, separate American/British English profiles and
+all 54 trained voices. English ports Misaki's context processing and trained
+spaCy/BART components; Japanese uses BSD MeCab/UniDic and Cutlet; Mandarin uses
+native normalization, Jieba and pinyin transcription. Other languages and British
+out-of-dictionary words use permissive pronunciation data and Charsiu inference.
+The frontend data is included in the bundle, without an additional download.
+Resolved English pronunciations survive punctuation-based chunk planning.
+The low-level phoneme API remains available for controls. Original Apache-licensed
+neural/planning reference code is loaded without importing GPL phonemizers.
 
 The full native-context Moon pass preserves all 41 upstream chunks (up to
 509 phonemes), generating 12 min 13 s in 34.44 seconds (21.3×). The compact
@@ -96,7 +103,7 @@ snapshot, then verify its files against the Hub's recorded hashes.
 
 ```sh
 python Models/Kokoro/export.py --checkpoint /path/to/upstream \
-  --output /path/to/bundle --tokens 512 --frames 1280 --frontend-device gpu
+  --output /path/to/bundle --misaki /path/to/frontend --tokens 512 --frames 1280 --frontend-device gpu
 swift build -c release --product kokoro-coreai-bench
 .build/release/kokoro-coreai-bench --model /path/to/bundle \
   --phonemes 'həlˈO.' --output /path/to/result.json --runs 5

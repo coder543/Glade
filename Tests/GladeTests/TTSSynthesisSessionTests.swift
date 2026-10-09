@@ -284,7 +284,8 @@ struct TTSSynthesisSessionTests {
     }
 
     @Test func perChunkSeedsWrapInsteadOfTrapping() throws {
-        let units = try TTSPhonemePlan.units([TTSRequest(.phonemes("abc def"), seed: .max)], capacity: 4, model: "test") { _ in }
+        let units = try TTSPhonemePlan.units([TTSRequest(.phonemes("abc def"), seed: .max)], capacity: 4, model: "test",
+            phonemize:{ _,_ in Issue.record("Explicit phonemes must not invoke G2P"); return [] }) { _ in }
         #expect(units.map { $0.request.seed } == [.max, 0])
         #expect(units.map(\.order) == [[0, 0], [0, 1]])
     }

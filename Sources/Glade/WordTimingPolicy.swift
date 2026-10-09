@@ -140,6 +140,71 @@ actor STTRecordingAlignment {
 /// Use coarse native word bounds only to select bounded alignment windows.
 /// Recognition context, original transcript and recording offsets are preserved.
 extension STTForcedAligning {
+    /// Align an existing recording transcript without repeating recognition.
+    /// Returns recording-relative timings. Long native-timed segments are split
+    /// into bounded windows; no other aligner's timings substitute for this pass.
+    public func wordTimings(fileURL: URL, segments: [STTTranscriptSegment], language: String,
+                            onProgress: @Sendable (Double) async -> Void = { _ in }) async throws -> [STTWordTiming] {
+        try Task.checkCancellation()
+        let maximum = await maximumAudioSeconds
+        var windows: [(samples: Range<Int64>, text: String)] = []
+        var previousEnd: Int64 = 0
+        for segment in segments {
+            guard segment.startSample >= previousEnd, segment.sampleCount >= 0,
+                  segment.startSample <= Int64.max - Int64(segment.sampleCount) else {
+                throw GraniteError.invalidBundle("alignment segments must be in recording order")
+            }
+            previousEnd = segment.startSample + Int64(segment.sampleCount)
+            guard !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            if Double(segment.sampleCount) / 16000 <= maximum {
+                windows.append((segment.startSample..<previousEnd, segment.text))
+            } else {
+                for window in try STTAlignmentWindow.make(words: segment.wordTimings ?? [],
+                        sampleCount: segment.sampleCount, maximumSeconds: maximum) {
+                    let first = segment.startSample + Int64(window.samples.lowerBound)
+                    let last = segment.startSample + Int64(window.samples.upperBound)
+                    windows.append((first..<last, window.text))
+                }
+            }
+        }
+        guard !windows.isEmpty else { return [] }
+        do {
+            try await prepare()
+            let reader = try STTAudioFileReader(url: fileURL)
+            var buffer: [Float] = [], start: Int64 = 0
+            var result: [STTWordTiming] = []
+            for (index, window) in windows.enumerated() {
+                try Task.checkCancellation()
+                guard window.samples.lowerBound >= start else {
+                    throw GraniteError.invalidBundle("alignment windows must be in recording order")
+                }
+                while start + Int64(buffer.count) < window.samples.upperBound {
+                    try Task.checkCancellation()
+                    guard let part = try reader.read() else {
+                        throw GraniteError.invalidBundle("audio ended before its transcription segment")
+                    }
+                    buffer += part
+                    let skip = min(buffer.count, Int(window.samples.lowerBound - start))
+                    buffer.removeFirst(skip); start += Int64(skip)
+                }
+                let first = Int(window.samples.lowerBound - start), last = Int(window.samples.upperBound - start)
+                let words = try await wordTimings(pcm: Array(buffer[first..<last]), transcript: window.text, language: language)
+                let offset = Double(window.samples.lowerBound) / 16000
+                result += words.map { .init(text: $0.text, startSeconds: offset + $0.startSeconds, endSeconds: offset + $0.endSeconds) }
+                // Adjacent bounded windows can overlap by their context padding.
+                let nextStart = index + 1 < windows.count ? windows[index + 1].samples.lowerBound : window.samples.upperBound
+                let discard = min(buffer.count, Int(nextStart - start))
+                buffer.removeFirst(discard); start += Int64(discard)
+                await onProgress(Double(index + 1) / Double(windows.count))
+            }
+            try await unload()
+            return result
+        } catch {
+            try? await unload()
+            throw error
+        }
+    }
+
     public func boundedWordTimings(pcm: [Float], transcript: String, native: [STTWordTiming]?,
                            language: String) async throws -> [STTWordTiming] {
         let maximum = await maximumAudioSeconds

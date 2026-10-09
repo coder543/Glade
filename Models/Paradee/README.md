@@ -2,7 +2,7 @@
 
 Published bundle: [coder543/paradee-8m-glade](https://huggingface.co/coder543/paradee-8m-glade).
 
-Specialized Swift phonemes-to-24-kHz-PCM synthesis for
+Specialized Swift text/phonemes-to-24-kHz-PCM synthesis for
 [sahilmahendrakar/Paradee-8M-v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0).
 English, one learned voice (`af_heart`). The native Swift runtime is Mac-qualified; iPhone qualification is not claimed.
 
@@ -42,10 +42,10 @@ GPU generator on this M3; the mixed bundle is the selected candidate.
 
 Shapes are 96 token slots (including boundaries), 192 acoustic frames (4.8 s),
 and 23,072 aligned spectral positions. Padding is excluded from utterance-wide
-normalization and masked between convolutions. The library throws on excess
-capacity; it does not truncate input. Long-form research scheduling splits at
-phoneme whitespace/pause boundaries and processes all chunks in order. G2P is
-separate, using original Misaki, as in the upstream package.
+normalization and masked between convolutions. The low-level phoneme API throws on excess capacity. The common text/synthesis
+interfaces include a native English frontend and retain all input while planning
+chunks. An acoustic-capacity failure retries smaller parts before audio for that
+unit is delivered. Numerical authoring controls still use original Misaki.
 
 ## Swift and CLI
 
@@ -53,9 +53,9 @@ separate, using original Misaki, as in the upstream package.
 let bundle = try ParadeeModelBundle(directory: modelDirectory)
 let runtime = try ParadeeSynthesizer(bundle: bundle)
 try await runtime.prepare()
-let result = try await runtime.synthesize(phonemes: "həlˈO.")
+let result = try await runtime.synthesize(TTSRequest(.text("A gentle breeze moves through the trees.")))
 // result.pcm: 24 kHz mono Float samples
-// result.tokenDurations: 25 ms acoustic-frame counts including boundaries
+try await runtime.unload()
 ```
 
 `tts-coreai-bench` selects the specialized runtime from bundle metadata. The
@@ -65,7 +65,7 @@ library code uses public Apple APIs only.
 ```sh
 python Models/Paradee/export.py --checkpoint /path/to/upstream \
   --source /path/to/author-repo --output /path/to/compact \
-  --tokens 96 --frames 192 --precision w8a16 --vocoder-precision fp16 \
+  --misaki /path/to/frontend --tokens 96 --frames 192 --precision w8a16 --vocoder-precision fp16 \
   --cpu-fp16-storage --fp32-normalization
 swift build -c release --product tts-coreai-bench
 .build/release/tts-coreai-bench --model /path/to/compact \

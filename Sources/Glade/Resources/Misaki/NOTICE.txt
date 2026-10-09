@@ -1,0 +1,4 @@
+Misaki G2P by hexgrad, Apache License 2.0.
+https://github.com/hexgrad/misaki
+The native Swift implementation ports the original pipeline.
+Pronunciation data and trained frontend components are distributed inside the corresponding model bundles with their own license notices.

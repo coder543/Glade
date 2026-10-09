@@ -1,6 +1,7 @@
 """Export and qualify Kokoro's parallel stages for the public Core AI runtime."""
 import argparse
 import gc
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -32,6 +33,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--misaki',type=Path,required=True,help='Qualified Misaki frontend assets to include in the model')
     p.add_argument('--tokens', type=int, default=512)
     p.add_argument('--frames', type=int, default=1280)
     p.add_argument('--vocoder-batch', type=int, choices=[1, 2, 4, 8], default=1,
@@ -53,7 +55,7 @@ def main():
         if previous['token_capacity'] != args.tokens or previous['frame_capacity'] != args.frames:
             raise ValueError('--only-stage cannot change bundle capacities; export a new complete bundle')
     model = load(args.checkpoint)
-    phonemes = args.phonemes_file.read_text().strip() if args.phonemes_file else phonemize(args.text)[0]
+    phonemes = args.phonemes_file.read_text().strip() if args.phonemes_file else phonemize(args.text,args.misaki)[0]
     style = voice(args.checkpoint, 'af_heart', phonemes)
     reference = stages(model, phonemes, style)
     n, t = reference['asr'].shape[-1], reference['ids'].shape[-1]
@@ -120,18 +122,20 @@ def main():
         del ep, converter, program
         gc.collect()
     write_cpu_weights(model, args.output)
-    for name in ['af_heart', 'am_adam']:
-        pack = torch.load(args.checkpoint/'voices'/(name+'.pt'), weights_only=True)
-        pack.float().numpy().tofile(args.output/(name+'.f32'))
+    from voices import export as export_voices
+    voice_names, voice_languages = export_voices(args.checkpoint/'voices', args.output)
     metadata = dict(schema_version=1, model_family='kokoro', repository=REPOSITORY, revision=REVISION,
         precision='w16a16', sample_rate=24000, token_capacity=args.tokens, frame_capacity=args.frames,
         vocoder_batch_capacity=args.vocoder_batch,
-        style_dimension=256, voices=['af_heart', 'am_adam'], vocabulary=model.vocab,
+        style_dimension=256, voices=voice_names, voice_languages=voice_languages, vocabulary=model.vocab,
         spectrum_capacity=spectrum_capacity,
         model_names=['text','prosody','acoustic','vocoder'], normalization='masked_full_utterance',
         compute_units=dict(text='neural_engine', prosody='neural_engine' if args.frontend_device=='ane' else 'gpu',
                            acoustic='neural_engine' if args.frontend_device=='ane' else 'gpu', vocoder='gpu'),
         cpu_weights='cpu.f32', cpu_layout='cpu.json')
+    spec = importlib.util.spec_from_file_location('misaki_package',Path(__file__).resolve().parents[1]/'Misaki/package.py')
+    packaging = importlib.util.module_from_spec(spec); spec.loader.exec_module(packaging)
+    metadata['frontend'] = packaging.attach(args.misaki,args.output, list(voice_languages.values()))
     (args.output/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     report_path = args.output/'reference.json'
     if args.only_stage and report_path.exists():

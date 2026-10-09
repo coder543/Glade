@@ -8,6 +8,11 @@ import Synchronization
 /// specializations with other entitled apps using the same model files.
 /// Hosts without that key (including the CLI) retain their app-local cache.
 public enum STTModelCache {
+    public struct LoadedPlacement: Sendable {
+        public let asset: URL
+        public let options: SpecializationOptions
+        public let placement: STTModelPlacement
+    }
     private struct LoadKey: Hashable, Sendable { let url: URL; let options: SpecializationOptions }
     private static let evidence = Mutex(ModelLoadEvidence<LoadKey>())
     public static let appGroupInfoKey = "GladeModelCacheAppGroup"
@@ -52,6 +57,15 @@ public enum STTModelCache {
     public static func loadedAssets(in directory: URL) -> [URL] {
         let prefix = directory.resolvingSymlinksInPath().path + "/"
         return evidence.withLock { Array(Set($0.keys.filter { $0.url.path.hasPrefix(prefix) }.map(\.url))).sorted { $0.path < $1.path } }
+    }
+    /// Exact options from successful loads in this process, including stages
+    /// deliberately scheduled on CPU/GPU. No stale placement is persisted.
+    public static func loadedPlacements(in directory: URL) -> [LoadedPlacement] {
+        let prefix = directory.resolvingSymlinksInPath().path + "/"
+        let keys = evidence.withLock { $0.keys.filter { $0.url.path.hasPrefix(prefix) } }
+        return keys.sorted { $0.url.path < $1.url.path }.map {
+            LoadedPlacement(asset: $0.url, options: $0.options, placement: placement(for: $0.url, options: $0.options))
+        }
     }
 
     public static func deleteEntry(for url: URL, options: SpecializationOptions) throws {

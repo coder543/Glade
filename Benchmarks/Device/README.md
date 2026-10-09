@@ -424,3 +424,41 @@ for a qualified English dual bundle in Documents. It validates the source,
 stages a copy, verifies every copied file, and atomically replaces only
 `SpeechModels/NemotronCoreAI/nemotronEnglish`. It cannot accept a destination or
 replace the App Group root. Other installed model directories remain untouched.
+
+## TTS phone qualification
+
+The iPhone target also links the optional `GladeMOSS` product and supports
+`--tts-family kokoro|paradee|pocket|moss`. `--tts-input` is a Documents-relative
+UTF-8 text file or JSON array of submissions. The `run_tts_device.py` driver
+runs clean timing separately from Instruments-owned placement captures, preserving
+all other model storage and caches. `--app-identifier` selects an explicitly
+signed disposable fixture when the default bundle identifier is unavailable.
+
+Ordinary text and the common synthesis interface are the default. Explicit
+`--backend-only --phonemes` controls retain the supplied phoneme plan and seeds.
+Use `--streaming` for
+immediate-demand incremental output, and `--memory phased|resident` plus `--batch`
+for the supported policies. MOSS additionally accepts encoded reference conditioning
+with `--voice-audio`/`--voice-codes`, a bounded `--kv-mib`, and `--prefill 1...128`.
+Default prefill remains 128; a smaller bound retains the full prompt/KV history.
+
+Preparation, warmup, WAV output and thermal/foreground evidence are separate.
+The harness saves a preparation checkpoint before warmup and samples public
+MLX/task counters every 250 ms during warmup, so a killed process retains useful
+evidence. The phone result distinguishes logical mapped GPU allocation from
+physical footprint and does not use app allocation headroom as system-free RAM.
+
+A unique `--transfer-ready` marker can keep the app awake and visibly waiting
+while model files arrive. Create that marker only after copying the complete
+verified source; transfer wait is excluded from preparation. This never clears
+or replaces an App Group container.
+
+[October 9 phone results](../TTS/Phone-2026-10-09.md) include full Moon-speech
+controls and per-entrypoint placement for Kokoro, Paradee and Pocket, plus the
+unsuccessful memory-constrained MOSS test. Raw traces/audio/crash logs stay
+outside Git. The trace analysis derives the target PID from the recording scope
+and validates expected stage counts. Its model-free checks run with:
+
+```sh
+python3 Benchmarks/Device/test_tts_trace_driver.py
+```

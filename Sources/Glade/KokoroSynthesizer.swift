@@ -8,20 +8,37 @@ import os
 public actor KokoroSynthesizer {
     public enum ComputePolicy: String, Sendable { case automatic, gpu, cpu }
     public let bundle: KokoroModelBundle
+    public let maximumBatchSize: Int
     private let cpu: KokoroCPU
     private let signal: KokoroSignal
     private let computePolicy: ComputePolicy
+    private let initialLanguage: MisakiLanguage
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private var functions: [String: InferenceFunction] = [:]
     private var voicePacks: [String: [Float]] = [:]
+    var textFrontend: MisakiPhonemizer?
+    func ensureTextFrontend(language: MisakiLanguage) throws -> MisakiPhonemizer {
+        guard bundle.languages.contains(language) else { throw TTSError.unsupportedInput("This Kokoro bundle does not provide \(language.name)") }
+        if let textFrontend, textFrontend.language == language { return textFrontend }
+        textFrontend = nil
+        let frontend = try MisakiPhonemizer(directory:bundle.frontendDirectory, language: language)
+        textFrontend = frontend
+        return frontend
+    }
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "Kokoro")
 
     public init(bundle: KokoroModelBundle, computePolicy: ComputePolicy = .automatic,
+                frontendLanguage: MisakiLanguage = .americanEnglish,
+                maximumBatchSize: Int? = nil,
                 stageTiming: (@Sendable (String, Double) -> Void)? = nil,
                 diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil) throws {
-        self.bundle = bundle; self.computePolicy = computePolicy; timing = stageTiming; diagnostic = diagnosticOutput
+        let batch = maximumBatchSize ?? bundle.vocoderBatchCapacity
+        guard (1...bundle.vocoderBatchCapacity).contains(batch) else { throw TTSError.invalidRequest("Batch size exceeds the Kokoro bundle's capacity") }
+        self.bundle = bundle; self.maximumBatchSize = batch
+        initialLanguage = frontendLanguage
+        self.computePolicy = computePolicy; timing = stageTiming; diagnostic = diagnosticOutput
         cpu = try KokoroCPU(directory: bundle.directory)
         signal = try KokoroSignal(cpu: cpu)
     }
@@ -67,6 +84,7 @@ public actor KokoroSynthesizer {
     }
 
     private func loadFunctions() async throws {
+        _ = try ensureTextFrontend(language: textFrontend?.language ?? initialLanguage)
         for name in bundle.modelNames where functions[name] == nil {
             let options: SpecializationOptions
             switch computePolicy {

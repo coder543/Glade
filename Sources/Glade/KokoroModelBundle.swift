@@ -13,8 +13,7 @@ public enum KokoroError: LocalizedError, Sendable {
     }
 }
 
-/// Metadata and original voice styles for an exported Kokoro v1.0 pipeline.
-/// Callers supply phonemes, as the upstream KModel does; G2P is independent.
+/// Metadata, bundled Misaki frontend and original voice styles for Kokoro v1.0.
 public struct KokoroModelBundle: Sendable {
     public let directory: URL
     public let tokenCapacity: Int
@@ -22,25 +21,33 @@ public struct KokoroModelBundle: Sendable {
     public let vocoderBatchCapacity: Int
     public var spectrumCapacity: Int { (frameCapacity*120+32)/32*32 }
     public let voices: [String]
+    public let voiceLanguages: [String: MisakiLanguage]
+    public let languages: [MisakiLanguage]
     public let vocabulary: [String: Int]
     public let modelNames: [String]
     public let computeUnits: [String: String]
+    public let frontendDirectory: URL
     struct Metadata: Decodable {
         let model_family: String
         let schema_version: Int
         let sample_rate, token_capacity, frame_capacity, style_dimension: Int
-        let vocoder_batch_capacity: Int?
+        let vocoder_batch_capacity: Int
+        let voice_languages: [String: String]
         let voices, model_names: [String]
         let vocabulary: [String: Int]
         let normalization: String
         let compute_units: [String: String]
+        let frontend: MisakiFrontendReference
     }
     public init(directory: URL) throws {
         let metadata = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
         guard metadata.schema_version == 1, metadata.model_family == "kokoro", metadata.sample_rate == 24000, metadata.style_dimension == 256,
               metadata.normalization == "masked_full_utterance", (4...512).contains(metadata.token_capacity),
               (16...4096).contains(metadata.frame_capacity), !metadata.voices.isEmpty,
-              [1,2,4,8].contains(metadata.vocoder_batch_capacity ?? 1),
+              [1,2,4,8].contains(metadata.vocoder_batch_capacity),
+              Set(metadata.voices).count == metadata.voices.count,
+              Set(metadata.voice_languages.keys) == Set(metadata.voices),
+              metadata.voice_languages.values.allSatisfy({ metadata.frontend.languages.contains($0) && MisakiLanguage(rawValue: $0) != nil }),
               metadata.voices.allSatisfy({ !$0.isEmpty && !$0.contains("/") && !$0.contains("..") }),
               metadata.vocabulary.values.allSatisfy({ (1..<178).contains($0) }),
               metadata.model_names == ["text", "prosody", "acoustic", "vocoder"],
@@ -55,18 +62,22 @@ public struct KokoroModelBundle: Sendable {
         }
         for name in metadata.model_names { _ = try CoreAIModelAsset.required(in: directory, named: name) }
         self.directory = directory; tokenCapacity = metadata.token_capacity; frameCapacity = metadata.frame_capacity
-        vocoderBatchCapacity = metadata.vocoder_batch_capacity ?? 1
+        vocoderBatchCapacity = metadata.vocoder_batch_capacity
         voices = metadata.voices; vocabulary = metadata.vocabulary; modelNames = metadata.model_names
+        voiceLanguages = metadata.voice_languages.mapValues { MisakiLanguage(rawValue: $0)! }
+        languages = metadata.frontend.languages.compactMap(MisakiLanguage.init(rawValue:))
         computeUnits = metadata.compute_units
+        frontendDirectory = try metadata.frontend.resolve(in:directory)
     }
 
     public func tokens(for phonemes: String) throws -> [Int32] {
         let scalars = phonemes.unicodeScalars
         guard !scalars.isEmpty, scalars.count + 2 <= tokenCapacity else { throw KokoroError.inputTooLong }
-        return [0] + (try scalars.map { scalar in
-            guard let id = vocabulary[String(scalar)] else { throw KokoroError.unsupportedPhoneme(String(scalar)) }
-            return Int32(id)
-        }) + [0]
+        // KModel filters symbols outside the published vocabulary. The voice
+        // style still uses the original phoneme length, as upstream does.
+        let ids = scalars.compactMap { vocabulary[String($0)].map(Int32.init) }
+        guard !ids.isEmpty else { throw KokoroError.unsupportedPhoneme(String(scalars.first!)) }
+        return [0] + ids + [0]
     }
 }
 

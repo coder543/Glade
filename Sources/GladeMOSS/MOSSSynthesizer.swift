@@ -101,6 +101,11 @@ public actor MOSSSynthesizer: TTSSynthesizing {
     public let bundle: MOSSModelBundle
     public let budget: MOSSGenerationBudget
     public let maximumBatchSize, maximumKVCacheBytes: Int
+    /// Bounded GPU prefill preserves the complete prompt and causal KV history.
+    public let prefillChunkSize: Int
+    /// Measurements for the most recent common-interface session, separated by
+    /// its compatible request groups. Resets before the next session starts.
+    public internal(set) var lastSessionStatistics: [MOSSSynthesisStatistics] = []
     let processor: MOSSTextProcessor
     let decoder: MOSSAudioDecoder
     let voice: MOSSVoiceConditioning?
@@ -134,8 +139,8 @@ public actor MOSSSynthesizer: TTSSynthesizing {
                 codecResidency: MOSSCodecResidency = .resident,
                 weightResidency: MOSSWeightResidency = .resident,
                 renderingPolicy: MOSSRenderingPolicy = .serial,
-                maximumBufferedAudioChunks: Int = 2, minimumPhaseFrames: Int = 128) throws {
-        guard (1...64).contains(maximumBatchSize), maximumKVCacheBytes > 0,
+                maximumBufferedAudioChunks: Int = 2, minimumPhaseFrames: Int = 128, prefillChunkSize: Int = 128) throws {
+        guard (1...64).contains(maximumBatchSize), maximumKVCacheBytes > 0, (1...128).contains(prefillChunkSize),
               (1...64).contains(maximumBufferedAudioChunks), (1...4096).contains(minimumPhaseFrames),
               renderingPolicy != .overlap || weightResidency == .resident else {
             throw TTSError.invalidRequest("Invalid MOSS batching configuration")
@@ -144,7 +149,7 @@ public actor MOSSSynthesizer: TTSSynthesizing {
         self.maximumKVCacheBytes = maximumKVCacheBytes
         self.voice = voice; self.recovery = recovery; self.weightResidency = weightResidency
         self.renderingPolicy = renderingPolicy; self.maximumBufferedAudioChunks = maximumBufferedAudioChunks
-        self.minimumPhaseFrames = minimumPhaseFrames
+        self.minimumPhaseFrames = minimumPhaseFrames; self.prefillChunkSize = prefillChunkSize
         processor = try MOSSTextProcessor(tokenizerURL: bundle.languageDirectory.appending(path: "tokenizer.json"))
         decoder = try MOSSAudioDecoder(directory: bundle.codecDirectory, residency: codecResidency)
     }
@@ -154,7 +159,7 @@ public actor MOSSSynthesizer: TTSSynthesizing {
     }
     func loadLanguage() throws {
         if language == nil {
-            language = try MOSSLanguage(directory: bundle.languageDirectory)
+            language = try MOSSLanguage(directory: bundle.languageDirectory, prefillChunkSize: prefillChunkSize)
             if let savedPrompt { language!.restorePrompt(savedPrompt); self.savedPrompt = nil }
         }
     }
@@ -179,7 +184,7 @@ public actor MOSSSynthesizer: TTSSynthesizing {
         guard request.voice == nil, request.speed == 1 else {
             throw TTSError.invalidRequest("Choose a MOSS reference voice when constructing the synthesizer; speed control is not supported.")
         }
-        return try await synthesize(texts: [text], language: request.language, seed: request.seed).audio
+        return try await synthesize(texts: [text], language: request.language ?? "English", seed: request.seed).audio
     }
 
     /// Convenience API collecting the complete waveform. Streaming callbacks

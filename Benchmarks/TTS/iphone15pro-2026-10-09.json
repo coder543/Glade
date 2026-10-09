@@ -1,0 +1,1401 @@
+{
+  "date": "2026-10-09",
+  "device": "iPhone 15 Pro Max",
+  "soc": "A17 Pro",
+  "os": "iOS 27.0.1 (24A446)",
+  "scope": "Release, warmed text-to-audio common sessions. Frontend/planning and synthesis included; initial preparation, warmup and WAV writing separate. Generated audio defines RTFx. Earlier phoneme-only controls are explicitly separate.",
+  "models": [
+    {
+      "family": "kokoro",
+      "repository": "coder543/kokoro-82m-glade",
+      "scope": "text-to-audio; common session; resident; batch1; Heart; speed1; seed42",
+      "audio_seconds": 732.9,
+      "median_seconds": 96.3368978749495,
+      "median_rtfx": 7.6076769770119,
+      "first_pass_seconds": 66.46511350001674,
+      "first_pass_rtfx": 11.026837409971705,
+      "m3_text_to_audio_rtfx": 19.166062329933098,
+      "cached_preparation_seconds": 0.6201834999956191,
+      "warmup_seconds": 1.4004719166550785,
+      "peak_sampled_client_bytes": 1215023400,
+      "input_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "input_kind": "text",
+      "input_count": 1,
+      "pcm_identical_between_runs": true,
+      "runs": [
+        {
+          "audio_seconds": 732.9,
+          "first_audio_seconds": 1.5474156666896306,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 1170966776,
+            "client_peak_bytes": 1170966776,
+            "minimum_available_app_bytes": 5271484168,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 5572704008,
+            "client_footprint_bytes": 869746936,
+            "client_peak_bytes": 1170966776,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 41,
+          "pcm_sha256": "cf8fe9c213df2ce14b4ff88e8a5db8a119052f0b720164d5c64749acd2ecd2b8",
+          "recording_scope_seconds": 66.4655746666831,
+          "rtfx": 11.026837409971705,
+          "samples": 17589600,
+          "seconds": 66.46511350001674,
+          "stage_calls": {
+            "acoustic": 41,
+            "cpu_istft": 41,
+            "cpu_recurrence_and_durations": 41,
+            "cpu_source_and_stft": 41,
+            "prosody": 41,
+            "text": 41,
+            "text_with_packing": 41,
+            "vocoder": 41
+          },
+          "stage_seconds": {
+            "acoustic": 3.514913624851033,
+            "cpu_istft": 1.265421666612383,
+            "cpu_recurrence_and_durations": 2.6364531666622497,
+            "cpu_source_and_stft": 1.873890916875098,
+            "prosody": 1.065078291518148,
+            "text": 1.2436651665484533,
+            "text_with_packing": 1.389509333355818,
+            "vocoder": 53.63802833290538
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 732.9,
+          "first_audio_seconds": 2.146747416642029,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 1187940648,
+            "client_peak_bytes": 1187940648,
+            "minimum_available_app_bytes": 5254510296,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 5544785624,
+            "client_footprint_bytes": 897665320,
+            "client_peak_bytes": 1187940648,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 41,
+          "pcm_sha256": "cf8fe9c213df2ce14b4ff88e8a5db8a119052f0b720164d5c64749acd2ecd2b8",
+          "recording_scope_seconds": 96.33692291670013,
+          "rtfx": 7.6076769770119,
+          "samples": 17589600,
+          "seconds": 96.3368978749495,
+          "stage_calls": {
+            "acoustic": 41,
+            "cpu_istft": 41,
+            "cpu_recurrence_and_durations": 41,
+            "cpu_source_and_stft": 41,
+            "prosody": 41,
+            "text": 41,
+            "text_with_packing": 41,
+            "vocoder": 41
+          },
+          "stage_seconds": {
+            "acoustic": 5.229860791936517,
+            "cpu_istft": 1.3802864167955704,
+            "cpu_recurrence_and_durations": 2.6764094583922997,
+            "cpu_source_and_stft": 2.2899192916229367,
+            "prosody": 1.3270197082892992,
+            "text": 1.2488769580959342,
+            "text_with_packing": 1.3962100000935607,
+            "vocoder": 80.91609437507577
+          },
+          "thermal_end": 1,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 732.9,
+          "first_audio_seconds": 4.412620083370712,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 1215023400,
+            "client_peak_bytes": 1215023400,
+            "minimum_available_app_bytes": 5227427544,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 5565708016,
+            "client_footprint_bytes": 876742928,
+            "client_peak_bytes": 1215023400,
+            "neural_footprint_bytes": 34603008,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 41,
+          "pcm_sha256": "cf8fe9c213df2ce14b4ff88e8a5db8a119052f0b720164d5c64749acd2ecd2b8",
+          "recording_scope_seconds": 100.96972116670804,
+          "rtfx": 7.258617705622692,
+          "samples": 17589600,
+          "seconds": 100.96963770833099,
+          "stage_calls": {
+            "acoustic": 41,
+            "cpu_istft": 41,
+            "cpu_recurrence_and_durations": 41,
+            "cpu_source_and_stft": 41,
+            "prosody": 41,
+            "text": 41,
+            "text_with_packing": 41,
+            "vocoder": 41
+          },
+          "stage_seconds": {
+            "acoustic": 5.459208833286539,
+            "cpu_istft": 1.2637513336376287,
+            "cpu_recurrence_and_durations": 2.708033208095003,
+            "cpu_source_and_stft": 2.3745475415489636,
+            "prosody": 1.4068252919241786,
+            "text": 1.2539597084396519,
+            "text_with_packing": 1.4105756667559035,
+            "vocoder": 85.24005029181717
+          },
+          "thermal_end": 1,
+          "thermal_start": 1
+        }
+      ],
+      "placement": {
+        "runs": [
+          {
+            "recording_seconds": 1.504976125,
+            "ane_predictions": 1,
+            "target_gpu_intervals": 31,
+            "ane_seconds": 0.028630708,
+            "stages": {
+              "Kokoro text": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.028630708,
+                "gpu_seconds": 0.0
+              },
+              "Kokoro prosody": {
+                "calls": 1,
+                "ane_predictions": 0,
+                "gpu_intervals": 5,
+                "ane_seconds": 0.0,
+                "gpu_seconds": 0.00806
+              },
+              "Kokoro acoustic": {
+                "calls": 1,
+                "ane_predictions": 0,
+                "gpu_intervals": 5,
+                "ane_seconds": 0.0,
+                "gpu_seconds": 0.040805334
+              },
+              "Kokoro vocoder": {
+                "calls": 1,
+                "ane_predictions": 0,
+                "gpu_intervals": 21,
+                "ane_seconds": 0.0,
+                "gpu_seconds": 0.675664125
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "revision": "a5c13a3724f2ce64eb54158e65bf312815c2dfd6"
+    },
+    {
+      "family": "paradee",
+      "repository": "coder543/paradee-8m-glade",
+      "scope": "text-to-audio; common session; resident; batch1; Heart; speed1; seed42",
+      "audio_seconds": 809.625,
+      "median_seconds": 9.593115791678429,
+      "median_rtfx": 84.39645862528951,
+      "first_pass_seconds": 9.529909791657701,
+      "first_pass_rtfx": 84.95620815936056,
+      "m3_text_to_audio_rtfx": 54.43465514959493,
+      "cached_preparation_seconds": 0.30998241662746295,
+      "warmup_seconds": 0.07422045833664015,
+      "peak_sampled_client_bytes": 279070704,
+      "input_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "input_kind": "text",
+      "input_count": 1,
+      "pcm_identical_between_runs": true,
+      "runs": [
+        {
+          "audio_seconds": 809.625,
+          "first_audio_seconds": 0.1600380833260715,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 278972400,
+            "client_peak_bytes": 279070704,
+            "minimum_available_app_bytes": 6163478544,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6206273576,
+            "client_footprint_bytes": 236177368,
+            "client_peak_bytes": 279070704,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 178,
+          "pcm_sha256": "77b938bc0a966cbc2f4392a1448b50a145d2e25434169440f330563a10608f6d",
+          "recording_scope_seconds": 9.530045166669879,
+          "rtfx": 84.95620815936056,
+          "samples": 19431000,
+          "seconds": 9.529909791657701,
+          "stage_calls": {
+            "acoustic": 264,
+            "cpu_recurrence": 264,
+            "istft": 264,
+            "phase_lock": 264,
+            "prosody": 264,
+            "source_and_stft": 264,
+            "text": 350,
+            "vocoder": 264
+          },
+          "stage_seconds": {
+            "acoustic": 0.4211092925979756,
+            "cpu_recurrence": 0.6094489998649806,
+            "istft": 0.659860750020016,
+            "phase_lock": 0.651783708599396,
+            "prosody": 0.3169734159600921,
+            "source_and_stft": 0.8667777078808285,
+            "text": 0.4131027919356711,
+            "vocoder": 4.770650291291531
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 809.625,
+          "first_audio_seconds": 0.16094754170626402,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 262375408,
+            "client_peak_bytes": 279070704,
+            "minimum_available_app_bytes": 6180075536,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6208206888,
+            "client_footprint_bytes": 234244056,
+            "client_peak_bytes": 279070704,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 178,
+          "pcm_sha256": "77b938bc0a966cbc2f4392a1448b50a145d2e25434169440f330563a10608f6d",
+          "recording_scope_seconds": 9.593133124988526,
+          "rtfx": 84.39645862528951,
+          "samples": 19431000,
+          "seconds": 9.593115791678429,
+          "stage_calls": {
+            "acoustic": 264,
+            "cpu_recurrence": 264,
+            "istft": 264,
+            "phase_lock": 264,
+            "prosody": 264,
+            "source_and_stft": 264,
+            "text": 350,
+            "vocoder": 264
+          },
+          "stage_seconds": {
+            "acoustic": 0.4340084580471739,
+            "cpu_recurrence": 0.6074064162094146,
+            "istft": 0.6574352919706143,
+            "phase_lock": 0.6531977084232494,
+            "prosody": 0.32371083355974406,
+            "source_and_stft": 0.8663726253435016,
+            "text": 0.42258037510327995,
+            "vocoder": 4.8143772080075
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        },
+        {
+          "audio_seconds": 809.625,
+          "first_audio_seconds": 0.15946883329888806,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          },
+          "memory": {
+            "client_footprint_bytes": 272844784,
+            "client_peak_bytes": 279070704,
+            "minimum_available_app_bytes": 6169606160,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "memory_at_end": {
+            "available_app_bytes": 6204536872,
+            "client_footprint_bytes": 237914072,
+            "client_peak_bytes": 279070704,
+            "neural_footprint_bytes": 5767168,
+            "neural_footprint_compressed_bytes": 0,
+            "neural_nofootprint_bytes": 0,
+            "neural_nofootprint_peak_bytes": 0,
+            "neural_nofootprint_total_bytes": 0
+          },
+          "output_chunks": 178,
+          "pcm_sha256": "77b938bc0a966cbc2f4392a1448b50a145d2e25434169440f330563a10608f6d",
+          "recording_scope_seconds": 9.667632291675545,
+          "rtfx": 83.74611658185523,
+          "samples": 19431000,
+          "seconds": 9.667612458288204,
+          "stage_calls": {
+            "acoustic": 264,
+            "cpu_recurrence": 264,
+            "istft": 264,
+            "phase_lock": 264,
+            "prosody": 264,
+            "source_and_stft": 264,
+            "text": 350,
+            "vocoder": 264
+          },
+          "stage_seconds": {
+            "acoustic": 0.4424064999911934,
+            "cpu_recurrence": 0.607105125207454,
+            "istft": 0.6567942082183436,
+            "phase_lock": 0.6555514165665954,
+            "prosody": 0.32536945794709027,
+            "source_and_stft": 0.8650107502471656,
+            "text": 0.4395632495870814,
+            "vocoder": 4.857670666300692
+          },
+          "thermal_end": 0,
+          "thermal_start": 0
+        }
+      ],
+      "placement": {
+        "runs": [
+          {
+            "recording_seconds": 0.063113416,
+            "ane_predictions": 3,
+            "target_gpu_intervals": 8,
+            "ane_seconds": 0.000974209,
+            "stages": {
+              "Paradee text": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.000206834,
+                "gpu_seconds": 0.0
+              },
+              "Paradee prosody": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.000306375,
+                "gpu_seconds": 0.0
+              },
+              "Paradee acoustic": {
+                "calls": 1,
+                "ane_predictions": 1,
+                "gpu_intervals": 0,
+                "ane_seconds": 0.000461,
+                "gpu_seconds": 0.0
+              },
+              "Paradee vocoder": {
+                "calls": 1,
+                "ane_predictions": 0,
+                "gpu_intervals": 8,
+                "ane_seconds": 0.0,
+                "gpu_seconds": 0.017656916
+              }
+            }
+          }
+        ],
+        "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+      },
+      "revision": "a75dcccf17bfc433d88550ce102b83d49c8c6449"
+    },
+    {
+      "family": "pocket",
+      "repository": "coder543/pocket-tts-glade",
+      "revision": "3278cd7c1f5a472f347315717d73d9ce7e866a5b",
+      "audio_seconds": 643.12,
+      "median_seconds": 38.06838020833675,
+      "median_rtfx": 16.893810466334486,
+      "first_pass_seconds": 38.06838020833675,
+      "first_pass_rtfx": 16.893810466334486,
+      "published_m3_rtfx": 24.1,
+      "initial_observed_preparation_seconds": 10.194067750009708,
+      "cached_preparation_seconds": 0.12722745828796178,
+      "peak_sampled_client_bytes": 442337240,
+      "input_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+      "input_count": 1,
+      "input_kind": "text",
+      "pcm_identical_between_runs": true,
+      "runs": [
+        {
+          "seconds": 38.06838020833675,
+          "rtfx": 16.893810466334486,
+          "audio_seconds": 643.12,
+          "samples": 15434880,
+          "pcm_sha256": "099ebc0a613cabfe8a5c478259542514ae081812bc7a96c837f2bfcff5b4f82e",
+          "thermal_start": 1,
+          "thermal_end": 1,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 37.74669145833468,
+          "rtfx": 17.037784641599245,
+          "audio_seconds": 643.12,
+          "samples": 15434880,
+          "pcm_sha256": "099ebc0a613cabfe8a5c478259542514ae081812bc7a96c837f2bfcff5b4f82e",
+          "thermal_start": 1,
+          "thermal_end": 2,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 38.52897991670761,
+          "rtfx": 16.691851208890142,
+          "audio_seconds": 643.12,
+          "samples": 15434880,
+          "pcm_sha256": "099ebc0a613cabfe8a5c478259542514ae081812bc7a96c837f2bfcff5b4f82e",
+          "thermal_start": 2,
+          "thermal_end": 2,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        }
+      ],
+      "placement": [
+        {
+          "recording_seconds": 0.32275,
+          "ane_predictions": 56,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.186202001,
+          "stages": {
+            "language/prefill": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.006058625,
+              "gpu_seconds": 0.0
+            },
+            "language/decode": {
+              "calls": 49,
+              "ane_predictions": 49,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.15021891699999995,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_8": {
+              "calls": 6,
+              "ane_predictions": 6,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.029924458999999997,
+              "gpu_seconds": 0.0
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.33349225,
+          "ane_predictions": 56,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.189285504,
+          "stages": {
+            "language/prefill": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.006123,
+              "gpu_seconds": 0.0
+            },
+            "language/decode": {
+              "calls": 49,
+              "ane_predictions": 49,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.15279371099999997,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_8": {
+              "calls": 6,
+              "ane_predictions": 6,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.030368792999999998,
+              "gpu_seconds": 0.0
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.329313,
+          "ane_predictions": 56,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.189416706,
+          "stages": {
+            "language/prefill": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.006026583,
+              "gpu_seconds": 0.0
+            },
+            "language/decode": {
+              "calls": 49,
+              "ane_predictions": 49,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.15204579,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_8": {
+              "calls": 6,
+              "ane_predictions": 6,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.031344333,
+              "gpu_seconds": 0.0
+            }
+          }
+        }
+      ],
+      "cooled_control": {
+        "seconds": 37.74587454163702,
+        "rtfx": 17.03815338257912,
+        "thermal_start": 1,
+        "thermal_end": 1,
+        "pcm_sha256": "099ebc0a613cabfe8a5c478259542514ae081812bc7a96c837f2bfcff5b4f82e"
+      },
+      "all_entrypoint_placement": [
+        {
+          "recording_seconds": 0.760791833,
+          "ane_predictions": 147,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.442702302,
+          "stages": {
+            "language/prefill": {
+              "calls": 4,
+              "ane_predictions": 4,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.016937625,
+              "gpu_seconds": 0.0
+            },
+            "language/decode": {
+              "calls": 123,
+              "ane_predictions": 123,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.35504263399999997,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_8": {
+              "calls": 13,
+              "ane_predictions": 13,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.05837591799999999,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_4": {
+              "calls": 2,
+              "ane_predictions": 2,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.005015416,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_2": {
+              "calls": 2,
+              "ane_predictions": 2,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.003662375,
+              "gpu_seconds": 0.0
+            },
+            "codec/main": {
+              "calls": 3,
+              "ane_predictions": 3,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.003668334,
+              "gpu_seconds": 0.0
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.730708,
+          "ane_predictions": 147,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.419724002,
+          "stages": {
+            "language/prefill": {
+              "calls": 4,
+              "ane_predictions": 4,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.016366209,
+              "gpu_seconds": 0.0
+            },
+            "language/decode": {
+              "calls": 123,
+              "ane_predictions": 123,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.334258714,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_8": {
+              "calls": 13,
+              "ane_predictions": 13,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.056094122,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_4": {
+              "calls": 2,
+              "ane_predictions": 2,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.005099457,
+              "gpu_seconds": 0.0
+            },
+            "codec/batch_2": {
+              "calls": 2,
+              "ane_predictions": 2,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.004104626,
+              "gpu_seconds": 0.0
+            },
+            "codec/main": {
+              "calls": 3,
+              "ane_predictions": 3,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.0038008739999999997,
+              "gpu_seconds": 0.0
+            }
+          }
+        }
+      ],
+      "functional_coverage": {
+        "reference_words": 2220,
+        "recognized_words": 2233,
+        "normalized_word_error_rate": 0.036036036036036036,
+        "beginning": "President Pittser, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests",
+        "ending": "nd new hopes for knowledge and peace are there. And therefore, as we set sail we ask God's blessing on the most hazardous and dangerous and greatest adventure on which man has ever embarked, thank you"
+      }
+    }
+  ],
+  "moss": {
+    "initial_observed_preparation_seconds": 45.88725050003268,
+    "status": "Not qualified on this phone. Both 128- and 16-position prefill runs were killed during first GPU warmup for vm-pageshortage; neither reached a timed synthesis pass.",
+    "first_cached_preparation_seconds": 1.5034339583362453,
+    "phased": true,
+    "batch": 1,
+    "kv_limit_bytes": 268435456,
+    "runtime_no_copy_constructor_guard_passed": true,
+    "prefill16_preparation_seconds": 1.5544687500223517,
+    "prefill16_memory_after_preparation": {
+      "available_app_bytes": 6363855032,
+      "client_footprint_bytes": 78595912,
+      "client_peak_bytes": 1848444864,
+      "neural_footprint_bytes": 0,
+      "neural_footprint_compressed_bytes": 0,
+      "neural_nofootprint_bytes": 0,
+      "neural_nofootprint_peak_bytes": 0,
+      "neural_nofootprint_total_bytes": 0
+    },
+    "prefill16_mlx_after_preparation": {
+      "active_bytes": 5038374912,
+      "cache_bytes": 0,
+      "peak_bytes": 5038374912
+    },
+    "prefill16_last_warmup_snapshot": {
+      "memory": {
+        "available_app_bytes": 6276626496,
+        "client_footprint_bytes": 165824448,
+        "client_peak_bytes": 1848444864,
+        "neural_footprint_bytes": 0,
+        "neural_footprint_compressed_bytes": 0,
+        "neural_nofootprint_bytes": 0,
+        "neural_nofootprint_peak_bytes": 0,
+        "neural_nofootprint_total_bytes": 0
+      },
+      "mlx": {
+        "active_bytes": 5082710800,
+        "cache_bytes": 37133642,
+        "peak_bytes": 5118460754
+      },
+      "phase": "Warmup"
+    },
+    "jetsam128": {
+      "reason": "vm-pageshortage",
+      "page_size": 16384,
+      "benchmark_rpages": 23052,
+      "benchmark_lifetime_max_pages": 112798,
+      "memory_pages": {
+        "active": 15438,
+        "throttled": 0,
+        "fileBacked": 18295,
+        "wired": 131241,
+        "anonymous": 11819,
+        "purgeable": 0,
+        "inactive": 13997,
+        "free": 2725,
+        "speculative": 679
+      },
+      "compressor_size_reported": 326464,
+      "aned_rpages": 211
+    },
+    "jetsam16": {
+      "reason": "vm-pageshortage",
+      "page_size": 16384,
+      "benchmark_rpages": 10121,
+      "benchmark_lifetime_max_pages": 112820,
+      "memory_pages": {
+        "active": 28256,
+        "throttled": 0,
+        "fileBacked": 37330,
+        "wired": 130706,
+        "anonymous": 18076,
+        "purgeable": 2,
+        "inactive": 24774,
+        "free": 5329,
+        "speculative": 2376
+      },
+      "compressor_size_reported": 300818,
+      "aned_rpages": 194
+    }
+  },
+  "memory_note": "50 ms sampled client physical footprint includes iOS Metal/ANE charges exposed in that ledger; neural-nofootprint was zero in these runs. Do not add neural_footprint again. Completed benchmark PCM is retained during each pass (about 77 MB Paradee, 70 MB Kokoro, 62 MB Pocket). MOSS clean mapped/GPU pages are not represented by the small client footprint or by app allocation headroom. MLX active size is logical allocation, not total physical RAM use. External compiler/kernel/service memory is not fully attributable.",
+  "publication_note": "Complete Kokoro/Paradee frontend bundles published and verified against Hugging Face recorded hashes. Pocket English/Alba is qualified separately; multilingual expansion follows Kokoro.",
+  "functional_coverage_scope": "Portable Parakeet110M TDT, punctuation/case normalized only; recognition errors and number spelling are included. Functional coverage check, not voice quality or model WER ranking.",
+  "last_baseline_harness_executable_sha256": "d818df9ce43162c1cf7e01d5ac6644873926dddae922fce572b2334d87265a90",
+  "backend_controls": [
+    {
+      "family": "kokoro",
+      "repository": "coder543/kokoro-82m-glade",
+      "revision": "0f4ebe76b320b9ae3047c7e5fc9eb920f92d6b7b",
+      "audio_seconds": 732.925,
+      "median_seconds": 93.01451495819492,
+      "median_rtfx": 7.879684158213487,
+      "first_pass_seconds": 68.39334925019648,
+      "first_pass_rtfx": 10.71631975967158,
+      "published_m3_rtfx": 21.3,
+      "initial_observed_preparation_seconds": 5.562623708334286,
+      "cached_preparation_seconds": 0.3222117500263266,
+      "peak_sampled_client_bytes": 1148553512,
+      "input_sha256": "744e699a85fbd84214aaf0e447b83932645088a1ea0864338d2b638688a54358",
+      "input_count": 41,
+      "input_kind": "phonemes",
+      "pcm_identical_between_runs": true,
+      "runs": [
+        {
+          "seconds": 68.39334925019648,
+          "rtfx": 10.71631975967158,
+          "audio_seconds": 732.925,
+          "samples": 17590200,
+          "pcm_sha256": "e9818f4cb77344f15796d082fc8e2325ee8e9c4e85d44fe73306231db9976a13",
+          "thermal_start": 0,
+          "thermal_end": 1,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 93.01451495819492,
+          "rtfx": 7.879684158213487,
+          "audio_seconds": 732.925,
+          "samples": 17590200,
+          "pcm_sha256": "e9818f4cb77344f15796d082fc8e2325ee8e9c4e85d44fe73306231db9976a13",
+          "thermal_start": 1,
+          "thermal_end": 2,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 95.013395041693,
+          "rtfx": 7.713912334975335,
+          "audio_seconds": 732.925,
+          "samples": 17590200,
+          "pcm_sha256": "e9818f4cb77344f15796d082fc8e2325ee8e9c4e85d44fe73306231db9976a13",
+          "thermal_start": 2,
+          "thermal_end": 2,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        }
+      ],
+      "placement": [
+        {
+          "recording_seconds": 1.459191417,
+          "ane_predictions": 1,
+          "target_gpu_intervals": 31,
+          "ane_seconds": 0.029082375,
+          "stages": {
+            "Kokoro text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.029082375,
+              "gpu_seconds": 0.0
+            },
+            "Kokoro prosody": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.007652376
+            },
+            "Kokoro acoustic": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.040424918
+            },
+            "Kokoro vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 21,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.675320879
+            }
+          }
+        },
+        {
+          "recording_seconds": 1.450161167,
+          "ane_predictions": 1,
+          "target_gpu_intervals": 31,
+          "ane_seconds": 0.029639167,
+          "stages": {
+            "Kokoro text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.029639167,
+              "gpu_seconds": 0.0
+            },
+            "Kokoro prosody": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.007542166
+            },
+            "Kokoro acoustic": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.040764583
+            },
+            "Kokoro vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 21,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.672260084
+            }
+          }
+        },
+        {
+          "recording_seconds": 1.461015458,
+          "ane_predictions": 1,
+          "target_gpu_intervals": 31,
+          "ane_seconds": 0.029696541,
+          "stages": {
+            "Kokoro text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.029696541,
+              "gpu_seconds": 0.0
+            },
+            "Kokoro prosody": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.008517167
+            },
+            "Kokoro acoustic": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 5,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.040800835
+            },
+            "Kokoro vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 21,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.676217751
+            }
+          }
+        }
+      ],
+      "functional_coverage": {
+        "reference_words": 2220,
+        "recognized_words": 2237,
+        "normalized_word_error_rate": 0.036036036036036036,
+        "beginning": "President Pitzer, Mr Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, a",
+        "ending": " new hopes for knowledge and peace are there. And therefore, as we set sail, we ask God's blessing on the most hazardous and dangerous and greatest adventure on which man has ever embarked. Thank you."
+      },
+      "scope": "phonemes-to-audio; frontend excluded"
+    },
+    {
+      "family": "paradee",
+      "repository": "coder543/paradee-8m-glade",
+      "revision": "55367b79b4aa91fae861b2f632473c9b87020914",
+      "audio_seconds": 805.425,
+      "median_seconds": 8.527718457626179,
+      "median_rtfx": 94.44788826016219,
+      "first_pass_seconds": 8.522216667130124,
+      "first_pass_rtfx": 94.5088621258005,
+      "published_m3_rtfx": 95.6,
+      "initial_observed_preparation_seconds": 4.748635791649576,
+      "cached_preparation_seconds": 0.1481877916958183,
+      "peak_sampled_client_bytes": 246122456,
+      "input_sha256": "a3de55ef7d7ea7b540b9496bea07d2bb92fae3ff601f0cb391cce6c1ffbcaec5",
+      "input_count": 240,
+      "input_kind": "phonemes",
+      "pcm_identical_between_runs": true,
+      "runs": [
+        {
+          "seconds": 8.522216667130124,
+          "rtfx": 94.5088621258005,
+          "audio_seconds": 805.425,
+          "samples": 19330200,
+          "pcm_sha256": "2246a6d42fd2227c83d71f63b8cdec8a76c29892fc82945b8d9cefa17408b528",
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 8.527718457626179,
+          "rtfx": 94.44788826016219,
+          "audio_seconds": 805.425,
+          "samples": 19330200,
+          "pcm_sha256": "2246a6d42fd2227c83d71f63b8cdec8a76c29892fc82945b8d9cefa17408b528",
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        },
+        {
+          "seconds": 8.617271374503616,
+          "rtfx": 93.46636133371106,
+          "audio_seconds": 805.425,
+          "samples": 19330200,
+          "pcm_sha256": "2246a6d42fd2227c83d71f63b8cdec8a76c29892fc82945b8d9cefa17408b528",
+          "thermal_start": 0,
+          "thermal_end": 0,
+          "lifecycle": {
+            "events": [],
+            "initial_state": "active",
+            "uninterrupted_foreground": true
+          }
+        }
+      ],
+      "placement": [
+        {
+          "recording_seconds": 0.042401,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 8,
+          "ane_seconds": 0.000640375,
+          "stages": {
+            "Paradee text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.0002115,
+              "gpu_seconds": 0.0
+            },
+            "Paradee prosody": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000177667,
+              "gpu_seconds": 0.0
+            },
+            "Paradee acoustic": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000251208,
+              "gpu_seconds": 0.0
+            },
+            "Paradee vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 8,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.010769043
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.040571042,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 8,
+          "ane_seconds": 0.000372543,
+          "stages": {
+            "Paradee text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 2.709e-06,
+              "gpu_seconds": 0.0
+            },
+            "Paradee prosody": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000180792,
+              "gpu_seconds": 0.0
+            },
+            "Paradee acoustic": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000189042,
+              "gpu_seconds": 0.0
+            },
+            "Paradee vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 8,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.009951334
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.040511334,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 8,
+          "ane_seconds": 0.00059075,
+          "stages": {
+            "Paradee text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000198958,
+              "gpu_seconds": 0.0
+            },
+            "Paradee prosody": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000179583,
+              "gpu_seconds": 0.0
+            },
+            "Paradee acoustic": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000212209,
+              "gpu_seconds": 0.0
+            },
+            "Paradee vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 8,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.009895084
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.040385375,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 8,
+          "ane_seconds": 0.000613166,
+          "stages": {
+            "Paradee text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000176958,
+              "gpu_seconds": 0.0
+            },
+            "Paradee prosody": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000205833,
+              "gpu_seconds": 0.0
+            },
+            "Paradee acoustic": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000230375,
+              "gpu_seconds": 0.0
+            },
+            "Paradee vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 8,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.009919334
+            }
+          }
+        },
+        {
+          "recording_seconds": 0.040450459,
+          "ane_predictions": 3,
+          "target_gpu_intervals": 8,
+          "ane_seconds": 0.000770209,
+          "stages": {
+            "Paradee text": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000259375,
+              "gpu_seconds": 0.0
+            },
+            "Paradee prosody": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.000156084,
+              "gpu_seconds": 0.0
+            },
+            "Paradee acoustic": {
+              "calls": 1,
+              "ane_predictions": 1,
+              "gpu_intervals": 0,
+              "ane_seconds": 0.00035475,
+              "gpu_seconds": 0.0
+            },
+            "Paradee vocoder": {
+              "calls": 1,
+              "ane_predictions": 0,
+              "gpu_intervals": 8,
+              "ane_seconds": 0.0,
+              "gpu_seconds": 0.009867625
+            }
+          }
+        }
+      ],
+      "functional_coverage": {
+        "reference_words": 2220,
+        "recognized_words": 2230,
+        "normalized_word_error_rate": 0.04009009009009009,
+        "beginning": "President Pitzer, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller. Mr. Webb, Mr. Bell, scientists, distinguished guests. ",
+        "ending": "there, and new hopes for knowledge and peace are there, and therefore As we set sail we ask God's blessing on the most hazardous and dangerous and greatest adventure on which man has ever embarked you"
+      },
+      "scope": "phonemes-to-audio; frontend excluded"
+    }
+  ],
+  "kokoro_language_smoke": {
+    "note": "One short author-written sample per profile; verifies functional audio generation, not linguistic accuracy or voice quality.",
+    "cases": [
+      {
+        "language": "en-US",
+        "voice": "af_heart",
+        "input_sha256": "2f1468ce72640b4eac0a39d01d7ea496a429e3641f1d4fb345a76667f0e37806",
+        "preparation_seconds": 0.34963212499860674,
+        "warmup_seconds": 1.3956412499537691,
+        "seconds": 1.465851749991998,
+        "audio_seconds": 6.125,
+        "rtfx": 4.178458019396188,
+        "output_chunks": 1,
+        "pcm_sha256": "6ba9da884adc3dba08187925014e5b24c5119824d02a7dd3592ebc86f8102778",
+        "client_footprint_bytes": 1060718768,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "en-GB",
+        "voice": "bf_emma",
+        "input_sha256": "c436ff4ec254be633ec9c407fd2e09558bf04d97fafdc582ae50bd074c28db97",
+        "preparation_seconds": 0.351082208333537,
+        "warmup_seconds": 1.6498232083395123,
+        "seconds": 1.476510624983348,
+        "audio_seconds": 6.8,
+        "rtfx": 4.605452805378011,
+        "output_chunks": 1,
+        "pcm_sha256": "198a8051d9f6afc352b5afa4bee6d195047b7dd3ffeb6e28b662ba5e5fe6269c",
+        "client_footprint_bytes": 1232718072,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "es",
+        "voice": "ef_dora",
+        "input_sha256": "ab1f5fdbcf06b65375b5a1e9581383fe65b66524a477e23058dc7414cd2cb32d",
+        "preparation_seconds": 0.3619453749852255,
+        "warmup_seconds": 1.9215988750220276,
+        "seconds": 1.4538231249898672,
+        "audio_seconds": 5.275,
+        "rtfx": 3.6283643514315167,
+        "output_chunks": 1,
+        "pcm_sha256": "3a80237f2c4a0780a4f2ccc516fa6c4fc789cdbeedc99095922b326d90074eb2",
+        "client_footprint_bytes": 1227999576,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "fr-FR",
+        "voice": "ff_siwis",
+        "input_sha256": "ab801ed7d9f6ecc542887a2372bcd6319b85a887785336e6e45327dfce239a0f",
+        "preparation_seconds": 0.3515786250354722,
+        "warmup_seconds": 1.6082202916732058,
+        "seconds": 1.4641214999719523,
+        "audio_seconds": 6.125,
+        "rtfx": 4.183395981902687,
+        "output_chunks": 1,
+        "pcm_sha256": "b317045f41cfbcb11603fbc8580ec36b647541956276cdd9a4fac55f19e109ad",
+        "client_footprint_bytes": 1108773088,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "hi",
+        "voice": "hf_alpha",
+        "input_sha256": "748bc1bdcdbc88d5b589b6bce599f37c3bf959c05a998e0dfc658b16fda728ec",
+        "preparation_seconds": 0.3694934166269377,
+        "warmup_seconds": 1.4729419583454728,
+        "seconds": 1.7085399583447725,
+        "audio_seconds": 7.225,
+        "rtfx": 4.228756819360289,
+        "output_chunks": 1,
+        "pcm_sha256": "8a5222cfee6ada4d7ffefc4defc14bfc517ab836c86ccfdb71bfcc74eb1457bc",
+        "client_footprint_bytes": 1127844064,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "it",
+        "voice": "if_sara",
+        "input_sha256": "077a0dc286a6af0d3dd1d601c3868801d1ae2508286e1420609d7a4795fc7010",
+        "preparation_seconds": 0.37351474998285994,
+        "warmup_seconds": 1.4820482500363141,
+        "seconds": 1.5325977500178851,
+        "audio_seconds": 6.475,
+        "rtfx": 4.2248528682261455,
+        "output_chunks": 1,
+        "pcm_sha256": "e5a2d17f61fd930b93b4c73ede86145384192e978745667616a6d6a5898959ec",
+        "client_footprint_bytes": 1107511544,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "pt-BR",
+        "voice": "pf_dora",
+        "input_sha256": "6516a886f29f029d6c679675602d3122a87e4ff13febc098e40a3ce65321f34c",
+        "preparation_seconds": 0.3716470416402444,
+        "warmup_seconds": 1.4784490416641347,
+        "seconds": 1.4679882500204258,
+        "audio_seconds": 5.475,
+        "rtfx": 3.7295938846403027,
+        "output_chunks": 1,
+        "pcm_sha256": "e47b43dbd2e252b95e9bbe982039383666ccb59e43f356766caf702b590e667e",
+        "client_footprint_bytes": 1116129504,
+        "thermal_start": 0,
+        "thermal_end": 0
+      },
+      {
+        "language": "ja",
+        "voice": "jf_alpha",
+        "input_sha256": "630f562cc778d67e565f98e7ab0b0803d38d513e25f0c742d6c2af416b2f2c23",
+        "preparation_seconds": 0.47812333330512047,
+        "warmup_seconds": 4.27053066669032,
+        "seconds": 1.504933541698847,
+        "audio_seconds": 7.125,
+        "rtfx": 4.73442833359733,
+        "output_chunks": 1,
+        "pcm_sha256": "d09b38bdf657108aaf9c8adfd316d30a7ebb72e561267442c23f97feb9abe89e",
+        "client_footprint_bytes": 1031621384,
+        "thermal_start": 1,
+        "thermal_end": 1
+      },
+      {
+        "language": "zh",
+        "voice": "zf_xiaoxiao",
+        "input_sha256": "11a0c356ae65ed0d02036cbfb844ada46cc8b3e1c57ba04cc0a535920da3d2fb",
+        "preparation_seconds": 0.5290791667066514,
+        "warmup_seconds": 2.023472541652154,
+        "seconds": 1.4876604583114386,
+        "audio_seconds": 7.475,
+        "rtfx": 5.024668067392516,
+        "output_chunks": 1,
+        "pcm_sha256": "cbdc9717fcc35ed820482ebe3a8e4ed4c5ec26883d4e7590a5a67dd6a0754d6e",
+        "client_footprint_bytes": 1100122408,
+        "thermal_start": 0,
+        "thermal_end": 0
+      }
+    ]
+  }
+}

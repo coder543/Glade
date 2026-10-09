@@ -10,3 +10,13 @@ __pycache__/
 *.f16
 *.f32
 .venv/
+GladeDemo/.build/
+GladeDemo/.swiftpm/
+GladeDemo/build*/
+!GladeTools/Sources/GladeTools/Resources/Voices/*.wav
+GladeTools/.build/
+GladeTools/.swiftpm/
+GladeCLI/.build/
+GladeCLI/.swiftpm/
+xcuserdata/
+*.xcuserstate

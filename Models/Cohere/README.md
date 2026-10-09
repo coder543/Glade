@@ -40,8 +40,8 @@ python Models/Cohere/export_decoder.py --checkpoint CHECKPOINT --output BUNDLE \
 swift build -c release --jobs 2 --product cohere-coreai-bench
 .build/release/cohere-coreai-bench --model BUNDLE --audio AUDIO --output RESULTS.json \
   --decoder ane --profile
-swift build -c release --jobs 2 --product glade
-.build/release/glade --model BUNDLE --language en AUDIO
+swift build --package-path GladeCLI -c release --jobs 2 --product glade
+GladeCLI/.build/release/glade asr AUDIO --model BUNDLE --language en
 ```
 
 Explicit benchmarks only. Keep weights, audio and compiled artifacts outside Git.

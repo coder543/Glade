@@ -22,12 +22,18 @@ enum TTSPhonemePlan {
         return result
     }
     static func units(_ requests: [TTSRequest], capacity: Int, model: String,
+                      phonemize: (TTSRequest,Int) throws -> [MisakiPhonemizer.Unit],
                       validate: (TTSRequest) throws -> Void) throws -> [TTSWorkUnit] {
         try requests.enumerated().flatMap { index, request in
             try validate(request)
-            guard case .phonemes(let value) = request.input else {
-                throw TTSError.unsupportedInput("\(model) requires phonemes from a compatible phonemizer.")
+            if case .text = request.input {
+                return try phonemize(request,capacity).enumerated().map { part, unit in
+                    var piece = request; piece.input = .text(unit.text); piece.seed = request.seed &+ UInt64(part)
+                    piece.preparedPhonemes = unit.phonemes
+                    return TTSWorkUnit(order: [index, part], request: piece)
+                }
             }
+            guard case .phonemes(let value) = request.input else { throw TTSError.unsupportedInput("Invalid \(model) input") }
             return try split(value, capacity: capacity).enumerated().map { part, text in
                 var piece = request; piece.input = .phonemes(text); piece.seed = request.seed &+ UInt64(part)
                 return TTSWorkUnit(order: [index, part], request: piece)
@@ -39,28 +45,41 @@ enum TTSPhonemePlan {
 #if canImport(CoreAI)
 extension KokoroSynthesizer: TTSBatchSessionBackend {
     package var synthesisCapabilities: TTSSynthesisCapabilities {
-        TTSSynthesisCapabilities(maximumBatchSize: bundle.vocoderBatchCapacity)
+        TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize)
     }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
-        try TTSPhonemePlan.units(requests, capacity: bundle.tokenCapacity-2, model: "Kokoro") { request in
+        return try TTSPhonemePlan.units(requests, capacity: bundle.tokenCapacity-2, model: "Kokoro", phonemize: { request, capacity in
+            guard case .text(let text) = request.input else { throw TTSError.invalidRequest("Expected synthesis text") }
+            return try ensureTextFrontend(language: requestLanguage(request)).plan(text, capacity: capacity)
+        }) { request in
             guard bundle.voices.contains(request.voice ?? "af_heart") else { throw TTSError.invalidRequest("Unknown Kokoro voice") }
         }
     }
     package func batchCount(for units: ArraySlice<TTSWorkUnit>) -> Int {
         guard let first = units.first else { return 0 }
-        return units.prefix(bundle.vocoderBatchCapacity).prefix {
+        return units.prefix(maximumBatchSize).prefix {
             ($0.request.voice ?? "af_heart") == (first.request.voice ?? "af_heart") && $0.request.speed == first.request.speed
         }.count
     }
     package func renderBatch(_ units: [TTSWorkUnit]) async throws -> [TTSOutputChunk] {
-        let phonemes = try units.map { unit -> String in
-            guard case .phonemes(let text) = unit.request.input else { throw TTSError.unsupportedInput("Kokoro requires phonemes") }
-            return text
+        let phonemes = try units.map { unit in
+            if let prepared = unit.request.preparedPhonemes { return prepared }
+            let frontend = try ensureTextFrontend(language: requestLanguage(unit.request))
+            return try MisakiTTSInput.phonemes(unit.request, frontend: frontend)
         }
-        let results = try await synthesizeBatch(phonemes: phonemes, voice: units[0].request.voice ?? "af_heart",
-            speed: units[0].request.speed, seeds: units.map { $0.request.seed })
-        return zip(units, results).map { unit, result in
-            TTSOutputChunk(order: unit.order, input: unit.request.input, audio: TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate))
+        do {
+            let results = try await synthesizeBatch(phonemes: phonemes, voice: units[0].request.voice ?? "af_heart",
+                speed: units[0].request.speed, seeds: units.map { $0.request.seed })
+            return zip(units, results).map { unit, result in
+                TTSOutputChunk(order: unit.order, input: unit.request.input, audio: TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate))
+            }
+        } catch {
+            guard TTSBoundedRenderer.isCapacityError(error) else { throw error }
+            var results: [TTSOutputChunk] = []
+            for unit in units {
+                results.append(TTSOutputChunk(order:unit.order,input:unit.request.input,audio:try await synthesize(unit.request)))
+            }
+            return results
         }
     }
 }
@@ -68,7 +87,11 @@ extension KokoroSynthesizer: TTSBatchSessionBackend {
 extension ParadeeSynthesizer: TTSBatchSessionBackend {
     package var synthesisCapabilities: TTSSynthesisCapabilities { TTSSynthesisCapabilities() }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
-        try TTSPhonemePlan.units(requests, capacity: bundle.tokenCapacity-2, model: "Paradee") { request in
+        let frontend = try ensureTextFrontend()
+        return try TTSPhonemePlan.units(requests, capacity: bundle.tokenCapacity-2, model: "Paradee", phonemize: { request, capacity in
+            guard case .text(let text) = request.input, try MisakiTTSInput.language(request) == .americanEnglish else { throw TTSError.unsupportedInput("Paradee provides American English") }
+            return try frontend.plan(text, capacity: capacity)
+        }) { request in
             guard request.voice == nil || request.voice == "af_heart" else { throw TTSError.invalidRequest("Paradee supports its built-in voice only") }
         }
     }

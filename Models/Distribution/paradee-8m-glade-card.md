@@ -9,52 +9,56 @@ tags: [glade, coreai, apple-silicon, neural-engine, paradee, kokoro, text-to-spe
 
 # Paradee-8M for Glade
 
-Mixed-precision conversion of [Paradee-8M v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0),
-a single-voice English distillation of Kokoro. It accepts phonemes and generates
-mono 24 kHz Float PCM with its learned `af_heart` voice.
+Model assets and runtime configuration for [Paradee-8M v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0)
+in Glade. This single-voice American English distillation of Kokoro accepts ordinary
+text or explicit phonemes and produces mono 24 kHz PCM with its trained Heart voice.
 
-Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
-application dependency. Mac qualification is included; iPhone and Watch
-qualification is not claimed. Download weights and configuration from one snapshot.
+## Text and execution
 
-## Bundle and execution
+The approximately **22.9 MB** download includes the American English Misaki
+frontend: trained spaCy tokenization/POS, contextual lexical processing, number
+handling and the original BART pronunciation fallback. No separate frontend
+download or Python runtime is needed.
 
-INT8 text/prosody/acoustic weights use FP16 activations on ANE. The GPU waveform
-generator retains FP16 weights. CPU weights are stored as FP16 and expanded for
-FP32 recurrence and signal processing. The original 33-frame phase-locking filter
-remains enabled. A compatible client phonemizer is required.
+INT8 text, prosody and acoustic weights use FP16 activations on ANE. The GPU
+waveform generator retains FP16 weights. CPU parameters use FP16 storage and FP32
+recurrence/signal processing. The original 33-frame phase-locking filter remains
+enabled; utterance normalization excludes padding.
 
-`metadata.json` describes the 96-token/192-acoustic-frame capacities, masking,
-compute preferences and phase filter. Four source `.aimodel` files plus
-`cpu.f16`/`cpu.json` supply the model. The mixed bundle is approximately 11.9 MB.
-Over-capacity input reports an error; clients partition long phoneme input at
-appropriate pauses. Utterance-wide normalization excludes padding. No compiled
-cache, generated audio or private voice sample is included.
+`metadata.json` specifies the 96-token/192-acoustic-frame capacities, masking,
+compute preferences and phase filter. Four `.aimodel` assets and `cpu.f16`/`cpu.json`
+supply the neural/audio stages. Text is phonemized in context and partitioned at
+the model's capacity; duration overflow is retried with smaller parts before PCM
+delivery. The complete input is retained. No compiled cache is supplied.
 
-## Measured Mac performance
+## Measured performance
 
-M3 MacBook Air, 16 GB, macOS 27.0.1; warmed Release runtime. Input is the complete
-reference text of JFK's **“We choose to go to the Moon”** speech.
+Complete 2,201-word reference text of JFK's **“We choose to go to the Moon”** speech,
+Heart voice, speed 1, seed 42, one synthesis lane, resident execution. Warmed
+Release **text-to-audio** medians of three passes include phonemization, planning,
+neural calls, recurrence and signal processing. Initial preparation, warmup and
+WAV writing are separate.
 
-| Runtime | Warm synthesis | RTFx |
-| --- | ---: | ---: |
-| Glade mixed-precision profile | 8.43 s | 95.6× |
-| Unchanged FluidAudio default on the same Mac | 47.37 s | 17.0× |
+| Device | Generated audio | Text-to-audio | RTFx |
+| --- | ---: | ---: | ---: |
+| M3 MacBook Air, 16 GB, macOS 27.0.1 | 13 min 30 s | 14.87 s | **54.4×** |
+| iPhone 15 Pro Max, A17 Pro, 8 GB, iOS 27.0.1 | 13 min 30 s | 9.59 s | **84.4×** |
 
-RTFx uses each generated recording's duration. Timings include the text/acoustic
-runtime and native signal processing, excluding preparation, G2P and WAV writing.
-Both complete outputs pass a Cohere recognition check against the supplied text;
-that establishes coverage/coherence for this sample, not general MOS or voice
-similarity. Matched numerical controls qualify reduced precision separately.
-Traces show ANE execution in text, prosody and acoustic calls, with GPU generation.
+RTFx uses generated audio duration. The phone remained at nominal thermal state;
+sampled client peak was **266 MiB**, including benchmark PCM and excluding
+compiler/service memory. All three phone outputs were byte-identical. A separate
+trace confirms ANE text/prosody/acoustic execution and GPU waveform generation.
 
-Source assets specialize on the device. No isolated pristine-cache specialization
-time is claimed for the packaged mixed profile. Source locations are stripped
-without changing graph signatures or operation statistics. No AoT cache is supplied.
+Observed cached preparation was **0.30 s** on Mac and **0.31 s** on phone. Compiler
+caches were not purged; these are **not cold specialization measurements**. First
+use requires device specialization. Original frontend/numerical controls and
+sample recognition checks qualify functionality, not general perceptual scores.
+Watch qualification is not claimed.
 
 ## Attribution
 
-Weights revision: `f662642d44c03c17588e4176469c54d462c0b623`.
-Original implementation revision: `9c8b4d7504cbee7e64de2d0341bb690f0b0ab708`.
-Original model/source use Apache-2.0; see `LICENSE` and the upstream card.
-Conversion performs no additional training.
+Weights: `f662642d44c03c17588e4176469c54d462c0b623`.
+Original implementation: `9c8b4d7504cbee7e64de2d0341bb690f0b0ab708`.
+The original model/code and Misaki use Apache-2.0; trained frontend components
+retain their bundled notices. No additional training is performed. Download
+weights and configuration from one repository snapshot.

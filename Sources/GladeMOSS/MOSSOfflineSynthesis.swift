@@ -62,7 +62,7 @@ extension MOSSSynthesizer {
         var background: (unit: MOSSTextUnit, task: MOSSRenderTask<RenderedGeneration>, liveLanes: Int)?
         var languageIntervals: [(Double, Double)] = []
 
-        func accept(_ output: RenderedGeneration) async throws {
+        func accept(_ output: RenderedGeneration, isolatedTo _: isolated MOSSSynthesizer) async throws {
             let unit = output.unit, result = output.generated
             var savedUnit = unit, savedPCM = output.pcm, retained = false
             if let prefix = output.recovered {
@@ -123,7 +123,7 @@ extension MOSSSynthesizer {
                         $0 + max(0, min($1.1, output.finishedAt)-max($1.0, output.startedAt))
                     }
                     phases.append(phase); background = nil
-                    try await accept(output)
+                    try await accept(output, isolatedTo: self)
                 }
                 startBackgroundIfPossible()
                 if plan.pending.isEmpty { break }
@@ -202,7 +202,7 @@ extension MOSSSynthesizer {
                             pendingUnits: plan.pending.count, activeLanes: liveLanes, generatedPositions: result.positions)
                         let output = try await Self.renderGeneration(unit: unit, generated: result, decoder: decoder,
                             recovery: englishRecovery, progress: progress, snapshot: snapshot)
-                        try await accept(output)
+                        try await accept(output, isolatedTo: self)
                     }
                     let renderSeconds = ProcessInfo.processInfo.systemUptime-renderStart
                     if weightResidency == .releaseForCodec {

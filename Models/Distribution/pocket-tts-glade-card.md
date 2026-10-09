@@ -14,7 +14,7 @@ This profile supports English text with the predefined **alba** voice and return
 mono 24 kHz Float PCM, including incremental audio.
 
 Model assets and runtime configuration for Glade. Python is export/measurement tooling, not an
-application dependency. Mac qualification is included; iPhone and Watch
+application dependency. Mac and iPhone qualification are included; Watch
 qualification is not claimed. Download weights and configuration from one snapshot.
 
 ## Bundle and execution
@@ -31,8 +31,7 @@ sentence splitting, 50-token target, EOS conventions and short fade-in match the
 source. Unsupported excess capacity fails explicitly instead of dropping history.
 
 `metadata.json` supplies the runtime geometry and sampling conventions. Tokenizer,
-embeddings/projections and alba conditioning arrays are included. Arbitrary voice
-cloning is not implemented. No reference recordings or compiler caches are included.
+embeddings/projections and alba conditioning arrays are included. This profile supplies precomputed Alba conditioning. No reference recordings or compiler caches are included.
 
 ## Measured Mac performance
 
@@ -50,11 +49,29 @@ preparation, warmup and WAV writing are excluded. Gaussian PRNG sequences differ
 so equal seeds do not imply identical waveforms. A full traced pass contains ANE
 predictions in all 9,325 neural calls and zero GPU intervals. This establishes
 placement, not ALU occupancy or energy savings. Complete-text Cohere checks pass;
-perceptual quality and other hardware remain unqualified.
+general perceptual quality remains unqualified.
 
 Observed cached preparation for the short sentence was 0.385 s. An isolated
 pristine-cache specialization measurement is unavailable for this packaged profile.
 Authoring source locations are stripped, with graph signatures/statistics unchanged.
+
+## Measured iPhone performance
+
+iPhone 15 Pro Max (A17 Pro, 8 GB),iOS 27.0.1; Release, the same complete Moon-speech
+text, voice and seed as the Mac control above. Three measured passes generate
+10 min 43 s each; median synthesis is **38.07 s / 16.9× RTFx**. Thermal state ranges
+from fair to serious; an additional cooled control remains fair and measures
+**17.0×**, consistent with the first set. Preparation, warmup and WAV writing
+are excluded; tokenization and all language/codec calls are included.
+
+A separate device trace confirms ANE language prefill/decode and every codec
+entrypoint (1, 2, 4 and 8 frames), with zero target GPU intervals. Initial
+observed preparation is **10.19 s**; a later cached load is about **0.14 s**, without
+purging underlying compiler caches. Sampled client peak is **422 MiB**, including
+about 62 MB of benchmark PCM. Client/Metal ledgers exclude unattributed kernel
+and compiler/service resources. Repeated phone PCM is byte-identical, and a
+full-output recognition check confirms speech coverage for this sample; general
+perceptual and voice-similarity equivalence are not established.
 
 ## Attribution and licenses
 

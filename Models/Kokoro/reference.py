@@ -3,7 +3,8 @@ from pathlib import Path
 import json
 import torch
 from unittest.mock import patch
-from kokoro import KModel, KPipeline
+from upstream import model_class, quiet_pipeline, english_g2p
+KModel = model_class()
 
 REPOSITORY = "hexgrad/Kokoro-82M"
 REVISION = "f3ff3571791e39611d31c381e3a41a3af07b4987"
@@ -79,8 +80,8 @@ def stages(model, phonemes, style, speed=1.0, seed=42):
                 gaussian=normals['gaussian'])
 
 
-def phonemize(text):
-    pipeline = KPipeline(repo_id=REPOSITORY, lang_code="a", model=False)
+def phonemize(text, frontend):
+    pipeline = quiet_pipeline(english_g2p(frontend))
     return [result.phonemes for result in pipeline(text)]
 
 

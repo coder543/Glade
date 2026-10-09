@@ -1,0 +1,18 @@
+[
+  {
+    "speaker": "6930",
+    "utterance": "6930-75918-0005",
+    "archivePath": "LibriSpeech/test-clean/6930/75918/6930-75918-0005.flac",
+    "seconds": 13.16,
+    "sha256": "ccc0da025ef4f4596a4e70fbde291527d140364166d19d9bb516a48407b3491e",
+    "source": "https://www.openslr.org/resources/12/test-clean.tar.gz"
+  },
+  {
+    "speaker": "1320",
+    "utterance": "1320-122617-0002",
+    "archivePath": "LibriSpeech/test-clean/1320/122617/1320-122617-0002.flac",
+    "seconds": 13.585,
+    "sha256": "c567f708d614c54f20e4727cdcb3cf81aaf434277bb180e878edc2118f5e4abc",
+    "source": "https://www.openslr.org/resources/12/test-clean.tar.gz"
+  }
+]

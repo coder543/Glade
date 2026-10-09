@@ -83,6 +83,7 @@ final class MOSSLanguage {
         var completed = false
     }
     let configuration: Configuration
+    private let prefillChunkSize: Int
     private let embedding: Linear
     private let audioEmbeddings: [MLXArray]
     private let finalNorm: MLXArray
@@ -117,7 +118,9 @@ final class MOSSLanguage {
     var sharedPromptBytes: Int { cachedPromptState?.layers.reduce(0) { $0+($1.keys?.nbytes ?? 0)+($1.values?.nbytes ?? 0) } ?? 0 }
     func discardSharedPrompt() { cachedPromptRows = []; cachedPromptState = nil; cachedPromptHidden = nil }
 
-    init(directory: URL) throws {
+    init(directory: URL, prefillChunkSize: Int = 128) throws {
+        guard (1...128).contains(prefillChunkSize) else { throw MOSSError.invalidBundle("Invalid prefill chunk size") }
+        self.prefillChunkSize = prefillChunkSize
         let decoder = JSONDecoder()
         configuration = try decoder.decode(Configuration.self, from: Data(contentsOf: directory.appending(path: "config.json")))
         let c = configuration, a = c.language_config
@@ -270,9 +273,9 @@ final class MOSSLanguage {
         if prefix > 0, let cachedPromptState {
             cache = Cache(layers: cachedPromptState.layers.map { $0.fork(prefix: prefix) }, length: prefix, padding: [0])
         }
-        for start in stride(from: prefix, to: positions, by: 128) {
+        for start in stride(from: prefix, to: positions, by: prefillChunkSize) {
             try Task.checkCancellation()
-            let count = min(128, positions-start)
+            let count = min(prefillChunkSize, positions-start)
             let result = hidden(MLXArray(Array(rows[start*33..<(start+count)*33]), [1,count,33]), cache: &cache)
             last = result[0..., (count-1)..<count, 0...]
             eval(last!, cache.layers.compactMap(\.keys), cache.layers.compactMap(\.values))

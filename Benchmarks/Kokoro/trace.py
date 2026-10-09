@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--runs',type=int,default=20)
     parser.add_argument('--seconds',type=int,default=10)
+    parser.add_argument('--phonemes', help='Explicit short control when the runtime bundle has no authoring fixture')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     ready, release = args.output/'ready', args.output/'release'
@@ -28,9 +29,11 @@ def main():
     benchmark = tracer = None
     try:
         with (args.output/'benchmark.log').open('w') as log, (args.output/'trace.log').open('w') as trace_log:
-            benchmark = subprocess.Popen([str(args.binary.resolve()), '--model', str(args.model),
+            command = [str(args.binary.resolve()), '--model', str(args.model),
                 '--output', str(args.output/'benchmark.json'), '--runs', str(args.runs),
-                '--ready-file', str(ready), '--release-file', str(release)], stdout=log, stderr=subprocess.STDOUT, env=environment)
+                '--ready-file', str(ready), '--release-file', str(release)]
+            if args.phonemes is not None: command += ['--phonemes', args.phonemes]
+            benchmark = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=environment)
             deadline = time.monotonic()+180
             while not ready.exists():
                 if benchmark.poll() is not None:

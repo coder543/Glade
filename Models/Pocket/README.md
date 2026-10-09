@@ -7,6 +7,19 @@ English Pocket TTS model. The current bundle supports the predefined **alba**
 voice. Mac qualification is recorded in [the benchmark report](../../Benchmarks/Pocket/README.md).
 No phone or Watch qualification is claimed.
 
+This conversion covers the English checkpoint, not the complete upstream model
+catalog. Kyutai also publishes separate French, German, Portuguese, Italian,
+Spanish and Dutch checkpoints with their own tokenizers and text preparation
+configuration. The supplied English weights match the current upstream default.
+The Swift tokenizer and chunk planner are checked against that English source.
+Pocket operates on text tokens; it does not have a Misaki-style phoneme frontend.
+
+The Alba-only restriction is in our resource export and voice-cache loading.
+Other preset voices can use the same graphs with different conditioning caches;
+those caches have not been packaged or qualified here. The audio encoder needed
+for arbitrary voice conditioning is also omitted. These are current conversion
+limits, not upstream Pocket TTS limits.
+
 ## Architecture and conventions
 
 This is an autoregressive speech generator, rather than an encoder-heavy model:

@@ -3,6 +3,9 @@
 - Swift speech/audio library and CLI, targeting Apple silicon with public Core AI,
   Core ML, and optional MLX runtimes on macOS/iOS 27 and Core ML on watchOS 27.
 - Shipping code must use public Apple APIs; no private ANE entry points or SPI.
+- Keep runtime code permissively licensed. Do not depend on or inspect GPL
+  implementations while developing the frontend. For dual-licensed components,
+  explicitly select and retain the permissive license.
 - Prefer ANE by default. GPU scheduling is explicit and experimental.
 - Preserve model semantics and all input audio. Quantization and chunking quality
   must be measured; do not infer accuracy from finite output or coherent text.

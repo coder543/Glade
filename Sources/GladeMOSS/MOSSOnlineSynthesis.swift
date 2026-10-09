@@ -61,7 +61,12 @@ extension MOSSSynthesizer {
               options.codeFramesPerBlock <= (await decoder.maximumFramesPerChunk) else {
             throw TTSError.invalidRequest("Invalid MOSS streaming input or codec block size")
         }
+        // Execution policy was configured before load. Exclude only the first
+        // preparation; loading another language/seed group is recurring work.
+        let measureLoading = await playbackBuffer?.hasStartedProduction ?? false
+        if measureLoading { await playbackBuffer?.productionStarted() }
         try await load()
+        if !measureLoading { await playbackBuffer?.productionStarted() }
         var plan = MOSSSynthesisPlan(texts: texts, budget: budget)
         let generation = OnlineGeneration(model: language!, seed: seed)
         var resumedPhase: (index: Int, start: Double)?

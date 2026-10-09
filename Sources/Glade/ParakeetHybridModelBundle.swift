@@ -66,9 +66,11 @@ public struct ParakeetHybridModelBundle: Sendable {
     }
 
     public func makeTranscriber(mode: ParakeetDecodingMode? = nil,
+        encoderConcurrency: Int? = nil,
         preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil) throws -> any GraniteTranscribing {
         #if canImport(CoreAI)
-        return try ParakeetHybridTranscriber(bundle: self, mode: mode ?? defaultDecodingMode, preparationProgress: preparationProgress)
+        return try ParakeetHybridTranscriber(bundle: self, mode: mode ?? defaultDecodingMode,
+            encoderConcurrency: encoderConcurrency, preparationProgress: preparationProgress)
         #else
         throw GraniteError.unsupportedPlatform
         #endif
