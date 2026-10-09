@@ -31,13 +31,17 @@ import Glade
                 let reader = try STTAudioFileReader(url: URL(filePath: input.audio))
                 var pcm: [Float] = []
                 while let part = try reader.read() { pcm += part }
-                var times: [Double] = [], words: [STTWordTiming] = []
+                var times: [Double] = [], words: [STTWordTiming] = [], sourceEnd = 0
                 for _ in 0..<runs {
                     let begin = ProcessInfo.processInfo.systemUptime
-                    words = try await aligner.wordTimings(pcm: pcm, transcript: input.text)
+                    if args.contains("--prefix") {
+                        let prefix = try await aligner.alignedPrefix(pcm: pcm, transcript: input.text)
+                        words = prefix.words; sourceEnd = prefix.sourceEndUTF16
+                    } else { words = try await aligner.wordTimings(pcm: pcm, transcript: input.text) }
                     times.append(ProcessInfo.processInfo.systemUptime - begin)
                 }
                 rows.append(["id": input.id, "seconds": times, "audio_seconds": Double(pcm.count) / 16000,
+                    "source_end_utf16": sourceEnd,
                     "words": words.map { ["text": $0.text, "start": $0.startSeconds, "end": $0.endSeconds] }])
                 print(input.id, times)
                 if let source = native?[input.id] {

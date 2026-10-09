@@ -5,7 +5,8 @@
 On-device speech for Swift apps: transcription, live captions, speaker
 diarization, word alignment, voice activity detection, and experimental speech
 synthesis. Glade provides model-specific runtimes built around public Apple
-Core AI and Core ML APIs, with a Swift library and a command-line tool.
+Core AI and Core ML APIs, with optional Swift MLX for MOSS generation, a Swift
+library, and command-line tools.
 
 Each model has its own optimized execution path. Model bundles carry the shapes,
 numerical conventions, and scheduling metadata the runtime needs; applications
@@ -125,13 +126,44 @@ and state handling. See [Watch Core ML qualification](Benchmarks/WatchCoreML/REA
 
 ### Experimental synthesis
 
-[Kokoro-82M](Models/Kokoro/README.md) and [Paradee-8M](Models/Paradee/README.md)
-have native Swift phonemes-to-PCM runtimes. They require a compatible client
-phonemizer; the runtime does not turn arbitrary text into phonemes. Their neural
-stages use Core AI alongside CPU recurrence/signal processing, with GPU waveform
-generation where appropriate. These are Mac-qualified experiments, and their
-bundles are not yet published. Model-specific pages describe capacities,
-numerical checks, and long-form measurements.
+All four models have native Swift runtimes. Their bundles remain unpublished;
+Mac qualification, export instructions, and numerical limitations are recorded
+in the linked model pages.
+
+| Model | Input | Swift product | Execution |
+| --- | --- | --- | --- |
+| [Kokoro-82M](Models/Kokoro/README.md) | Phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Paradee-8M](Models/Paradee/README.md) | English phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Pocket TTS](Models/Pocket/README.md) | English text, alba voice | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
+| [MOSS-TTS-v1.5](Models/MOSS/Swift.md) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
+
+Kokoro and Paradee require a compatible client phonemizer. Pocket and MOSS
+tokenize text internally. The optional `GladeMOSS` product links MLX; clients
+using only `Glade` do not link that runtime.
+
+[`TTSSynthesisSession`](Models/TTS.md) provides a shared interface: `offline`
+generates eagerly, while `online` generates ahead of a reported playback position
+and pauses when its buffer is full. Both deliver audio in source order by default,
+await callbacks for backpressure, support cancellation, and accept optional MFA
+word alignment for highlighting, page turns, and word seeking. Phase switching
+can release weights between stages; overlap is available where the model supports it.
+
+```swift
+let bundle = try PocketModelBundle(directory: modelDirectory)
+let synthesizer = try PocketSynthesizer(bundle: bundle)
+let session = TTSSynthesisSession(synthesizer)
+let requests = [TTSRequest(.text("Welcome to the glade."))]
+
+_ = try await session.offline(requests, execution: .phased()) { chunk in
+    // Store or play chunk.audio.pcm at chunk.audio.sampleRate.
+}
+```
+
+See [the synthesis API](Models/TTS.md) for online playback buffering and timing
+semantics, and [the shared-interface controls](Benchmarks/TTS/SharedInterfaces.md)
+for ordering, recovery, phase-switching, and PCM comparisons. MOSS remains
+experimental: its converted codec is not numerically lossless against the
+original FP32 decoder, and phone qualification is not claimed.
 
 ## Performance
 
@@ -174,6 +206,8 @@ and [AoT experiments](Benchmarks/AOT.md).
 
 - [Swift integration](Documentation/Integration.md): bundle types, live audio,
   progress, alignment, memory scheduling, and cache placement reports.
+- [Swift synthesis](Models/TTS.md): online/offline audio, buffering, batching,
+  execution policies, voice references, and word timings.
 - [Performance and preparation](Documentation/Performance.md): measurement
   scopes, startup costs, Mac/iPhone results, and links to raw qualification.
 - [Runtime comparisons](Benchmarks/Comparisons/README.md): comparisons with

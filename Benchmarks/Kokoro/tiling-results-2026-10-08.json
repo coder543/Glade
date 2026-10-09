@@ -1,0 +1,365 @@
+{
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "coreai_torch": "0.4.2",
+  "token_capacity": 512,
+  "frame_capacity": 1280,
+  "fixture": {
+    "phoneme_symbols": 476,
+    "token_positions": 478,
+    "acoustic_frames": 1134,
+    "audio_seconds": 28.35
+  },
+  "timing": "Median of five warm public Core AI Python calls after one warmup. Preparation is separate.",
+  "normalization": "Masked full-utterance statistics; channel tiling does not partition time statistics.",
+  "baseline_gpu": [
+    {
+      "stage": "prosody",
+      "device_preference": "gpu",
+      "preparation_seconds": 0.4627554171020165,
+      "seconds": [
+        0.012117958045564592,
+        0.01007195794954896,
+        0.011377708055078983,
+        0.010593082988634706,
+        0.010046208975836635
+      ],
+      "median_seconds": 0.010593082988634706,
+      "relative_rms": {
+        "f0": 0.00032490765443071723,
+        "noise": 0.00036977193667553365
+      }
+    },
+    {
+      "stage": "acoustic",
+      "device_preference": "gpu",
+      "preparation_seconds": 0.9145355831133202,
+      "seconds": [
+        0.04814958304632455,
+        0.04744191700592637,
+        0.04663875000551343,
+        0.04900979099329561,
+        0.0483012079494074
+      ],
+      "median_seconds": 0.04814958304632455,
+      "relative_rms": {
+        "latent": 0.0008825786062516272
+      }
+    }
+  ],
+  "variants": [
+    {
+      "name": "convolution-256",
+      "convolution_output_tile": 256,
+      "normalization_channel_tile": 0,
+      "upsampling_tiled": false,
+      "authoring": [
+        {
+          "name": "prosody",
+          "authoring_relative_rms": [
+            1.5214597226531623e-07,
+            2.161461054583924e-07
+          ],
+          "export_seconds": 2.388269874965772,
+          "inputs": {
+            "shared": [
+              1,
+              512,
+              1,
+              1280
+            ],
+            "style": [
+              1,
+              128
+            ],
+            "valid": [
+              1,
+              1,
+              1,
+              1280
+            ],
+            "valid2": [
+              1,
+              1,
+              1,
+              2560
+            ]
+          },
+          "convolution_tile_width": 256
+        }
+      ],
+      "measurements": [
+        {
+          "stage": "prosody",
+          "device_preference": "ane",
+          "preparation_seconds": 4.261479291017167,
+          "seconds": [
+            0.01745591696817428,
+            0.01747325004544109,
+            0.01637904206290841,
+            0.015341582940891385,
+            0.015250958036631346
+          ],
+          "median_seconds": 0.01637904206290841,
+          "relative_rms": {
+            "noise": 0.0003353712090756744,
+            "f0": 0.00032209735945798457
+          },
+          "ane_compiler_rejected": true
+        }
+      ]
+    },
+    {
+      "name": "convolution-256-normalization-64",
+      "convolution_output_tile": 256,
+      "normalization_channel_tile": 64,
+      "upsampling_tiled": false,
+      "authoring": [
+        {
+          "name": "prosody",
+          "authoring_relative_rms": [
+            1.5214597226531623e-07,
+            2.161461054583924e-07
+          ],
+          "export_seconds": 5.98457645799499,
+          "inputs": {
+            "shared": [
+              1,
+              512,
+              1,
+              1280
+            ],
+            "style": [
+              1,
+              128
+            ],
+            "valid": [
+              1,
+              1,
+              1,
+              1280
+            ],
+            "valid2": [
+              1,
+              1,
+              1,
+              2560
+            ]
+          },
+          "convolution_tile_width": 256,
+          "normalization_tile_channels": 64
+        },
+        {
+          "name": "acoustic",
+          "authoring_relative_rms": [
+            6.761084705431131e-07
+          ],
+          "export_seconds": 12.202551165944897,
+          "inputs": {
+            "asr": [
+              1,
+              512,
+              1,
+              1280
+            ],
+            "f0": [
+              1,
+              1,
+              1,
+              2560
+            ],
+            "noise": [
+              1,
+              1,
+              1,
+              2560
+            ],
+            "style": [
+              1,
+              128
+            ],
+            "valid": [
+              1,
+              1,
+              1,
+              1280
+            ],
+            "valid2": [
+              1,
+              1,
+              1,
+              2560
+            ]
+          },
+          "convolution_tile_width": 256,
+          "normalization_tile_channels": 64
+        }
+      ],
+      "measurements": [
+        {
+          "stage": "prosody",
+          "device_preference": "ane",
+          "preparation_seconds": 14.356908291927539,
+          "seconds": [
+            0.019777958979830146,
+            0.019372125039808452,
+            0.019302583998069167,
+            0.019273207988590002,
+            0.018971625017002225
+          ],
+          "median_seconds": 0.019302583998069167,
+          "relative_rms": {
+            "noise": 0.0003274150367360562,
+            "f0": 0.0003270491724833846
+          },
+          "ane_compiler_rejected": true
+        },
+        {
+          "stage": "acoustic",
+          "device_preference": "ane",
+          "preparation_seconds": 28.76170854200609,
+          "seconds": [
+            0.05107937497086823,
+            0.05122374999336898,
+            0.05115908395964652,
+            0.05122516700066626,
+            0.05139529099687934
+          ],
+          "median_seconds": 0.05122374999336898,
+          "relative_rms": {
+            "latent": 0.0009083750192075968
+          },
+          "ane_compiler_rejected": true
+        }
+      ]
+    },
+    {
+      "name": "all-convolution-128-normalization-64",
+      "convolution_output_tile": 128,
+      "normalization_channel_tile": 64,
+      "upsampling_tiled": true,
+      "authoring": [
+        {
+          "name": "prosody",
+          "authoring_relative_rms": [
+            1.5214597226531623e-07,
+            2.161461054583924e-07
+          ],
+          "export_seconds": 6.4008281249552965,
+          "inputs": {
+            "shared": [
+              1,
+              512,
+              1,
+              1280
+            ],
+            "style": [
+              1,
+              128
+            ],
+            "valid": [
+              1,
+              1,
+              1,
+              1280
+            ],
+            "valid2": [
+              1,
+              1,
+              1,
+              2560
+            ]
+          },
+          "convolution_tile_width": 128,
+          "normalization_tile_channels": 64
+        },
+        {
+          "name": "acoustic",
+          "authoring_relative_rms": [
+            6.761084705431131e-07
+          ],
+          "export_seconds": 12.384261458995752,
+          "inputs": {
+            "asr": [
+              1,
+              512,
+              1,
+              1280
+            ],
+            "f0": [
+              1,
+              1,
+              1,
+              2560
+            ],
+            "noise": [
+              1,
+              1,
+              1,
+              2560
+            ],
+            "style": [
+              1,
+              128
+            ],
+            "valid": [
+              1,
+              1,
+              1,
+              1280
+            ],
+            "valid2": [
+              1,
+              1,
+              1,
+              2560
+            ]
+          },
+          "convolution_tile_width": 128,
+          "normalization_tile_channels": 64
+        }
+      ],
+      "measurements": [
+        {
+          "stage": "prosody",
+          "device_preference": "ane",
+          "preparation_seconds": 16.55146629200317,
+          "seconds": [
+            0.023143459111452103,
+            0.019827833049930632,
+            0.021855875034816563,
+            0.023004832910373807,
+            0.02111541701015085
+          ],
+          "median_seconds": 0.021855875034816563,
+          "relative_rms": {
+            "f0": 0.0003270491724833846,
+            "noise": 0.0003274150367360562
+          },
+          "ane_compiler_rejected": true
+        },
+        {
+          "stage": "acoustic",
+          "device_preference": "ane",
+          "preparation_seconds": 31.02739920897875,
+          "seconds": [
+            0.05136087501887232,
+            0.0513184160226956,
+            0.05138479208108038,
+            0.05139262496959418,
+            0.05224291700869799
+          ],
+          "median_seconds": 0.05138479208108038,
+          "relative_rms": {
+            "latent": 0.0009083750192075968
+          },
+          "ane_compiler_rejected": true
+        }
+      ]
+    }
+  ],
+  "selected": "Unchanged native-context GPU prosody/acoustic",
+  "placement_evidence": "Backend ANE compilation errors; new candidates were not hardware-traced. Timings are successful fallback executions, not claimed ANE-only measurements.",
+  "end_to_end": "No new full-pass run: every candidate failed ANE compilation and had slower stage timing. Qualified native control remains 34.443809916 seconds; see native-context-results-2026-10-08.json."
+}

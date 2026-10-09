@@ -38,15 +38,21 @@ public actor KokoroSynthesizer {
     /// with a duplicate valid lane, never with an empty normalization mask.
     public func synthesizeBatch(phonemes: [String], voice: String = "af_heart", speed: Float = 1,
                                 seed: UInt64 = 42) async throws -> [KokoroSynthesis] {
+        try await synthesizeBatch(phonemes: phonemes, voice: voice, speed: speed,
+                                  seeds: phonemes.indices.map { seed &+ UInt64($0) })
+    }
+
+    package func synthesizeBatch(phonemes: [String], voice: String, speed: Float,
+                                 seeds: [UInt64]) async throws -> [KokoroSynthesis] {
         guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
-        guard !phonemes.isEmpty, phonemes.count <= bundle.vocoderBatchCapacity,
+        guard !phonemes.isEmpty, phonemes.count == seeds.count, phonemes.count <= bundle.vocoderBatchCapacity,
               speed.isFinite, speed > 0 else { throw KokoroError.invalidBundle("invalid synthesis batch") }
         busy = true; defer { busy = false }
         try await loadFunctions()
         var inputs: [PreparedAcoustics] = []
         for (index, text) in phonemes.enumerated() {
             try Task.checkCancellation()
-            inputs.append(try await prepareAcoustics(phonemes: text, voice: voice, speed: speed, seed: seed+UInt64(index),
+            inputs.append(try await prepareAcoustics(phonemes: text, voice: voice, speed: speed, seed: seeds[index],
                                                      gaussianNoise: nil, tokenDurations: nil))
         }
         return try await render(inputs)

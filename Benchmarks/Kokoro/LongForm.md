@@ -6,6 +6,10 @@ the [single-utterance comparison](README.md). The source is the complete
 2,201 written words. Generated duration is measured from the synthesized PCM;
 it is not the original recording's 18-minute duration.
 
+The [native-context requalification](NativeContext.md) now measures Core AI and
+MLX with all 41 upstream chunks intact. It restores the up-to-510-phoneme context;
+the compact shared-plan results below remain a distinct throughput control.
+
 ## Shared chunk plan
 
 Original Kokoro/Misaki phonemization takes 0.83 seconds. The complete IPA is split

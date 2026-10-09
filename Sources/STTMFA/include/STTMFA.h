@@ -30,6 +30,11 @@ void stt_mfa_cancel(STTMFAEngine *engine);
 int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t samples,
                       const char *words, STTMFAWordSpan *spans, int32_t span_capacity,
                       char *error, size_t error_capacity);
+// Align only the acoustically supported prefix. Unlike forced alignment, this
+// does not prefer a path reaching the end of the supplied transcript.
+int32_t stt_mfa_align_prefix(STTMFAEngine *engine, const float *pcm, int32_t samples,
+                      const char *words, STTMFAWordSpan *spans, int32_t span_capacity,
+                      char *error, size_t error_capacity);
 
 #ifdef __cplusplus
 }

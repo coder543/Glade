@@ -146,6 +146,22 @@ Selected Core ML Watch profiles expose `CoreMLParakeetTDTTranscriber`,
 [the Watch experiments](../Benchmarks/WatchCoreML/README.md) for geometry,
 residency, preparation strategy and measured performance.
 
+## Speech synthesis
+
+Use `TTSSynthesisSession` with a `TTSSynthesizing` backend for offline generation
+or online generation ahead of playback. The app owns audio storage and playback;
+the library delivers mono Float PCM with its sample rate. Each backend retains
+its native text/phoneme conventions, batching and codec state. See
+[the common synthesis contract](../Models/TTS.md) for source ordering, playback
+buffer updates, cancellation, execution policies and optional MFA word timings.
+
+MOSS uses the optional `GladeMOSS` product. Its GPU language model can batch
+independent units continuously, removing completed lanes and admitting new ones.
+The planner targets five-minute units with a 5,000-position generation limit;
+the ANE codec can render incrementally or in phases. See
+[the MOSS Swift guide](../Models/MOSS/Swift.md) for voice references, mapped
+weights, runout recovery and memory controls.
+
 ## Preparation, memory, and caches
 
 Core AI preparation can include device specialization, not just reading weights.

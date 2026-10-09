@@ -1,0 +1,132 @@
+{
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "macOS": "27.0.1 (26A434)",
+  "small_model_controls": [
+    {
+      "model": "kokoro",
+      "sample_rate": 24000,
+      "samples": 329400,
+      "audio_seconds": 13.725,
+      "pcm_identical": true,
+      "maximum_absolute_error": 0.0,
+      "online_audio_callbacks": 3
+    },
+    {
+      "model": "paradee",
+      "sample_rate": 24000,
+      "samples": 325800,
+      "audio_seconds": 13.575,
+      "pcm_identical": true,
+      "maximum_absolute_error": 0.0,
+      "online_audio_callbacks": 3
+    },
+    {
+      "model": "pocket",
+      "sample_rate": 24000,
+      "samples": 276480,
+      "audio_seconds": 11.52,
+      "pcm_identical": true,
+      "maximum_absolute_error": 0.0,
+      "online_audio_callbacks": 18
+    }
+  ],
+  "moss_phased_vs_resident": {
+    "audio_samples": 3776640,
+    "sample_rate": 24000,
+    "identical_pcm": true,
+    "max_absolute_pcm_error": 0.0,
+    "identical_codes": [
+      true,
+      true
+    ],
+    "wall_seconds_including_load": 195.8374352500541,
+    "first_audio_seconds": 64.58640762499999,
+    "waiting_states": [
+      {
+        "buffered": 78.48,
+        "completed": 78.48,
+        "seconds": 125.09392216673587,
+        "state": "waitingForPlayback"
+      }
+    ],
+    "pcm_events": 18
+  },
+  "moss_streaming_and_recovery": {
+    "resident_incremental_vs_whole": {
+      "exact": true,
+      "samples": 3776640
+    },
+    "forced_recovery": {
+      "exact_pcm_from_source_order_codes": true,
+      "retained_seconds": 25.63,
+      "raw_failed_seconds": 38.4,
+      "already_delivered_seconds": 20.16,
+      "preserved_source_characters": 415,
+      "suffix_characters": 744,
+      "suffix_is_exact_source_suffix": true,
+      "samples": 3366480,
+      "output_sequence_order": [
+        0,
+        2,
+        1
+      ]
+    }
+  },
+  "moss_word_alignment_integration": {
+    "exact_pcm_with_alignment_enabled": true,
+    "samples": 1883520,
+    "word_count": 197,
+    "alignment_complete": true,
+    "all_source_ranges_valid": true,
+    "word_alignment_seconds_including_load": 8.837177416542545,
+    "synthesis_seconds": 77.80152687500231,
+    "first_audio_seconds": 15.473958791582845
+  },
+  "original_fp32_codec_control": {
+    "samples": 1883520,
+    "sample_rate": 24000,
+    "audio_seconds": 78.48,
+    "relative_rms": 0.05596339871681726,
+    "peak_absolute_error": 0.3530224412679672,
+    "reference": "Original whole-sequence FP32 PyTorch audio tokenizer",
+    "runtime": "Core AI FP16 chunked codec",
+    "code_frames": 981
+  },
+  "round_trips": {
+    "shared-phased-control": {
+      "reference_words": 394,
+      "recognized_words": 394,
+      "word_edits": 0,
+      "wer": 0.0,
+      "normalization": "Lowercase ASCII words/numbers, internal apostrophes retained; curly apostrophe normalized.",
+      "cohere_revision": "76b8b23e8607f35f0265a23d481b338fb0e26aea"
+    },
+    "shared-recovery-control": {
+      "reference_words": 394,
+      "recognized_words": 394,
+      "word_edits": 0,
+      "wer": 0.0,
+      "normalization": "Lowercase ASCII words/numbers, internal apostrophes retained; curly apostrophe normalized.",
+      "cohere_revision": "76b8b23e8607f35f0265a23d481b338fb0e26aea"
+    }
+  },
+  "timing_replay": [
+    {
+      "control": "shared-phased-control",
+      "audio_seconds": 157.3600000000001,
+      "aligned_words": 394,
+      "complete": true,
+      "mfa_seconds_including_load": 9.475073624867946,
+      "wall_seconds": 9.694996875012293
+    },
+    {
+      "control": "shared-recovery-control",
+      "audio_seconds": 140.2700000000001,
+      "aligned_words": 394,
+      "complete": true,
+      "mfa_seconds_including_load": 1.1997048332123086,
+      "wall_seconds": 1.4524187499191612
+    }
+  ]
+}

@@ -32,13 +32,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--tokens', type=int, default=128)
-    p.add_argument('--frames', type=int, default=256)
+    p.add_argument('--tokens', type=int, default=512)
+    p.add_argument('--frames', type=int, default=1280)
     p.add_argument('--vocoder-batch', type=int, choices=[1, 2, 4, 8], default=1,
                    help='Independent utterance lanes in the waveform generator; front stages remain single-lane')
     p.add_argument('--text', default='Hello, this is a test of speech synthesis on the Apple Neural Engine.')
+    p.add_argument('--phonemes-file',type=Path,help='Exact original phonemes for a longer qualification fixture')
     p.add_argument('--only-stage', choices=['text', 'prosody', 'acoustic', 'vocoder'])
     p.add_argument('--fp32-normalization', action='store_true')
+    p.add_argument('--frontend-device',choices=['ane','gpu'],default='gpu',
+                   help='Prosody/acoustic placement; text remains ANE and vocoder GPU')
     args = p.parse_args()
     torch.set_num_threads(2)
     import ane
@@ -50,7 +53,7 @@ def main():
         if previous['token_capacity'] != args.tokens or previous['frame_capacity'] != args.frames:
             raise ValueError('--only-stage cannot change bundle capacities; export a new complete bundle')
     model = load(args.checkpoint)
-    phonemes = phonemize(args.text)[0]
+    phonemes = args.phonemes_file.read_text().strip() if args.phonemes_file else phonemize(args.text)[0]
     style = voice(args.checkpoint, 'af_heart', phonemes)
     reference = stages(model, phonemes, style)
     n, t = reference['asr'].shape[-1], reference['ids'].shape[-1]
@@ -84,7 +87,7 @@ def main():
     x = model.text_encoder.embedding(reference['ids']).transpose(1, 2)
     for block in model.text_encoder.cnn: x = block(x)
     outputs['text'][1] = x.unsqueeze(2)
-    report = dict(repository=REPOSITORY, revision=REVISION, text=args.text, phonemes=phonemes,
+    report = dict(repository=REPOSITORY, revision=REVISION, text=None if args.phonemes_file else args.text, phonemes=phonemes,
         tokens=t, frames=n, audio_seconds=reference['waveform'].numel()/24000, stages=[])
     fixture = args.output / 'fixture'
     fixture.mkdir(exist_ok=True)
@@ -126,8 +129,8 @@ def main():
         style_dimension=256, voices=['af_heart', 'am_adam'], vocabulary=model.vocab,
         spectrum_capacity=spectrum_capacity,
         model_names=['text','prosody','acoustic','vocoder'], normalization='masked_full_utterance',
-        compute_units=dict(text='neural_engine', prosody='neural_engine',
-                           acoustic='neural_engine', vocoder='gpu'),
+        compute_units=dict(text='neural_engine', prosody='neural_engine' if args.frontend_device=='ane' else 'gpu',
+                           acoustic='neural_engine' if args.frontend_device=='ane' else 'gpu', vocoder='gpu'),
         cpu_weights='cpu.f32', cpu_layout='cpu.json')
     (args.output/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     report_path = args.output/'reference.json'

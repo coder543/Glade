@@ -173,7 +173,7 @@ struct STTMFAEngine {
         BaseFloat LogLikelihood(int32 frame, int32 index) override { engine.check(); return kaldi::DecodableAmDiagGmmScaled::LogLikelihood(frame,index); }
     };
 
-    bool align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans) {
+    bool align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans, bool prefix = false) {
         check();
         std::vector<int32> ids;
         auto lex = lexicon(words, ids);
@@ -190,12 +190,12 @@ struct STTMFAEngine {
         kaldi::FasterDecoderOptions decode_options; decode_options.beam = 10;
         kaldi::FasterDecoder decoder(graph, decode_options);
         decoder.Decode(&decodable);
-        if (!decoder.ReachedFinal()) {
+        if (!prefix && !decoder.ReachedFinal()) {
             check(); decode_options.beam = 40; decoder.SetOptions(decode_options); decoder.Decode(&decodable);
         }
-        const bool complete = decoder.ReachedFinal();
+        const bool complete = !prefix && decoder.ReachedFinal();
         fst::VectorFst<kaldi::LatticeArc> path;
-        if (!decoder.GetBestPath(&path)) throw std::runtime_error("MFA alignment path is empty");
+        if (!decoder.GetBestPath(&path, !prefix)) throw std::runtime_error("MFA alignment path is empty");
         std::vector<int32> alignment, output_words;
         kaldi::LatticeWeight weight;
         fst::GetLinearSymbolSequence(path, &alignment, &output_words, &weight);
@@ -253,8 +253,14 @@ struct STTMFAEngine {
         if (!matched && !complete && target > 0) {
             // The last emitted word label need not have completed its phones.
             --target; failed.clear(); matched = match(0,0);
+            // Prefix decoding can traverse look-ahead word labels before all
+            // their phones complete. Every retry still consumes the full phone
+            // sequence, allowing only a strict prefix of the next pronunciation.
+            while (prefix && !matched && target > 0) {
+                --target; failed.clear(); matched = match(0,0);
+            }
         }
-        if (!matched || (!complete && target == 0))
+        if (!matched || (!complete && target == 0 && !prefix))
             throw std::runtime_error("Could not recover word boundaries from MFA phone alignment (" +
                 std::to_string(output_words.size()) + "/" + std::to_string(words.size()) + " words, " +
                 std::to_string(feats.NumRows()) + " frames)");
@@ -274,16 +280,24 @@ extern "C" STTMFAEngine *stt_mfa_create(const char *directory, const char *dicti
 extern "C" void stt_mfa_destroy(STTMFAEngine *engine) { delete engine; }
 extern "C" void stt_mfa_reset_cancellation(STTMFAEngine *engine) { if (engine) engine->cancelled.store(false); }
 extern "C" void stt_mfa_cancel(STTMFAEngine *engine) { if (engine) engine->cancelled.store(true); }
-extern "C" int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t samples,
-        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity) {
+static int32_t Align(STTMFAEngine *engine, const float *pcm, int32_t samples,
+        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity, bool prefix) {
     try {
         if (!engine || !pcm || samples <= 0 || !text || !spans) throw std::runtime_error("Invalid MFA input");
         auto words = Split(text);
         if (samples <= 0 || samples > 120 * 16000 || !pcm || !engine || words.empty() || words.size() > 4096 || words.size() > static_cast<size_t>(capacity)) throw std::runtime_error("Invalid MFA word output capacity");
-        if (engine->align(pcm, samples, words, spans)) return 0;
+        if (engine->align(pcm, samples, words, spans, prefix)) return 0;
         Error(error, error_capacity, "MFA returned an incomplete alignment path"); return 3;
     } catch (const Cancelled &) { Error(error, error_capacity, "MFA alignment cancelled"); return 2; }
     catch (const std::exception &e) { Error(error, error_capacity, e.what()); }
     catch (...) { Error(error, error_capacity, "Unknown MFA alignment failure"); }
     return 1;
+}
+extern "C" int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t samples,
+        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity) {
+    return Align(engine, pcm, samples, text, spans, capacity, error, error_capacity, false);
+}
+extern "C" int32_t stt_mfa_align_prefix(STTMFAEngine *engine, const float *pcm, int32_t samples,
+        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity) {
+    return Align(engine, pcm, samples, text, spans, capacity, error, error_capacity, true);
 }

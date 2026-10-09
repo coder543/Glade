@@ -1,0 +1,2867 @@
+{
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1 (26A434)",
+  "build": "Swift 6.4 Release",
+  "model_repository": "kyutai/pocket-tts",
+  "model_revision": "983151f13aaeab1b13c1e5e3c2c383d49a9edf3f",
+  "source_revision": "41cbc84af539ea78a804ffca5f9c6edc1a22ce44",
+  "tokenizer_revision": "00eac05ed3d16bdc3f6b5d598874019c34a89214",
+  "voice_revision": "1e08e6a23401048648a9fdcfde2f89348215c2a7",
+  "source": "https://github.com/coder543/stt-bench-matrix/blob/454f8edb6bf69b9c6630bafadda1da0c0a919614/samples/jfk_rice_16k.txt",
+  "source_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+  "protocol": "Complete 90-chunk source plan; alba, temperature .3, one-step LSD; warm end-to-end synthesis excluding preparation/WAV writing; RTFx uses generated duration.",
+  "selected_distribution_bytes": 117508896,
+  "fp16_distribution_bytes": 201790593,
+  "placement": {
+    "stages": {
+      "language/prefill": {
+        "calls": 157,
+        "ane_predictions": 157,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 2.233458,
+        "median_graph_scope_ms": 2.908834,
+        "ane_total_ms": 366.096506,
+        "graph_scope_total_ms": 483.751338
+      },
+      "language/decode": {
+        "calls": 8082,
+        "ane_predictions": 8082,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 1.7612295,
+        "median_graph_scope_ms": 2.4526244999999998,
+        "ane_total_ms": 14818.005776,
+        "graph_scope_total_ms": 20500.660208
+      },
+      "codec/batch_8": {
+        "calls": 965,
+        "ane_predictions": 965,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 3.0515,
+        "median_graph_scope_ms": 3.950083,
+        "ane_total_ms": 3158.056468,
+        "graph_scope_total_ms": 4044.231697
+      },
+      "codec/batch_4": {
+        "calls": 37,
+        "ane_predictions": 37,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 1.200334,
+        "median_graph_scope_ms": 2.135416,
+        "ane_total_ms": 49.950541,
+        "graph_scope_total_ms": 94.78908
+      },
+      "codec/batch_2": {
+        "calls": 40,
+        "ane_predictions": 40,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 0.745875,
+        "median_graph_scope_ms": 1.650042,
+        "ane_total_ms": 33.506331,
+        "graph_scope_total_ms": 72.263502
+      },
+      "codec/main": {
+        "calls": 44,
+        "ane_predictions": 44,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 0.5614794999999999,
+        "median_graph_scope_ms": 1.502417,
+        "ane_total_ms": 28.088376,
+        "graph_scope_total_ms": 82.694793
+      }
+    },
+    "note": "Temporal containment, GPU filtered by process; hardware intervals do not measure ALU or memory-bandwidth utilization."
+  },
+  "coverage": {
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "recognizer": "coder543/cohere-transcribe-coreai",
+    "cohere_revision": "fe70d0d31095b1c02bd6c41a151be854948caa8d",
+    "normalization": "Whisper EnglishTextNormalizer reconciles spoken numbers; benchmark normalization also reported",
+    "interpretation": "ASR round-trip error includes recognizer mistakes and frontend pronunciation errors; it is not MOS",
+    "results": [
+      {
+        "result": "asr-coreai.json",
+        "scores": {
+          "whisper_english": {
+            "errors": 28,
+            "reference_words": 2220,
+            "hypothesis_words": 2232,
+            "wer": 0.012612612612612612,
+            "substitutions": 14,
+            "deletions": 1,
+            "insertions": 13,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 217,
+                "hypothesis": "the"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 217,
+                "hypothesis": "50"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 218,
+                "reference": "50000",
+                "hypothesis": "1000"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 878,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 879,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 905,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1028,
+                "hypothesis": "through"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1028,
+                "reference": "35",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "10"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "how"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1215,
+                "reference": "10000",
+                "hypothesis": "then"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "4"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1296,
+                "reference": "45",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "this",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1395,
+                "reference": "tiros",
+                "hypothesis": "earth"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1661,
+                "reference": "$60000000",
+                "hypothesis": "60000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1667,
+                "reference": "$200000000",
+                "hypothesis": "200000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1683,
+                "reference": "$1000000000",
+                "hypothesis": "1000000000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1686,
+                "hypothesis": "center"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1686,
+                "hypothesis": "and"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1686,
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "$400005000",
+                "hypothesis": "$5400000000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1835,
+                "hypothesis": "2400"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1835,
+                "reference": "240000",
+                "hypothesis": "then"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1932,
+                "hypothesis": "25"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1932,
+                "reference": "25000",
+                "hypothesis": "ethers"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1998,
+                "hypothesis": "lauder"
+              }
+            ]
+          },
+          "benchmark": {
+            "errors": 43,
+            "reference_words": 2219,
+            "hypothesis_words": 2233,
+            "wer": 0.019378098242451555,
+            "substitutions": 27,
+            "deletions": 1,
+            "insertions": 15,
+            "edits": [
+              {
+                "kind": "substitution",
+                "reference_index": 159,
+                "reference": "12",
+                "hypothesis": "twelve"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 216,
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 216,
+                "reference": "50",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 217,
+                "reference": "000",
+                "hypothesis": "thousand"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 244,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 267,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 321,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 495,
+                "hypothesis": "sixteen"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 495,
+                "reference": "1630",
+                "hypothesis": "thirty"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 874,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 875,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 901,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "through"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1024,
+                "reference": "35",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1156,
+                "hypothesis": "twenty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1156,
+                "reference": "24",
+                "hypothesis": "four"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1210,
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1210,
+                "reference": "10",
+                "hypothesis": "how"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1211,
+                "reference": "000",
+                "hypothesis": "then"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1267,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1267,
+                "reference": "48",
+                "hypothesis": "eight"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1288,
+                "reference": "19",
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1292,
+                "reference": "45",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1299,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1371,
+                "reference": "this",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1391,
+                "reference": "tiros",
+                "hypothesis": "earth"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1628,
+                "reference": "5",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "center"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "and"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "million",
+                "hypothesis": "billion"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1837,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1837,
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1837,
+                "reference": "240",
+                "hypothesis": "oh"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1838,
+                "reference": "000",
+                "hypothesis": "then"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1852,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1852,
+                "reference": "300",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1936,
+                "reference": "000",
+                "hypothesis": "ethers"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 2001,
+                "hypothesis": "lauder"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 2049,
+                "reference": "sixties",
+                "hypothesis": "60s"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "result": "asr-w8.json",
+        "scores": {
+          "whisper_english": {
+            "errors": 28,
+            "reference_words": 2220,
+            "hypothesis_words": 2224,
+            "wer": 0.012612612612612612,
+            "substitutions": 16,
+            "deletions": 4,
+            "insertions": 8,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 218,
+                "hypothesis": "50"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 218,
+                "reference": "50000",
+                "hypothesis": "eithird"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 231,
+                "reference": "a"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 803,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 804,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 878,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 879,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 905,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "10"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1215,
+                "reference": "10000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "4"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1296,
+                "reference": "45",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1395,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1562,
+                "reference": "in",
+                "hypothesis": "and"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1564,
+                "reference": "and",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1661,
+                "reference": "$60000000",
+                "hypothesis": "60000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1667,
+                "reference": "$200000000",
+                "hypothesis": "200000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1683,
+                "reference": "$1000000000",
+                "hypothesis": "1000000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "$400005000",
+                "hypothesis": "400005000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1835,
+                "hypothesis": "240"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1835,
+                "reference": "240000",
+                "hypothesis": "ether"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1924,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1925,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1932,
+                "reference": "25000",
+                "hypothesis": "25000000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1998,
+                "hypothesis": "lauder"
+              }
+            ]
+          },
+          "benchmark": {
+            "errors": 43,
+            "reference_words": 2219,
+            "hypothesis_words": 2225,
+            "wer": 0.019378098242451555,
+            "substitutions": 29,
+            "deletions": 4,
+            "insertions": 10,
+            "edits": [
+              {
+                "kind": "substitution",
+                "reference_index": 159,
+                "reference": "12",
+                "hypothesis": "twelve"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 216,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 217,
+                "reference": "000",
+                "hypothesis": "eithird"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 229,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 244,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 267,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 321,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 799,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 800,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 874,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 875,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 901,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1024,
+                "reference": "35",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1211,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1211,
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1211,
+                "reference": "000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1267,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1267,
+                "reference": "48",
+                "hypothesis": "eight"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1288,
+                "reference": "19",
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1292,
+                "reference": "45",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1299,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1391,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1558,
+                "reference": "in",
+                "hypothesis": "and"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1560,
+                "reference": "and",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1628,
+                "reference": "5",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1657,
+                "reference": "60",
+                "hypothesis": "sixty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1664,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1664,
+                "reference": "200",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1681,
+                "reference": "1",
+                "hypothesis": "one"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1734,
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1734,
+                "reference": "5",
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1735,
+                "reference": "400",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1838,
+                "reference": "000",
+                "hypothesis": "ether"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1927,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1928,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1935,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1935,
+                "reference": "25",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1936,
+                "reference": "000",
+                "hypothesis": "million"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 2001,
+                "hypothesis": "lauder"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "result": "asr-reference.json",
+        "scores": {
+          "whisper_english": {
+            "errors": 25,
+            "reference_words": 2220,
+            "hypothesis_words": 2226,
+            "wer": 0.01126126126126126,
+            "substitutions": 11,
+            "deletions": 4,
+            "insertions": 10,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 218,
+                "hypothesis": "50"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 218,
+                "reference": "50000",
+                "hypothesis": "either"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 231,
+                "reference": "a"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 803,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 804,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 878,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 879,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 905,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1028,
+                "hypothesis": "3"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1028,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1028,
+                "reference": "35",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "10"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1215,
+                "reference": "10000",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1395,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1538,
+                "hypothesis": "it"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "$400005000",
+                "hypothesis": "$5400000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1835,
+                "hypothesis": "240"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1835,
+                "reference": "240000",
+                "hypothesis": "luna"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1924,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1925,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1932,
+                "hypothesis": "25"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1932,
+                "reference": "25000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1998,
+                "hypothesis": "lauder"
+              }
+            ]
+          },
+          "benchmark": {
+            "errors": 38,
+            "reference_words": 2219,
+            "hypothesis_words": 2225,
+            "wer": 0.017124831004957188,
+            "substitutions": 24,
+            "deletions": 4,
+            "insertions": 10,
+            "edits": [
+              {
+                "kind": "substitution",
+                "reference_index": 159,
+                "reference": "12",
+                "hypothesis": "twelve"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 216,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 217,
+                "reference": "000",
+                "hypothesis": "either"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 229,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 244,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 267,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 321,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 799,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 800,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 874,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 875,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 901,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1024,
+                "reference": "35",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1210,
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1210,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1210,
+                "reference": "10",
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1211,
+                "reference": "000",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1267,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1267,
+                "reference": "48",
+                "hypothesis": "eight"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1288,
+                "reference": "19",
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1292,
+                "reference": "45",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1299,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1391,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1534,
+                "hypothesis": "it"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1628,
+                "reference": "5",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1838,
+                "reference": "000",
+                "hypothesis": "luna"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1852,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1852,
+                "reference": "300",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1927,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1928,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1935,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1935,
+                "reference": "25",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1936,
+                "reference": "000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 2001,
+                "hypothesis": "lauder"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "result": "asr-final.json",
+        "scores": {
+          "whisper_english": {
+            "errors": 29,
+            "reference_words": 2220,
+            "hypothesis_words": 2224,
+            "wer": 0.013063063063063063,
+            "substitutions": 17,
+            "deletions": 4,
+            "insertions": 8,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 218,
+                "hypothesis": "50"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 218,
+                "reference": "50000",
+                "hypothesis": "eithird"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 231,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 512,
+                "reference": "honorable",
+                "hypothesis": "honourable"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 803,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 804,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 878,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 879,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 905,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "10"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1215,
+                "reference": "10000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "4"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1296,
+                "reference": "45",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1395,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1562,
+                "reference": "in",
+                "hypothesis": "and"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1564,
+                "reference": "and",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1661,
+                "reference": "$60000000",
+                "hypothesis": "60000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1667,
+                "reference": "$200000000",
+                "hypothesis": "200000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1683,
+                "reference": "$1000000000",
+                "hypothesis": "1000000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "$400005000",
+                "hypothesis": "400005000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1835,
+                "hypothesis": "240"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1835,
+                "reference": "240000",
+                "hypothesis": "ethered"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1924,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1925,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1932,
+                "reference": "25000",
+                "hypothesis": "25000000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1998,
+                "hypothesis": "lauder"
+              }
+            ]
+          },
+          "benchmark": {
+            "errors": 56,
+            "reference_words": 2219,
+            "hypothesis_words": 2230,
+            "wer": 0.025236593059936908,
+            "substitutions": 37,
+            "deletions": 4,
+            "insertions": 15,
+            "edits": [
+              {
+                "kind": "substitution",
+                "reference_index": 159,
+                "reference": "12",
+                "hypothesis": "twelve"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 216,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 217,
+                "reference": "000",
+                "hypothesis": "eithird"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 229,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 244,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 267,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 321,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 495,
+                "hypothesis": "sixteen"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 495,
+                "reference": "1630",
+                "hypothesis": "thirty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 509,
+                "reference": "honorable",
+                "hypothesis": "honourable"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 799,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 800,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 874,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 875,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 901,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1024,
+                "reference": "35",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1210,
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1210,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1210,
+                "reference": "10",
+                "hypothesis": "is"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1211,
+                "reference": "000",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1267,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1267,
+                "reference": "48",
+                "hypothesis": "eight"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1288,
+                "reference": "19",
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1292,
+                "reference": "45",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1299,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1391,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1558,
+                "reference": "in",
+                "hypothesis": "and"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1560,
+                "reference": "and",
+                "hypothesis": "in"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1628,
+                "reference": "5",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1657,
+                "reference": "60",
+                "hypothesis": "sixty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1664,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1664,
+                "reference": "200",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1681,
+                "reference": "1",
+                "hypothesis": "one"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1714,
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1714,
+                "hypothesis": "sixty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1714,
+                "reference": "1961",
+                "hypothesis": "one"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1734,
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1734,
+                "reference": "5",
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1735,
+                "reference": "400",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1762,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1771,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1837,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1837,
+                "reference": "240",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1838,
+                "reference": "000",
+                "hypothesis": "ethered"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1852,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1852,
+                "reference": "300",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1927,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1928,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1935,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1935,
+                "reference": "25",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1936,
+                "reference": "000",
+                "hypothesis": "million"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 2001,
+                "hypothesis": "lauder"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "result": "asr-gpu-sdpa.json",
+        "scores": {
+          "whisper_english": {
+            "errors": 36,
+            "reference_words": 2220,
+            "hypothesis_words": 2231,
+            "wer": 0.016216216216216217,
+            "substitutions": 17,
+            "deletions": 4,
+            "insertions": 15,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 218,
+                "hypothesis": "50"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 218,
+                "hypothesis": "he"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 218,
+                "reference": "50000",
+                "hypothesis": "used"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 231,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 512,
+                "reference": "honorable",
+                "hypothesis": "honourable"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 803,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 804,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 878,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 879,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 905,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1028,
+                "hypothesis": "3"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1028,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1028,
+                "reference": "35",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "10"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1215,
+                "hypothesis": "utha"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1215,
+                "reference": "10000",
+                "hypothesis": "is"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "4"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1296,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1296,
+                "reference": "45",
+                "hypothesis": "5"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "this",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1395,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1661,
+                "reference": "$60000000",
+                "hypothesis": "60000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1667,
+                "reference": "$200000000",
+                "hypothesis": "200000000"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1683,
+                "reference": "$1000000000",
+                "hypothesis": "1000000000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "center"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1685,
+                "hypothesis": "in"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1736,
+                "reference": "$400005000",
+                "hypothesis": "400005000"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1835,
+                "hypothesis": "240"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1835,
+                "reference": "240000",
+                "hypothesis": "eastern"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1924,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1925,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1932,
+                "hypothesis": "25"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1932,
+                "hypothesis": "billeths"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1932,
+                "reference": "25000",
+                "hypothesis": "of"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1998,
+                "hypothesis": "lauder"
+              }
+            ]
+          },
+          "benchmark": {
+            "errors": 57,
+            "reference_words": 2219,
+            "hypothesis_words": 2233,
+            "wer": 0.02568724650743578,
+            "substitutions": 35,
+            "deletions": 4,
+            "insertions": 18,
+            "edits": [
+              {
+                "kind": "insertion",
+                "reference_index": 216,
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 216,
+                "reference": "50",
+                "hypothesis": "he"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 217,
+                "reference": "000",
+                "hypothesis": "used"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 229,
+                "reference": "a"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 244,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 267,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 321,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 495,
+                "hypothesis": "sixteen"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 495,
+                "reference": "1630",
+                "hypothesis": "thirty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 509,
+                "reference": "honorable",
+                "hypothesis": "honourable"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 799,
+                "reference": "space"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 800,
+                "reference": "faring",
+                "hypothesis": "spacefaring"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 874,
+                "reference": "pre"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 875,
+                "reference": "eminence",
+                "hypothesis": "preeminence"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 901,
+                "reference": "the",
+                "hypothesis": "that"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1024,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1024,
+                "reference": "35",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1156,
+                "hypothesis": "twenty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1156,
+                "reference": "24",
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1210,
+                "reference": "10",
+                "hypothesis": "ten"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1211,
+                "reference": "000",
+                "hypothesis": "utha's"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1267,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1267,
+                "reference": "48",
+                "hypothesis": "eight"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1288,
+                "reference": "19",
+                "hypothesis": "nineteen"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "four"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1292,
+                "hypothesis": "or"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1292,
+                "reference": "45",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1299,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1371,
+                "reference": "this",
+                "hypothesis": "the"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1375,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1391,
+                "reference": "tiros",
+                "hypothesis": "tyros"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1628,
+                "reference": "5",
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1657,
+                "reference": "60",
+                "hypothesis": "sixty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1664,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1664,
+                "reference": "200",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1681,
+                "reference": "1",
+                "hypothesis": "one"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1684,
+                "hypothesis": "this"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1684,
+                "hypothesis": "center"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1684,
+                "hypothesis": "in"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1734,
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1734,
+                "reference": "5",
+                "hypothesis": "four"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1735,
+                "reference": "400",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1762,
+                "reference": "40",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1771,
+                "reference": "50",
+                "hypothesis": "fifty"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1837,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1837,
+                "reference": "240",
+                "hypothesis": "forty"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1838,
+                "reference": "000",
+                "hypothesis": "eastern"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1852,
+                "hypothesis": "three"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1852,
+                "reference": "300",
+                "hypothesis": "hundred"
+              },
+              {
+                "kind": "deletion",
+                "reference_index": 1927,
+                "reference": "re"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1928,
+                "reference": "entering",
+                "hypothesis": "reentering"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1935,
+                "hypothesis": "two"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 1935,
+                "hypothesis": "five"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1935,
+                "reference": "25",
+                "hypothesis": "billeths"
+              },
+              {
+                "kind": "substitution",
+                "reference_index": 1936,
+                "reference": "000",
+                "hypothesis": "of"
+              },
+              {
+                "kind": "insertion",
+                "reference_index": 2001,
+                "hypothesis": "lauder"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "language_numerics": {
+    "frames": 64,
+    "precision": "w8a16",
+    "latent_relative_rms": 0.020047450438141823,
+    "median_step_relative_rms": 0.015921439044177532,
+    "maximum_step_relative_rms": 0.07275478541851044,
+    "maximum_eos_absolute_error": 0.1995861530303955,
+    "interpretation": "Same source latent and noise at each step; own accumulated KV history. Not free-running waveform equivalence."
+  },
+  "codec_numerics": [
+    {
+      "batch": 1,
+      "samples": 61440,
+      "source_relative_rms": 0.0032747872173786163
+    },
+    {
+      "batch": 2,
+      "samples": 61440,
+      "source_relative_rms": 0.003198327962309122,
+      "source_batching_relative_rms": 8.091654422059946e-07,
+      "coreai_batching_relative_rms": 0.0012661361834034324
+    },
+    {
+      "batch": 4,
+      "samples": 61440,
+      "source_relative_rms": 0.003430103650316596,
+      "source_batching_relative_rms": 8.090481173894659e-07,
+      "coreai_batching_relative_rms": 0.0013970291474834085
+    },
+    {
+      "batch": 8,
+      "samples": 61440,
+      "source_relative_rms": 0.0032489863224327564,
+      "source_batching_relative_rms": 8.089917855613749e-07,
+      "coreai_batching_relative_rms": 0.001260775257833302
+    }
+  ],
+  "results": [
+    {
+      "runtime": "Kyutai original PyTorch CPU",
+      "model_revision": "983151f13aaeab1b13c1e5e3c2c383d49a9edf3f",
+      "source_revision": "41cbc84af539ea78a804ffca5f9c6edc1a22ce44",
+      "preparation_seconds": 6.021924167056568,
+      "seconds": [
+        78.30210908304434
+      ],
+      "median_seconds": 78.30210908304434,
+      "audio_seconds": 637.2,
+      "rtfx": 8.137711837674885,
+      "process_peak_rss_bytes": 1291649024,
+      "configuration": "Kyutai original CPU",
+      "evidence": "reference-full.json"
+    },
+    {
+      "audio_seconds": 639.44,
+      "device_preference": "automatic",
+      "latent_frames": 7993,
+      "median_seconds": 46.666940374998376,
+      "preparation_seconds": 0.34621954162139446,
+      "rtfx": 13.702205348405002,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 195067904,
+        "phys_footprint_bytes": 379880600,
+        "phys_footprint_plus_neural_bytes": 574948504
+      },
+      "seconds": [
+        46.666940374998376
+      ],
+      "stages_seconds": {
+        "codec/batch_2": 0.594441374996677,
+        "codec/batch_4": 0.33088674978353083,
+        "codec/batch_8": 8.838966209325008,
+        "codec/main": 0.4926298330537975,
+        "language/decode": 31.051833578152582,
+        "language/prefill": 0.7762080824468285
+      },
+      "configuration": "FP16 with FP32 ELU",
+      "evidence": "swift-ane-full.json"
+    },
+    {
+      "audio_seconds": 639.36,
+      "device_preference": "automatic",
+      "latent_frames": 7992,
+      "median_seconds": 36.41425425000489,
+      "preparation_seconds": 5.452650791732594,
+      "rtfx": 17.55795946308345,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 110755840,
+        "phys_footprint_bytes": 482608448,
+        "phys_footprint_plus_neural_bytes": 593364288
+      },
+      "seconds": [
+        36.41425425000489
+      ],
+      "stage_calls": {
+        "codec/batch_2": 40,
+        "codec/batch_4": 37,
+        "codec/batch_8": 965,
+        "codec/main": 44,
+        "host/cache_append_in_place": 16478,
+        "host/codec_state": 1086,
+        "language/decode": 8082,
+        "language/prefill": 157
+      },
+      "stages_seconds": {
+        "codec/batch_2": 0.4513652502791956,
+        "codec/batch_4": 0.2772185831563547,
+        "codec/batch_8": 8.244505289709195,
+        "codec/main": 0.48791541648097336,
+        "host/cache_append_in_place": 0.41671462706290185,
+        "host/codec_state": 1.3816847497364506,
+        "language/decode": 21.905686373473145,
+        "language/prefill": 0.5290924581931904
+      },
+      "configuration": "W8 with FP32 ELU",
+      "evidence": "swift-w8-full.json"
+    },
+    {
+      "audio_seconds": 639.36,
+      "device_preference": "automatic",
+      "latent_frames": 7992,
+      "median_seconds": 27.242383583332412,
+      "memory_scope": "Timed synthesis only; preparation measured separately; excludes WAV writing",
+      "preparation_peak_memory": {
+        "neural_nofootprint_bytes": 124698624,
+        "phys_footprint_bytes": 94815048,
+        "phys_footprint_plus_neural_bytes": 218907488
+      },
+      "preparation_seconds": 5.583664249978028,
+      "rtfx": 23.46931200216918,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 147357696,
+        "phys_footprint_bytes": 409912304,
+        "phys_footprint_plus_neural_bytes": 557270000
+      },
+      "seconds": [
+        27.242383583332412
+      ],
+      "stage_calls": {
+        "codec/batch_2": 40,
+        "codec/batch_4": 37,
+        "codec/batch_8": 965,
+        "codec/main": 44,
+        "host/cache_append_in_place": 16478,
+        "host/codec_state": 1086,
+        "language/decode": 8082,
+        "language/prefill": 157
+      },
+      "stages_seconds": {
+        "codec/batch_2": 0.09264495864044875,
+        "codec/batch_4": 0.08767224953044206,
+        "codec/batch_8": 4.017529167467728,
+        "codec/main": 0.07331254181917757,
+        "host/cache_append_in_place": 0.049039080389775336,
+        "host/codec_state": 0.04954229120630771,
+        "language/decode": 20.378024916746654,
+        "language/prefill": 0.4715317082591355
+      },
+      "configuration": "W8 all-ANE, bulk copies",
+      "evidence": "swift-w8-half-codec-full.json"
+    },
+    {
+      "audio_seconds": 639.36,
+      "device_preference": "automatic",
+      "latent_frames": 7992,
+      "median_seconds": 26.482799499994144,
+      "memory_scope": "Timed synthesis only; preparation measured separately; excludes WAV writing",
+      "preparation_peak_memory": {
+        "neural_nofootprint_bytes": 124698624,
+        "phys_footprint_bytes": 181764984,
+        "phys_footprint_plus_neural_bytes": 306185080
+      },
+      "preparation_seconds": 11.027862041722983,
+      "rtfx": 24.142462733222043,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 147357696,
+        "phys_footprint_bytes": 402457536,
+        "phys_footprint_plus_neural_bytes": 549815232
+      },
+      "seconds": [
+        26.482799499994144
+      ],
+      "stage_calls": {
+        "codec/batch_2": 40,
+        "codec/batch_4": 37,
+        "codec/batch_8": 965,
+        "codec/main": 44,
+        "host/cache_append_in_place": 16478,
+        "host/codec_state": 1086,
+        "language/decode": 8082,
+        "language/prefill": 157
+      },
+      "stages_seconds": {
+        "codec/batch_2": 0.07134391670115292,
+        "codec/batch_4": 0.08264970791060477,
+        "codec/batch_8": 3.908068623393774,
+        "codec/main": 0.06803379091434181,
+        "host/cache_append_in_place": 0.0478245405247435,
+        "host/codec_state": 0.04883883171714842,
+        "language/decode": 19.963155914563686,
+        "language/prefill": 0.45455954293720424
+      },
+      "configuration": "Selected W8 all-ANE",
+      "evidence": "final-full.json"
+    },
+    {
+      "audio_seconds": 640.4,
+      "device_preference": "automatic",
+      "latent_frames": 8005,
+      "median_seconds": 62.33551433333196,
+      "memory_scope": "Timed synthesis only; preparation measured separately; excludes WAV writing",
+      "preparation_peak_memory": {
+        "neural_nofootprint_bytes": 0,
+        "phys_footprint_bytes": 369247480,
+        "phys_footprint_plus_neural_bytes": 369247480
+      },
+      "preparation_seconds": 7.776335250004195,
+      "rtfx": 10.273437331013826,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 59965440,
+        "phys_footprint_bytes": 525403768,
+        "phys_footprint_plus_neural_bytes": 585369208
+      },
+      "seconds": [
+        62.33551433333196
+      ],
+      "stage_calls": {
+        "codec/batch_2": 45,
+        "codec/batch_4": 37,
+        "codec/batch_8": 965,
+        "codec/main": 47,
+        "host/cache_append_in_place": 16504,
+        "host/codec_state": 1094,
+        "language/decode": 8095,
+        "language/prefill": 157
+      },
+      "stages_seconds": {
+        "codec/batch_2": 0.09375783312134445,
+        "codec/batch_4": 0.10844391665887088,
+        "codec/batch_8": 5.045618586242199,
+        "codec/main": 0.08236266695894301,
+        "host/cache_append_in_place": 0.05752638366539031,
+        "host/codec_state": 0.05231083300895989,
+        "language/decode": 53.31575853633694,
+        "language/prefill": 1.4686502499971539
+      },
+      "configuration": "GPU same language graph",
+      "evidence": "gpu-same-graph-full.json"
+    },
+    {
+      "audio_seconds": 640.4,
+      "device_preference": "automatic",
+      "latent_frames": 8005,
+      "median_seconds": 84.48454933334142,
+      "memory_scope": "Timed synthesis only; preparation measured separately; excludes WAV writing",
+      "preparation_peak_memory": {
+        "neural_nofootprint_bytes": 39321600,
+        "phys_footprint_bytes": 188793768,
+        "phys_footprint_plus_neural_bytes": 228115368
+      },
+      "preparation_seconds": 1.2797718333313242,
+      "rtfx": 7.580084229049313,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 59965440,
+        "phys_footprint_bytes": 335594816,
+        "phys_footprint_plus_neural_bytes": 395560256
+      },
+      "seconds": [
+        84.48454933334142
+      ],
+      "stage_calls": {
+        "codec/batch_2": 51,
+        "codec/batch_4": 43,
+        "codec/batch_8": 961,
+        "codec/main": 43,
+        "host/cache_append_in_place": 16504,
+        "host/codec_state": 1098,
+        "language/decode": 8095,
+        "language/prefill": 157
+      },
+      "stages_seconds": {
+        "codec/batch_2": 0.11418366641737521,
+        "codec/batch_4": 0.13277279119938612,
+        "codec/batch_8": 5.180057542514987,
+        "codec/main": 0.0845323750982061,
+        "host/cache_append_in_place": 0.07790919835679233,
+        "host/codec_state": 0.06241958122700453,
+        "language/decode": 74.714635332115,
+        "language/prefill": 1.3972721258178353
+      },
+      "configuration": "GPU Linear SDPA language",
+      "evidence": "gpu-sdpa-full.json"
+    }
+  ],
+  "waveform_sha256": "6aca5aefaa5ffd01441239718fda39eccb261d81f823ad588850674a2c736b8a",
+  "published": false,
+  "placement_gpu_same": {
+    "stages": {
+      "language/prefill": {
+        "calls": 5,
+        "ane_predictions": 0,
+        "ane_predictions_per_call": [
+          0
+        ],
+        "gpu_intervals": 27,
+        "gpu_intervals_per_call": [
+          5,
+          7
+        ],
+        "median_ane_ms": 0.0,
+        "median_graph_scope_ms": 7.653958,
+        "ane_total_ms": 0.0,
+        "graph_scope_total_ms": 49.566207000000006
+      },
+      "language/decode": {
+        "calls": 245,
+        "ane_predictions": 0,
+        "ane_predictions_per_call": [
+          0
+        ],
+        "gpu_intervals": 1224,
+        "gpu_intervals_per_call": [
+          4,
+          5
+        ],
+        "median_ane_ms": 0.0,
+        "median_graph_scope_ms": 5.862458,
+        "ane_total_ms": 0.0,
+        "graph_scope_total_ms": 1566.575323
+      },
+      "codec/batch_8": {
+        "calls": 30,
+        "ane_predictions": 30,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 3.706562,
+        "median_graph_scope_ms": 4.792125,
+        "ane_total_ms": 114.74454,
+        "graph_scope_total_ms": 148.983458
+      }
+    },
+    "note": "Temporal containment, GPU filtered by process; hardware intervals do not measure ALU or memory-bandwidth utilization."
+  },
+  "placement_gpu_sdpa": {
+    "stages": {
+      "language/prefill": {
+        "calls": 5,
+        "ane_predictions": 0,
+        "ane_predictions_per_call": [
+          0
+        ],
+        "gpu_intervals": 27,
+        "gpu_intervals_per_call": [
+          5,
+          7
+        ],
+        "median_ane_ms": 0.0,
+        "median_graph_scope_ms": 8.326542,
+        "ane_total_ms": 0.0,
+        "graph_scope_total_ms": 52.435042
+      },
+      "language/decode": {
+        "calls": 245,
+        "ane_predictions": 0,
+        "ane_predictions_per_call": [
+          0
+        ],
+        "gpu_intervals": 1247,
+        "gpu_intervals_per_call": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "median_ane_ms": 0.0,
+        "median_graph_scope_ms": 8.692875,
+        "ane_total_ms": 0.0,
+        "graph_scope_total_ms": 2164.896748
+      },
+      "codec/batch_8": {
+        "calls": 30,
+        "ane_predictions": 30,
+        "ane_predictions_per_call": [
+          1
+        ],
+        "gpu_intervals": 0,
+        "gpu_intervals_per_call": [
+          0
+        ],
+        "median_ane_ms": 3.785271,
+        "median_graph_scope_ms": 5.1149585,
+        "ane_total_ms": 122.903708,
+        "graph_scope_total_ms": 159.550372
+      }
+    },
+    "note": "Temporal containment, GPU filtered by process; hardware intervals do not measure ALU or memory-bandwidth utilization."
+  },
+  "sentence_results": [
+    {
+      "audio_seconds": 3.84,
+      "device_preference": "automatic",
+      "latent_frames": 48,
+      "median_seconds": 0.17463300004601479,
+      "memory_scope": "Timed synthesis only; preparation measured separately; excludes WAV writing",
+      "preparation_peak_memory": {
+        "neural_nofootprint_bytes": 124420096,
+        "phys_footprint_bytes": 29082296,
+        "phys_footprint_plus_neural_bytes": 153502392
+      },
+      "preparation_seconds": 0.38461025001015514,
+      "rtfx": 21.988971150860273,
+      "runtime": "Pocket Core AI",
+      "sampled_peak_memory": {
+        "neural_nofootprint_bytes": 147357696,
+        "phys_footprint_bytes": 214516456,
+        "phys_footprint_plus_neural_bytes": 361874152
+      },
+      "seconds": [
+        0.22432312497403473,
+        0.1649716249667108,
+        0.18580633332021534,
+        0.15393749997019768,
+        0.17463300004601479
+      ],
+      "stage_calls": {
+        "codec/batch_8": 30,
+        "host/cache_append_in_place": 500,
+        "host/codec_state": 30,
+        "language/decode": 245,
+        "language/prefill": 5
+      },
+      "stages_seconds": {
+        "codec/batch_8": 0.14045233326032758,
+        "host/cache_append_in_place": 0.0018300418742001057,
+        "host/codec_state": 0.001584624988026917,
+        "language/decode": 0.6683549175504595,
+        "language/prefill": 0.019493791740387678
+      },
+      "evidence": "final-sentence.json"
+    },
+    {
+      "runtime": "Kyutai original PyTorch CPU",
+      "model_revision": "983151f13aaeab1b13c1e5e3c2c383d49a9edf3f",
+      "source_revision": "41cbc84af539ea78a804ffca5f9c6edc1a22ce44",
+      "preparation_seconds": 7.021573791978881,
+      "seconds": [
+        0.5030162920011207,
+        0.5086743340361863,
+        0.4928205000469461,
+        0.4877254160819575,
+        0.5014223749749362
+      ],
+      "median_seconds": 0.5014223749749362,
+      "audio_seconds": 3.92,
+      "rtfx": 7.81776042641883,
+      "process_peak_rss_bytes": 1017020416,
+      "evidence": "reference-sentence.json"
+    }
+  ]
+}

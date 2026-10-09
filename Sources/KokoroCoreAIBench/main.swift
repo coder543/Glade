@@ -70,7 +70,10 @@ import Synchronization
             print("Prepared \(synth.name) in \(prepare) seconds")
             if let plan = option("--chunks") {
                 try await KokoroLongForm.run(synth: synth, planURL: URL(filePath: plan), output: URL(filePath: outputPath),
-                    preparation: prepare, batchSize: batchSize, memory: { peakMemory.withLock { $0 } })
+                    preparation: prepare, batchSize: batchSize, chunkSet: option("--chunk-set") ?? "chunks",
+                    beginMeasurement: { cpuTimings.withLock { $0.removeAll() } },
+                    stageTimings: { cpuTimings.withLock { $0.mapValues { $0.reduce(0,+) } } },
+                    memory: { peakMemory.withLock { $0 } })
                 try await synth.unload()
                 return
             }

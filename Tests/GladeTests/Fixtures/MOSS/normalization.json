@@ -1,0 +1,42 @@
+[
+  {
+    "text": "Hello, this is a test of speech synthesis on Apple Silicon.",
+    "normalized": "Hello, this is a test of speech synthesis on Apple Silicon."
+  },
+  {
+    "text": "  First line.\n\nSecond line!  ",
+    "normalized": "First line.。Second line!"
+  },
+  {
+    "text": "# Heading\n- First point\n2. Second point",
+    "normalized": "Heading。First point。Second point"
+  },
+  {
+    "text": "Contact hello@example.com or https://example.com/a-b?x=1.",
+    "normalized": "Contact hello@example.com or https://example.com/a-b?x=1."
+  },
+  {
+    "text": "中文 text 123 中文。 [pause 3.2s] Next!",
+    "normalized": "中文 text 123中文。[pause 3.2s] Next!"
+  },
+  {
+    "text": "Wait... really?!  Yes!!",
+    "normalized": "Wait。really？！Yes！"
+  },
+  {
+    "text": "【标题】开始。\n《Test》 -- end",
+    "normalized": "标题。开始。Test。end"
+  },
+  {
+    "text": "Read [the docs](https://example.org/docs) and /tmp/file.txt.",
+    "normalized": "Read the docs https://example.org/docs and /tmp/file.txt."
+  },
+  {
+    "text": "foo​bar\r\n next\t line",
+    "normalized": "foobar。next line"
+  },
+  {
+    "text": "I have 1234.5 dollars, 2 apples, and one GPU.",
+    "normalized": "I have 1234.5 dollars, 2 apples, and one GPU."
+  }
+]

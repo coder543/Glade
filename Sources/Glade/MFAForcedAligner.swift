@@ -80,6 +80,12 @@ private final class MFANativeEngine: @unchecked Sendable {
     func cancel() { stt_mfa_cancel(handle) }
 }
 
+public struct MFAAlignedPrefix: Sendable {
+    public let words: [STTWordTiming]
+    /// End of the final completely aligned source word, including punctuation.
+    public let sourceEndUTF16: Int
+}
+
 public actor MFAForcedAligner: STTForcedAligning {
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public let bundle: MFAForcedAlignerBundle
@@ -96,9 +102,28 @@ public actor MFAForcedAligner: STTForcedAligning {
     }
     public func unload() { engine = nil }
     public func wordTimings(pcm: [Float], transcript: String, language: String = "en") async throws -> [STTWordTiming] {
+        let (text, ranges, code, duration) = try await align(pcm: pcm, transcript: transcript, language: language, prefix: false)
+        if text.words.isEmpty { return [] }
+        let words = try text.wordTimings(spans: ranges, duration: duration, allowsPartial: code == 3)
+        if code == 3 {
+            let estimated = text.words.filter { word in word.units.contains { ranges[$0] == nil } }.count
+            logger.notice("Recovered incomplete MFA path: estimated \(estimated) of \(words.count) words in a \(duration) second window")
+        }
+        return words
+    }
+    /// The supplied transcript may continue beyond the end of this audio.
+    /// Returns only complete words on the best acoustic path; no tail interpolation.
+    public func alignedPrefix(pcm: [Float], transcript: String, language: String = "en") async throws -> MFAAlignedPrefix {
+        let (text, ranges, _, duration) = try await align(pcm: pcm, transcript: transcript, language: language, prefix: true)
+        if text.words.isEmpty { return MFAAlignedPrefix(words: [], sourceEndUTF16: 0) }
+        let words = try text.verifiedPrefix(spans: ranges, duration: duration)
+        return MFAAlignedPrefix(words: words, sourceEndUTF16: words.isEmpty ? 0 : text.words[words.count-1].sourceEndUTF16)
+    }
+    private func align(pcm: [Float], transcript: String, language: String, prefix: Bool) async throws
+        -> (MFAAlignmentText, [Range<Int>?], Int32, Double) {
         guard await isLanguageQualified(language) else { throw GraniteError.invalidBundle("MFA English alignment requires English text") }
         let text = MFAAlignmentText(transcript: transcript)
-        if text.words.isEmpty { return [] }
+        if text.words.isEmpty { return (text, [], 0, Double(pcm.count)/16000) }
         guard text.units.count <= 4096 else { throw GraniteError.invalidBundle("MFA transcript exceeds its bounded word count") }
         guard !pcm.isEmpty, pcm.count <= Int(bundle.maximumAudioSeconds * 16000), pcm.allSatisfy(\.isFinite) else {
             throw GraniteError.invalidBundle("MFA audio must be finite 16 kHz PCM within its bounded alignment window")
@@ -111,7 +136,8 @@ public actor MFAForcedAligner: STTForcedAligning {
         let code = try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return pcm.withUnsafeBufferPointer { samples in
-                stt_mfa_align(engine.handle, samples.baseAddress, Int32(samples.count), text.units.joined(separator: " "),
+                let align = prefix ? stt_mfa_align_prefix : stt_mfa_align
+                return align(engine.handle, samples.baseAddress, Int32(samples.count), text.units.joined(separator: " "),
                     &spans, Int32(spans.count), &error, error.count)
             }
         } onCancel: { engine.cancel() }
@@ -123,17 +149,13 @@ public actor MFAForcedAligner: STTForcedAligning {
             span.start_frame >= 0 && span.end_frame > span.start_frame
                 ? Int(span.start_frame)..<Int(span.end_frame) : nil
         }
-        let words = try text.wordTimings(spans: ranges, duration: duration, allowsPartial: code == 3)
-        if code == 3 {
-            let estimated = text.words.filter { word in word.units.contains { ranges[$0] == nil } }.count
-            logger.notice("Recovered incomplete MFA path: estimated \(estimated) of \(words.count) words in a \(duration) second window")
-        }
-        return words
+        return (text, ranges, code, duration)
     }
+
 }
 
 struct MFAAlignmentText {
-    struct Word { let text: String; let units: Range<Int> }
+    struct Word { let text: String; let units: Range<Int>; let sourceEndUTF16: Int }
     var words: [Word] = []
     var units: [String] = []
 
@@ -143,16 +165,7 @@ struct MFAAlignmentText {
         guard spans.count == units.count, duration.isFinite, duration > 0 else {
             throw GraniteError.invalidBundle("MFA returned invalid word spans")
         }
-        var result: [STTWordTiming] = []
-        for word in words {
-            guard word.units.allSatisfy({ spans[$0] != nil }) else { break }
-            let first = spans[word.units.lowerBound]!, last = spans[word.units.upperBound - 1]!
-            let start = Double(first.lowerBound) * 0.01, end = min(duration, Double(last.upperBound) * 0.01)
-            guard end > start, start >= (result.last?.endSeconds ?? 0), start < duration else {
-                throw GraniteError.invalidBundle("MFA returned an invalid word boundary")
-            }
-            result.append(.init(text: word.text, startSeconds: start, endSeconds: end))
-        }
+        var result = try verifiedPrefix(spans: spans, duration: duration)
         let missing = words.count - result.count
         guard missing > 0 else { return result }
         let start = result.last?.endSeconds ?? 0
@@ -172,10 +185,29 @@ struct MFAAlignmentText {
         }
         return result
     }
+    func verifiedPrefix(spans: [Range<Int>?], duration: Double) throws -> [STTWordTiming] {
+        guard spans.count == units.count, duration.isFinite, duration > 0 else {
+            throw GraniteError.invalidBundle("MFA returned invalid word spans")
+        }
+        var result: [STTWordTiming] = []
+        for word in words {
+            guard word.units.allSatisfy({ spans[$0] != nil }) else { break }
+            let first = spans[word.units.lowerBound]!, last = spans[word.units.upperBound - 1]!
+            let start = Double(first.lowerBound) * 0.01, end = min(duration, Double(last.upperBound) * 0.01)
+            guard end > start, start >= (result.last?.endSeconds ?? 0), start < duration else {
+                throw GraniteError.invalidBundle("MFA returned an invalid word boundary")
+            }
+            result.append(.init(text: word.text, startSeconds: start, endSeconds: end))
+        }
+        return result
+    }
     init(transcript: String) {
         let expression = try! NSRegularExpression(pattern: "[a-z0-9]+(?:'[a-z]+)*")
         let number = NumberFormatter(); number.locale = Locale(identifier: "en_US"); number.numberStyle = .spellOut
-        for token in transcript.split(whereSeparator: \.isWhitespace).map(String.init) {
+        let sourceText = transcript as NSString
+        let tokens = try! NSRegularExpression(pattern: #"\S+"#)
+        for match in tokens.matches(in: transcript, range: NSRange(location: 0, length: sourceText.length)) {
+            let token = sourceText.substring(with: match.range)
             let folded = token.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US"))
                 .replacingOccurrences(of: "’", with: "'").lowercased()
             let numeric = folded.trimmingCharacters(in: CharacterSet(charactersIn: ".,!?:;"))
@@ -187,7 +219,7 @@ struct MFAAlignmentText {
                 .map { source.substring(with: $0.range) }
             guard !normalizedWords.isEmpty else { continue }
             let first = units.count; units += normalizedWords
-            words.append(.init(text: token, units: first..<units.count))
+            words.append(.init(text: token, units: first..<units.count, sourceEndUTF16: NSMaxRange(match.range)))
         }
     }
 }

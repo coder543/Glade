@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Incremental decoding, downmixing and stateful resampling to mono 16 kHz.
+/// Incremental decoding, downmixing and stateful resampling to mono audio.
 /// The converter remains alive through EOF, including its final delayed samples.
 public final class STTAudioFileReader {
     private let file: AVAudioFile
@@ -10,11 +10,12 @@ public final class STTAudioFileReader {
     private var ended = false
     public let duration: Double
 
-    public init(url: URL) throws {
+    public init(url: URL, sampleRate: Double = 16_000) throws {
         file = try AVAudioFile(forReading: url)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
+        guard sampleRate.isFinite, (8000...192000).contains(sampleRate),
+              let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
               let converter = AVAudioConverter(from: file.processingFormat, to: format) else {
-            throw GraniteError.invalidBundle("unable to convert audio to mono 16 kHz")
+            throw GraniteError.invalidBundle("unable to convert audio to the requested mono sample rate")
         }
         self.format = format
         self.converter = converter
@@ -27,7 +28,7 @@ public final class STTAudioFileReader {
             throw GraniteError.invalidBundle("audio read duration must be between 0 and 60 seconds")
         }
         guard !ended else { return nil }
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(max(1, seconds * 16_000))) else {
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(max(1, seconds * format.sampleRate))) else {
             throw CocoaError(.fileReadUnknown)
         }
         var inputError: Error?

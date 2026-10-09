@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "runs": [
+    {
+      "audio_seconds": 266.56,
+      "synthesis_seconds": 202.44402366667055,
+      "rtfx": 1.316709652238972,
+      "first_audio_seconds": 79.84962349990383,
+      "preparation_seconds": 2.50431991671212,
+      "mode": "serial",
+      "decoder_seconds": 180.3058836660348,
+      "codec_seconds": 12.813389666611329,
+      "overlapped_language_seconds": 0,
+      "task_ledger_peak_gib": 3.338243320584297,
+      "system_delta_gib": {
+        "system_compressed_bytes": 10.94866943359375,
+        "system_decompressed_bytes": 7.0594482421875,
+        "system_swapout_bytes": 0.0,
+        "system_swapin_bytes": 0.004974365234375
+      }
+    },
+    {
+      "audio_seconds": 266.56,
+      "synthesis_seconds": 200.40664216666482,
+      "rtfx": 1.3300956351452655,
+      "first_audio_seconds": 83.2994980000658,
+      "preparation_seconds": 1.9750902083469555,
+      "mode": "overlap",
+      "decoder_seconds": 187.84583191398997,
+      "codec_seconds": 17.246772916871123,
+      "overlapped_language_seconds": 14.934874123893678,
+      "task_ledger_peak_gib": 3.4509598165750504,
+      "system_delta_gib": {
+        "system_compressed_bytes": 4.7390289306640625,
+        "system_decompressed_bytes": 3.2309112548828125,
+        "system_swapout_bytes": 0.0,
+        "system_swapin_bytes": 0.0129547119140625
+      }
+    }
+  ],
+  "exact_waveform_matches": {
+    "chunk-0000.wav": true,
+    "chunk-0001.wav": true,
+    "chunk-0002-0000.wav": true,
+    "chunk-0002-0001.wav": true,
+    "chunk-0003.wav": true
+  },
+  "generation_limit": 2000,
+  "runout_source_orders": [
+    [
+      2
+    ]
+  ],
+  "note": "One run per policy. Both hit the same generation limit and regenerated source unit 2 as two smaller pieces. WAV callback writes are included."
+}

@@ -5,17 +5,20 @@ import Glade
 
 enum KokoroLongForm {
     static func run(synth: TTSRuntime, planURL: URL, output: URL, preparation: Double,
-                    batchSize: Int,
+                    batchSize: Int, chunkSet: String,
+                    beginMeasurement: @Sendable () -> Void,
+                    stageTimings: @Sendable () -> [String: Double],
                     memory: @Sendable () -> [String: UInt64]) async throws {
         let data = try Data(contentsOf: planURL)
         let plan = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        guard let chunks = plan?["chunks"] as? [[String: Any]], !chunks.isEmpty,
+        guard ["chunks", "native_chunks"].contains(chunkSet), let chunks = plan?[chunkSet] as? [[String: Any]], !chunks.isEmpty,
               let first = chunks.first?["phonemes"] as? String else { throw KokoroError.invalidBundle("invalid long-form plan") }
         let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
         let waveURL = URL(filePath: output.path + ".wav")
         let file = try AVAudioFile(forWriting: waveURL, settings: format.settings)
         // Warm the graph, while keeping exactly the same real phonemes as the timed pass.
         _ = try await render(first, synth: synth, seed: 42)
+        beginMeasurement()
         var records: [[String: Any]] = [], samples = 0, inference = 0.0
         let start = ProcessInfo.processInfo.systemUptime
         do {
@@ -45,34 +48,26 @@ enum KokoroLongForm {
                 }
             }
             try save(records, samples: samples, inference: inference, wall: ProcessInfo.processInfo.systemUptime-start,
-                     preparation: preparation, batchSize: batchSize, planData: data, completed: true, error: nil, memory: memory(), to: output, waveform: waveURL)
+                     preparation: preparation, batchSize: batchSize, chunkSet: chunkSet, stages: stageTimings(), planData: data, completed: true, error: nil, memory: memory(), to: output, waveform: waveURL)
         } catch {
             try save(records, samples: samples, inference: inference, wall: ProcessInfo.processInfo.systemUptime-start,
-                     preparation: preparation, batchSize: batchSize, planData: data, completed: false, error: error.localizedDescription, memory: memory(), to: output, waveform: waveURL)
+                     preparation: preparation, batchSize: batchSize, chunkSet: chunkSet, stages: stageTimings(), planData: data, completed: false, error: error.localizedDescription, memory: memory(), to: output, waveform: waveURL)
             throw error
         }
         print("Core AI \(Double(samples)/24000)s audio in \(inference)s: \(Double(samples)/24000/inference)x")
     }
 
     private static func render(_ phonemes: String, synth: TTSRuntime, seed: UInt64) async throws -> [(String, KokoroSynthesis)] {
-        do { return [(phonemes, try await synth.synthesize(phonemes: phonemes, seed: seed))] }
-        catch KokoroError.audioTooLong {
-            let scalars = Array(phonemes.unicodeScalars)
-            let cuts = scalars.indices.filter { Character(scalars[$0]).isWhitespace && $0 > 0 && $0+1 < scalars.count }
-            guard let cut = cuts.min(by: { abs($0-scalars.count/2) < abs($1-scalars.count/2) }) else { throw KokoroError.audioTooLong }
-            let left = String(String.UnicodeScalarView(scalars[..<cut]))
-            let right = String(String.UnicodeScalarView(scalars[(cut+1)...]))
-            let a = try await render(left, synth: synth, seed: seed)
-            let b = try await render(right, synth: synth, seed: seed+1)
-            return a+b
-        }
+        // Qualification must retain the supplied prosodic context. An insufficient
+        // profile reports an error instead of silently inventing additional cuts.
+        return [(phonemes, try await synth.synthesize(phonemes: phonemes, seed: seed))]
     }
 
     private static func save(_ records: [[String: Any]], samples: Int, inference: Double, wall: Double,
-                             preparation: Double, batchSize: Int, planData: Data, completed: Bool, error: String?, memory: [String: UInt64],
+                             preparation: Double, batchSize: Int, chunkSet: String, stages: [String: Double], planData: Data, completed: Bool, error: String?, memory: [String: UInt64],
                              to url: URL, waveform: URL) throws {
         var report: [String: Any] = ["runtime":"Core AI", "completed":completed,"chunks":records,"vocoder_batch_size":batchSize,
-            "plan_sha256":SHA256.hash(data: planData).map { String(format:"%02x",$0) }.joined(),
+            "chunk_set":chunkSet,"stages_seconds":stages,"plan_sha256":SHA256.hash(data: planData).map { String(format:"%02x",$0) }.joined(),
             "preparation_seconds":preparation,"synthesis_seconds":inference,"wall_seconds_with_wav":wall,
             "audio_seconds":Double(samples)/24000,"rtfx":Double(samples)/24000/max(inference,1e-9),
             "sampled_peak_memory":memory,"waveform":waveform.path]

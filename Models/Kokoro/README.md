@@ -18,7 +18,7 @@ The qualified layout uses public Apple APIs:
 | --- | --- |
 | Text ALBERT and CNN | Core AI, ANE preferred |
 | Duration/text/shared bidirectional LSTMs | CPU Accelerate, FP32; input projections batched across positions |
-| F0/noise prediction and acoustic decoder | Core AI, ANE preferred |
+| F0/noise prediction and acoustic decoder | Core AI; ANE for compact profiles, GPU for native context |
 | Harmonic source and 20-point STFT | Native CPU |
 | Convolutional waveform generator | Core AI, explicitly GPU preferred |
 | 20-point inverse STFT / overlap-add | Native CPU |
@@ -47,9 +47,16 @@ placement. **This is not a qualified all-ANE vocoder.** See the
   not promise PyTorch's exact RNG sequence. A matched Gaussian fixture is
   available for numerical qualification.
 
-The general experiment has 128 token slots including the two boundary tokens,
-256 acoustic frames (up to 6.4 seconds generated audio), and the `af_heart` and
-`am_adam` voice tables. Smaller experiments use the same learned weights.
+The native-context experiment has **512 token slots** including two boundary
+tokens and **1,280 acoustic frames** (32 seconds of generated audio). It retains
+upstream's up-to-510-phoneme chunks, including full-utterance normalization.
+Text executes on ANE; prosody, acoustic decoding and the vocoder use GPU.
+The M3 ANE compiler rejects the larger prosody/acoustic graphs, and attempted
+exact reduction rewrites did not produce a qualified ANE replacement.
+The compact long-form control uses 96 token slots and 192 acoustic frames, with
+ANE prosody/acoustic decoding. Both profiles retain the same learned weights
+and `af_heart` / `am_adam` voice tables; measured voice qualification uses
+`af_heart`. See [native-context results](../../Benchmarks/Kokoro/NativeContext.md).
 Over-capacity input throws; it is not silently truncated or split.
 
 ## Swift
@@ -71,6 +78,13 @@ Grapheme-to-phoneme conversion is separate, as in upstream `KModel`. The export
 and reference scripts use the original Misaki `KPipeline(model=False)`. This
 prototype does not yet supply a Swift G2P frontend or paragraph scheduling.
 
+The full native-context Moon pass preserves all 41 upstream chunks (up to
+509 phonemes), generating 12 min 13 s in 34.44 seconds (21.3×). The compact
+64-symbol benchmark covers the same phonemes but changes utterance boundaries
+and therefore does not establish equivalent prosody. Native context is the
+recommended long-form experiment. Its download is 189.7 MB, only about 106 KB
+larger than the compact control, while accounted runtime memory rises to 1.31 GiB.
+
 ## Export and run
 
 Authoring dependencies tested: Python 3.11, PyTorch 2.9.0, transformers 5.12.1,
@@ -81,7 +95,7 @@ snapshot, then verify its files against the Hub's recorded hashes.
 
 ```sh
 python Models/Kokoro/export.py --checkpoint /path/to/upstream \
-  --output /path/to/bundle --tokens 128 --frames 256
+  --output /path/to/bundle --tokens 512 --frames 1280 --frontend-device gpu
 swift build -c release --product kokoro-coreai-bench
 .build/release/kokoro-coreai-bench --model /path/to/bundle \
   --phonemes 'həlˈO.' --output /path/to/result.json --runs 5
@@ -92,6 +106,13 @@ CPU recurrence, all neural stages, harmonic synthesis and inverse STFT. G2P,
 preparation and WAV file writing are separate. `--clear-caches` invalidates only
 this bundle's entries through the public Core AI cache API. This does not prove
 that every underlying driver/compiler cache is cold.
+
+Export defaults select the native-context profile. For the compact control,
+pass `--tokens 96 --frames 192 --frontend-device ane`. An optional
+`--phonemes-file` supplies an exact longer reference fixture without re-running
+G2P. Long-form benchmarks select the supplied original plan with
+`--chunks PLAN --chunk-set native_chunks`; they report a capacity error rather
+than silently making additional cuts.
 
 `--fixture` uses the source Gaussian samples and durations for comparisons;
 normal performance reports do not use that override. Graph fixtures and audio

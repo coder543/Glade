@@ -155,8 +155,11 @@ FluidAudio, and the distinction between placement and occupancy.
 | Nemotron 3 Diarization | [Mac comparison and source accuracy](../Benchmarks/NemotronDiarization/README.md) |
 | Native and forced word timings | [Alignment qualification](../Benchmarks/Alignment/README.md) |
 | Qwen3 ForcedAligner | [Export, numerical controls, runtime and preparation](../Models/QwenForcedAligner/README.md) |
-| Kokoro synthesis | [Runtime and long-form controls](../Benchmarks/Kokoro/README.md) |
+| Kokoro synthesis | [Runtime controls](../Benchmarks/Kokoro/README.md) and [native 510-phoneme context](../Benchmarks/Kokoro/NativeContext.md) |
 | Paradee synthesis | [Mac speed, placement, memory and intelligibility](../Benchmarks/Paradee/README.md) |
+| Pocket synthesis | [Mac speed, original-author comparison, placement and intelligibility](../Benchmarks/Pocket/README.md) |
+| MOSS synthesis | [Generation/codec controls](../Benchmarks/MOSS/README.md) and [mapped weights, memory and phase switching](../Benchmarks/MOSS/NativeMemory.md) |
+| Shared synthesis interfaces | [All four backends, incremental recovery and MFA word timings](../Benchmarks/TTS/SharedInterfaces.md) |
 | Apple Watch Core ML profiles | [Preparation, inference, and scheduling comparisons](../Benchmarks/WatchCoreML/README.md) |
 
 For comparisons with other runtimes, start with

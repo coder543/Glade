@@ -1,0 +1,89 @@
+{
+  "runs": [
+    {
+      "audio_seconds": 99.44,
+      "synthesis_seconds": 74.03171504172496,
+      "rtfx": 1.3432081094427528,
+      "preparation_seconds": 0.8421667499933392,
+      "first_audio_seconds": 17.469756541773677,
+      "phases": [
+        {
+          "liveLanes": 2,
+          "queuedUnits": 2,
+          "releasedGPUBytes": 0,
+          "reloadSeconds": 0,
+          "renderSeconds": 2.209838041686453,
+          "unloadSeconds": 0
+        },
+        {
+          "liveLanes": 0,
+          "queuedUnits": 2,
+          "releasedGPUBytes": 0,
+          "reloadSeconds": 0,
+          "renderSeconds": 7.133777666604146,
+          "unloadSeconds": 0
+        }
+      ],
+      "name": "mapped-readonly-resident",
+      "decoder_seconds": 57.70879475097172,
+      "prefill_seconds": 6.872132708434947,
+      "codec_seconds": 8.48732970841229,
+      "task_peak_gib_excluding_clean_file_pages": 1.0177623927593231,
+      "system_delta_gib": {
+        "system_compressed_bytes": 8.497344970703125,
+        "system_decompressed_bytes": 4.546875,
+        "system_swapout_bytes": 0.0,
+        "system_swapin_bytes": 0.01190185546875
+      }
+    },
+    {
+      "audio_seconds": 99.44,
+      "synthesis_seconds": 80.62841704173479,
+      "rtfx": 1.2333120709603906,
+      "preparation_seconds": 0.5157522083027288,
+      "first_audio_seconds": 18.144111125031486,
+      "phases": [
+        {
+          "liveLanes": 2,
+          "queuedUnits": 2,
+          "releasedGPUBytes": 5038760302,
+          "reloadSeconds": 0.014296708279289305,
+          "renderSeconds": 1.2846005000174046,
+          "resumeToFirstStepSeconds": 0.24107341677881777,
+          "unloadSeconds": 0.13595937506761402
+        },
+        {
+          "liveLanes": 0,
+          "queuedUnits": 2,
+          "releasedGPUBytes": 5038374912,
+          "reloadSeconds": 0,
+          "renderSeconds": 4.837085166713223,
+          "unloadSeconds": 0.12163162499200553
+        }
+      ],
+      "name": "mapped-readonly-release",
+      "decoder_seconds": 69.02993942063767,
+      "prefill_seconds": 5.078633416676894,
+      "codec_seconds": 5.337843041750602,
+      "task_peak_gib_excluding_clean_file_pages": 2.7298446595668793,
+      "system_delta_gib": {
+        "system_compressed_bytes": 1.4330291748046875,
+        "system_decompressed_bytes": 2.550628662109375,
+        "system_swapout_bytes": 0.0,
+        "system_swapin_bytes": 0.18890380859375
+      }
+    }
+  ],
+  "exact_waveform_matches": {
+    "chunk-0000.wav": true,
+    "chunk-0001.wav": true,
+    "chunk-0002.wav": true,
+    "chunk-0003.wav": true
+  },
+  "note": "Single runs; file-backed weights excluded from task footprint. No claim that timing difference is wholly due to policy.",
+  "date": "2026-10-08",
+  "hardware": "M3 MacBook Air, 16 GB",
+  "os": "macOS 27.0.1",
+  "weight_bytes": 5036571136,
+  "mapped_file_bytes": 5038374912
+}

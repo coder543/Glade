@@ -17,7 +17,14 @@ let package = Package(
         .executable(name: "qwen-asr-coreai-bench", targets: ["QwenASRCoreAIBench"]),
         .executable(name: "mfa-align-bench", targets: ["MFAAlignBench"]),
         .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"]),
-        .executable(name: "tts-coreai-bench", targets: ["KokoroCoreAIBench"])
+        .executable(name: "tts-coreai-bench", targets: ["KokoroCoreAIBench"]),
+        .executable(name: "pocket-coreai-bench", targets: ["PocketCoreAIBench"]),
+        .library(name: "GladeMOSS", targets: ["GladeMOSS"]),
+        .executable(name: "moss-tts-bench", targets: ["MOSSTTSBench"]),
+        .executable(name: "tts-session-bench", targets: ["TTSSessionBench"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/ml-explore/mlx-swift", from: "0.32.3")
     ],
     targets: [
         .target(name: "STTMFA", exclude: ["vendor/provenance.json"], publicHeadersPath: "include", cxxSettings: [
@@ -41,6 +48,14 @@ let package = Package(
         .executableTarget(name: "QwenASRCoreAIBench", dependencies: ["Glade"]),
         .executableTarget(name: "MFAAlignBench", dependencies: ["Glade"]),
         .executableTarget(name: "KokoroCoreAIBench", dependencies: ["Glade"]),
+        .executableTarget(name: "PocketCoreAIBench", dependencies: ["Glade"]),
+        // Optional GPU language backend. Existing Core AI clients do not link MLX.
+        .target(name: "GladeMOSS", dependencies: ["Glade",
+            .product(name: "MLX", package: "mlx-swift"),
+            .product(name: "MLXNN", package: "mlx-swift")]),
+        .executableTarget(name: "MOSSTTSBench", dependencies: ["Glade", "GladeMOSS"]),
+        .executableTarget(name: "TTSSessionBench", dependencies: ["Glade", "GladeMOSS"]),
+        .testTarget(name: "GladeMOSSTests", dependencies: ["GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
         .testTarget(name: "GladeTests", dependencies: ["Glade", "STTAccelerate"], resources: [.process("Fixtures")])
     ],
     cxxLanguageStandard: .cxx17

@@ -107,3 +107,11 @@ private actor BoundedTestAligner: STTForcedAligning {
     #expect(await fake.calls.allSatisfy { $0.0 <= 3*16000 })
     try await live.unload()
 }
+@Test func mfaPrefixDoesNotInventTheUnspokenRemainder() throws {
+    let text = MFAAlignmentText(transcript: "  Hello, world. The rest is not spoken.")
+    let spans: [Range<Int>?] = [0..<10, 12..<40] + Array(repeating: nil, count: text.units.count-2)
+    let prefix = try text.verifiedPrefix(spans: spans, duration: 0.5)
+    #expect(prefix.map(\.text) == ["Hello,", "world."])
+    #expect(text.words[1].sourceEndUTF16 == 15)
+    #expect(throws: (any Error).self) { try text.wordTimings(spans: spans, duration: 0.5, allowsPartial: true) }
+}
