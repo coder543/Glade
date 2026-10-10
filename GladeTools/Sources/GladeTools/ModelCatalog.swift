@@ -36,7 +36,10 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
         }
         if [.kokoro,.paradee].contains(family),first == "frontend" { return true }
         if family == .pocket, first == "profiles" { return true }
-        if components.count > 1 { return first.hasSuffix(".aimodel") || first.hasSuffix(".aimodelc") || family == .hybridCoreML && first.hasSuffix(".mlpackage") }
+        if components.count > 1 {
+            return first.hasSuffix(".aimodel") || first.hasSuffix(".aimodelc")
+                || family == .hybridCoreML && first.hasSuffix(".mlmodelc")
+        }
         return ["json", "f16", "f32", "bin", "safetensors"].contains(URL(filePath: path).pathExtension)
             || ["LICENSE", "NOTICE", "CODE-LICENSE", "README.md"].contains(path)
     }
@@ -67,6 +70,15 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
 }
 
 public enum GladeModelCatalog {
+    private static var coreMLPrefix: String {
+        #if os(iOS)
+            "coreml-ios/"
+        #elseif os(watchOS)
+            "coreml-watch/"
+        #else
+            "coreml-macos/"
+        #endif
+    }
     public static let models: [ToolModel] = [
         .init("cohere", "Cohere Transcribe", "coder543/cohere-transcribe-glade", task: .asr, family: .cohere),
         .init("qwen-asr", "Qwen3-ASR 1.7B", "coder543/qwen3-asr-1.7b-glade", task: .asr, family: .qwenASR),
@@ -79,7 +91,10 @@ public enum GladeModelCatalog {
         .init("granite-4.1", "Granite 4.1 NAR", "coder543/granite-speech-4.1-2b-nar-glade", task: .asr, family: .granite),
         .init("parakeet-110-fast", "Parakeet 110M · Fast", "coder543/parakeet-tdt-ctc-110m-glade", prefix: "fast/", task: .asr, family: .hybrid),
         .init("parakeet-110-quality", "Parakeet 110M · Quality", "coder543/parakeet-tdt-ctc-110m-glade", prefix: "quality/", task: .asr, family: .hybrid),
-        .init("parakeet-110-coreml", "Parakeet 110M · Core ML", "coder543/parakeet-tdt-ctc-110m-glade", prefix: "coreml/", task: .asr, family: .hybridCoreML),
+        .init(
+            "parakeet-110-coreml", "Parakeet 110M · Core ML",
+            "coder543/parakeet-tdt-ctc-110m-glade", prefix: coreMLPrefix, task: .asr,
+            family: .hybridCoreML),
         .init("phonon-lut4", "Phonon-2 · Compact", "coder543/phonon-2-glade-experimental", prefix: "lut4/", task: .asr, family: .parakeet),
         .init("phonon-lut6", "Phonon-2 · Fast", "coder543/phonon-2-glade-experimental", prefix: "lut6/", task: .asr, family: .parakeet),
         .init("phonon-size", "Phonon-2 · Smallest", "coder543/phonon-2-glade-experimental", prefix: "size/", task: .asr, family: .parakeet),

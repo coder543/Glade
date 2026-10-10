@@ -4,6 +4,19 @@ import Testing
 
 /// Synthetic decoder data only. No checkpoint, MLModel load or prediction.
 struct CoreMLDecoderLifetimeTests {
+    @Test func watchAuthoringGraphNamesStillLoadCompiledBundle() async throws {
+        let directory = try fixture(streaming: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("metadata.json")
+        var metadata =
+            try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        metadata["graphs"] = ["subsampling.mlpackage", "encoder_0.mlpackage"]
+        try JSONSerialization.data(withJSONObject: metadata).write(to: url)
+        let runtime = try CoreMLParakeetTDTTranscriber(directory: directory)
+        #expect(await runtime.hasLoadedCPUDecoder)
+        await runtime.unload()
+    }
+
     @Test func unloadedFinalRuntimeReleasesCPUWeightsEvenWhileRetained() async throws {
         let directory = try fixture(streaming: false)
         defer { try? FileManager.default.removeItem(at: directory) }

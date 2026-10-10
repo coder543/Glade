@@ -5,6 +5,8 @@ __pycache__/
 *.pyc
 *.aimodel
 *.aimodelc/
+*.mlmodelc/
+*.mlpackage/
 *.trace/
 *.wav
 *.f16

@@ -99,13 +99,17 @@ Boundary validity does not establish human-annotated word-boundary accuracy.
 See [Mac/iPhone performance and accuracy](../../Benchmarks/Parakeet110M/README.md)
 for measurements and their limits. Mac and iPhone qualification passed;
 the [published repository](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade)
-contains Fast and Quality profiles plus the portable Core ML bonus. The latter
-uses the same source graphs on all three qualified devices and host CPU TDT
-decoding; it is a tensor-graph distribution, not a second public library backend.
+contains Fast and Quality profiles plus compiled Core ML bundles under
+`coreml-macos/`, `coreml-ios/`, and `coreml-watch/`. These use the same qualified
+source graphs and host CPU TDT decoding. `CoreMLHybridTranscriber` loads the
+compiled graphs directly and supports TDT and CTC decoding.
 
 Use `Models/Distribution/package.py --profile fast|quality` to strip Core AI
 compiler source locations and preserve the profile's original scheduling.
-`package_coreml.py` copies the qualified source ML packages and publishes their
-geometry and CPU+ANE/concurrency4 policy without shipping compiled caches.
+Compile authoring graphs with `xcrun coremlcompiler compile` for the intended
+platform and deployment target 27.0. `package_coreml.py` validates the compiled
+graphs' public input/output metadata and copies `.mlmodelc` directories with
+the host sidecars and CPU+ANE/concurrency4 policy. Device specialization still
+happens when Core ML loads these distributions.
 See [MODEL_CARD.md](MODEL_CARD.md) for the published performance, specialization
 and attribution information.

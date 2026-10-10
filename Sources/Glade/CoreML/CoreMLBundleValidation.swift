@@ -9,8 +9,12 @@ enum CoreMLBundleValidation {
     }
 
     static func requireGraphs(_ graphs: [String], names: [String]) throws {
-        // Compilation preserves graph identity while replacing package suffixes.
-        guard graphs == names.map({ $0+".mlpackage" }) || graphs == names.map({ $0+".mlmodelc" }) else {
+        // Some published Watch bundles retain authoring names in metadata.
+        // Their runtimes load fixed .mlmodelc paths and never compile packages.
+        guard
+            graphs == names.map({ $0 + ".mlmodelc" })
+                || graphs == names.map({ $0 + ".mlpackage" })
+        else {
             throw GraniteError.invalidBundle("unexpected Core ML graph list")
         }
     }

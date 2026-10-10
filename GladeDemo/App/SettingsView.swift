@@ -87,7 +87,10 @@ struct SettingsView: View {
                         if model.task == .tts { Button("Languages") { store.languageModel = model } }
                         Button("Bundle metadata") { inspected = model }
                         Button("Prepare & inspect") { inspected = model; store.prepare(model) }.disabled(store.busy)
-                        if model.family != .mfa { Button("Clear preparation cache") { store.clearCache(model) }.disabled(store.busy) }
+                        if model.family != .mfa && model.family != .hybridCoreML {
+                            Button("Clear preparation cache") { store.clearCache(model) }.disabled(
+                                store.busy)
+                        }
                         Button("Remove",role:.destructive) { deletion = model }.disabled(store.busy)
                     } label: { Image(systemName:"ellipsis.circle") }.accessibilityLabel("\(model.name) actions")
                 } else {

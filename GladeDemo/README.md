@@ -3,7 +3,7 @@
 A SwiftUI speech playground for iOS 27 and macOS 27 on Apple silicon. Open
 `GladeDemo.xcodeproj`, select the GladeDemo scheme, and choose My Mac or an iPhone.
 SwiftModelHub is resolved as a package dependency. Core AI inference needs a
-physical iPhone; simulator builds support the interface and portable Core ML.
+physical iPhone; simulator builds support the interface and Core ML.
 The default iOS target uses ordinary development signing; it does not require an
 Increased Memory Limit provisioning capability. MOSS remains unqualified on the
 8 GB iPhone tested here; its Mac path is supported.
@@ -55,7 +55,9 @@ consumes PCM immediately, without playback sleeps. MOSS records peak actual lane
 and KV allocation bounds. Initial preparation is separate; phase reloads remain
 inside the phased runtime. Previous measurements persist and can be shared as JSON.
 
-The portable Core ML 110M profile is included. The other published Core ML
+The compiled Core ML 110M profile is included. Downloads select `coreml-macos/`
+on Mac and `coreml-ios/` on iPhone. The runtime loads `.mlmodelc` graphs directly;
+first use can still include device specialization. The other published Core ML
 archives target watchOS and are not selected by this iOS/macOS catalog.
 
 ## Example resources

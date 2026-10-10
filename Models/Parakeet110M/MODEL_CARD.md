@@ -14,7 +14,7 @@ tags:
 
 # Parakeet TDT–CTC 110M for Core AI
 
-Apple Neural Engine conversions of [NVIDIA's Parakeet TDT–CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Each Core AI profile supports **TDT and CTC decoding from the same encoder**, with native token and word timings. A portable Core ML graph bundle is included as a bonus, qualified on Mac, iPhone and Apple Watch.
+Apple Neural Engine conversions of [NVIDIA's Parakeet TDT–CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Each Core AI profile supports **TDT and CTC decoding from the same encoder**, with native token and word timings. Compiled Core ML graph bundles are also available for Mac, iPhone and Apple Watch.
 
 The English model has a 17-layer, 512-wide FastConformer encoder, a one-layer 640-wide LSTM TDT predictor, and a separate CTC head. These conversions preserve the original weights without retraining. W8A16 compresses learned acoustic matrices; sensitive convolution outputs and relative-position projections retain FP16 precision. The TDT graph uses FP16; the optional CPU predictor uses the original FP32 weights.
 
@@ -26,11 +26,15 @@ Download one complete directory, including its metadata and sidecars:
 | --- | --- | --- | ---: | ---: |
 | [fast/](fast) | Core AI | Fixed cuts, up to 15 seconds | 192 | 144.7 MB |
 | [quality/](quality) | Core AI | Fixed cuts, up to 120 seconds | 1,504 | 149.7 MB |
-| [coreml/](coreml) | Core ML | Fixed cuts, up to 15 seconds | 192 | 141.3 MB |
+| [coreml-macos/](coreml-macos) | Core ML · macOS | Fixed cuts, up to 15 seconds | 192 | 141.3 MB |
+| [coreml-ios/](coreml-ios) | Core ML · iOS | Fixed cuts, up to 15 seconds | 192 | 141.3 MB |
+| [coreml-watch/](coreml-watch) | Core ML · watchOS | Fixed cuts, up to 15 seconds | 192 | 141.3 MB |
 
 Fast favors throughput. Quality provides more context and had lower WER on the tested speech, at a substantial runtime cost. This is a result on one recording, not a broad accuracy ranking. Both retain full bidirectional attention within each chunk; longer recordings are processed through contiguous chunks without dropping samples. These chunk lengths are distribution policies, not the upstream model's maximum supported context. There is no VAD or silence removal in these policies.
 
-Core AI requires a physical Apple device with macOS/iOS 27 and Core AI support. The Core ML graphs were qualified on macOS/iOS/watchOS 27.0.1. These are source `.aimodel` and `.mlpackage` assets, not architecture-specific compiled caches; first use includes device specialization. Core AI could not execute the model on the tested Watch release; Core ML CPU+ANE did.
+Core AI requires a physical Apple device with macOS/iOS 27 and Core AI support and distributes source `.aimodel` assets. Each Core ML platform directory contains `.mlmodelc` graphs compiled with Xcode 27 for deployment target 27.0. Load those graphs directly; Core ML still performs device specialization during loading. The original authoring packages are available under [coreml/](coreml).
+
+The Core ML source graphs were qualified on macOS/iOS/watchOS 27.0.1. The compiled distributions were added October 10, 2026, with weight files verified against the published sources and a macOS CPU load/prediction check. Their iPhone and Watch loads have not been remeasured. The performance and quality measurements below describe the October 1 qualification. Core AI could not execute the model on the tested Watch release; Core ML CPU+ANE did.
 
 ## Measured Core AI performance
 
@@ -102,7 +106,7 @@ Each Core AI profile contains:
 - `decoder.json` / `decoder.f32`: original CPU predictor parameters with offsets and shapes.
 - `vocabulary.json`, `mel-filter.f32`, `window.f32`, `LICENSE` and `NOTICE`.
 
-The Core ML directory contains portable `subsampling.mlpackage` and `encoder.mlpackage`, the same host sidecars, and separate metadata. Encoder outputs are named `encoded` and `ctc_tokens`; source input/output shapes are fixed at the 192-position geometry. Compile the packages for the target platform and load with CPU+ANE policy. Implement CTC collapse or the supplied CPU TDT predictor outside these graphs. The recurrent decoder is not a separate Core ML model.
+Each compiled Core ML directory contains `subsampling.mlmodelc` and `encoder.mlmodelc`, the same host sidecars, and separate metadata. Select the directory for the host platform and load with CPU+ANE policy. Encoder outputs are named `encoded` and `ctc_tokens`; input/output shapes are fixed at the 192-position geometry. Implement CTC collapse or the supplied CPU TDT predictor outside these graphs. The recurrent decoder is not a separate Core ML model.
 
 Native token and word timestamps use the 80 ms encoder grid. Chunk offsets must be added when assembling a complete recording. Blank ID is 1,024; TDT duration classes are `[0,1,2,3,4]`. Preserve the source greedy decoding and maximum-symbol policy published in metadata.
 

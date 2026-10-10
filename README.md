@@ -136,6 +136,9 @@ preparation cost. See [alignment and timing semantics](Documentation/Integration
 Selected repositories also include `coreml-watch/` bundles for Apple Watch.
 These use separate `CoreML…` runtime types and retain the model-specific frontend
 and state handling. See [Watch Core ML qualification](Benchmarks/WatchCoreML/README.md).
+Parakeet 110M also publishes `coreml-macos/` and `coreml-ios/` distributions.
+Core ML runtimes accept compiled `.mlmodelc` graphs and perform device preparation
+when loading them.
 
 ### Speech synthesis
 

@@ -54,9 +54,8 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = cpuOnly ? .cpuOnly : .cpuAndNeuralEngine
             configuration.optimizationHints.specializationStrategy = fastPrediction ? .fastPrediction : .default
-            let source = directory.appending(path: bundle.graphs[index])
-            let compiled = try CoreMLModelCache.compiled(source)
-            models[name] = try await MLModel.load(contentsOf: compiled, configuration: configuration)
+            let graph = directory.appending(path: bundle.graphs[index])
+            models[name] = try await MLModel.load(contentsOf: graph, configuration: configuration)
             await progress(.init(asset: name, completedAssets: index+1, totalAssets: 2,
                 functionCount: 1, phase: .ready, seconds: ProcessInfo.processInfo.systemUptime-start))
         }

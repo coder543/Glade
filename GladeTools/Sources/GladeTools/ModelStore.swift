@@ -30,7 +30,6 @@ public actor GladeModelStore {
     public func delete(_ model: ToolModel) throws {
         guard !active.contains(model.id) else { throw ToolError.invalid("This model is downloading") }
         let directory = directory(for: model)
-        if model.family == .hybridCoreML { try CoreMLModelCache.clearEntries(in: directory) }
         #if canImport(CoreAI)
         try STTModelCache.deleteEntries(in: directory)
         #endif

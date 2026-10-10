@@ -1,6 +1,6 @@
 import Foundation
 
-/// Portable Core ML Parakeet 110M encoder with native TDT or CTC decoding.
+/// Compiled Core ML Parakeet 110M encoder with native TDT or CTC decoding.
 public struct CoreMLHybridModelBundle: Sendable {
     public let directory: URL
     public let frames, concurrency, batchSize: Int
@@ -23,12 +23,16 @@ public struct CoreMLHybridModelBundle: Sendable {
         let metadata = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appending(path: "metadata.json")))
         let policy = try JSONDecoder().decode(Policy.self, from: Data(contentsOf: directory.appending(path: "runtime.json")))
         try CoreMLBundleValidation.requireRevision(metadata.revision)
-        try CoreMLBundleValidation.requireGraphs(metadata.graphs, names: ["subsampling", "encoder"])
         guard metadata.format == "parakeet-hybrid-coreml-v1", metadata.repository == "nvidia/parakeet-tdt_ctc-110m",
-              metadata.frame_buckets == [192], metadata.mel_bins == 80, metadata.encoder_width == 512, metadata.encoder_layers == 17,
-              metadata.decoder_layers == 1, metadata.decoder_width == 640, metadata.vocabulary_size == 1025, metadata.blank_id == 1024,
-              metadata.durations == [0,1,2,3,4], metadata.maximum_symbols_per_frame == 10, metadata.frame_seconds == 0.08,
-              metadata.relative_attention == "full-fourier", metadata.accurate_silu, metadata.encoder_output == "encoded",
+            metadata.graphs == ["subsampling.mlmodelc", "encoder.mlmodelc"],
+            metadata.frame_buckets == [192], metadata.mel_bins == 80, metadata.encoder_width == 512,
+            metadata.encoder_layers == 17,
+            metadata.decoder_layers == 1, metadata.decoder_width == 640,
+            metadata.vocabulary_size == 1025, metadata.blank_id == 1024,
+            metadata.durations == [0, 1, 2, 3, 4], metadata.maximum_symbols_per_frame == 10,
+            metadata.frame_seconds == 0.08,
+            metadata.relative_attention == "full-fourier", metadata.accurate_silu,
+            metadata.encoder_output == "encoded",
               metadata.ctc_output == "ctc_tokens", metadata.frontend == "parakeet-80-mel-v1", ["fp16","w8a16"].contains(metadata.precision),
               policy.chunk_seconds == 15, (1...8).contains(policy.encoder_concurrency), (1...32).contains(policy.recording_batch_size),
               policy.compute_units == "cpuAndNeuralEngine", policy.prediction_api == "async", policy.specialization_strategy == "fastPrediction",

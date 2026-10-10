@@ -223,12 +223,9 @@ struct DemoASRServices: Sendable {
         placements[model.id] = nil
         run("Clearing model preparation cache") { [models] in
             let directory = models.directory(for: model)
-            if model.family == .hybridCoreML { try CoreMLModelCache.clearEntries(in: directory) }
-            else {
             #if canImport(CoreAI)
                 try STTModelCache.deleteEntries(in: directory)
             #endif
-            }
         }
     }
     func prepare(_ model: ToolModel) {

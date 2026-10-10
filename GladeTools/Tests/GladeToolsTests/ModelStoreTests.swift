@@ -103,11 +103,18 @@ import Glade
     #expect(try String(contentsOf:destination.appending(path:"weights"),encoding:.utf8)=="original")
 }
 
-@Test func coreMLSelectionIncludesPortablePackagesOnly() throws {
+@Test func coreMLSelectionIncludesCompiledGraphsOnly() throws {
     let model=try GladeModelCatalog.model("parakeet-110-coreml")
-    #expect(model.includes("encoder.mlpackage/Manifest.json"))
-    #expect(model.includes("encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin"))
+    #expect(model.includes("encoder.mlmodelc/metadata.json"))
+    #expect(model.includes("encoder.mlmodelc/weights/weight.bin"))
+    #expect(!model.includes("encoder.mlpackage/Manifest.json"))
+    #expect(!model.includes("encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin"))
     #expect(!model.includes("coreml-watch/bundle.tar"))
+    #if os(iOS)
+        #expect(model.prefix == "coreml-ios/")
+    #else
+        #expect(model.prefix == "coreml-macos/")
+    #endif
 }
 
 @Test func removingLanguageKeepsSharedFrontendAndUnrelatedModel() async throws {
