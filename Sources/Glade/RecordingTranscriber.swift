@@ -1,170 +1,221 @@
 import Foundation
 
 public struct STTTranscriptSegment: Sendable, Codable {
-    public let text: String
-    public let startSample: Int64
-    public let sampleCount: Int
-    public let draft: String
-    public let tokenIDs: [Int]
-    /// Relative to this segment's start, not to the recording. Add startSeconds once.
-    public let wordTimings: [STTWordTiming]?
-    public let tokenTimings: [STTTokenTiming]?
-    public init(text: String, startSample: Int64, sampleCount: Int, draft: String = "", tokenIDs: [Int] = [],
-                wordTimings: [STTWordTiming]? = nil, tokenTimings: [STTTokenTiming]? = nil) {
-        self.text = text; self.startSample = startSample; self.sampleCount = sampleCount
-        self.draft = draft; self.tokenIDs = tokenIDs
-        self.wordTimings = wordTimings; self.tokenTimings = tokenTimings
-    }
-    public var startSeconds: Double { Double(startSample) / 16_000 }
-    public var endSeconds: Double { Double(startSample + Int64(sampleCount)) / 16_000 }
+  public let text: String
+  public let startSample: Int64
+  public let sampleCount: Int
+  public let draft: String
+  public let tokenIDs: [Int]
+  /// Relative to this segment's start, not to the recording. Add startSeconds once.
+  public let wordTimings: [STTWordTiming]?
+  public let tokenTimings: [STTTokenTiming]?
+  public init(
+    text: String, startSample: Int64, sampleCount: Int, draft: String = "", tokenIDs: [Int] = [],
+    wordTimings: [STTWordTiming]? = nil, tokenTimings: [STTTokenTiming]? = nil
+  ) {
+    self.text = text
+    self.startSample = startSample
+    self.sampleCount = sampleCount
+    self.draft = draft
+    self.tokenIDs = tokenIDs
+    self.wordTimings = wordTimings
+    self.tokenTimings = tokenTimings
+  }
+  public var startSeconds: Double { Double(startSample) / 16_000 }
+  public var endSeconds: Double { Double(startSample + Int64(sampleCount)) / 16_000 }
 }
 
 public enum STTRecordingScheduling: Sendable { case automatic, interleaved, twoPass }
 public enum STTHandoffStorage: Sendable { case memory, disk }
 public struct STTRecordingProgress: Sendable {
-    public enum Phase: Sendable { case planning, loading, encoding, editing, transcribing, aligning, finalizing }
-    public let phase: Phase
-    public let completedChunks: Int
-    public let totalChunks: Int?
-    /// Overall recording progress, including any requested alignment pass.
-    public let fractionCompleted: Double
-    /// Progress within recognition or word alignment, without reserving a share
-    /// for the other pass. Loading and cleanup are indeterminate work.
-    public let passFractionCompleted: Double
+  public enum Phase: Sendable {
+    case planning, loading, encoding, editing, transcribing, aligning, finalizing
+  }
+  public let phase: Phase
+  public let completedChunks: Int
+  public let totalChunks: Int?
+  /// Overall recording progress, including any requested alignment pass.
+  public let fractionCompleted: Double
+  /// Progress within recognition or word alignment, without reserving a share
+  /// for the other pass. Loading and cleanup are indeterminate work.
+  public let passFractionCompleted: Double
 
-    public init(phase: Phase, completedChunks: Int, totalChunks: Int?, fractionCompleted: Double,
-                passFractionCompleted: Double? = nil) {
-        self.phase = phase; self.completedChunks = completedChunks; self.totalChunks = totalChunks
-        self.fractionCompleted = fractionCompleted
-        self.passFractionCompleted = passFractionCompleted ?? fractionCompleted
-    }
+  public init(
+    phase: Phase, completedChunks: Int, totalChunks: Int?, fractionCompleted: Double,
+    passFractionCompleted: Double? = nil
+  ) {
+    self.phase = phase
+    self.completedChunks = completedChunks
+    self.totalChunks = totalChunks
+    self.fractionCompleted = fractionCompleted
+    self.passFractionCompleted = passFractionCompleted ?? fractionCompleted
+  }
 }
 
 /// A bounded final-transcription session. VAD selects boundaries only; no audio
 /// is discarded and each Granite chunk receives its full bidirectional context.
 public actor STTRecordingTranscriber {
-    private let runtime: any GraniteTranscribing
-    private let vad: (any VoiceActivityDetecting)?
-    private let maximum: Double
-    private let scheduling: STTRecordingScheduling
-    private let handoffStorage: STTHandoffStorage
-    private let wordTimings: STTWordTimingPolicy
-    private let alignment: STTForcedAlignment?
-    private var busy = false
+  private let runtime: any GraniteTranscribing
+  private let vad: (any VoiceActivityDetecting)?
+  private let maximum: Double
+  private let scheduling: STTRecordingScheduling
+  private let handoffStorage: STTHandoffStorage
+  private let wordTimings: STTWordTimingPolicy
+  private let alignment: STTForcedAlignment?
+  private var busy = false
 
-    public init(runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
-                maximumChunkSeconds: Double = 300,
-                scheduling: STTRecordingScheduling = .automatic,
-                handoffStorage: STTHandoffStorage = .memory,
-                wordTimings: STTWordTimingPolicy = .notRequested,
-                alignment: STTForcedAlignment? = nil) throws {
-        _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
-        self.runtime = runtime; self.vad = vad; self.maximum = maximumChunkSeconds
-        self.scheduling = scheduling; self.handoffStorage = handoffStorage
-        self.wordTimings = wordTimings; self.alignment = alignment
+  public init(
+    runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
+    maximumChunkSeconds: Double = 300,
+    scheduling: STTRecordingScheduling = .automatic,
+    handoffStorage: STTHandoffStorage = .memory,
+    wordTimings: STTWordTimingPolicy = .notRequested,
+    alignment: STTForcedAlignment? = nil
+  ) throws {
+    _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
+    self.runtime = runtime
+    self.vad = vad
+    self.maximum = maximumChunkSeconds
+    self.scheduling = scheduling
+    self.handoffStorage = handoffStorage
+    self.wordTimings = wordTimings
+    self.alignment = alignment
+  }
+
+  /// Emits segments in recording order. The callback can persist them without
+  /// retaining the full transcript. Preparation is included in this operation.
+  public func transcribe(
+    fileURL: URL,
+    onPrepared: @Sendable () async -> Void = {},
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
+  ) async throws {
+    guard !busy else {
+      throw GraniteError.invalidBundle("a recording is already being transcribed")
     }
-
-    /// Emits segments in recording order. The callback can persist them without
-    /// retaining the full transcript. Preparation is included in this operation.
-    public func transcribe(fileURL: URL,
-                           onPrepared: @Sendable () async -> Void = {},
-                           onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
-                           onSegment: @Sendable (STTTranscriptSegment) async throws -> Void) async throws {
-        guard !busy else { throw GraniteError.invalidBundle("a recording is already being transcribed") }
-        busy = true
-        defer { busy = false }
-        let pending = wordTimings == .notRequested ? nil : STTRecordingAlignment()
-        let emit: @Sendable (STTTranscriptSegment) async throws -> Void = { segment in
-            if let pending { await pending.append(segment) }
-            else { try await onSegment(segment) }
-        }
-        let progress: @Sendable (STTRecordingProgress) async -> Void = { value in
-            await onProgress(.init(phase: value.phase, completedChunks: value.completedChunks,
-                totalChunks: value.totalChunks, fractionCompleted: value.fractionCompleted * (pending == nil ? 1 : 0.8),
-                passFractionCompleted: value.passFractionCompleted))
-        }
-        try await recognize(fileURL: fileURL, onPrepared: onPrepared, onProgress: progress, onSegment: emit)
-        if let pending {
-            try await pending.finish(fileURL: fileURL, policy: wordTimings, configuration: alignment,
-                onProgress: onProgress, onSegment: onSegment)
-            await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-        }
+    busy = true
+    defer { busy = false }
+    let pending = wordTimings == .notRequested ? nil : STTRecordingAlignment()
+    let emit: @Sendable (STTTranscriptSegment) async throws -> Void = { segment in
+      if let pending { await pending.append(segment) } else { try await onSegment(segment) }
     }
-
-    private func recognize(fileURL: URL, onPrepared: @Sendable () async -> Void,
-                           onProgress: @Sendable (STTRecordingProgress) async -> Void,
-                           onSegment: @Sendable (STTTranscriptSegment) async throws -> Void) async throws {
-        do {
-            let staged = runtime as? any GraniteStagedTranscribing
-            let supported = await staged?.supportsStagedTranscription ?? false
-            if scheduling == .twoPass && !supported {
-                throw GraniteError.invalidBundle("this runtime does not support two-pass recording inference")
-            }
-            if scheduling != .interleaved, supported, let staged {
-                try await GraniteTwoPassRecording.transcribe(fileURL: fileURL, runtime: staged, vad: vad,
-                    maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
-                    onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
-                await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-                await runtime.unload()
-                await vad?.unload()
-                return
-            }
-            if scheduling == .automatic, let batched = runtime as? any STTBatchTranscribing {
-                try await STTBatchRecording.transcribe(fileURL: fileURL, runtime: batched, vad: vad,
-                    maximum: min(maximum, await runtime.maximumChunkSeconds),
-                    onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
-                await onProgress(.init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-                await runtime.unload()
-                await vad?.unload()
-                return
-            }
-            let reader = try STTAudioFileReader(url: fileURL)
-            var chunker = try GraniteChunker(maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
-                fixedLength: await (runtime as? any STTBatchTranscribing)?.recordingFixedChunks ?? false)
-            var completed = 0
-            let duration = max(reader.duration, 0.001)
-            try await runtime.prepare()
-            try await vad?.prepare()
-            await vad?.reset()
-            await onPrepared()
-            while let samples = try reader.read() {
-                try Task.checkCancellation()
-                chunker.append(samples)
-                if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
-                while let chunk = chunker.next() {
-                    try await emit(chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
-                }
-            }
-            if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
-            while let chunk = chunker.next(final: true) {
-                try await emit(chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
-            }
-            await onProgress(.init(phase: .transcribing, completedChunks: completed, totalChunks: completed, fractionCompleted: 1))
-            await onProgress(.init(phase: .finalizing, completedChunks: completed, totalChunks: completed, fractionCompleted: 1))
-            await runtime.unload()
-            await vad?.unload()
-        } catch {
-            await runtime.unload()
-            await vad?.unload()
-            throw error
-        }
+    let progress: @Sendable (STTRecordingProgress) async -> Void = { value in
+      await onProgress(
+        .init(
+          phase: value.phase, completedChunks: value.completedChunks,
+          totalChunks: value.totalChunks,
+          fractionCompleted: value.fractionCompleted * (pending == nil ? 1 : 0.8),
+          passFractionCompleted: value.passFractionCompleted))
     }
+    try await recognize(
+      fileURL: fileURL, onPrepared: onPrepared, onProgress: progress, onSegment: emit)
+    if let pending {
+      try await pending.finish(
+        fileURL: fileURL, policy: wordTimings, configuration: alignment,
+        onProgress: onProgress, onSegment: onSegment)
+      await onProgress(
+        .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+    }
+  }
 
-    private func emit(_ chunk: GraniteAudioChunk,
-                      to callback: @Sendable (STTTranscriptSegment) async throws -> Void,
-                      progress: @Sendable (STTRecordingProgress) async -> Void,
-                      duration: Double, completed: inout Int) async throws {
+  private func recognize(
+    fileURL: URL, onPrepared: @Sendable () async -> Void,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void,
+    onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
+  ) async throws {
+    do {
+      let staged = runtime as? any GraniteStagedTranscribing
+      let supported = await staged?.supportsStagedTranscription ?? false
+      if scheduling == .twoPass && !supported {
+        throw GraniteError.invalidBundle(
+          "this runtime does not support two-pass recording inference")
+      }
+      if scheduling != .interleaved, supported, let staged {
+        try await GraniteTwoPassRecording.transcribe(
+          fileURL: fileURL, runtime: staged, vad: vad,
+          maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
+          onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+        await onProgress(
+          .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+        await runtime.unload()
+        await vad?.unload()
+        return
+      }
+      if scheduling == .automatic, let batched = runtime as? any STTBatchTranscribing {
+        try await STTBatchRecording.transcribe(
+          fileURL: fileURL, runtime: batched, vad: vad,
+          maximum: min(maximum, await runtime.maximumChunkSeconds),
+          onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+        await onProgress(
+          .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+        await runtime.unload()
+        await vad?.unload()
+        return
+      }
+      let reader = try STTAudioFileReader(url: fileURL)
+      var chunker = try GraniteChunker(
+        maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
+        fixedLength: await (runtime as? any STTBatchTranscribing)?.recordingFixedChunks ?? false)
+      var completed = 0
+      let duration = max(reader.duration, 0.001)
+      try await runtime.prepare()
+      try await vad?.prepare()
+      await vad?.reset()
+      await onPrepared()
+      while let samples = try reader.read() {
         try Task.checkCancellation()
-        let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
-        for segment in result.segments {
-            try Task.checkCancellation()
-            try await callback(STTTranscriptSegment(text: segment.transcript.text, startSample: segment.startSample,
-                                                   sampleCount: segment.sampleCount, draft: segment.transcript.draft,
-                                                   tokenIDs: segment.transcript.tokenIDs,
-                                                   wordTimings: segment.transcript.wordTimings, tokenTimings: segment.transcript.tokenTimings))
-            completed += 1
-            await progress(.init(phase: .transcribing, completedChunks: completed, totalChunks: nil,
-                fractionCompleted: min(1, Double(segment.startSample + Int64(segment.sampleCount)) / 16000 / duration)))
+        chunker.append(samples)
+        if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
+        while let chunk = chunker.next() {
+          try await emit(
+            chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
         }
+      }
+      if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+      while let chunk = chunker.next(final: true) {
+        try await emit(
+          chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
+      }
+      await onProgress(
+        .init(
+          phase: .transcribing, completedChunks: completed, totalChunks: completed,
+          fractionCompleted: 1))
+      await onProgress(
+        .init(
+          phase: .finalizing, completedChunks: completed, totalChunks: completed,
+          fractionCompleted: 1))
+      await runtime.unload()
+      await vad?.unload()
+    } catch {
+      await runtime.unload()
+      await vad?.unload()
+      throw error
     }
+  }
+
+  private func emit(
+    _ chunk: GraniteAudioChunk,
+    to callback: @Sendable (STTTranscriptSegment) async throws -> Void,
+    progress: @Sendable (STTRecordingProgress) async -> Void,
+    duration: Double, completed: inout Int
+  ) async throws {
+    try Task.checkCancellation()
+    let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+    for segment in result.segments {
+      try Task.checkCancellation()
+      try await callback(
+        STTTranscriptSegment(
+          text: segment.transcript.text, startSample: segment.startSample,
+          sampleCount: segment.sampleCount, draft: segment.transcript.draft,
+          tokenIDs: segment.transcript.tokenIDs,
+          wordTimings: segment.transcript.wordTimings, tokenTimings: segment.transcript.tokenTimings
+        ))
+      completed += 1
+      await progress(
+        .init(
+          phase: .transcribing, completedChunks: completed, totalChunks: nil,
+          fractionCompleted: min(
+            1, Double(segment.startSample + Int64(segment.sampleCount)) / 16000 / duration)))
+    }
+  }
 }

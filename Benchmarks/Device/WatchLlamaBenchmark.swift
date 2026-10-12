@@ -21,12 +21,17 @@
       else {
         throw GraniteError.invalidBundle("Supply --llm-model with an installed GGUF filename")
       }
-      let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")?
+      let shared = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")?
         .appendingPathComponent("CoreMLWatch/Models", isDirectory: true)
       let useShared = ProcessInfo.processInfo.arguments.contains("--llm-shared-watch-models")
-      if useShared, shared == nil { throw GraniteError.invalidBundle("Shared Watch model storage unavailable") }
-      let model = useShared
-        ? shared!.appendingPathComponent("lfm-350m-watch", isDirectory: true).appendingPathComponent(name)
+      if useShared, shared == nil {
+        throw GraniteError.invalidBundle("Shared Watch model storage unavailable")
+      }
+      let model =
+        useShared
+        ? shared!.appendingPathComponent("lfm-350m-watch", isDirectory: true)
+          .appendingPathComponent(name)
         : URL.documentsDirectory.appendingPathComponent(name)
       let output = URL.documentsDirectory.appendingPathComponent(
         DeviceBenchmark.option("--output") ?? "watch-llama.json")
@@ -45,24 +50,34 @@
       // Explicit client-memory stress, separate from measured model resources.
       // Keeps unloaded speech wrappers alive to test the handoff contract.
       let reserveMiB = Int(DeviceBenchmark.option("--llm-client-reserve-mib") ?? "0") ?? -1
-      guard (0...64).contains(reserveMiB) else { throw GraniteError.invalidBundle("Invalid client reserve") }
-      let clientReserve = [UInt8](repeating: 0xa5, count: reserveMiB*1024*1024)
+      guard (0...64).contains(reserveMiB) else {
+        throw GraniteError.invalidBundle("Invalid client reserve")
+      }
+      let clientReserve = [UInt8](repeating: 0xa5, count: reserveMiB * 1024 * 1024)
       var releaseControl: [String: Any] = [:]
       var speechWrappers: (CoreMLNemotronStreamingTranscriber, CoreMLParakeetTDTTranscriber)?
       if ProcessInfo.processInfo.arguments.contains("--llm-speech-release-control") {
-        guard let shared else { throw GraniteError.invalidBundle("Shared Watch speech weights unavailable") }
+        guard let shared else {
+          throw GraniteError.invalidBundle("Shared Watch speech weights unavailable")
+        }
         releaseControl["before"] = DeviceBenchmark.memorySnapshot()
-        let streaming = try CoreMLNemotronStreamingTranscriber(directory: shared.appendingPathComponent("nemotron-streaming-watch"))
-        let final = try CoreMLParakeetTDTTranscriber(directory: shared.appendingPathComponent("parakeet-v2-watch"))
+        let streaming = try CoreMLNemotronStreamingTranscriber(
+          directory: shared.appendingPathComponent("nemotron-streaming-watch"))
+        let final = try CoreMLParakeetTDTTranscriber(
+          directory: shared.appendingPathComponent("parakeet-v2-watch"))
         releaseControl["loaded_cpu_decoders"] = DeviceBenchmark.memorySnapshot()
-        try await streaming.unload(); await final.unload()
+        try await streaming.unload()
+        await final.unload()
         guard await !streaming.hasLoadedCPUDecoder, await !final.hasLoadedCPUDecoder else {
           throw GraniteError.invalidBundle("Speech unload retained CPU decoder weights")
         }
         releaseControl["after_unload"] = DeviceBenchmark.memorySnapshot()
         speechWrappers = (streaming, final)
       }
-      defer { withExtendedLifetime(clientReserve) {}; withExtendedLifetime(speechWrappers) {} }
+      defer {
+        withExtendedLifetime(clientReserve) {}
+        withExtendedLifetime(speechWrappers) {}
+      }
       let benchmark = LlamaBenchmark()
       let context = Int(DeviceBenchmark.option("--llm-context") ?? "2048") ?? 2048
       guard [1024, 2048].contains(context) else {
@@ -246,9 +261,13 @@
             "seconds": ProcessInfo.processInfo.systemUptime - begin,
             "backend": result.runtime?.accelerationStatus == .cpu ? "CPU" : "unexpected",
             "phases": result.phases,
-            "runtime_memory": ["model_bytes": resources.modelBackendBytes,
-              "context_bytes": resources.contextBackendBytes, "compute_bytes": resources.computeBackendBytes,
-              "batch_size": resources.batchSize ?? 0, "microbatch_size": resources.microBatchSize ?? 0],
+            "runtime_memory": [
+              "model_bytes": resources.modelBackendBytes,
+              "context_bytes": resources.contextBackendBytes,
+              "compute_bytes": resources.computeBackendBytes,
+              "batch_size": resources.batchSize ?? 0,
+              "microbatch_size": resources.microBatchSize ?? 0,
+            ],
           ])
           await progress("Title \(index+1): \(title)")
         } catch {

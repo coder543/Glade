@@ -1,160 +1,203 @@
 import Foundation
-import Testing
 import Glade
+import Testing
+
 @testable import GladeTools
 
 @Test func catalogHasUniqueIDsAndSafeProfiles() {
-    let models = GladeModelCatalog.models
-    #expect(Set(models.map(\.id)).count == models.count)
-    #expect(models.allSatisfy { $0.prefix.isEmpty || $0.prefix.hasSuffix("/") })
+  let models = GladeModelCatalog.models
+  #expect(Set(models.map(\.id)).count == models.count)
+  #expect(models.allSatisfy { $0.prefix.isEmpty || $0.prefix.hasSuffix("/") })
 }
 @Test func streamingFileOptionsNeverSilentlyIgnoreAlignmentOrScheduling() throws {
-    var options = ASROptions()
-    options.wordTimings = .requested
-    try options.validateStreamingFileOptions()
-    options.wordTimings = .highQuality
-    #expect(throws:ToolError.self) { try options.validateStreamingFileOptions() }
-    options.wordTimings = .requested
-    options.vadDirectory = URL(filePath:"/unused/fake-vad")
-    #expect(throws:ToolError.self) { try options.validateStreamingFileOptions() }
-    options.vadDirectory = nil
-    options.encoderConcurrency = 4
-    #expect(throws:ToolError.self) { try options.validateStreamingFileOptions() }
+  var options = ASROptions()
+  options.wordTimings = .requested
+  try options.validateStreamingFileOptions()
+  options.wordTimings = .highQuality
+  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
+  options.wordTimings = .requested
+  options.vadDirectory = URL(filePath: "/unused/fake-vad")
+  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
+  options.vadDirectory = nil
+  options.encoderConcurrency = 4
+  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
 }
 @Test func synthesisInputRejectsUnsupportedOrAmbiguousControlsBeforeLoading() throws {
-    var options = SynthesisOptions()
-    options.referenceAudio = URL(filePath:"/unused/voice.wav")
-    options.referenceEncoder = URL(filePath:"/unused/encoder")
-    try options.validateInput(for:.moss)
-    #expect(throws:ToolError.self) { try options.validateInput(for:.kokoro) }
-    options.voice = "example-reader-a"
-    #expect(throws:ToolError.self) { try options.validateInput(for:.moss) }
-    options.voice = nil; options.referenceAudio = nil; options.referenceEncoder = nil; options.phonemes = true
-    #expect(throws:ToolError.self) { try options.validateInput(for:.pocket) }
-    try options.validateInput(for:.paradee)
+  var options = SynthesisOptions()
+  options.referenceAudio = URL(filePath: "/unused/voice.wav")
+  options.referenceEncoder = URL(filePath: "/unused/encoder")
+  try options.validateInput(for: .moss)
+  #expect(throws: ToolError.self) { try options.validateInput(for: .kokoro) }
+  options.voice = "example-reader-a"
+  #expect(throws: ToolError.self) { try options.validateInput(for: .moss) }
+  options.voice = nil
+  options.referenceAudio = nil
+  options.referenceEncoder = nil
+  options.phonemes = true
+  #expect(throws: ToolError.self) { try options.validateInput(for: .pocket) }
+  try options.validateInput(for: .paradee)
 }
 @Test func emptySynthesisDoesNotOpenAModel() async {
-    await #expect(throws:ToolError.self) {
-        try await TTSRuntime.synthesize(directory:URL(filePath:"/unused/model"),texts:[],receive:{ _ in })
-    }
+  await #expect(throws: ToolError.self) {
+    try await TTSRuntime.synthesize(
+      directory: URL(filePath: "/unused/model"), texts: [], receive: { _ in })
+  }
 }
 @Test func distributionSelectionExcludesOtherProfiles() throws {
-    let kokoro = try GladeModelCatalog.model("kokoro")
-    #expect(kokoro.includes("text.aimodel/main.mlirb"))
-    #expect(kokoro.includes("af_heart.f32"))
-    #expect(!kokoro.includes("coreml-watch/bundle.tar"))
-    #expect(!kokoro.includes("fast/encoder.aimodel/main.mlirb"))
-    let moss = try GladeModelCatalog.model("moss")
-    #expect(moss.includes("language/mapped-weights.bin"))
-    #expect(moss.includes("codec/stage0.aimodel/main.mlirb"))
-    #expect(!moss.includes("voice-encoder/model.safetensors"))
-    let local = try GladeModelCatalog.model("moss-local")
-    #expect(local.family == .mossLocal)
-    #expect(local.includes("language/weights.bin"))
-    #expect(local.includes("codec/codec-0-0.aimodel/main.mlirb"))
-    #expect(!local.includes("voice-encoder/encoder-1-0.safetensors"))
+  let kokoro = try GladeModelCatalog.model("kokoro")
+  #expect(kokoro.includes("text.aimodel/main.mlirb"))
+  #expect(kokoro.includes("af_heart.f32"))
+  #expect(!kokoro.includes("coreml-watch/bundle.tar"))
+  #expect(!kokoro.includes("fast/encoder.aimodel/main.mlirb"))
+  let moss = try GladeModelCatalog.model("moss")
+  #expect(moss.includes("language/mapped-weights.bin"))
+  #expect(moss.includes("codec/stage0.aimodel/main.mlirb"))
+  #expect(!moss.includes("voice-encoder/model.safetensors"))
+  let local = try GladeModelCatalog.model("moss-local")
+  #expect(local.family == .mossLocal)
+  #expect(local.includes("language/weights.bin"))
+  #expect(local.includes("codec/codec-0-0.aimodel/main.mlirb"))
+  #expect(!local.includes("voice-encoder/encoder-1-0.safetensors"))
 }
 @Test func publicationReplacesOnlyOneModel() throws {
-    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: root) }
-    let destination = root.appending(path: "model"), sibling = root.appending(path: "other"), stage = root.appending(path: "stage")
-    for d in [destination,sibling,stage] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
-    try Data("old".utf8).write(to: destination.appending(path: "weights"))
-    try Data("new".utf8).write(to: stage.appending(path: "weights"))
-    try Data("unrelated".utf8).write(to: sibling.appending(path: "weights"))
-    try GladeModelStore.publish(stage, at: destination)
-    #expect(try String(contentsOf: destination.appending(path: "weights"), encoding: .utf8) == "new")
-    #expect(try String(contentsOf: sibling.appending(path: "weights"), encoding: .utf8) == "unrelated")
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let destination = root.appending(path: "model")
+  let sibling = root.appending(path: "other")
+  let stage = root.appending(path: "stage")
+  for d in [destination, sibling, stage] {
+    try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+  }
+  try Data("old".utf8).write(to: destination.appending(path: "weights"))
+  try Data("new".utf8).write(to: stage.appending(path: "weights"))
+  try Data("unrelated".utf8).write(to: sibling.appending(path: "weights"))
+  try GladeModelStore.publish(stage, at: destination)
+  #expect(try String(contentsOf: destination.appending(path: "weights"), encoding: .utf8) == "new")
+  #expect(
+    try String(contentsOf: sibling.appending(path: "weights"), encoding: .utf8) == "unrelated")
 }
 
 @Test func parserRejectsMissingRepeatedAndUnknownOptions() throws {
-    #expect(throws: ToolError.self) { try CommandArguments(["--model"], values: ["--model"]) }
-    #expect(throws: ToolError.self) { try CommandArguments(["--model","one","--model","two"], values: ["--model"]) }
-    #expect(throws: ToolError.self) { try CommandArguments(["--typo"], values: []) }
-    let parsed = try CommandArguments(["--model","bundle","--","-audio.wav"], values: ["--model"])
-    #expect(parsed.positionals == ["-audio.wav"])
-    #expect(try parsed.require("--model") == "bundle")
-    #expect(throws: ToolError.self) { try CommandArguments(["--batch","0"], values: ["--batch"]).integer("--batch", default: 1, range: 1...64) }
+  #expect(throws: ToolError.self) { try CommandArguments(["--model"], values: ["--model"]) }
+  #expect(throws: ToolError.self) {
+    try CommandArguments(["--model", "one", "--model", "two"], values: ["--model"])
+  }
+  #expect(throws: ToolError.self) { try CommandArguments(["--typo"], values: []) }
+  let parsed = try CommandArguments(["--model", "bundle", "--", "-audio.wav"], values: ["--model"])
+  #expect(parsed.positionals == ["-audio.wav"])
+  #expect(try parsed.require("--model") == "bundle")
+  #expect(throws: ToolError.self) {
+    try CommandArguments(["--batch", "0"], values: ["--batch"]).integer(
+      "--batch", default: 1, range: 1...64)
+  }
 }
 @Test func medianRetainsTheMatchingPassRatherThanAveragingOtherFields() throws {
-    struct Sample { let seconds: Double; let audio: Double }
-    let result = try BenchmarkSelection.median([Sample(seconds:3,audio:30),Sample(seconds:1,audio:10),Sample(seconds:2,audio:20)], duration: \.seconds)
-    #expect(result.seconds == 2); #expect(result.audio == 20)
-    #expect(throws: ToolError.self) { try BenchmarkSelection.median([Double.nan], duration: { $0 }) }
-    #expect(throws: ToolError.self) { try BenchmarkSelection.batches([1,4], capacity: 2) }
+  struct Sample {
+    let seconds: Double
+    let audio: Double
+  }
+  let result = try BenchmarkSelection.median(
+    [Sample(seconds: 3, audio: 30), Sample(seconds: 1, audio: 10), Sample(seconds: 2, audio: 20)],
+    duration: \.seconds)
+  #expect(result.seconds == 2)
+  #expect(result.audio == 20)
+  #expect(throws: ToolError.self) { try BenchmarkSelection.median([Double.nan], duration: { $0 }) }
+  #expect(throws: ToolError.self) { try BenchmarkSelection.batches([1, 4], capacity: 2) }
 }
 
 @Test func curatedVoicesHaveMatchingEncodedResources() throws {
-    let voices=ExampleVoices.all
-    #expect(voices.count==4)
-    #expect(Set(voices.map(\.id)).count==4)
-    for voice in voices {
-        let audio=try #require(voice.audioURL), codes=try #require(voice.codesURL)
-        let payload=try JSONSerialization.jsonObject(with:Data(contentsOf:codes)) as! [String:Any]
-        #expect(payload["audioFingerprint"] as? String == (try Glade.TTSVoiceReference(audioURL:audio).audioFingerprint()))
-        let values=try #require(payload["codes"] as? [Int])
-        #expect(!values.isEmpty && values.count.isMultiple(of:32))
-        #expect(values.allSatisfy { (0..<1024).contains($0) })
-        #expect(!voice.attribution.isEmpty && !voice.license.isEmpty)
-    }
+  let voices = ExampleVoices.all
+  #expect(voices.count == 4)
+  #expect(Set(voices.map(\.id)).count == 4)
+  for voice in voices {
+    let audio = try #require(voice.audioURL)
+    let codes = try #require(voice.codesURL)
+    let payload = try JSONSerialization.jsonObject(with: Data(contentsOf: codes)) as! [String: Any]
+    #expect(
+      payload["audioFingerprint"] as? String
+        == (try Glade.TTSVoiceReference(audioURL: audio).audioFingerprint()))
+    let values = try #require(payload["codes"] as? [Int])
+    #expect(!values.isEmpty && values.count.isMultiple(of: 32))
+    #expect(values.allSatisfy { (0..<1024).contains($0) })
+    #expect(!voice.attribution.isEmpty && !voice.license.isEmpty)
+  }
 }
 @Test func failedPublicationRestoresPreviousBundle() throws {
-    let root=FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at:root) }
-    let destination=root.appending(path:"model")
-    try FileManager.default.createDirectory(at:destination,withIntermediateDirectories:true)
-    try Data("original".utf8).write(to:destination.appending(path:"weights"))
-    #expect(throws:(any Error).self) { try GladeModelStore.publish(root.appending(path:"missing"),at:destination) }
-    #expect(try String(contentsOf:destination.appending(path:"weights"),encoding:.utf8)=="original")
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let destination = root.appending(path: "model")
+  try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+  try Data("original".utf8).write(to: destination.appending(path: "weights"))
+  #expect(throws: (any Error).self) {
+    try GladeModelStore.publish(root.appending(path: "missing"), at: destination)
+  }
+  #expect(
+    try String(contentsOf: destination.appending(path: "weights"), encoding: .utf8) == "original")
 }
 
 @Test func coreMLSelectionIncludesCompiledGraphsOnly() throws {
-    let model=try GladeModelCatalog.model("parakeet-110-coreml")
-    #expect(model.includes("encoder.mlmodelc/metadata.json"))
-    #expect(model.includes("encoder.mlmodelc/weights/weight.bin"))
-    #expect(!model.includes("encoder.mlpackage/Manifest.json"))
-    #expect(!model.includes("encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin"))
-    #expect(!model.includes("coreml-watch/bundle.tar"))
-    #if os(iOS)
-        #expect(model.prefix == "coreml-ios/")
-    #else
-        #expect(model.prefix == "coreml-macos/")
-    #endif
+  let model = try GladeModelCatalog.model("parakeet-110-coreml")
+  #expect(model.includes("encoder.mlmodelc/metadata.json"))
+  #expect(model.includes("encoder.mlmodelc/weights/weight.bin"))
+  #expect(!model.includes("encoder.mlpackage/Manifest.json"))
+  #expect(!model.includes("encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin"))
+  #expect(!model.includes("coreml-watch/bundle.tar"))
+  #if os(iOS)
+    #expect(model.prefix == "coreml-ios/")
+  #else
+    #expect(model.prefix == "coreml-macos/")
+  #endif
 }
 
 @Test func removingLanguageKeepsSharedFrontendAndUnrelatedModel() async throws {
-    let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at:root) }
-    let store = GladeModelStore(root:root), model = try GladeModelCatalog.model("kokoro")
-    let directory = store.directory(for:model), names = ["text","prosody","acoustic","vocoder"]
-    let frontend = MisakiFrontendReference.requiredFiles(for:.americanEnglish).map { "frontend/" + $0 }
-    let british = MisakiFrontendReference.requiredFiles(for:.britishEnglish).map { "frontend/" + $0 }
-    let common = ["metadata.json","cpu.f32","cpu.json"] + names.map { $0 + ".aimodel/main.mlirb" }
-    for path in Set(common + frontend + british + ["af_test.f32","bf_test.f32"]) {
-        let file = directory.appending(path:path)
-        try FileManager.default.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
-        try Data().write(to:file)
-    }
-    let metadata: [String:Any] = ["schema_version":1,"model_family":"kokoro","sample_rate":24000,
-        "token_capacity":512,"frame_capacity":1280,"style_dimension":256,"vocoder_batch_capacity":1,
-        "voices":["af_test","bf_test"],"voice_languages":["af_test":"en-US","bf_test":"en-GB"],
-        "model_names":names,"normalization":"masked_full_utterance","vocabulary":["a":1],
-        "compute_units":Dictionary(uniqueKeysWithValues:names.map { ($0,"neural_engine") }),
-        "frontend":["format":"misaki-v1","directory":"frontend","languages":["en-US","en-GB"]]]
-    try JSONSerialization.data(withJSONObject:metadata).write(to:directory.appending(path:"metadata.json"))
-    let all = Set(common + frontend + british + ["af_test.f32","bf_test.f32"])
-    let manifest = try ModelLanguageDownloads(defaultLanguage:"en-US",sharedFiles:common,languages:[
-        .init(id:"en-US",name:"English US",files:frontend + ["af_test.f32"]),
-        .init(id:"en-GB",name:"English UK",files:british + ["bf_test.f32"])
-    ],fileSizes:Dictionary(uniqueKeysWithValues:all.map { ($0,Int64(0)) }))
-    try JSONEncoder().encode(manifest).write(to:directory.appending(path:ModelLanguageDownloads.filename))
-    let sibling = root.appending(path:"pocket/user-data")
-    try FileManager.default.createDirectory(at:sibling.deletingLastPathComponent(),withIntermediateDirectories:true)
-    try Data("untouched".utf8).write(to:sibling)
-    try await store.removeLanguage("en-GB",from:model)
-    #expect(try await store.installedLanguages(model) == ["en-US"])
-    #expect(try KokoroModelBundle(directory:directory).voices == ["af_test"])
-    #expect(FileManager.default.fileExists(atPath:directory.appending(path:"frontend/weights.f32").path))
-    #expect(!FileManager.default.fileExists(atPath:directory.appending(path:"frontend/multilingual/weights.f32").path))
-    #expect(try String(contentsOf:sibling,encoding:.utf8) == "untouched")
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = GladeModelStore(root: root)
+  let model = try GladeModelCatalog.model("kokoro")
+  let directory = store.directory(for: model)
+  let names = ["text", "prosody", "acoustic", "vocoder"]
+  let frontend = MisakiFrontendReference.requiredFiles(for: .americanEnglish).map {
+    "frontend/" + $0
+  }
+  let british = MisakiFrontendReference.requiredFiles(for: .britishEnglish).map { "frontend/" + $0 }
+  let common = ["metadata.json", "cpu.f32", "cpu.json"] + names.map { $0 + ".aimodel/main.mlirb" }
+  for path in Set(common + frontend + british + ["af_test.f32", "bf_test.f32"]) {
+    let file = directory.appending(path: path)
+    try FileManager.default.createDirectory(
+      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data().write(to: file)
+  }
+  let metadata: [String: Any] = [
+    "schema_version": 1, "model_family": "kokoro", "sample_rate": 24000,
+    "token_capacity": 512, "frame_capacity": 1280, "style_dimension": 256,
+    "vocoder_batch_capacity": 1,
+    "voices": ["af_test", "bf_test"], "voice_languages": ["af_test": "en-US", "bf_test": "en-GB"],
+    "model_names": names, "normalization": "masked_full_utterance", "vocabulary": ["a": 1],
+    "compute_units": Dictionary(uniqueKeysWithValues: names.map { ($0, "neural_engine") }),
+    "frontend": ["format": "misaki-v1", "directory": "frontend", "languages": ["en-US", "en-GB"]],
+  ]
+  try JSONSerialization.data(withJSONObject: metadata).write(
+    to: directory.appending(path: "metadata.json"))
+  let all = Set(common + frontend + british + ["af_test.f32", "bf_test.f32"])
+  let manifest = try ModelLanguageDownloads(
+    defaultLanguage: "en-US", sharedFiles: common,
+    languages: [
+      .init(id: "en-US", name: "English US", files: frontend + ["af_test.f32"]),
+      .init(id: "en-GB", name: "English UK", files: british + ["bf_test.f32"]),
+    ], fileSizes: Dictionary(uniqueKeysWithValues: all.map { ($0, Int64(0)) }))
+  try JSONEncoder().encode(manifest).write(
+    to: directory.appending(path: ModelLanguageDownloads.filename))
+  let sibling = root.appending(path: "pocket/user-data")
+  try FileManager.default.createDirectory(
+    at: sibling.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try Data("untouched".utf8).write(to: sibling)
+  try await store.removeLanguage("en-GB", from: model)
+  #expect(try await store.installedLanguages(model) == ["en-US"])
+  #expect(try KokoroModelBundle(directory: directory).voices == ["af_test"])
+  #expect(
+    FileManager.default.fileExists(atPath: directory.appending(path: "frontend/weights.f32").path))
+  #expect(
+    !FileManager.default.fileExists(
+      atPath: directory.appending(path: "frontend/multilingual/weights.f32").path))
+  #expect(try String(contentsOf: sibling, encoding: .utf8) == "untouched")
 }
