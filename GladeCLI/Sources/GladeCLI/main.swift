@@ -135,6 +135,11 @@ import MLX
           encoderDirectory: encoder, codecDirectory: directory.appending(path: "codec")
         )
         .encode(reference, cacheDirectory: root)
+      case .mossNano:
+        _ = try await MOSSNanoVoiceEncoder(
+          encoderDirectory: encoder, codecDirectory: directory.appending(path: "codec")
+        )
+        .encode(reference, cacheDirectory: root)
       default: throw ToolError.invalid("Choose a MOSS model for reference voice encoding")
       }
       diagnostic("Encoded voice saved to \(root.path)")

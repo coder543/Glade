@@ -66,8 +66,79 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
   store.ttsLanguage = "French"
   store.reconcileModelSelections()
   store.reconcileModelSelections()
-  #expect(store.ttsVoice.isEmpty)
+  #expect(store.voices.contains(store.ttsVoice))
   #expect(store.ttsLanguage == "French")
+}
+
+@MainActor @Test func referenceModelsKeepTheExplicitUnconditionedSelectionAfterRefresh() {
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = PlaygroundStore(root: root)
+  for id in ["moss", "moss-local", "moss-nano"] {
+    store.installed = [id]
+    store.ttsModelID = id
+    store.changeTTSModel()
+    #expect(store.voices == ExampleVoices.all.map(\.id))
+    #expect(store.voices.contains(store.ttsVoice))
+    store.ttsVoice = ""
+    store.ttsLanguage = "French"
+    store.reconcileModelSelections()
+    store.reconcileModelSelections()
+    #expect(store.ttsVoice.isEmpty)
+    #expect(store.ttsLanguage == "French")
+  }
+}
+
+@MainActor @Test func pocketKeepsSampleVoicesAlongsidePresetsAndRequiresASelection() throws {
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = PlaygroundStore(root: root)
+  let directory = store.models.directory(for: try GladeModelCatalog.model("pocket"))
+  let voices = ["alba", "anna"] + ExampleVoices.all.map(\.id)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  var metadata: [String: Any] = [
+    "schema_version": 2, "model_family": "pocket", "language": "en", "sample_rate": 24000,
+    "latent_dimension": 32, "hidden_size": 1024, "layers": 6, "heads": 16, "head_dimension": 64,
+    "context_capacity": 512, "prefill_positions": 32, "codec_positions": 16,
+    "codec_context_capacity": 256, "codec_attention_context": 250, "codec_layers": 2,
+    "codec_heads": 8, "samples_per_latent": 1920, "sampler_decode_steps": 1,
+    "minimum_frames_before_eos": 6, "maximum_tokens_per_chunk": 50, "temperature": 0.3,
+    "eos_threshold": -4, "tokens_per_second_estimate": 3, "generation_seconds_padding": 2,
+    "voices": voices,
+    "voice_prefix_positions": Dictionary(uniqueKeysWithValues: voices.map { ($0, 100) }),
+    "preprocessing": [
+      "pad_with_spaces_for_short_inputs": true, "remove_semicolons": true,
+      "append_terminal_punctuation": true, "capitalize_first_letter": true,
+      "replace_characters": [:],
+    ] as [String: Any],
+    "codec_state_layout": [], "codec_batches": [1, 2, 4, 8],
+    "compute_units": ["language": "neural_engine", "codec": "neural_engine"],
+  ]
+  let path = directory.appending(path: "metadata.json")
+  try JSONSerialization.data(withJSONObject: metadata).write(to: path)
+  for name in ["language.aimodel", "codec.aimodel"] {
+    try FileManager.default.createDirectory(
+      at: directory.appending(path: name), withIntermediateDirectories: true)
+  }
+  for name in ["tokenizer.json", "embeddings.f16", "input-projection.f32", "bos.f32"]
+    + voices.flatMap({ [$0 + "-keys.f16", $0 + "-values.f16"] })
+  { try Data().write(to: directory.appending(path: name)) }
+  store.installed = ["pocket"]
+  store.ttsModelID = "pocket"
+  store.changeTTSModel()
+  #expect(store.languageVoices == voices)
+  #expect(!store.ttsModel.family.supportsUnconditionedVoice)
+  store.ttsVoice = "example-kokoro-adam"
+  store.reconcileModelSelections()
+  #expect(store.ttsVoice == "example-kokoro-adam")
+  #expect(store.voiceName(store.ttsVoice) == "Kokoro Adam")
+  store.ttsVoice = ""
+  store.reconcileModelSelections()
+  #expect(store.ttsVoice == "alba")
+  metadata["voices"] = ["../invalid"]
+  metadata["voice_prefix_positions"] = ["../invalid": 100]
+  try JSONSerialization.data(withJSONObject: metadata).write(to: path)
+  #expect(throws: PocketError.self) { try PocketModelBundle(directory: directory) }
 }
 
 @MainActor @Test func recorderReadinessReflectsProcessingAndModelAvailability() {

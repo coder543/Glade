@@ -27,6 +27,7 @@ import Testing
   options.referenceAudio = URL(filePath: "/unused/voice.wav")
   options.referenceEncoder = URL(filePath: "/unused/encoder")
   try options.validateInput(for: .moss)
+  try options.validateInput(for: .mossNano)
   #expect(throws: ToolError.self) { try options.validateInput(for: .kokoro) }
   options.voice = "example-reader-a"
   #expect(throws: ToolError.self) { try options.validateInput(for: .moss) }
@@ -36,6 +37,19 @@ import Testing
   options.phonemes = true
   #expect(throws: ToolError.self) { try options.validateInput(for: .pocket) }
   try options.validateInput(for: .paradee)
+}
+@Test func nanoMetadataRoutesSynthesisAndPreparationWithoutOpeningWeights() throws {
+  let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  try Data(#"{"model_family":"mossNano"}"#.utf8).write(
+    to: directory.appending(path: "metadata.json"))
+  #expect(try TTSRuntime.family(at: directory) == .mossNano)
+  #expect(try ModelPreparation.family(at: directory) == .mossNano)
+  let model = ToolModel("nano", "Nano", "unused/nano", task: .tts, family: .mossNano)
+  #expect(model.includes("global.aimodel/main.mlirb"))
+  #expect(model.includes("codec/codec-1-0.aimodel/main.mlirb"))
+  #expect(!model.includes("voice-encoder/projections.safetensors"))
 }
 @Test func emptySynthesisDoesNotOpenAModel() async {
   await #expect(throws: ToolError.self) {
@@ -111,15 +125,105 @@ import Testing
   #expect(Set(voices.map(\.id)).count == 4)
   for voice in voices {
     let audio = try #require(voice.audioURL)
-    let codes = try #require(voice.codesURL)
-    let payload = try JSONSerialization.jsonObject(with: Data(contentsOf: codes)) as! [String: Any]
-    #expect(
-      payload["audioFingerprint"] as? String
-        == (try Glade.TTSVoiceReference(audioURL: audio).audioFingerprint()))
-    let values = try #require(payload["codes"] as? [Int])
-    #expect(!values.isEmpty && values.count.isMultiple(of: 32))
-    #expect(values.allSatisfy { (0..<1024).contains($0) })
+    for (family, schema, books) in [
+      (ModelFamily.moss, 1, 32), (.mossLocal, 2, 12), (.mossNano, 3, 16),
+    ] {
+      let codes = try #require(voice.codesURL(for: family))
+      let payload =
+        try JSONSerialization.jsonObject(with: Data(contentsOf: codes)) as! [String: Any]
+      #expect(payload["schemaVersion"] as? Int == schema)
+      #expect(
+        payload["audioFingerprint"] as? String
+          == (try Glade.TTSVoiceReference(audioURL: audio).audioFingerprint()))
+      let values = try #require(payload["codes"] as? [Int])
+      #expect(!values.isEmpty && values.count.isMultiple(of: books))
+      #expect(values.allSatisfy { (0..<1024).contains($0) })
+    }
     #expect(!voice.attribution.isEmpty && !voice.license.isEmpty)
+  }
+}
+
+@Test func exampleVoiceChoicesAreAvailableToEveryReferenceConditionedModel() throws {
+  let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let expected = ExampleVoices.all.map(\.id)
+  for family in [ModelFamily.moss, .mossLocal, .mossNano] {
+    if family == .mossNano {
+      try FileManager.default.removeItem(at: directory.appending(path: "language"))
+      try Data(#"{"model_family":"mossNano"}"#.utf8).write(
+        to: directory.appending(path: "metadata.json"))
+    } else {
+      try FileManager.default.createDirectory(
+        at: directory.appending(path: "language"), withIntermediateDirectories: true)
+      try JSONSerialization.data(withJSONObject: [
+        "model_type": family == .mossLocal ? "moss_tts_local" : "moss_tts"
+      ]).write(to: directory.appending(path: "language/config.json"))
+    }
+    #expect(try TTSRuntime.voices(at: directory) == expected)
+    #expect(family.supportsUnconditionedVoice)
+    #expect(family.acceptsReferenceAudio)
+  }
+  for family in [ModelFamily.kokoro, .paradee, .pocket] {
+    #expect(!family.supportsUnconditionedVoice)
+    #expect(ExampleVoices.forModel(family).isEmpty)
+  }
+}
+
+@Test func namedReferencesAreConsumedBeforeSubmittingText() {
+  var options = SynthesisOptions()
+  options.voice = "example-reader-a"
+  #expect(TTSRuntime.requests(["Hello"], options: options, family: .mossNano).first?.voice == nil)
+  #expect(
+    TTSRuntime.requests(["Hello"], options: options, family: .pocket).first?.voice
+      == "example-reader-a")
+  options.voice = nil
+  #expect(TTSRuntime.requests(["Hello"], options: options, family: .mossNano).first?.voice == nil)
+  options.voice = "af_heart"
+  #expect(
+    TTSRuntime.requests(["Hello"], options: options, family: .kokoro).first?.voice == "af_heart")
+}
+
+@Test func referenceCodesRejectWrongCodecAudioAndMalformedDataWithoutLoadingModels() throws {
+  let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  for family in [ModelFamily.mossLocal, .mossNano] {
+    for voice in ExampleVoices.forModel(family) {
+      let audio = try #require(voice.audioURL)
+      let codes = try #require(voice.codesURL(for: family))
+      let payload =
+        try JSONSerialization.jsonObject(with: Data(contentsOf: codes)) as! [String: Any]
+      let metadata = [
+        "schema_version": payload["schemaVersion"]!, "revision": payload["codecRevision"]!,
+      ]
+      try JSONSerialization.data(withJSONObject: metadata).write(
+        to: directory.appending(path: "metadata.json"))
+      let loaded = try TTSRuntime.loadFrameCodes(
+        audio: audio, codes: codes, codec: directory, family: family)
+      #expect(loaded.map(Int.init) == payload["codes"] as? [Int])
+      let other = try #require(ExampleVoices.all.first { $0.id != voice.id }?.audioURL)
+      #expect(throws: ToolError.self) {
+        try TTSRuntime.loadFrameCodes(audio: other, codes: codes, codec: directory, family: family)
+      }
+      for change: [String: Any] in [
+        ["codecRevision": String(repeating: "0", count: 40)],
+        ["schemaVersion": 99], ["codes": [1024]], ["codes": []], ["audioSeconds": 601.0],
+      ] {
+        var invalid = payload
+        invalid.merge(change) { _, changed in changed }
+        let path = directory.appending(path: "invalid.json")
+        try JSONSerialization.data(withJSONObject: invalid).write(to: path)
+        #expect(throws: ToolError.self) {
+          try TTSRuntime.loadFrameCodes(audio: audio, codes: path, codec: directory, family: family)
+        }
+      }
+      let otherFamily: ModelFamily = family == .mossLocal ? .mossNano : .mossLocal
+      #expect(throws: ToolError.self) {
+        try TTSRuntime.loadFrameCodes(
+          audio: audio, codes: codes, codec: directory, family: otherFamily)
+      }
+    }
   }
 }
 @Test func failedPublicationRestoresPreviousBundle() throws {

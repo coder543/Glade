@@ -14,28 +14,40 @@
   enum TTSDeviceBenchmark {
     private actor AudioCollector {
       var pcm: [Float] = []
-      var rate = 24000
+      var rate: Int?
+      var channels: Int?
       var chunks = 0
       func append(_ audio: TTSAudio) throws {
-        guard audio.sampleRate == rate, pcm.count + audio.pcm.count <= rate * 3600 else {
+        if rate == nil {
+          rate = audio.sampleRate
+          channels = audio.channels
+        }
+        guard audio.sampleRate == rate, audio.channels == channels,
+          audio.channels > 0, audio.pcm.count.isMultiple(of: audio.channels),
+          pcm.count + audio.pcm.count <= audio.sampleRate * audio.channels * 3600
+        else {
           throw TTSError.invalidRequest(
             "Benchmark output exceeds its one-hour bound or changes sample rate")
         }
         pcm.append(contentsOf: audio.pcm)
         chunks += 1
       }
-      func audio() -> TTSAudio { TTSAudio(pcm: pcm, sampleRate: rate) }
+      func audio() -> TTSAudio {
+        TTSAudio(pcm: pcm, sampleRate: rate ?? 24000, channels: channels ?? 1)
+      }
       func chunkCount() -> Int { chunks }
     }
     private enum Backend: Sendable {
       case kokoro(KokoroSynthesizer), paradee(ParadeeSynthesizer), pocket(PocketSynthesizer), moss(
-        MOSSSynthesizer)
+        MOSSSynthesizer), mossLocal(MOSSLocalSynthesizer), mossNano(MOSSNanoSynthesizer)
       var synthesizer: any TTSSynthesizing {
         switch self {
         case .kokoro(let x): x
         case .paradee(let x): x
         case .pocket(let x): x
         case .moss(let x): x
+        case .mossLocal(let x): x
+        case .mossNano(let x): x
         }
       }
     }
@@ -105,7 +117,7 @@
       guard !phonemes || ["kokoro", "paradee"].contains(family) else {
         throw TTSError.invalidRequest("Phoneme inputs are only valid for Kokoro and Paradee")
       }
-      guard !native || (!streaming && family != "moss") else {
+      guard !native || (!streaming && !["moss", "mossLocal", "mossNano"].contains(family)) else {
         throw TTSError.invalidRequest(
           "Backend-only measurements require a non-streaming native backend")
       }
@@ -224,6 +236,33 @@
             weightResidency: memory == "phased" ? .releaseForCodec : .resident,
             renderingPolicy: memory == "phased" ? .serial : .overlap,
             prefillChunkSize: Int(DeviceBenchmark.option("--tts-prefill") ?? "128") ?? 128))
+      case "mossLocal", "mossNano":
+        guard batch == 1, !phonemes else {
+          throw TTSError.invalidRequest("This qualification requires single-lane text synthesis")
+        }
+        var referenceCodes: [Int32] = []
+        if let codeName = DeviceBenchmark.option("--tts-voice-codes") {
+          referenceCodes = try JSONDecoder().decode(
+            [Int32].self, from: Data(contentsOf: path(codeName)))
+        }
+        if family == "mossNano" {
+          backend = .mossNano(
+            try MOSSNanoSynthesizer(
+              bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: referenceCodes,
+              timing: stage))
+        } else {
+          Memory.cacheLimit = 64 * 1024 * 1024
+          backend = .mossLocal(
+            try MOSSLocalSynthesizer(
+              bundle: MOSSLocalModelBundle(
+                languageDirectory: directory.appending(path: "language"),
+                codecDirectory: directory.appending(path: "codec")),
+              maximumBatchSize: batch,
+              maximumKVCacheBytes: (Int(DeviceBenchmark.option("--tts-kv-mib") ?? "256") ?? 256)
+                * 1024 * 1024,
+              referenceCodes: referenceCodes,
+              weightResidency: memory == "phased" ? .releaseForCodec : .resident))
+        }
       default: throw TTSError.invalidRequest("Unknown TTS family")
       }
       let synth = backend.synthesizer
@@ -324,6 +363,8 @@
       report["warmup_seconds"] = ProcessInfo.processInfo.systemUptime - warmupBegin
       try DeviceBenchmark.write(report, to: output)
       warmupCheckpoint.cancel()
+      let traceState = Mutex(DeviceBenchmark.SampleState())
+      try await DeviceBenchmark.waitForTrace(state: traceState)
       var rows: [[String: Any]] = []
       for index in 0..<repetitions {
         try await synth.prepare()  // Cached pre-session load is separate; in-session phased reloads stay timed.
@@ -361,7 +402,7 @@
               let result = try await runtime.synthesize(
                 text: text, language: language, voice: voice, seed: 42)
               audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
-            case .moss: fatalError("MOSS is always session-based")
+            case .moss, .mossLocal, .mossNano: fatalError("MOSS is always session-based")
             }
             inference += ProcessInfo.processInfo.systemUptime - before
             try await collector.append(audio)
@@ -398,7 +439,8 @@
         var row: [String: Any] = [
           "seconds": elapsed, "recording_scope_seconds": end - begin,
           "audio_seconds": audio.audioSeconds, "rtfx": audio.audioSeconds / elapsed,
-          "samples": audio.pcm.count, "output_chunks": await collector.chunkCount(),
+          "samples": audio.pcm.count, "sample_rate": audio.sampleRate, "channels": audio.channels,
+          "output_chunks": await collector.chunkCount(),
           "pcm_sha256": hash, "memory": phases.withLock { $0["Run \(index+1)", default: [:]] },
           "memory_at_end": DeviceBenchmark.memorySnapshot(),
           "lifecycle": DeviceBenchmark.lifecycleReport(from: begin, to: end),
@@ -423,6 +465,15 @@
           row["mapped_weight_file_bytes"] = try mappedWeights.resourceValues(forKeys: [.fileSizeKey]
           ).fileSize
           row["mapped_file_cached_bytes_at_end"] = try? fileResidentBytes(mappedWeights)
+        }
+        if case .mossLocal(let local) = backend {
+          row["actual_maximum_lanes"] = await local.lastMaximumBatchSize
+          row["kv_upper_bound_bytes"] = await local.lastMaximumKVCacheBytes
+          row["stage_seconds"] = await local.lastStageSeconds
+          row["mlx_memory"] = [
+            "active_bytes": Memory.activeMemory,
+            "cache_bytes": Memory.cacheMemory, "peak_bytes": Memory.peakMemory,
+          ]
         }
         if index == 0 { try writeWAV(audio, to: output.appendingPathExtension("wav")) }
         rows.append(row)
@@ -459,14 +510,21 @@
     }
     private static func writeWAV(_ audio: TTSAudio, to url: URL) throws {
       let format = AVAudioFormat(
-        standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
-      let file = try AVAudioFile(forWriting: url, settings: format.settings)
-      for first in stride(from: 0, to: audio.pcm.count, by: 65536) {
-        let count = min(65536, audio.pcm.count - first)
+        standardFormatWithSampleRate: Double(audio.sampleRate),
+        channels: AVAudioChannelCount(audio.channels))!
+      var settings = format.settings
+      settings.removeValue(forKey: AVLinearPCMIsNonInterleaved)
+      let file = try AVAudioFile(
+        forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+      for first in stride(from: 0, to: audio.frameCount, by: 65536) {
+        let count = min(65536, audio.frameCount - first)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
         buffer.frameLength = buffer.frameCapacity
-        audio.pcm.withUnsafeBufferPointer {
-          buffer.floatChannelData![0].update(from: $0.baseAddress! + first, count: count)
+        for channel in 0..<audio.channels {
+          for frame in 0..<count {
+            buffer.floatChannelData![channel][frame] =
+              audio.pcm[(first + frame) * audio.channels + channel]
+          }
         }
         try file.write(from: buffer)
       }

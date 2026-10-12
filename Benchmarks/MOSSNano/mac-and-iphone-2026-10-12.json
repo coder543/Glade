@@ -1,0 +1,144 @@
+{
+  "input_text": "Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.",
+  "language_revision": "44502f80dbf9743528fa921cc544d662c685ebec",
+  "codec_revision": "6aa02b01e445cc585582cf0ba480bc3ea6c8dd68",
+  "configuration": {
+    "seed": 42,
+    "batch_size": 1,
+    "reference": "Kokoro Adam example; native reference codes",
+    "word_alignment": false
+  },
+  "mac": {
+    "device": "M3 MacBook Air 16 GB",
+    "os": "macOS 27.0.1",
+    "offline": {
+      "audio_seconds": 5.76,
+      "device": "ane",
+      "first_audio_seconds": 2.538864208268933,
+      "generation_seconds": 2.5389117499580607,
+      "language": {
+        "global_relative_rms": 0.0028117182041897553,
+        "maximum_cached_local_relative_rms": 0.0035051398118357935
+      },
+      "memory_bytes": {
+        "accounted_footprint": 812516408,
+        "neural_nofootprint": 219348992,
+        "physical_footprint": 593167416,
+        "resident": 376160256
+      },
+      "passes_seconds": [
+        2.5389117499580607,
+        2.5831452501006424,
+        2.4876006667036563
+      ],
+      "preparation_seconds": 0.4199766250094399,
+      "rtfx": 2.26868854346558,
+      "streaming": false,
+      "transformer_seconds": {
+        "global/decode": 0.4151277501368895,
+        "global/prefill": 0.030412999913096428,
+        "local/main": 1.7466439158888534
+      },
+      "warm_runs": 3
+    },
+    "streaming": {
+      "audio_seconds": 5.76,
+      "device": "ane",
+      "first_audio_seconds": 0.5526207499206066,
+      "generation_seconds": 2.457956583239138,
+      "language": {
+        "global_relative_rms": 0.0028117182041897553,
+        "maximum_cached_local_relative_rms": 0.0035051398118357935
+      },
+      "memory_bytes": {
+        "accounted_footprint": 733119568,
+        "neural_nofootprint": 219348992,
+        "physical_footprint": 513770576,
+        "resident": 374079488
+      },
+      "passes_seconds": [
+        2.4426752916770056,
+        2.461028999998234,
+        2.457956583239138
+      ],
+      "preparation_seconds": 0.3583292916882783,
+      "rtfx": 2.343409985057332,
+      "streaming": true,
+      "transformer_seconds": {
+        "global/decode": 0.3869954172987491,
+        "global/prefill": 0.02928529167547822,
+        "local/main": 1.7294914985541254
+      },
+      "warm_runs": 3
+    },
+    "placement": {
+      "runs": [
+        {
+          "ane_predictions": 1321,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.684177237,
+          "scope_seconds": 2.457501917
+        },
+        {
+          "ane_predictions": 1321,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.651866053,
+          "scope_seconds": 2.425108459
+        },
+        {
+          "ane_predictions": 1321,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.660324056,
+          "scope_seconds": 2.464013083
+        },
+        {
+          "ane_predictions": 1321,
+          "target_gpu_intervals": 0,
+          "ane_seconds": 0.652557123,
+          "scope_seconds": 2.446656334
+        }
+      ],
+      "expected_graph_calls_per_run": 1321,
+      "note": "Whole-synthesis signpost containment, matching total graph counts; no per-call attribution from Core AI table."
+    }
+  },
+  "iphone": {
+    "device": "iPhone 15 Pro Max",
+    "os": "Version 27.0.1 (Build 24A446)",
+    "preparation_first_seconds": 15.4866,
+    "cached_preparation_seconds": 0.3631970832357183,
+    "audio_seconds": 5.76,
+    "generation_seconds": 2.7711722917156294,
+    "rtfx": 2.078542722594123,
+    "passes_seconds": [
+      2.7711722917156294,
+      2.717515958356671,
+      2.796762916725129
+    ],
+    "peak_process_footprint_bytes": 825542592,
+    "stage_seconds": {
+      "global/decode": 0.5243380006868392,
+      "global/prefill": 0.07030070829205215,
+      "local/main": 1.7575645807664841
+    },
+    "stage_calls": {
+      "global/decode": 72,
+      "global/prefill": 4,
+      "local/main": 1225
+    },
+    "placement": {
+      "ane_predictions": 1321,
+      "target_gpu_intervals": 0
+    }
+  },
+  "validation": {
+    "global_relative_rms": 0.0028117182041897553,
+    "local_maximum_relative_rms": 0.0035051398118357935,
+    "codec_relative_rms": 0.02029655962382441,
+    "voice_encoder_relative_rms": 5.240290691275963e-06,
+    "reference_codes_match_fraction": 1,
+    "exact_tokenization_cases": 14,
+    "phone_cohere_output_matches_input": true
+  },
+  "note": "Median of three warm Release full-pipeline runs. Preparation and WAV writing excluded. Memory is task accounting, including neural no-footprint ledger where present, not total resident system memory."
+}

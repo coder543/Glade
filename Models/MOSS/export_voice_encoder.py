@@ -43,11 +43,12 @@ def main():
         files.append(output.name)
         print('Saved', output.name, output.stat().st_size, flush=True)
     channels = config.get('number_channels', 1)
-    metadata = dict(schema_version=2 if channels > 1 else 1, model_family='moss_voice_encoder', precision='float32',
+    nano = config['encoder_kwargs'][-1]['module_type'] == 'PatchedPretransform'
+    metadata = dict(schema_version=3 if nano else 2 if channels > 1 else 1, model_family='moss_voice_encoder', precision='float32',
                     source_revision=args.source_revision, sample_rate=config['sampling_rate'],
                     downsample_rate=config['downsample_rate'], context_seconds=config['causal_transformer_context_duration'],
                     encoder=config['encoder_kwargs'], weight_files=files,
-                    loudness=dict(target_dbfs=-20,minimum_gain_db=-3,maximum_gain_db=3),
+                    loudness=None if nano else dict(target_dbfs=-20,minimum_gain_db=-3,maximum_gain_db=3),
                     attention='causal sliding window, equivalent to whole-reference encoding')
     if channels > 1:
         metadata['channels'] = channels

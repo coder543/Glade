@@ -1,0 +1,13 @@
+SentencePiece, Copyright Google Inc., Apache License 2.0.
+https://github.com/google/sentencepiece
+
+Glade's Swift SentencePiece BPE implementation reimplements the upstream
+normalization, byte fallback, protected-piece and ranked merge algorithms.
+It reads each model's original compiled normalization map and vocabulary.
+It does not link the SentencePiece C++ runtime.
+
+The compiled normalization map uses the Darts-clone double-array format,
+Copyright (c) 2008-2011, Susumu Yata, BSD 3-Clause License.
+https://github.com/s-yata/darts-clone
+
+See SentencePiece-LICENSE.txt and DartsClone-LICENSE.txt for the license texts.

@@ -97,8 +97,10 @@ Actual batching depends on the model's lane capacity and memory budget. `--mfa`
 enables English word alignment and MOSS prefix recovery. `--timings-output`
 writes timing updates as JSON Lines, including source identity and audio offsets.
 The example voice IDs
-are listed by `models voices moss`; their audio, encoded conditioning, and
-license attributions ship as resources.
+are listed by `models voices moss`, `models voices moss-local` and
+`models voices moss-nano`; their audio, model-specific encoded conditioning,
+and license attributions ship as resources. Omit `--voice` and `--voice-file`
+for unconditioned MOSS generation.
 
 MOSS `--prefill-size 16` reduces temporary activation size during prompt
 processing; the default is 128. This keeps the full prompt and KV context.

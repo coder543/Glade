@@ -1,17 +1,16 @@
 import Foundation
 import os
 
+public enum MOSSCodecComputePolicy: String, Codable, Sendable {
+  case neuralEngine = "ane"
+  case gpu, cpu
+}
 #if canImport(CoreAI)
   import CoreAI
   import STTAccelerate
 
   public enum MOSSCodecResidency: String, Sendable {
     case resident, whileRendering, perGroup
-  }
-
-  public enum MOSSCodecComputePolicy: String, Codable, Sendable {
-    case neuralEngine = "ane"
-    case gpu, cpu
   }
 
   /// Identifies one independent causal codec history sharing the loaded weights.
@@ -34,6 +33,7 @@ import os
       let channels: Int?
       let downsample_rate: Int?
       let preferred_compute_unit_kind: MOSSCodecComputePolicy?
+      let initial_patch_size: Int?
     }
     private struct Tensor: Decodable, Sendable {
       let offset, count: Int
@@ -83,20 +83,35 @@ import os
       let original =
         metadata.schema_version == 1 && metadata.sample_rate == 24000 && metadata.codebooks == 32
         && metadata.groups.count == 17 && metadata.channels == nil
+        && metadata.initial_patch_size == nil
       let stereo =
         metadata.schema_version == 2 && metadata.sample_rate == 48000 && metadata.codebooks == 12
         && metadata.channels == 2 && metadata.downsample_rate == 3840 && metadata.groups.count == 23
-        && metadata.preferred_compute_unit_kind != nil
-      guard original || stereo, metadata.model_family == "moss_audio_tokenizer_decoder",
-        metadata.codebook_size == 1024, (1...125).contains(metadata.chunk_frames)
+        && metadata.preferred_compute_unit_kind != nil && metadata.initial_patch_size == nil
+      let nano =
+        metadata.schema_version == 3 && metadata.sample_rate == 48000 && metadata.codebooks == 16
+        && metadata.channels == 2 && metadata.downsample_rate == 3840 && metadata.groups.count == 4
+        && metadata.initial_patch_size == 4 && metadata.preferred_compute_unit_kind != nil
+      guard original || stereo || nano, metadata.model_family == "moss_audio_tokenizer_decoder",
+        metadata.codebook_size == 1024, (1...125).contains(metadata.chunk_frames),
+        Set(metadata.groups.map(\.name)).count == metadata.groups.count,
+        !nano || Set(metadata.groups.map(\.stage)) == Set([1, 3, 5, 7])
       else {
         throw TTSError.invalidRequest("Unsupported MOSS codec metadata")
       }
       for g in metadata.groups {
-        let allowedStages = original ? [0, 2, 4, 6] : [0, 2, 4, 6, 8, 10]
-        let windows = original ? [125, 250, 500, 1000] : [125, 250, 400, 400, 400, 400]
-        guard allowedStages.contains(g.stage), g.layers == 4, g.channels == g.heads * 64,
-          g.positions == metadata.chunk_frames * (1 << (g.stage / 2)),
+        let allowedStages = nano ? [1, 3, 5, 7] : original ? [0, 2, 4, 6] : [0, 2, 4, 6, 8, 10]
+        let windows =
+          nano
+          ? [500, 800, 1200, 1600]
+          : original ? [125, 250, 500, 1000] : [125, 250, 400, 400, 400, 400]
+        guard allowedStages.contains(g.stage) else {
+          throw TTSError.invalidRequest("Invalid MOSS codec stage")
+        }
+        let layers = nano ? [4, 2, 2, 4][g.stage / 2] : 4
+        guard allowedStages.contains(g.stage), g.layers == layers, g.channels == g.heads * 64,
+          !nano || g.channels == 256 && g.group == 0,
+          g.positions == metadata.chunk_frames * (nano ? 4 : 1) * (1 << (g.stage / 2)),
           g.cache_capacity >= g.window, g.window == windows[g.stage / 2],
           g.name == "codec-\(g.stage)-\(g.group)"
         else { throw TTSError.invalidRequest("Invalid MOSS codec group") }
@@ -170,7 +185,8 @@ import os
     private func makeState() -> StreamState {
       var caches: [String: Cache] = [:]
       for group in metadata.groups {
-        let zero = [Float16](repeating: 0, count: group.channels * 4 * group.cache_capacity)
+        let zero = [Float16](
+          repeating: 0, count: group.channels * group.layers * group.cache_capacity)
         caches[group.name] = Cache(keys: zero, values: zero)
       }
       return StreamState(caches: caches)
@@ -196,7 +212,7 @@ import os
       switch computePolicy {
       case .neuralEngine: options = .init(preferredComputeUnitKind: .neuralEngine)
       case .gpu: options = .init(preferredComputeUnitKind: .gpu)
-      case .cpu: options = .init(preferredComputeUnitKind: .cpu)
+      case .cpu: options = .cpuOnly
       }
       let loaded = try await CoreAIModelAsset.loadFunctions(
         asset: CoreAIModelAsset.required(in: directory, named: group.name),
@@ -226,6 +242,10 @@ import os
         var hidden = try latent(
           Array(codes[begin * metadata.codebooks..<(begin + count) * metadata.codebooks]))
         var frames = count
+        if let patch = metadata.initial_patch_size {
+          hidden = try Self.unpatch(hidden, frames: frames, patch: patch)
+          frames *= patch
+        }
         for stage in stages {
           hidden = try project("decoder.\(stage).input_proj", hidden, frames: frames)
           try diagnosticOutput?("block-\(begin)-stage-\(stage)-input", hidden)
@@ -268,8 +288,8 @@ import os
               "hidden": Self.array(packed, [1, group.channels, 1, t]),
               "cos": Self.array(cosine, [1, 64, 1, t]), "sin": Self.array(sine, [1, 64, 1, t]),
               "mask": Self.array(mask, [1, capacity + t, 1, t]),
-              "keys": Self.array(cache.keys, [1, group.channels * 4, 1, capacity]),
-              "values": Self.array(cache.values, [1, group.channels * 4, 1, capacity]),
+              "keys": Self.array(cache.keys, [1, group.channels * group.layers, 1, capacity]),
+              "values": Self.array(cache.values, [1, group.channels * group.layers, 1, capacity]),
             ])
             guard let h = output.remove("hidden")?.ndArray,
               let k = output.remove("next_keys")?.ndArray,
@@ -282,10 +302,10 @@ import os
             try diagnosticOutput?("block-\(begin)-\(group.name)", hidden)
             let kept = min(group.window, cache.used + frames)
             Self.advance(
-              &cache.keys, added: Self.values(k), channels: group.channels * 4,
+              &cache.keys, added: Self.values(k), channels: group.channels * group.layers,
               capacity: capacity, used: cache.used, stride: t, frames: frames, kept: kept)
             Self.advance(
-              &cache.values, added: Self.values(v), channels: group.channels * 4,
+              &cache.values, added: Self.values(v), channels: group.channels * group.layers,
               capacity: capacity, used: cache.used, stride: t, frames: frames, kept: kept)
             cache.used = kept
             state.caches[group.name] = cache
@@ -293,16 +313,7 @@ import os
           }
           hidden = try project("decoder.\(stage).output_proj", hidden, frames: frames)
           let patch = stage == stages.last ? 240 : 2
-          let channels = hidden.count / frames / patch
-          var next = [Float](repeating: 0, count: hidden.count)
-          for c in 0..<channels {
-            for t in 0..<frames {
-              for p in 0..<patch {
-                next[c * frames * patch + t * patch + p] = hidden[(c * patch + p) * frames + t]
-              }
-            }
-          }
-          hidden = next
+          hidden = try Self.unpatch(hidden, frames: frames, patch: patch)
           state.offsets[stage] = offset + frames
           frames *= patch
         }
@@ -313,6 +324,22 @@ import os
         pcm.append(contentsOf: hidden)
       }
       return pcm
+    }
+
+    private static func unpatch(_ input: [Float], frames: Int, patch: Int) throws -> [Float] {
+      guard frames > 0, patch > 0, input.count.isMultiple(of: frames * patch) else {
+        throw TTSError.invalidRequest("Invalid codec patch layout")
+      }
+      let channels = input.count / frames / patch
+      var result = [Float](repeating: 0, count: input.count)
+      for c in 0..<channels {
+        for t in 0..<frames {
+          for p in 0..<patch {
+            result[c * frames * patch + t * patch + p] = input[(c * patch + p) * frames + t]
+          }
+        }
+      }
+      return result
     }
 
     private func tensor(_ name: String) throws -> Tensor {

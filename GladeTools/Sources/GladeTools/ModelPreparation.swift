@@ -18,7 +18,7 @@ public enum ModelPreparation {
       try JSONSerialization.jsonObject(
         with: Data(contentsOf: directory.appending(path: "metadata.json"))) as? [String: Any]
     if let family = (metadata?["model_family"] as? String).flatMap(ModelFamily.init(rawValue:)),
-      [.kokoro, .paradee, .pocket].contains(family)
+      [.kokoro, .paradee, .pocket, .mossNano].contains(family)
     {
       return family
     }
@@ -40,7 +40,7 @@ public enum ModelPreparation {
   }
   public static func prepare(directory: URL) async throws -> [ComponentPlacement] {
     switch try family(at: directory) {
-    case .kokoro, .paradee, .pocket, .moss, .mossLocal:
+    case .kokoro, .paradee, .pocket, .moss, .mossLocal, .mossNano:
       let backend = try await TTSRuntime.makeSynthesizer(directory: directory)
       do {
         try await backend.prepare()

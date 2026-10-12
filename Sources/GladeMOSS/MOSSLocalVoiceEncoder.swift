@@ -18,6 +18,7 @@ public actor MOSSLocalVoiceEncoder {
     self.codecDirectory = codecDirectory
   }
   public func encode(_ voice: TTSVoiceReference, cacheDirectory: URL? = nil) throws -> [Int32] {
+    try Task.checkCancellation()
     let metadata = try JSONDecoder().decode(
       MOSSReferenceNetwork.Metadata.self,
       from: Data(contentsOf: encoderDirectory.appending(path: "metadata.json")))
@@ -40,6 +41,7 @@ public actor MOSSLocalVoiceEncoder {
       else {
         throw MOSSError.invalidBundle("Invalid cached v2 reference")
       }
+      try Task.checkCancellation()
       return stored.codes
     }
     let meter = try MOSSLocalReferenceReader(voice.audioURL)
@@ -89,6 +91,7 @@ public actor MOSSLocalVoiceEncoder {
       try encode(pending)
     }
     if let cache {
+      try Task.checkCancellation()
       try FileManager.default.createDirectory(
         at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
       let data = Encoded(
@@ -107,6 +110,9 @@ final class MOSSLocalReferenceReader {
   private var ended = false
   init(_ url: URL) throws {
     file = try AVAudioFile(forReading: url)
+    guard (1...2).contains(file.processingFormat.channelCount) else {
+      throw TTSError.invalidRequest("Use a mono or stereo voice reference")
+    }
     output = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     guard let value = AVAudioConverter(from: file.processingFormat, to: output) else {
       throw TTSError.invalidRequest("Unsupported reference audio")

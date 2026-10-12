@@ -21,6 +21,7 @@ let package = Package(
     .library(name: "GladeMOSS", targets: ["GladeMOSS"]),
     .executable(name: "moss-tts-bench", targets: ["MOSSTTSBench"]),
     .executable(name: "moss-local-bench", targets: ["MOSSLocalBench"]),
+    .executable(name: "moss-nano-bench", targets: ["MOSSNanoBench"]),
     .executable(name: "tts-session-bench", targets: ["TTSSessionBench"]),
   ],
   dependencies: [
@@ -72,6 +73,9 @@ let package = Package(
       dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
     .executableTarget(
       name: "MOSSLocalBench",
+      dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
+    .executableTarget(
+      name: "MOSSNanoBench",
       dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
     .executableTarget(
       name: "TTSSessionBench",

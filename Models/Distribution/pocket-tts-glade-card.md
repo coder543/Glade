@@ -18,19 +18,23 @@ synthesis interfaces. These are the standard six-layer checkpoints.
 Languages are independent downloads. `languages.json` declares exact file groups,
 shared files and sizes; `metadata.json` declares the profile inventory. Each
 profile includes its original language weights, Mimi codec, tokenizer, text
-preparation rules and official preset conditioning. English is the default.
+preparation rules and official preset conditioning. Each profile also includes
+Reader A, Reader B, Kokoro Heart and Kokoro Adam, precomputed from CC BY 4.0
+LibriSpeech recordings and newly generated Kokoro examples supplied with
+GladeDemo. Pocket always uses voice conditioning; selecting no voice means the
+default preset. English is the default.
 
 | Language | Official presets | Download |
 | --- | --- | ---: |
-| English | Alba, Anna | 121 MB |
-| French | Estelle | 118 MB |
-| German | Juergen | 117 MB |
-| Portuguese | Rafael | 117 MB |
-| Italian | Giovanni | 116 MB |
-| Spanish | Lola | 117 MB |
-| Dutch | Daan | 116 MB |
+| English | Alba, Anna | 134 MB |
+| French | Estelle | 131 MB |
+| German | Juergen | 130 MB |
+| Portuguese | Rafael | 130 MB |
+| Italian | Giovanni | 129 MB |
+| Spanish | Lola | 130 MB |
+| Dutch | Daan | 129 MB |
 
-All languages together total approximately **823 MB**. Adding a language does not
+All languages together total approximately **915 MB**. Adding a language does not
 require downloading the other profiles. Glade uses SwiftModelHub to verify files
 against Hugging Face's native checksums and reuse unchanged files during updates.
 
@@ -40,7 +44,7 @@ Each profile contains two source `.aimodel` assets: W8A16 language inference and
 an FP16 Mimi audio decoder. Both prefer ANE. The language graph retains six causal
 Transformer layers and the original one-step LSD flow head, producing an 80 ms
 latent at each autoregressive step. The full-history language cache has 512
-positions, including the selected preset's prefix; prefill uses 32 positions.
+positions, including the selected voice's prefix; prefill uses 32 positions.
 
 The codec supports 1/2/4/8 consecutive latents with shared weights and preserves
 its native 250-position causal attention context and convolution state.

@@ -15,7 +15,10 @@ public enum ModelTask: String, Codable, Sendable, CaseIterable {
 public enum ModelFamily: String, Codable, Sendable {
   case granite, turboCTC, parakeet, hybrid, hybridCoreML, cohere, qwenASR, nemotron, qwenAligner,
     mfa, diarizer, silero
-  case kokoro, paradee, pocket, moss, mossLocal
+  case kokoro, paradee, pocket, moss, mossLocal, mossNano
+
+  public var acceptsReferenceAudio: Bool { [.moss, .mossLocal, .mossNano].contains(self) }
+  public var supportsUnconditionedVoice: Bool { [.moss, .mossLocal, .mossNano].contains(self) }
 }
 
 public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
@@ -50,6 +53,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
       if ["language", "codec"].contains(first) { return true }
       return ["metadata.json", "LICENSE", "NOTICE", "README.md"].contains(path)
     }
+    if family == .mossNano, first == "codec" { return true }
     if [.kokoro, .paradee].contains(family), first == "frontend" { return true }
     if family == .pocket, first == "profiles" { return true }
     if components.count > 1 {
@@ -91,6 +95,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
       _ = try MOSSLocalModelBundle(
         languageDirectory: directory.appending(path: "language"),
         codecDirectory: directory.appending(path: "codec"))
+    case .mossNano: _ = try MOSSNanoModelBundle(directory: directory)
     }
   }
 }
@@ -164,6 +169,9 @@ public enum GladeModelCatalog {
     .init(
       "moss-local", "MOSS-TTS Local 1.5", "coder543/moss-tts-local-transformer-v1.5-glade",
       task: .tts, family: .mossLocal),
+    .init(
+      "moss-nano", "MOSS-TTS Nano 100M", "coder543/moss-tts-nano-100m-glade",
+      task: .tts, family: .mossNano),
     .init(
       "mfa", "English MFA word alignment", MFAForcedAlignerBundle.repository, task: .alignment,
       family: .mfa),

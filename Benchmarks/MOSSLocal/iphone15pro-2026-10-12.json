@@ -1,0 +1,243 @@
+{
+  "system": "Version 27.0.1 (Build 24A446)",
+  "memory_policy": "phased",
+  "batch_size": 1,
+  "benchmark_scope": "text-to-audio",
+  "preparation_seconds": 64.16662229166832,
+  "memory_scope": "50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded.",
+  "device": "iPhone 15 Pro Max",
+  "median": {
+    "actual_maximum_lanes": 1,
+    "audio_seconds": 8.56,
+    "channels": 2,
+    "first_audio_seconds": 15.461365041672252,
+    "kv_upper_bound_bytes": 75497472,
+    "lifecycle": {
+      "events": [],
+      "initial_state": "active",
+      "uninterrupted_foreground": true
+    },
+    "memory": {
+      "client_footprint_bytes": 2992752936,
+      "client_peak_bytes": 3034024232,
+      "minimum_available_app_bytes": 3449698008,
+      "neural_footprint_bytes": 2226077696,
+      "neural_footprint_compressed_bytes": 0,
+      "neural_nofootprint_bytes": 0,
+      "neural_nofootprint_peak_bytes": 0,
+      "neural_nofootprint_total_bytes": 0
+    },
+    "memory_at_end": {
+      "available_app_bytes": 3774658456,
+      "client_footprint_bytes": 2667792488,
+      "client_peak_bytes": 3034024232,
+      "neural_footprint_bytes": 2067431424,
+      "neural_footprint_compressed_bytes": 0,
+      "neural_nofootprint_bytes": 0,
+      "neural_nofootprint_peak_bytes": 0,
+      "neural_nofootprint_total_bytes": 0
+    },
+    "mlx_memory": {
+      "active_bytes": 0,
+      "cache_bytes": 0,
+      "peak_bytes": 2639798446
+    },
+    "output_chunks": 1,
+    "pcm_sha256": "5824dd9cb9c7e7345b61e1d68d63c4cc1d740032d36921889d0e6bb00710369e",
+    "recording_scope_seconds": 15.46171570837032,
+    "rtfx": 0.5536264579734236,
+    "sample_rate": 48000,
+    "samples": 821760,
+    "seconds": 15.461688791634515,
+    "stage_calls": {},
+    "stage_seconds": {
+      "codec": 2.314306458341889,
+      "global": 6.11533945822157,
+      "local": 5.909654833027162,
+      "prefill": 0.9794174584094435
+    },
+    "thermal_end": 0,
+    "thermal_start": 0
+  },
+  "passes_seconds": [
+    15.20157095824834,
+    22.800004208344035,
+    15.461688791634515
+  ],
+  "placement": {
+    "process": "Glade Benchmark (79302)",
+    "runs": [
+      {
+        "recording_seconds": 16.916543083,
+        "ane_predictions": 161,
+        "target_gpu_intervals": 8611,
+        "ane_seconds": 0.729999547,
+        "stages": {
+          "codec-0-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.028267877000000004,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027610083999999997,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027972708,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-3": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027453624,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-4": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027165541,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-5": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027513833,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-6": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027240416,
+            "gpu_seconds": 0.0
+          },
+          "codec-0-7": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.027957791000000003,
+            "gpu_seconds": 0.0
+          },
+          "codec-2-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.011061083,
+            "gpu_seconds": 0.0
+          },
+          "codec-2-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.011124792000000001,
+            "gpu_seconds": 0.0
+          },
+          "codec-2-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.010951958000000001,
+            "gpu_seconds": 0.0
+          },
+          "codec-4-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.013769625999999998,
+            "gpu_seconds": 0.0
+          },
+          "codec-4-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.013110709,
+            "gpu_seconds": 0.0
+          },
+          "codec-4-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.013431249000000001,
+            "gpu_seconds": 0.0
+          },
+          "codec-6-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.022343876,
+            "gpu_seconds": 0.0
+          },
+          "codec-6-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.021752917000000004,
+            "gpu_seconds": 0.0
+          },
+          "codec-6-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.022402710000000003,
+            "gpu_seconds": 0.0
+          },
+          "codec-8-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.041380042000000006,
+            "gpu_seconds": 0.0
+          },
+          "codec-8-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.04159596,
+            "gpu_seconds": 0.0
+          },
+          "codec-8-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.04228825,
+            "gpu_seconds": 0.0
+          },
+          "codec-10-0": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.08440558399999998,
+            "gpu_seconds": 0.0
+          },
+          "codec-10-1": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.079991499,
+            "gpu_seconds": 0.0
+          },
+          "codec-10-2": {
+            "calls": 7,
+            "ane_predictions": 7,
+            "gpu_intervals": 0,
+            "ane_seconds": 0.079207418,
+            "gpu_seconds": 0.0
+          }
+        }
+      }
+    ],
+    "note": "ANE intervals use temporal containment; GPU is target-process filtered. Neither indicates ALU or memory-bandwidth utilization. Traced timing is diagnostic."
+  },
+  "cohere_output_matches_input": true
+}

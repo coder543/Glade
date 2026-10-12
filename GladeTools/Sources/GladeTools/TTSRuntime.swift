@@ -24,7 +24,7 @@ public struct SynthesisOptions: Sendable {
 
   func validateInput(for family: ModelFamily) throws {
     let hasReference = referenceAudio != nil || referenceCodes != nil || referenceEncoder != nil
-    guard [.moss, .mossLocal].contains(family) || !hasReference else {
+    guard [.moss, .mossLocal, .mossNano].contains(family) || !hasReference else {
       throw ToolError.invalid("This bundle does not expose reference voice conditioning")
     }
     guard !phonemes || [.kokoro, .paradee].contains(family) else {
@@ -44,28 +44,6 @@ public struct SynthesisOptions: Sendable {
     }
   }
 }
-public struct ExampleVoice: Identifiable, Codable, Sendable {
-  public let id, name, audioFile, codesFile, attribution, license, source: String
-  public var audioURL: URL? {
-    Bundle.module.url(
-      forResource: (audioFile as NSString).deletingPathExtension,
-      withExtension: (audioFile as NSString).pathExtension)
-  }
-  public var codesURL: URL? {
-    Bundle.module.url(
-      forResource: (codesFile as NSString).deletingPathExtension,
-      withExtension: (codesFile as NSString).pathExtension)
-  }
-}
-public enum ExampleVoices {
-  public static var all: [ExampleVoice] {
-    guard let url = Bundle.module.url(forResource: "examples", withExtension: "json"),
-      let data = try? Data(contentsOf: url)
-    else { return [] }
-    return (try? JSONDecoder().decode([ExampleVoice].self, from: data)) ?? []
-  }
-}
-
 public enum TTSRuntime {
   public static func family(at directory: URL) throws -> ModelFamily {
     if FileManager.default.fileExists(atPath: directory.appending(path: "language").path) {
@@ -79,19 +57,19 @@ public enum TTSRuntime {
       try JSONSerialization.jsonObject(
         with: Data(contentsOf: directory.appending(path: "metadata.json"))) as? [String: Any]
     guard let value = raw?["model_family"] as? String, let family = ModelFamily(rawValue: value),
-      [.kokoro, .paradee, .pocket].contains(family)
+      [.kokoro, .paradee, .pocket, .mossNano].contains(family)
     else {
       throw ToolError.invalid("Unknown synthesis bundle")
     }
     return family
   }
   public static func voices(at directory: URL) throws -> [String] {
-    switch try family(at: directory) {
+    let family = try family(at: directory)
+    return switch family {
     case .kokoro: try KokoroModelBundle(directory: directory).voices
     case .paradee: ["af_heart"]
     case .pocket: try PocketModelBundle(directory: directory).availableVoices
-    case .moss: ExampleVoices.all.map(\.id)
-    case .mossLocal: []
+    case .moss, .mossLocal, .mossNano: ExampleVoices.forModel(family).map(\.id)
     default: []
     }
   }
@@ -123,6 +101,7 @@ public enum TTSRuntime {
     }
     let family = try family(at: directory)
     try options.validateInput(for: family)
+    let reference = try referenceInput(for: family, options: options)
     #if canImport(CoreAI)
       let device = KokoroSynthesizer.ComputePolicy(rawValue: options.device.rawValue)!
       switch family {
@@ -159,25 +138,18 @@ public enum TTSRuntime {
         }
         let codec = directory.appending(path: "codec")
         var voice: MOSSVoiceConditioning?
-        if let example = ExampleVoices.all.first(where: { $0.id == options.voice }) {
-          guard let audio = example.audioURL, let codes = example.codesURL else {
-            throw ToolError.invalid("The example voice resources are unavailable")
-          }
-          voice = try loadVoice(audio: audio, codes: codes, codec: codec)
-        } else if let audio = options.referenceAudio {
-          if let codes = options.referenceCodes {
-            voice = try loadVoice(audio: audio, codes: codes, codec: codec)
-          } else if let encoder = options.referenceEncoder {
+        if let reference {
+          if let codes = reference.codes {
+            voice = try loadVoice(audio: reference.audio, codes: codes, codec: codec)
+          } else if let encoder = reference.encoder {
             voice = try await MOSSVoiceEncoder(encoderDirectory: encoder, codecDirectory: codec)
               .prepare(
-                TTSVoiceReference(audioURL: audio),
+                TTSVoiceReference(audioURL: reference.audio),
                 cacheDirectory: directory.appending(path: ".voice-cache"))
           } else {
             throw ToolError.invalid(
               "Reference audio requires encoded voice data or a voice encoder")
           }
-        } else if options.voice != nil {
-          throw ToolError.invalid("Unknown MOSS example voice")
         }
         let recovery = try options.mfaDirectory.map {
           try MFATTSPrefixRecovery(bundle: MFAForcedAlignerBundle(directory: $0))
@@ -190,41 +162,21 @@ public enum TTSRuntime {
           weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
           renderingPolicy: options.memory == .phased ? .serial : .overlap,
           prefillChunkSize: options.prefillChunkSize)
-      case .mossLocal:
-        guard options.device != .cpu, options.voice == nil else {
-          throw ToolError.invalid(
-            "Local Transformer requires GPU generation; use reference audio to condition a voice")
+      case .mossNano:
+        guard options.batchSize == 1 else {
+          throw ToolError.invalid("Nano has one synthesis lane")
         }
         let codec = directory.appending(path: "codec")
-        var codes: [Int32] = []
-        if let audio = options.referenceAudio {
-          if let file = options.referenceCodes {
-            let stored = try JSONDecoder().decode(EncodedVoice.self, from: Data(contentsOf: file))
-            let reference = try TTSVoiceReference(audioURL: audio)
-            let metadata =
-              try JSONSerialization.jsonObject(
-                with: Data(contentsOf: codec.appending(path: "metadata.json"))) as? [String: Any]
-            guard stored.schemaVersion == 2,
-              stored.codecRevision == metadata?["revision"] as? String,
-              !stored.codes.isEmpty, stored.codes.count.isMultiple(of: 12),
-              stored.codes.count <= 12 * 7500,
-              stored.codes.allSatisfy({ (0..<1024).contains($0) }), stored.audioSeconds.isFinite,
-              (0.08...600).contains(stored.audioSeconds),
-              stored.audioFingerprint == (try reference.audioFingerprint())
-            else {
-              throw ToolError.invalid(
-                "Encoded Local reference does not match its audio or v2 codec")
-            }
-            codes = stored.codes
-          } else if let encoder = options.referenceEncoder {
-            codes = try await MOSSLocalVoiceEncoder(
-              encoderDirectory: encoder, codecDirectory: codec
-            ).encode(TTSVoiceReference(audioURL: audio))
-          } else {
-            throw ToolError.invalid(
-              "Local reference audio requires its v2 voice encoder or encoded reference")
-          }
+        let codes = try await frameCodes(reference, codec: codec, family: family)
+        return try MOSSNanoSynthesizer(
+          bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: codes,
+          computePolicy: options.device == .gpu ? .gpu : options.device == .cpu ? .cpu : nil)
+      case .mossLocal:
+        guard options.device != .cpu else {
+          throw ToolError.invalid("Local Transformer requires GPU generation")
         }
+        let codec = directory.appending(path: "codec")
+        let codes = try await frameCodes(reference, codec: codec, family: family)
         return try MOSSLocalSynthesizer(
           bundle: MOSSLocalModelBundle(
             languageDirectory: directory.appending(path: "language"), codecDirectory: codec),
@@ -244,6 +196,75 @@ public enum TTSRuntime {
     let audioSeconds: Double
     let codes: [Int32]
   }
+  private struct ReferenceInput {
+    let audio: URL
+    let codes, encoder: URL?
+  }
+  private static func referenceInput(for family: ModelFamily, options: SynthesisOptions) throws
+    -> ReferenceInput?
+  {
+    guard family.acceptsReferenceAudio else { return nil }
+    if let id = options.voice {
+      guard let example = ExampleVoices.forModel(family).first(where: { $0.id == id }) else {
+        throw ToolError.invalid("Unknown example voice for this model")
+      }
+      guard let audio = example.audioURL, let codes = example.codesURL(for: family) else {
+        throw ToolError.invalid("The example voice resources are unavailable")
+      }
+      return ReferenceInput(audio: audio, codes: codes, encoder: nil)
+    }
+    return options.referenceAudio.map {
+      ReferenceInput(audio: $0, codes: options.referenceCodes, encoder: options.referenceEncoder)
+    }
+  }
+  private static func frameCodes(_ input: ReferenceInput?, codec: URL, family: ModelFamily)
+    async throws -> [Int32]
+  {
+    guard let input else { return [] }
+    let reference = try TTSVoiceReference(audioURL: input.audio)
+    if let codes = input.codes {
+      return try loadFrameCodes(audio: input.audio, codes: codes, codec: codec, family: family)
+    }
+    guard let encoder = input.encoder else {
+      throw ToolError.invalid("Reference audio requires its voice encoder or encoded reference")
+    }
+    switch family {
+    case .mossNano:
+      return try await MOSSNanoVoiceEncoder(encoderDirectory: encoder, codecDirectory: codec)
+        .encode(reference)
+    case .mossLocal:
+      return try await MOSSLocalVoiceEncoder(encoderDirectory: encoder, codecDirectory: codec)
+        .encode(reference)
+    default: throw ToolError.invalid("Unsupported reference codec")
+    }
+  }
+  static func loadFrameCodes(audio: URL, codes: URL, codec: URL, family: ModelFamily) throws
+    -> [Int32]
+  {
+    let schema: Int
+    let books: Int
+    let maximumFrames: Int
+    let maximumSeconds: Double
+    switch family {
+    case .mossNano: (schema, books, maximumFrames, maximumSeconds) = (3, 16, 250, 20)
+    case .mossLocal: (schema, books, maximumFrames, maximumSeconds) = (2, 12, 7500, 600)
+    default: throw ToolError.invalid("Unsupported reference codec")
+    }
+    let stored = try JSONDecoder().decode(EncodedVoice.self, from: Data(contentsOf: codes))
+    let reference = try TTSVoiceReference(audioURL: audio)
+    let metadata =
+      try JSONSerialization.jsonObject(
+        with: Data(contentsOf: codec.appending(path: "metadata.json"))) as? [String: Any]
+    guard stored.schemaVersion == schema, metadata?["schema_version"] as? Int == schema,
+      stored.codecRevision == metadata?["revision"] as? String,
+      !stored.codes.isEmpty, stored.codes.count.isMultiple(of: books),
+      stored.codes.count <= books * maximumFrames,
+      stored.codes.allSatisfy({ (0..<1024).contains($0) }), stored.audioSeconds.isFinite,
+      (0.08...maximumSeconds).contains(stored.audioSeconds),
+      stored.audioFingerprint == (try reference.audioFingerprint())
+    else { throw ToolError.invalid("Encoded reference does not match its audio or codec") }
+    return stored.codes
+  }
   private static func loadVoice(audio: URL, codes: URL, codec: URL) throws -> MOSSVoiceConditioning
   {
     let cached = try JSONDecoder().decode(EncodedVoice.self, from: Data(contentsOf: codes))
@@ -258,12 +279,13 @@ public enum TTSRuntime {
       voice: reference, audioCodes: cached.codes, codecRevision: cached.codecRevision,
       audioSeconds: cached.audioSeconds)
   }
-  public static func requests(_ texts: [String], options: SynthesisOptions) -> [TTSRequest] {
+  public static func requests(_ texts: [String], options: SynthesisOptions, family: ModelFamily)
+    -> [TTSRequest]
+  {
     texts.map {
       TTSRequest(
         options.phonemes ? .phonemes($0) : .text($0),
-        voice: options.referenceAudio != nil || options.voice?.hasPrefix("example-") == true
-          ? nil : options.voice,
+        voice: family.acceptsReferenceAudio ? nil : options.voice,
         language: options.language, speed: options.speed, seed: options.seed)
     }
   }
@@ -279,6 +301,7 @@ public enum TTSRuntime {
     else { throw ToolError.invalid("Supply nonempty synthesis text") }
     await progress("Loading synthesis model")
     let preparationStart = ProcessInfo.processInfo.systemUptime
+    let family = try family(at: directory)
     let backend = try await makeSynthesizer(directory: directory, options: options)
     let session = TTSSynthesisSession(backend)
     let alignment = try options.mfaDirectory.map {
@@ -294,11 +317,11 @@ public enum TTSRuntime {
           throw ToolError.invalid("Streaming synthesis needs a playback buffer")
         }
         metrics = try await session.online(
-          requests(texts, options: options), buffer: buffer,
+          requests(texts, options: options, family: family), buffer: buffer,
           execution: options.memory.execution, wordAlignment: alignment, receive: receive)
       } else {
         metrics = try await session.offline(
-          requests(texts, options: options), execution: options.memory.execution,
+          requests(texts, options: options, family: family), execution: options.memory.execution,
           wordAlignment: alignment
         ) { try await receive($0.audio) }
       }

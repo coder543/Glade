@@ -55,7 +55,7 @@ def analyze(root, report):
             raise RuntimeError('Trace recording scope disagrees with benchmark timing')
         def within(e): return scope['start'] <= e['start'] and e['start']+e['duration'] <= scope['end']
         stages = {}
-        for call in [e for e in intervals if e['category'] in ('Kokoro','Paradee','Pocket','MOSSCodec') and scope['start'] <= e['start'] and e['end'] <= scope['end']]:
+        for call in [e for e in intervals if e['category'] in ('Kokoro','Paradee','Pocket','MOSSCodec','MOSSNano') and scope['start'] <= e['start'] and e['end'] <= scope['end']]:
             name = call['stage']
             counter = stages.setdefault(name,dict(calls=0,ane_predictions=0,gpu_intervals=0,ane_seconds=0,gpu_seconds=0))
             ns = [e for e in ane if call['start'] <= e['start'] and e['start']+e['duration'] <= call['end']]
@@ -78,6 +78,18 @@ def analyze(root, report):
             # every actual group in the observed set, without guessing cycles.
             if len(stages) != 17 or any(not name.startswith('codec-') for name in stages):
                 raise RuntimeError('Trace did not cover all seventeen MOSS codec groups')
+        elif report['family'] == 'mossNano':
+            expected_calls = {k:v for k,v in report['runs'][i].get('stage_calls',{}).items()
+                if k.startswith(('global/','local/'))}
+            names = {'global/prefill':'GlobalPrefill','global/decode':'GlobalDecode','local/main':'LocalDecode'}
+            expected_calls = {names[k]:v for k,v in expected_calls.items()}
+            if not expected_calls or any(stages.get(k,{}).get('calls') != v for k,v in expected_calls.items()):
+                raise RuntimeError('Trace missed expected Nano transformer calls')
+            if len([name for name in stages if name.startswith('codec-')]) != 4:
+                raise RuntimeError('Trace did not cover all four Nano codec groups')
+        elif report['family'] == 'mossLocal':
+            if len(stages) != 23 or any(not name.startswith('codec-') for name in stages):
+                raise RuntimeError('Trace did not cover all twenty-three Local codec groups')
         ns,gs = [e for e in ane if within(e)],[e for e in gpu if within(e)]
         results.append(dict(recording_seconds=duration,ane_predictions=len(ns),target_gpu_intervals=len(gs),
             ane_seconds=sum(e['duration'] for e in ns)/1e9,stages=stages))
@@ -89,7 +101,7 @@ def analyze(root, report):
 def argument_parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device',required=True);p.add_argument('--app-identifier',default=APP)
-    p.add_argument('--family',choices=['kokoro','paradee','pocket','moss'],required=True)
+    p.add_argument('--family',choices=['kokoro','paradee','pocket','moss','mossLocal','mossNano'],required=True)
     p.add_argument('--model',required=True);p.add_argument('--input',required=True)
     p.add_argument('--phonemes',action='store_true',help='Explicit phoneme input; not a full text-to-speech measurement')
     p.add_argument('--backend-only',action='store_true',help='Native backend calls only; excludes common planning and callbacks')
@@ -106,7 +118,7 @@ def argument_parser():
 def validate_arguments(p,a):
     if not 1<=a.runs<=20 or not 1<=a.batch<=64: p.error('Invalid repetitions/batch')
     if a.phonemes and a.family not in ('kokoro','paradee'): p.error('Only Kokoro and Paradee accept phonemes')
-    if a.backend_only and (a.streaming or a.family == 'moss'): p.error('Backend-only requires a non-streaming native backend')
+    if a.backend_only and (a.streaming or a.family in ('moss','mossLocal','mossNano')): p.error('Backend-only requires a non-streaming native backend')
     if a.backend_only and a.family in ('kokoro','paradee') and not a.phonemes: p.error('Backend-only controls require --phonemes')
     if a.backend_only and a.family == 'kokoro' and a.batch != 1: p.error('Backend-only Kokoro requires batch 1')
     if a.trace and a.prepare_only: p.error('Placement requires inference')
@@ -154,12 +166,15 @@ def main():
     remote='tts-'+uuid.uuid4().hex+'.json'
     appargs=app_arguments(a,remote)
     notification=None
+    trace_marker=None
     if a.trace:
         # Build a concrete preparation command with the same model/options.
         preparation=list(sys.argv[1:]);preparation.remove('--trace')
         i=preparation.index('--output');preparation[i+1]=str(a.output/'preflight')
         subprocess.run([sys.executable,str(Path(__file__).resolve()),*preparation,'--prepare-only'],check=True)
         opts=a.output/'trace-options.json';opts.write_text(json.dumps({'os_signpost':{'dynamicTracingEnabledSubsystems':['Glade'],'recordAllProcessesInSingleProcessMode':False}}))
+        trace_marker='tts-trace-ready-'+uuid.uuid4().hex+'.txt'
+        appargs += ['--trace-ready-file',trace_marker]
         notification=RecordingStarted()
         command=device_trace_command(a.device,a.trace_template,opts,a.output/'placement.trace',notification.name,appargs,a.app_identifier)
         # MOSS generation may take more than the generic STT capture limit.
@@ -175,6 +190,11 @@ def main():
             if notification:
                 started=notification.wait(proc,a.output/'console.log')
                 print('Instruments recording confirmed after',round(started,2),'seconds',flush=True)
+                ready=a.output/'trace-ready.txt';ready.write_text('Recording started\n')
+                subprocess.run(['xcrun','devicectl','device','copy','to','--device',a.device,
+                    '--domain-type','appDataContainer','--domain-identifier',a.app_identifier,
+                    '--source',str(ready),'--destination','Documents/'+trace_marker],
+                    check=True,stdout=log,stderr=subprocess.STDOUT)
             last=0
             while proc.poll() is None:
                 if time.monotonic()-last>10:

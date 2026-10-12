@@ -8,13 +8,16 @@ Languages are independent downloads. English includes **Alba** and **Anna**;
 the other profiles include **Estelle**, **Juergen**, **Rafael**, **Giovanni**,
 **Lola** and **Daan**, respectively. These are Kyutai's official precomputed
 conditioning states, matched to each language's weights.
+Each language also includes Reader A, Reader B, Kokoro Heart and Kokoro Adam,
+encoded from CC BY 4.0 LibriSpeech recordings and newly generated Kokoro
+examples with that checkpoint.
 
 Each profile retains its original tokenizer, character replacements, sentence
 planning and sampling conventions. Pocket works on text tokens and does not use
 Misaki. Neural language weights, codec parameters and latent normalization differ
 between languages and are kept separate. Root `metadata.json` declares the
 profile inventory; `languages.json` declares exact optional download groups.
-Each profile is approximately 116–121 MB; all seven total approximately 823 MB.
+The four sample voices add approximately 13 MB per language.
 
 Native text processing is checked against 70 original-source cases across all
 seven languages. FP32 export controls check every language/codec graph before
@@ -34,8 +37,8 @@ This is an autoregressive speech generator, rather than an encoder-heavy model:
    convolutional waveform decoder into mono 24 kHz PCM.
 
 The exact checkpoint has 109.5 million parameters, including Mimi's unused
-voice-audio encoder. The shipped graphs omit that encoder and use the released
-matching preset conditioning caches. Arbitrary voice cloning is not implemented.
+voice-audio encoder. The shipped graphs omit that encoder and load matching
+precomputed conditioning caches for the official presets and reference samples.
 
 Source sentence splitting, the 50-token chunk target, EOS threshold, extra
 frames after EOS, full language history, and 5 ms per-chunk fade-in are retained.
@@ -104,6 +107,10 @@ python Models/Pocket/export.py \
 `Models/Pocket/package-languages.py --exports DIR --output DIR` packages all
 seven completed exports, strips authoring paths without altering graphs, and
 writes the profile and download manifests.
+
+`export_sample_voices.py --checkpoint DIR --source DIR --tokenizers DIR --output BUNDLE`
+uses the original audio-prompt frontend to add the four sample voices to each
+language, then updates both manifests. Neural inference graphs are unchanged.
 
 Defaults select W8A16 language weights, FP16 codec/normalization/ELU, a
 512-position language cache, 32-position prefill and codec batches 1/2/4/8.

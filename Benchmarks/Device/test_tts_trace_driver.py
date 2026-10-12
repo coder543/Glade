@@ -59,6 +59,26 @@ class TTSTraceTests(unittest.TestCase):
             result=analyze(root,report)
             self.assertEqual(result['process'],'Glade Benchmark (123)')
             self.assertEqual(result['runs'][0]['target_gpu_intervals'],1)
+    def test_nano_requires_each_transformer_and_codec_group(self):
+        for omit in (None,'LocalDecode','codec-7-0'):
+            with self.subTest(omit=omit),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);report=self.fixture(root);report['family']='mossNano'
+                report['runs'][0]['stage_calls']={'global/prefill':1,'global/decode':1,'local/main':1}
+                posts=[]
+                def pair(identifier,name,start,end,category):
+                    for event,at in [('Begin',start),('End',end)]:
+                        posts.append(dict(identifier=identifier,name=name,time=at,category=category,
+                            subsystem='Glade',process='GladeBenchmark (123)',message='',**{'event-type':event}))
+                pair('scope','TTS recording',0,1_000_000_000,'DeviceBenchmark')
+                names=['GlobalPrefill','GlobalDecode','LocalDecode','codec-1-0','codec-3-0','codec-5-0','codec-7-0']
+                for i,name in enumerate(names):
+                    if name != omit:pair(name,name,i*100_000_000,i*100_000_000+90_000_000,
+                        'MOSSCodec' if name.startswith('codec-') else 'MOSSNano')
+                table(root/'signposts.xml',['identifier','name','time','category','subsystem','process','message','event-type'],posts)
+                if omit:
+                    with self.assertRaisesRegex(RuntimeError,'Trace'):analyze(root,report)
+                else:
+                    self.assertEqual(len(analyze(root,report)['runs'][0]['stages']),7)
     def test_scope_duration_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);report=self.fixture(root);report['runs'][0]['recording_scope_seconds']=3
@@ -113,6 +133,16 @@ class TTSScopeTests(unittest.TestCase):
         values=self.arguments(extra=['--streaming'])
         self.assertEqual(benchmark_scope(values),'text-to-audio')
         self.assertIn('--tts-streaming',app_arguments(values,'result.json'))
+    def test_new_moss_families_use_common_session_and_reference_codes(self):
+        for family in ('mossLocal','mossNano'):
+            with self.subTest(family=family):
+                values=self.arguments(family,['--voice-codes','voices/reference.json','--memory','phased'])
+                flags=app_arguments(values,'result.json')
+                self.assertEqual(flags[flags.index('--tts-family')+1],family)
+                self.assertEqual(flags[flags.index('--tts-voice-codes')+1],'voices/reference.json')
+                validate_report_scope(values,self.report(values))
+                with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
+                    self.arguments(family,['--backend-only'])
     def test_pocket_profile_and_voice_are_forwarded_to_phone(self):
         values=self.arguments('pocket',['--language','fr','--voice','estelle'])
         flags=app_arguments(values,'result.json')

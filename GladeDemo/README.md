@@ -21,11 +21,15 @@ Kokoro includes all eight trained languages and 54 voices. English, Japanese and
 Mandarin use native Misaki paths; the other languages use permissive pronunciation
 data and Charsiu inference. Paradee uses the American English Misaki path.
 Pocket offers independent downloads for its seven languages, with official preset
-voices; English includes Alba and Anna.
+voices; English includes Alba and Anna. Each language also includes the four
+LibriSpeech/Kokoro sample voices.
 Streaming RTFx uses
 active generation time, with initial preparation and playback waits separate.
 Voice menus use the bundle's built-in voices and the included LibriSpeech/Kokoro
-examples. Complete generation saves a WAV; streaming starts playback and generates
+examples. MOSS-TTS v1.5, Local Transformer and Nano offer Reader A, Reader B,
+Kokoro Heart and Kokoro Adam, alongside an explicit Unconditioned choice.
+Kokoro, Paradee and Pocket require a selected voice and do not offer Unconditioned.
+Complete generation saves a WAV; streaming starts playback and generates
 ahead of its playback position. Adaptive startup/refill targets use the observed
 source sequence rate, excluding initial preparation and full-buffer idle time.
 Queued streaming audio drains through the same player after generation finishes;
@@ -65,8 +69,11 @@ archives target watchOS and are not selected by this iOS/macOS catalog.
 [`../GladeTools/Sources/GladeTools/Resources/Voices`](../GladeTools/Sources/GladeTools/Resources/Voices) contains two unmodified CC-BY-4.0 LibriSpeech
 utterances and two newly generated Kokoro examples. The manifest includes reader,
 corpus, license and source attribution; Kokoro's example input texts are recorded.
-MOSS codec conditioning is pre-encoded against its declared codec revision and
-verified against the reference audio fingerprint when loaded. Model weights are
+Each MOSS model has its own pre-encoded conditioning for these samples, verified
+against its declared codec revision and the reference audio fingerprint when
+loaded. Selecting a sample does not load a voice encoder on the device.
+`Scripts/prepare-example-voices.py` reproduces Local Transformer and Nano's
+sample encodings using their original FP32 codecs. Model weights are
 not bundled with the app. Notices are available in Settings.
 
 ## Validation

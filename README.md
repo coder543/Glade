@@ -152,6 +152,7 @@ instructions, and numerical limitations are recorded in the linked model pages.
 | [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | Text in seven languages, eight official preset voices | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
 | [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
 | [MOSS-TTS Local Transformer v1.5](https://huggingface.co/coder543/moss-tts-local-transformer-v1.5-glade) | Text, v2 reference-audio conditioning | `GladeMOSS` | Quantized Swift MLX global/local generation on GPU, Core AI stereo codec on ANE |
+| [MOSS-TTS Nano 100M](Models/MOSSNano/README.md) | Text, Nano reference-audio conditioning | `Glade`; optional `GladeMOSS` voice encoder | Core AI global/local generation and stereo codec, preferring ANE |
 
 All accept `.text` through the normal synthesis interfaces. Kokoro and
 Paradee include the original Misaki pipeline and frontend assets; explicit `.phonemes` input
@@ -246,6 +247,7 @@ See the [demo](GladeDemo/README.md) and [CLI](GladeCLI/README.md) guides for usa
   precision, compiler behavior, and approaches that did not help.
 - [Model distribution](Models/Distribution/README.md): runtime metadata,
   snapshot consistency, checksums, and model-card provenance.
+- [Todo](TODO.md): planned work, including improving the shared reference voices.
 
 Run `swift test --jobs 2` for model-free tests. Real-model benchmarks are explicit
 commands; routine tests do not download or run speech models. Keep builds, test

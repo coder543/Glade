@@ -9,6 +9,8 @@
 - Prefer ANE by default. GPU scheduling is explicit and experimental.
 - Preserve model semantics and all input audio. Quantization and chunking quality
   must be measured; do not infer accuracy from finite output or coherent text.
+- Decoder defaults must follow the model authors' recommended sampling settings.
+  Publish those defaults and their upstream provenance in the bundle metadata.
 - Keep model weights, user audio and compiled artifacts out of Git.
 - Store retained checkpoints and export experiments on `/Volumes/aiscratch`.
   If the share is unavailable, do not silently substitute persistent local
@@ -18,6 +20,8 @@
   delete redundant staging bundles. Retain unpublished candidates and useful
   measurement evidence on aiscratch; published bundles can be downloaded again.
 - Routine tests are model-free. Real model benchmarks are explicitly invoked.
+- Format Swift sources with `swift format`, including new files. Use
+  `python3 Scripts/check-swift-format.py` to validate formatting before committing.
 - Run builds, test sessions and model measurements sequentially. Do not create
   simulators or run iPhone tests without the user's request.
 - Record first compilation separately from cached load and inference. ANE

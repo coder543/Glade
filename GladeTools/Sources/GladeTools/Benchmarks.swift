@@ -120,7 +120,7 @@ public enum GladeBenchmarks {
             try await backend.prepare()
             let preparation = ProcessInfo.processInfo.systemUptime - started
             let session = TTSSynthesisSession(backend)
-            let requests = TTSRuntime.requests(texts, options: configuration)
+            let requests = TTSRuntime.requests(texts, options: configuration, family: family)
             _ = try await measure(session, requests: requests, memory: memory, mode: mode)
             struct Sample {
               let metrics: TTSRunMetrics

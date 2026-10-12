@@ -176,7 +176,7 @@ struct DemoASRServices: Sendable {
   }
   var voices: [String] {
     (try? TTSRuntime.voices(at: models.directory(for: ttsModel)))
-      ?? (ttsModel.family == .moss ? ExampleVoices.all.map(\.id) : [])
+      ?? ExampleVoices.forModel(ttsModel.family).map(\.id)
   }
   var synthesisLanguages: [TTSRuntime.Language] {
     (try? TTSRuntime.languages(at: models.directory(for: ttsModel))) ?? []
@@ -212,7 +212,11 @@ struct DemoASRServices: Sendable {
     }
     if installed.contains(ttsModelID) {
       let availableVoices = voices
-      if !availableVoices.isEmpty, !availableVoices.contains(ttsVoice) { changeTTSModel() }
+      if !availableVoices.isEmpty, !availableVoices.contains(ttsVoice),
+        !(ttsVoice.isEmpty && ttsModel.family.supportsUnconditionedVoice)
+      {
+        changeTTSModel()
+      }
     }
   }
   func changeASRModel() {

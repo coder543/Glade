@@ -3,36 +3,52 @@
     "id": "example-reader-a",
     "name": "Reader A",
     "audioFile": "reader-a.flac",
-    "codesFile": "reader-a.codes.json",
     "attribution": "LibriSpeech test-clean, utterance 6930-75918-0005. Reader: Nolan Fout. Corpus by Vassil Panayotov and collaborators. Original recording, unmodified.",
     "license": "CC BY 4.0",
-    "source": "https://www.openslr.org/12"
+    "source": "https://www.openslr.org/12",
+    "codesFiles": {
+      "moss": "reader-a.codes.json",
+      "mossLocal": "reader-a.local.codes.json",
+      "mossNano": "reader-a.nano.codes.json"
+    }
   },
   {
     "id": "example-reader-b",
     "name": "Reader B",
     "audioFile": "reader-b.flac",
-    "codesFile": "reader-b.codes.json",
     "attribution": "LibriSpeech test-clean, utterance 1320-122617-0002. Reader: number6. Corpus by Vassil Panayotov and collaborators. Original recording, unmodified.",
     "license": "CC BY 4.0",
-    "source": "https://www.openslr.org/12"
+    "source": "https://www.openslr.org/12",
+    "codesFiles": {
+      "moss": "reader-b.codes.json",
+      "mossLocal": "reader-b.local.codes.json",
+      "mossNano": "reader-b.nano.codes.json"
+    }
   },
   {
     "id": "example-kokoro-heart",
     "name": "Kokoro Heart",
     "audioFile": "kokoro-heart.wav",
-    "codesFile": "kokoro-heart.codes.json",
     "attribution": "Generated from a new original text with Kokoro-82M v1.0, af_heart, native Glade runtime, speed 1, seed 42.",
     "license": "Kokoro weights: Apache-2.0",
-    "source": "https://huggingface.co/hexgrad/Kokoro-82M"
+    "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "codesFiles": {
+      "moss": "kokoro-heart.codes.json",
+      "mossLocal": "kokoro-heart.local.codes.json",
+      "mossNano": "kokoro-heart.nano.codes.json"
+    }
   },
   {
     "id": "example-kokoro-adam",
     "name": "Kokoro Adam",
     "audioFile": "kokoro-adam.wav",
-    "codesFile": "kokoro-adam.codes.json",
     "attribution": "Generated from a new original text with Kokoro-82M v1.0, am_adam, native Glade runtime, speed 1, seed 42.",
     "license": "Kokoro weights: Apache-2.0",
-    "source": "https://huggingface.co/hexgrad/Kokoro-82M"
+    "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "codesFiles": {
+      "moss": "kokoro-adam.codes.json",
+      "mossLocal": "kokoro-adam.local.codes.json",
+      "mossNano": "kokoro-adam.nano.codes.json"
+    }
   }
 ]

@@ -91,7 +91,7 @@ public struct PocketModelBundle: Sendable {
       m.voice_prefix_positions.values.allSatisfy({ (1..<m.context_capacity).contains($0) }),
       Set(m.voices) == Set(m.voice_prefix_positions.keys), Set(m.voices).count == m.voices.count,
       m.voices.allSatisfy({
-        !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+        !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
       }),
       ["en", "fr", "de", "pt", "it", "es", "nl"].contains(m.language),
       Set(m.compute_units.keys) == Set(["language", "codec"]),

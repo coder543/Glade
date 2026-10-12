@@ -171,6 +171,7 @@ final class MOSSReferenceNetwork {
     var layers: [Layer]
   }
   private var stages: [Stage] = []
+  private var finalPatch = 1
   private let interleavedValuesPerFrame: Int
   init(directory: URL) throws {
     let metadata = try JSONDecoder().decode(
@@ -181,7 +182,10 @@ final class MOSSReferenceNetwork {
     let stereo =
       metadata.schema_version == 2 && metadata.sample_rate == 48000
       && metadata.downsample_rate == 3840 && metadata.channels == 2
-    guard mono || stereo, metadata.model_family == "moss_voice_encoder",
+    let nano =
+      metadata.schema_version == 3 && metadata.sample_rate == 48000
+      && metadata.downsample_rate == 3840 && metadata.channels == 2
+    guard mono || stereo || nano, metadata.model_family == "moss_voice_encoder",
       metadata.precision == "float32",
       metadata.context_seconds == 10,
       metadata.source_revision.count == 40, metadata.source_revision.allSatisfy(\.isHexDigit),
@@ -217,8 +221,10 @@ final class MOSSReferenceNetwork {
       }
       guard spec.module_type == "Transformer", let channels = spec.d_model,
         let count = spec.num_layers,
-        let heads = spec.num_heads, channels == heads * 64, [768, 1280].contains(channels),
-        [12, 32].contains(count)
+        let heads = spec.num_heads, channels == heads * 64,
+        nano
+          ? channels == 256 && [2, 4].contains(count)
+          : [768, 1280].contains(channels) && [12, 32].contains(count)
       else {
         throw MOSSError.invalidBundle("Invalid encoder stage")
       }
@@ -244,6 +250,11 @@ final class MOSSReferenceNetwork {
         Stage(
           channels: channels, heads: channels / 64, window: window, patch: patch,
           input: input, output: output, layers: layers))
+      patch = 1
+    }
+    finalPatch = patch
+    guard !nano || finalPatch == 4 && stages.count == 4 else {
+      throw MOSSError.invalidBundle("Invalid Nano encoder patches")
     }
   }
   func encode(_ audio: [Float]) -> MLXArray {
@@ -296,6 +307,10 @@ final class MOSSReferenceNetwork {
       eval(x)
       stage.offset += count
       stages[index] = stage
+    }
+    if finalPatch > 1 {
+      x = x.reshaped(x.dim(0) / finalPatch, finalPatch, x.dim(1)).transposed(0, 2, 1).reshaped(
+        x.dim(0) / finalPatch, x.dim(1) * finalPatch)
     }
     return x
   }

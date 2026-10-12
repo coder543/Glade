@@ -280,6 +280,9 @@ struct TTSView: View {
           if !store.languageVoices.isEmpty {
             HStack {
               Picker("Voice", selection: $store.ttsVoice) {
+                if store.ttsModel.family.supportsUnconditionedVoice {
+                  Text("Unconditioned").tag("")
+                }
                 ForEach(store.languageVoices, id: \.self) { Text(store.voiceName($0)).tag($0) }
               }.pickerStyle(.menu).disabled(store.busy)
               if let sample = ExampleVoices.all.first(where: { $0.id == store.ttsVoice }),

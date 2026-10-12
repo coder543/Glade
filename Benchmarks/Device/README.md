@@ -428,7 +428,7 @@ replace the App Group root. Other installed model directories remain untouched.
 ## TTS phone qualification
 
 The iPhone target also links the optional `GladeMOSS` product and supports
-`--tts-family kokoro|paradee|pocket|moss`. `--tts-input` is a Documents-relative
+`--tts-family kokoro|paradee|pocket|moss|mossLocal|mossNano`. `--tts-input` is a Documents-relative
 UTF-8 text file or JSON array of submissions. The `run_tts_device.py` driver
 runs clean timing separately from Instruments-owned placement captures, preserving
 all other model storage and caches. `--app-identifier` selects an explicitly
@@ -441,6 +441,19 @@ immediate-demand incremental output, and `--memory phased|resident` plus `--batc
 for the supported policies. MOSS additionally accepts encoded reference conditioning
 with `--voice-audio`/`--voice-codes`, a bounded `--kv-mib`, and `--prefill 1...128`.
 Default prefill remains 128; a smaller bound retains the full prompt/KV history.
+
+Local Transformer and Nano use the common session with single-lane qualification.
+Their `--voice-codes` diagnostic input is a JSON array of frame-major IDs from the
+matching codec: twelve IDs per frame for Local, sixteen for Nano. Local supports
+`--memory phased` to release GPU language weights during codec rendering. Nano
+uses its bundled compute policy for both transformers and the codec. Stereo
+48 kHz output remains interleaved in the collector and is saved without changing
+its channel count.
+
+Traced timed passes wait for a unique Documents marker written only after the
+Instruments recording-start notification. Nano validation checks every expected
+transformer invocation and all four codec groups; Local checks all twenty-three
+codec groups. Preparation and warmup finish before the timed scope.
 
 Preparation, warmup, WAV output and thermal/foreground evidence are separate.
 The harness saves a preparation checkpoint before warmup and samples public

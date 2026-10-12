@@ -462,14 +462,7 @@ final class MOSSLanguage {
   private func sample(_ logits: MLXArray, topK: Int, topP: Float, random: MLXRandom.RandomState)
     -> [Int32]
   {
-    // Sorting only determines the retained vocabulary. Sampling stays on GPU.
-    let sorted = argSort(-logits, axis: -1)[0..., 0..<min(topK, logits.dim(-1))]
-    var retained = takeAlong(logits, sorted, axis: -1)
-    if topP < 1 {
-      let probabilities = softmax(retained, axis: -1)
-      let before = probabilities.cumsum(axis: -1) - probabilities
-      retained = which(before .< topP, retained, -Float.infinity)
-    }
+    let (sorted, retained) = MOSSSampling.filtered(logits, topK: topK, topP: topP)
     let sampled = MLXRandom.categorical(retained, key: random).reshaped(-1, 1)
     return takeAlong(sorted, sampled, axis: -1).reshaped(-1).asArray(Int32.self)
   }
@@ -699,5 +692,19 @@ final class MOSSLanguage {
       }
     }
     return prompts.indices.map { results[$0]! }
+  }
+}
+
+enum MOSSSampling {
+  static func filtered(_ logits: MLXArray, topK: Int, topP: Float) -> (MLXArray, MLXArray) {
+    // This model keeps exactly k IDs, unlike Local/Nano's threshold ties.
+    let sorted = argSort(-logits, axis: -1)[0..., 0..<min(topK, logits.dim(-1))]
+    var retained = takeAlong(logits, sorted, axis: -1)
+    if topP < 1 {
+      let probabilities = softmax(retained, axis: -1)
+      let before = probabilities.cumsum(axis: -1) - probabilities
+      retained = which(before .<= topP, retained, -Float.infinity)
+    }
+    return (sorted, retained)
   }
 }
