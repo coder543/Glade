@@ -48,6 +48,11 @@ import Glade
     #expect(moss.includes("language/mapped-weights.bin"))
     #expect(moss.includes("codec/stage0.aimodel/main.mlirb"))
     #expect(!moss.includes("voice-encoder/model.safetensors"))
+    let local = try GladeModelCatalog.model("moss-local")
+    #expect(local.family == .mossLocal)
+    #expect(local.includes("language/weights.bin"))
+    #expect(local.includes("codec/codec-0-0.aimodel/main.mlirb"))
+    #expect(!local.includes("voice-encoder/encoder-1-0.safetensors"))
 }
 @Test func publicationReplacesOnlyOneModel() throws {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

@@ -5,6 +5,11 @@ model. `offline` generates eagerly; `online` generates ahead of a reported
 playback position. Both deliver ordered audio by default, await the receiving
 callback for backpressure, and support cancellation. Neither starts Python.
 
+`TTSAudio.pcm` is frame-major interleaved PCM. Respect both `sampleRate` and
+`channels`; duration counts audio frames, not the number of scalar samples.
+MOSS Local Transformer v1.5 produces 48 kHz stereo; the other current backends
+produce mono. MFA downmixes stereo only for alignment, preserving delivered PCM.
+
 ```swift
 let session = TTSSynthesisSession(synthesizer) // any TTSSynthesizing
 let requests = [TTSRequest(.text(text))]
@@ -92,9 +97,11 @@ identical execution machinery or a speedup on every backend.
 | Paradee | `Glade` | Text / phonemes | One utterance | Completed utterances | Utterance |
 | Pocket | `Glade` | Text | One utterance, native codec frame blocks | Incremental PCM | Utterance |
 | MOSS | `GladeMOSS` | Text | Dynamic GPU lanes, bounded by KV budget | Incremental PCM with recoverable tail | Codec blocks |
+| MOSS Local Transformer | `GladeMOSS` | Text | Offline GPU lanes, bounded by KV budget | Single-lane incremental PCM; runout recovery unavailable | Codec blocks |
 
 `await session.capabilities` describes the instantiated backend. MOSS alone
-currently overlaps GPU generation with ANE rendering. Kokoro batches compatible
+currently overlaps GPU generation with ANE rendering. Local Transformer keeps
+generation and rendering serial even when both stages remain resident. Kokoro batches compatible
 voice/speed units without mixing their histories; each unit keeps its own seed.
 Pocket preserves its native text chunker. Different native input/shape constraints
 remain explicit instead of being hidden behind a universal numerical pipeline.

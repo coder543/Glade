@@ -86,12 +86,19 @@ actor TTSWordTimingCollector {
         }
         // Conversion and inference remain bounded even for a complete five-minute
         // waveform callback. Do not make a second copy of the entire waveform.
-        for start in stride(from: 0, to: audio.pcm.count, by: 16000) {
+        guard (1...2).contains(audio.channels), audio.pcm.count.isMultiple(of: audio.channels) else {
+            reason = "Unsupported channel layout for word alignment."; return
+        }
+        for start in stride(from: 0, to: audio.frameCount, by: 16000) {
             try Task.checkCancellation()
-            let count = min(16000, audio.pcm.count-start)
+            let count = min(16000, audio.frameCount-start)
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
             buffer.frameLength = buffer.frameCapacity
-            audio.pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!+start, count: count) }
+            for frame in 0..<count {
+                var value: Float = 0
+                for channel in 0..<audio.channels { value += audio.pcm[(start+frame)*audio.channels+channel] }
+                buffer.floatChannelData![0][frame] = value / Float(audio.channels)
+            }
             pcm += try converter.convert(buffer)
             try await drain(final: false)
             if reason != nil || speechEnded { pcm.removeAll(); break }

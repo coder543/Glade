@@ -65,7 +65,7 @@ public enum GladeBenchmarks {
         receive: @escaping @Sendable (BenchmarkMeasurement) async -> Void = { _ in }) async throws -> [BenchmarkMeasurement] {
         guard !texts.isEmpty, (1...20).contains(repetitions), !policies.isEmpty, !modes.isEmpty else { throw ToolError.invalid("Supply benchmark text, delivery/memory policies and 1–20 repetitions") }
         let family = try TTSRuntime.family(at: directory)
-        let actualCapacity = family == .moss ? 64 : (family == .kokoro ? try KokoroModelBundle(directory: directory).vocoderBatchCapacity : 1)
+        let actualCapacity = family == .moss ? 64 : (family == .mossLocal ? 16 : (family == .kokoro ? try KokoroModelBundle(directory: directory).vocoderBatchCapacity : 1))
         let sizes = try BenchmarkSelection.batches(batches, capacity: actualCapacity)
         guard texts.count >= (sizes.max() ?? 1) else { throw ToolError.invalid("Supply at least as many text requests as the largest batch size") }
         var results: [BenchmarkMeasurement] = []
@@ -91,9 +91,11 @@ public enum GladeBenchmarks {
                         try await backend.prepare()
                         let metrics = try await measure(session, requests: requests, memory: memory, mode: mode)
                         let statistics = await (backend as? MOSSSynthesizer)?.lastSessionStatistics ?? []
+                        let localLanes = await (backend as? MOSSLocalSynthesizer)?.lastMaximumBatchSize
+                        let localCache = await (backend as? MOSSLocalSynthesizer)?.lastMaximumKVCacheBytes
                         samples.append(Sample(metrics: metrics,
-                            lanes: statistics.flatMap(\.batches).map(\.lanes).max() ?? min(size,texts.count),
-                            cache: statistics.flatMap(\.batches).map(\.cacheUpperBoundBytes).max() ?? 0))
+                            lanes: localLanes ?? statistics.flatMap(\.batches).map(\.lanes).max() ?? min(size,texts.count),
+                            cache: localCache ?? statistics.flatMap(\.batches).map(\.cacheUpperBoundBytes).max() ?? 0))
                     }
                     let selected = try BenchmarkSelection.median(samples, duration: { $0.metrics.wallSeconds })
                     let median = selected.metrics

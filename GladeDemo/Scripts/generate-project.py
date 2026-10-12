@@ -17,8 +17,9 @@ def fmt(v):
 add('glade','XCLocalSwiftPackageReference',relativePath='..')
 add('tools','XCLocalSwiftPackageReference',relativePath='../GladeTools')
 add('hub','XCRemoteSwiftPackageReference',repositoryURL='https://github.com/coder543/SwiftModelHub.git',requirement={'kind':'branch','branch':'main'})
+add('mlx','XCRemoteSwiftPackageReference',repositoryURL='https://github.com/ml-explore/mlx-swift',requirement={'kind':'upToNextMajorVersion','minimumVersion':'0.32.3'})
 links=[]; products=[]
-for name,package in [('Glade','glade'),('GladeTools','tools'),('SwiftModelHub','hub')]:
+for name,package in [('Glade','glade'),('GladeTools','tools'),('SwiftModelHub','hub'),('MLX','mlx')]:
     add(name,'XCSwiftPackageProductDependency',package=ref(package),productName=name)
     add(name+'-link','PBXBuildFile',productRef=ref(name)); links.append(ref(name+'-link')); products.append(ref(name))
 add('app-product','PBXFileReference',explicitFileType='wrapper.application',includeInIndex=0,path='GladeDemo.app',sourceTree='BUILT_PRODUCTS_DIR')
@@ -52,7 +53,7 @@ add('app','PBXNativeTarget',name='GladeDemo',productName='GladeDemo',productType
     fileSystemSynchronizedGroups=[ref('app-files')],packageProductDependencies=products)
 add('project','PBXProject',attributes={'BuildIndependentTargetsInParallel':'YES','LastUpgradeCheck':'2700'},buildConfigurationList=ref('project-configs'),
     compatibilityVersion='Xcode 16.0',developmentRegion='en',knownRegions=['en','Base'],mainGroup=ref('root'),productRefGroup=ref('products'),
-    projectDirPath='',projectRoot='',preferredProjectObjectVersion=77,packageReferences=[ref('glade'),ref('tools'),ref('hub')],targets=[ref('app')])
+    projectDirPath='',projectRoot='',preferredProjectObjectVersion=77,packageReferences=[ref('glade'),ref('tools'),ref('hub'),ref('mlx')],targets=[ref('app')])
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n'+fmt({'archiveVersion':1,'classes':{},'objectVersion':77,'objects':{Raw(k):v for k,v in objects.items()},'rootObject':ref('project')})+'\n')
 schemes=project/'xcshareddata/xcschemes'; schemes.mkdir(parents=True,exist_ok=True)
 build=f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{ident("app")}" BuildableName="GladeDemo.app" BlueprintName="GladeDemo" ReferencedContainer="container:GladeDemo.xcodeproj"/>'

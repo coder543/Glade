@@ -20,6 +20,7 @@ let package = Package(
         .executable(name: "pocket-coreai-bench", targets: ["PocketCoreAIBench"]),
         .library(name: "GladeMOSS", targets: ["GladeMOSS"]),
         .executable(name: "moss-tts-bench", targets: ["MOSSTTSBench"]),
+        .executable(name: "moss-local-bench", targets: ["MOSSLocalBench"]),
         .executable(name: "tts-session-bench", targets: ["TTSSessionBench"])
     ],
     dependencies: [
@@ -54,8 +55,9 @@ let package = Package(
         .target(name: "GladeMOSS", dependencies: ["Glade",
             .product(name: "MLX", package: "mlx-swift"),
             .product(name: "MLXNN", package: "mlx-swift")]),
-        .executableTarget(name: "MOSSTTSBench", dependencies: ["Glade", "GladeMOSS"]),
-        .executableTarget(name: "TTSSessionBench", dependencies: ["Glade", "GladeMOSS"]),
+        .executableTarget(name: "MOSSTTSBench", dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
+        .executableTarget(name: "MOSSLocalBench", dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
+        .executableTarget(name: "TTSSessionBench", dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
         .testTarget(name: "GladeMOSSTests", dependencies: ["GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
         .testTarget(name: "GladeTests", dependencies: ["Glade", "STTAccelerate"], resources: [.process("Fixtures")])
     ],

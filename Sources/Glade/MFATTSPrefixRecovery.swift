@@ -18,18 +18,23 @@ public actor MFATTSPrefixRecovery {
     public func recover(audio: TTSAudio, transcript: String, minimumAudioSeconds: Double = 0,
                         allowsWordBoundary: Bool = false) async throws -> TTSPreservedPrefix? {
         guard audio.audioSeconds >= 5, (8000...192000).contains(audio.sampleRate),
+              (1...2).contains(audio.channels), audio.pcm.count.isMultiple(of:audio.channels),
               audio.pcm.allSatisfy(\.isFinite), minimumAudioSeconds.isFinite,
               minimumAudioSeconds >= 0 else { return nil }
         let start = ProcessInfo.processInfo.systemUptime
         let converter = STTAudioBufferConverter()
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
         var pcm: [Float] = []
-        for first in stride(from: 0, to: audio.pcm.count, by: 65536) {
+        for first in stride(from: 0, to: audio.frameCount, by: 65536) {
             try Task.checkCancellation()
-            let count = min(65536, audio.pcm.count-first)
+            let count = min(65536, audio.frameCount-first)
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
             buffer.frameLength = buffer.frameCapacity
-            audio.pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!+first, count: count) }
+            for frame in 0..<count {
+                var value:Float = 0
+                for channel in 0..<audio.channels { value += audio.pcm[(first+frame)*audio.channels+channel] }
+                buffer.floatChannelData![0][frame] = value/Float(audio.channels)
+            }
             pcm.append(contentsOf: try converter.convert(buffer))
         }
         pcm.append(contentsOf: try converter.finish())
@@ -64,8 +69,8 @@ public actor MFATTSPrefixRecovery {
         let word = allowsWordBoundary ? Self.wordCut(aligned: aligned, audioSeconds: audio.audioSeconds,
                                                      minimumAudioSeconds: minimumAudioSeconds) : nil
         guard let cut = sentence ?? word else { return nil }
-        let count = min(audio.pcm.count, Int((cut.seconds * Double(audio.sampleRate)).rounded()))
-        return TTSPreservedPrefix(audio: TTSAudio(pcm: Array(audio.pcm.prefix(count)), sampleRate: audio.sampleRate),
+        let count = min(audio.frameCount, Int((cut.seconds * Double(audio.sampleRate)).rounded())) * audio.channels
+        return TTSPreservedPrefix(audio: TTSAudio(pcm: Array(audio.pcm.prefix(count)), sampleRate: audio.sampleRate,channels:audio.channels),
             sourceEndUTF16: cut.sourceEnd, alignmentSeconds: ProcessInfo.processInfo.systemUptime-start)
     }
 

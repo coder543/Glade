@@ -36,6 +36,15 @@ private actor TimingSynthesisFixture: TTSSynthesizing, TTSIncrementalUnitBackend
 }
 
 struct TTSWordAlignmentTests {
+    @Test func completionOrderRespectsExplicitSpokenText() async throws {
+        let log = TimingLog()
+        let options = try TTSWordAlignment(engine: TimingFixture(), interval: 1) { await log.append($0) }
+        _ = try await TTSSynthesisSession(TimingSynthesisFixture()).offline([
+            TTSRequest(.text("Hello [pause 1s] world."),spokenText:"Hello world.")
+        ], delivery:.completionOrder,wordAlignment:options) { _ in }
+        #expect(await log.updates.flatMap(\.words).map(\.text) == ["Hello","world."])
+        #expect(await log.updates.last?.complete == true)
+    }
     @Test func sessionUsesOriginalPhonemeTextAndOffsetsForTapToSeekAcrossRequests() async throws {
         let log = TimingLog()
         let options = try TTSWordAlignment(engine: TimingFixture(), interval: 1) { await log.append($0) }

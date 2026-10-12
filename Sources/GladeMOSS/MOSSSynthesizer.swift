@@ -88,12 +88,6 @@ public struct MOSSSynthesis: Sendable {
 /// Experimental native MOSS runtime: GPU language generation and ANE Core AI
 /// waveform decoding. Python is used only to export/qualify the bundle.
 public actor MOSSSynthesizer: TTSSynthesizing {
-    /// MLX's reusable-buffer pool is process-wide. An application can opt into a
-    /// smaller pool before loading its models; this does not cap active tensors.
-    public static func limitReusableGPUMemory(to bytes: Int) throws {
-        guard bytes >= 0 else { throw TTSError.invalidRequest("Invalid GPU buffer-pool limit") }
-        Memory.cacheLimit = bytes; Memory.clearCache()
-    }
     package static var gpuMemory: [String: UInt64] {
         ["mlx_active_bytes": UInt64(Memory.activeMemory), "mlx_cached_bytes": UInt64(Memory.cacheMemory),
          "mlx_peak_active_bytes": UInt64(Memory.peakMemory)]

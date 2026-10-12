@@ -4,6 +4,7 @@ import Foundation
 import Glade
 import GladeMOSS
 import GladeTools
+import MLX
 
 @main struct GladeCLI {
     static let help = """
@@ -45,6 +46,9 @@ import GladeTools
     static let valueOptions: Set<String> = ["--languages","--model","--store","--output","--language","--decoding","--chunk-seconds","--word-timings","--aligner","--vad","--transcript","--text","--text-file","--texts-json","--voice","--speed","--seed","--batch-size","--memory","--voice-file","--voice-encoder","--voice-codes","--mfa","--timings-output","--kv-mib","--prefill-size","--runs","--batches","--policies","--modes","--device","--compute","--qwen-decoder","--encoder-concurrency","--coreml-concurrency","--coreml-strategy","--scheduling","--handoff"]
     static let flagOptions: Set<String> = ["--json","--stream","--realtime","--quality-only","--phonemes"]
     static func main() async {
+        // CLI policy for MLX's process-wide reusable buffers; live allocations
+        // are controlled separately by synthesis admission and phase settings.
+        Memory.cacheLimit = 128*1024*1024
         let operation = Task { try await run(Array(CommandLine.arguments.dropFirst())) }
         signal(SIGINT, SIG_IGN)
         let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
@@ -85,8 +89,17 @@ import GladeTools
             guard arguments.positionals == ["encode"] else { throw ToolError.invalid("Use 'voice encode'") }
             let directory = try await modelDirectory(arguments, store: store)
             let root = URL(filePath: try arguments.require("--output"))
-            _ = try await MOSSVoiceEncoder(encoderDirectory: URL(filePath: try arguments.require("--voice-encoder")), codecDirectory: directory.appending(path: "codec"))
-                .prepare(TTSVoiceReference(audioURL: URL(filePath: try arguments.require("--voice-file"))), cacheDirectory: root)
+            let encoder = URL(filePath:try arguments.require("--voice-encoder"))
+            let reference = try TTSVoiceReference(audioURL:URL(filePath:try arguments.require("--voice-file")))
+            switch try TTSRuntime.family(at:directory) {
+            case .moss:
+                _ = try await MOSSVoiceEncoder(encoderDirectory:encoder,codecDirectory:directory.appending(path:"codec"))
+                    .prepare(reference,cacheDirectory:root)
+            case .mossLocal:
+                _ = try await MOSSLocalVoiceEncoder(encoderDirectory:encoder,codecDirectory:directory.appending(path:"codec"))
+                    .encode(reference,cacheDirectory:root)
+            default: throw ToolError.invalid("Choose a MOSS model for reference voice encoding")
+            }
             diagnostic("Encoded voice saved to \(root.path)")
         case "phonemize":
             let directory = try await modelDirectory(arguments,store:store)

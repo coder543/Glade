@@ -230,15 +230,19 @@ struct StreamPlaybackDrain {
     func enqueue(_ audio: TTSAudio) throws {
         if node == nil {
             let engine = AVAudioEngine(), node = AVAudioPlayerNode()
-            let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
+            let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: AVAudioChannelCount(audio.channels))!
             engine.attach(node); try engine.connectNode(node, to: engine.mainMixerNode, format: format)
             try engine.start(); self.node = node; streamEngine = engine; streamRate = audio.sampleRate
         }
-        guard streamRate == audio.sampleRate else { throw ToolError.invalid("Streaming audio changed sample rate") }
-        let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.pcm.count))!
+        guard streamRate == audio.sampleRate, node!.outputFormat(forBus: 0).channelCount == audio.channels else {
+            throw ToolError.invalid("Streaming audio changed format")
+        }
+        let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: AVAudioChannelCount(audio.channels))!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.frameCount))!
         buffer.frameLength = buffer.frameCapacity
-        audio.pcm.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+        for channel in 0..<audio.channels { for frame in 0..<audio.frameCount {
+            buffer.floatChannelData![channel][frame] = audio.pcm[frame*audio.channels+channel]
+        } }
         let token = streamDrain.enqueue()
         node!.scheduleBuffer(buffer, completionCallbackType:.dataPlayedBack) { [weak self] _ in
             Task { @MainActor [weak self] in

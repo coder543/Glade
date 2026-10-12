@@ -38,6 +38,20 @@ private func languageCatalog(_ identifiers:[String], defaultLanguage:String) thr
     #expect(store.voiceName("rafael") == "Rafael")
 }
 
+@MainActor @Test func localLanguageSurvivesModelSelectionReconciliation() {
+    let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at:root) }
+    let store = PlaygroundStore(root:root)
+    store.installed = ["moss-local"]
+    store.ttsModelID = "moss-local"
+    store.changeTTSModel()
+    store.ttsLanguage = "French"
+    store.reconcileModelSelections()
+    store.reconcileModelSelections()
+    #expect(store.ttsVoice.isEmpty)
+    #expect(store.ttsLanguage == "French")
+}
+
 @MainActor @Test func recorderReadinessReflectsProcessingAndModelAvailability() {
     let root = FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
     defer { try? FileManager.default.removeItem(at:root) }

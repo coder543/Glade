@@ -1,0 +1,194 @@
+{
+  "date": "2026-10-11",
+  "device": "M3 MacBook Air, 16 GB",
+  "language": {
+    "upstream_fp32_vs_swift_quantized_relative_rms": 0.25427184,
+    "upstream_fp32_vs_independent_quantized_mlx_fp16_relative_rms": 0.25093478,
+    "upstream_fp32_vs_independent_quantized_mlx_fp32_relative_rms": 0.2508969306945801,
+    "swift_vs_independent_quantized_mlx_fp16_relative_rms": 0.006175919
+  },
+  "weight_bytes_per_generated_frame": {
+    "global": 2044127232,
+    "local_twelve_passes": 1825431552,
+    "audio_heads": 62914560,
+    "total": 3932473344
+  },
+  "model_free_tests": {
+    "root_selected": 59,
+    "tools": 14,
+    "demo": 17
+  },
+  "codec_numerics": {
+    "codec-gpu-clean": {
+      "audio_seconds": 7.2,
+      "relative_rms_error": 0.0022623499524327176,
+      "maximum_absolute_error": 0.0041742026805877686
+    },
+    "codec-ane-clean": {
+      "audio_seconds": 7.2,
+      "relative_rms_error": 0.007305120900165111,
+      "maximum_absolute_error": 0.016285311430692673
+    }
+  },
+  "ane_hardware_placement": {
+    "neural_prediction_count": 138,
+    "expected_codec_group_calls": 138,
+    "target_gpu_interval_count": 0
+  },
+  "source_revisions": {
+    "local": "be7766a6735b98bd793f7c79fb720b4d0f5d13b8",
+    "codec": "f6e20e543b33d2c252a7ef71bdf8aa71e5ff9169",
+    "moss_v15": "cdd3b911b1585e3f2dbc7775ef10f9926f58850a"
+  },
+  "codec_timing": {
+    "gpu": {
+      "audio_seconds": 7.2,
+      "generation_seconds": 1.5882686250843108,
+      "rtfx": 4.533238198052171,
+      "run_seconds": [
+        1.5882686250843108,
+        1.8098301667487249,
+        1.7005265833577141,
+        1.5573177917394787,
+        1.5618297917535529
+      ],
+      "preparation_seconds": 5.8781065416987985
+    },
+    "ane": {
+      "audio_seconds": 7.2,
+      "generation_seconds": 1.2502235834253952,
+      "rtfx": 5.758969911824293,
+      "run_seconds": [
+        1.261228916584514,
+        1.2502235834253952,
+        1.2382098333910108
+      ],
+      "preparation_seconds": 4.138432458275929
+    }
+  },
+  "synthesis_timing": {
+    "gpu": [
+      {
+        "actualBatchSize": 1,
+        "audioSeconds": 17.12,
+        "batchSize": 1,
+        "cacheUpperBoundBytes": 75497472,
+        "repetitions": 3,
+        "seconds": 17.426909791654907,
+        "firstAudioSeconds": 8.803384166676551,
+        "preparationSeconds": 30.128635166678578
+      },
+      {
+        "actualBatchSize": 2,
+        "audioSeconds": 13.6,
+        "batchSize": 2,
+        "cacheUpperBoundBytes": 150994944,
+        "repetitions": 3,
+        "seconds": 8.881203124998137,
+        "firstAudioSeconds": 8.881022833404131,
+        "preparationSeconds": 5.650285416631959
+      }
+    ],
+    "ane": [
+      {
+        "actualBatchSize": 1,
+        "audioSeconds": 17.12,
+        "batchSize": 1,
+        "cacheUpperBoundBytes": 75497472,
+        "repetitions": 3,
+        "seconds": 16.840286000049673,
+        "firstAudioSeconds": 8.511143666692078,
+        "preparationSeconds": 86.3365504166577
+      },
+      {
+        "actualBatchSize": 2,
+        "audioSeconds": 13.6,
+        "batchSize": 2,
+        "cacheUpperBoundBytes": 150994944,
+        "repetitions": 3,
+        "seconds": 8.32452737505082,
+        "firstAudioSeconds": 8.324345458298922,
+        "preparationSeconds": 2.5594316250644624
+      }
+    ],
+    "moss_v15": [
+      {
+        "actualBatchSize": 1,
+        "audioSeconds": 15.36,
+        "batchSize": 1,
+        "cacheUpperBoundBytes": 75497472,
+        "repetitions": 3,
+        "seconds": 14.363996333326213,
+        "firstAudioSeconds": 7.685497416649014,
+        "preparationSeconds": 2.7844718750566244
+      },
+      {
+        "actualBatchSize": 2,
+        "audioSeconds": 13.92,
+        "batchSize": 2,
+        "cacheUpperBoundBytes": 150994944,
+        "repetitions": 3,
+        "seconds": 7.379778499947861,
+        "firstAudioSeconds": 6.950091208331287,
+        "preparationSeconds": 1.992273124982603
+      }
+    ]
+  },
+  "streaming": {
+    "resident": {
+      "audio_seconds": 8.56,
+      "generation_seconds": 8.022905541583896,
+      "rtfx": 1.0669451304932192,
+      "first_audio_seconds": 1.4516046249773353,
+      "packet_audio_seconds": [
+        1.28,
+        1.28,
+        1.28,
+        1.28,
+        1.28,
+        1.28,
+        0.88
+      ]
+    },
+    "phased": {
+      "audio_seconds": 8.56,
+      "generation_seconds": 8.775236375047825,
+      "rtfx": 0.9754722988819031,
+      "first_audio_seconds": 2.6698314583627507,
+      "packet_audio_seconds": [
+        2.56,
+        2.56,
+        2.56,
+        0.88
+      ],
+      "minimum_phase_audio_seconds": 2.56
+    },
+    "retained_audio_seconds": 0,
+    "waveform_maximum_absolute_difference": 0
+  },
+  "voice_encoder": {
+    "code_agreement": 1,
+    "encoder_hidden_relative_rms": 4.302207e-06,
+    "code_frames": 90,
+    "audio_file_import_code_agreement": 1
+  },
+  "recognition_check": {
+    "batch": {
+      "recognized_words": 15,
+      "all_intended_words": true
+    },
+    "stream": {
+      "recognized_words": 15,
+      "all_intended_words": true
+    },
+    "clone": {
+      "recognized_words": 15,
+      "all_intended_words": true
+    }
+  },
+  "distribution": {
+    "repository": "coder543/moss-tts-local-transformer-v1.5-glade",
+    "revision": "281cffb461f7e6238e0275ff98e9918e103dc9e5",
+    "checked_files": 175
+  }
+}

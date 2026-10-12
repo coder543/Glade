@@ -109,12 +109,19 @@ public actor MOSSVoiceEncoder {
     }
 }
 
-private final class MOSSReferenceNetwork {
+final class MOSSReferenceNetwork {
     struct Metadata: Decodable {
         let schema_version: Int
         let model_family, precision, source_revision: String
         let sample_rate, downsample_rate, context_seconds: Int
         let weight_files: [String]
+        let channels: Int?
+        let encoder: [StageSpecification]
+    }
+    struct StageSpecification: Decodable {
+        let module_type: String
+        let patch_size, d_model, num_heads, num_layers: Int?
+        let context_duration: Double?
     }
     private struct Layer {
         let norm1, bias1, norm2, bias2, qkv, out, up, down, scale1, scale2: MLXArray
@@ -127,14 +134,18 @@ private final class MOSSReferenceNetwork {
         var layers: [Layer]
     }
     private var stages: [Stage] = []
+    private let interleavedValuesPerFrame: Int
     init(directory: URL) throws {
         let metadata = try JSONDecoder().decode(Metadata.self, from: Data(contentsOf: directory.appending(path: "metadata.json")))
-        guard metadata.schema_version == 1, metadata.model_family == "moss_voice_encoder", metadata.precision == "float32",
-              metadata.sample_rate == 24000, metadata.downsample_rate == 1920, metadata.context_seconds == 10,
+        let mono = metadata.schema_version == 1 && metadata.sample_rate == 24000 && metadata.downsample_rate == 1920
+        let stereo = metadata.schema_version == 2 && metadata.sample_rate == 48000 && metadata.downsample_rate == 3840 && metadata.channels == 2
+        guard (mono || stereo), metadata.model_family == "moss_voice_encoder", metadata.precision == "float32",
+              metadata.context_seconds == 10,
               metadata.source_revision.count == 40, metadata.source_revision.allSatisfy(\.isHexDigit),
               metadata.weight_files.allSatisfy({ !$0.contains("/") && !$0.contains("..") && $0.hasSuffix(".safetensors") }) else {
             throw MOSSError.invalidBundle("unsupported voice encoder metadata")
         }
+        interleavedValuesPerFrame = metadata.downsample_rate * (metadata.channels ?? 1)
         var weights: [String: MLXArray] = [:]
         for name in metadata.weight_files {
             let values = try loadArrays(url: directory.appending(path: name)); eval(Array(values.values))
@@ -144,7 +155,20 @@ private final class MOSSReferenceNetwork {
             guard let value = weights.removeValue(forKey: name), value.dtype == .float32 else { throw MOSSError.invalidBundle("missing FP32 encoder tensor \(name)") }
             return value
         }
-        for (index, channels, count, patch, window) in [(1,768,12,240,1000),(3,768,12,2,500),(5,768,12,2,250),(7,1280,32,2,125)] {
+        var rate = Double(metadata.sample_rate * (metadata.channels ?? 1)), patch = 1
+        for (index,spec) in metadata.encoder.enumerated() {
+            if spec.module_type == "PatchedPretransform" {
+                guard let size = spec.patch_size, size > 0 else { throw MOSSError.invalidBundle("Invalid encoder patch") }
+                patch = size; rate /= Double(size); continue
+            }
+            guard spec.module_type == "Transformer", let channels = spec.d_model, let count = spec.num_layers,
+                  let heads = spec.num_heads, channels == heads*64, [768,1280].contains(channels),
+                  [12,32].contains(count) else {
+                throw MOSSError.invalidBundle("Invalid encoder stage")
+            }
+            let seconds = spec.context_duration ?? Double(metadata.context_seconds)
+            guard seconds > 0 else { throw MOSSError.invalidBundle("Invalid encoder context") }
+            let window = Int((rate*seconds).rounded())
             let prefix = "encoder.\(index)."
             let input = weights.removeValue(forKey: prefix + "input_proj.weight")
             let output = weights.removeValue(forKey: prefix + "output_proj.weight")
@@ -162,8 +186,8 @@ private final class MOSSReferenceNetwork {
         }
     }
     func encode(_ audio: [Float]) -> MLXArray {
-        let frames = (audio.count + 1919)/1920
-        let padded = audio + Array(repeating: Float(0), count: frames*1920-audio.count)
+        let frames = (audio.count + interleavedValuesPerFrame-1)/interleavedValuesPerFrame
+        let padded = audio + Array(repeating: Float(0), count: frames*interleavedValuesPerFrame-audio.count)
         var x = MLXArray(padded, [padded.count,1])
         for index in stages.indices {
             var stage = stages[index]

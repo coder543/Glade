@@ -10,7 +10,7 @@ public enum ToolError: Error, LocalizedError, Sendable {
 public enum ModelTask: String, Codable, Sendable, CaseIterable { case asr, liveASR, tts, alignment, diarization, vad }
 public enum ModelFamily: String, Codable, Sendable {
     case granite, turboCTC, parakeet, hybrid, hybridCoreML, cohere, qwenASR, nemotron, qwenAligner, mfa, diarizer, silero
-    case kokoro, paradee, pocket, moss
+    case kokoro, paradee, pocket, moss, mossLocal
 }
 
 public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
@@ -30,7 +30,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
         guard let first = components.first, !first.hasPrefix("."),
               !components.contains(where: { $0 == ".." || $0 == "." }) else { return false }
         if family == .mfa { return MFAForcedAlignerBundle.requiredFiles.contains(path) || ["LICENSE", "NOTICE"].contains(path) }
-        if family == .moss {
+        if [.moss,.mossLocal].contains(family) {
             if ["language", "codec"].contains(first) { return true }
             return ["metadata.json", "LICENSE", "NOTICE", "README.md"].contains(path)
         }
@@ -65,6 +65,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
         case .paradee: _ = try ParadeeModelBundle(directory: directory)
         case .pocket: _ = try PocketModelBundle(directory: directory)
         case .moss: _ = try MOSSModelBundle(languageDirectory: directory.appending(path: "language"), codecDirectory: directory.appending(path: "codec"))
+        case .mossLocal: _ = try MOSSLocalModelBundle(languageDirectory:directory.appending(path:"language"),codecDirectory:directory.appending(path:"codec"))
         }
     }
 }
@@ -104,6 +105,7 @@ public enum GladeModelCatalog {
         .init("paradee", "Paradee-8M", "coder543/paradee-8m-glade", task: .tts, family: .paradee),
         .init("pocket", "Pocket TTS", "coder543/pocket-tts-glade", task: .tts, family: .pocket),
         .init("moss", "MOSS-TTS 1.5", "coder543/moss-tts-v1.5-glade", task: .tts, family: .moss),
+        .init("moss-local", "MOSS-TTS Local 1.5", "coder543/moss-tts-local-transformer-v1.5-glade", task: .tts, family: .mossLocal),
         .init("mfa", "English MFA word alignment", MFAForcedAlignerBundle.repository, task: .alignment, family: .mfa),
         .init("qwen-aligner", "Qwen3 ForcedAligner", "coder543/qwen3-forced-aligner-glade", task: .alignment, family: .qwenAligner),
         .init("diarizer-live", "Nemotron Diarization · Live", "coder543/nemotron-3-diarization-glade", prefix: "fast32/", task: .diarization, family: .diarizer),

@@ -19,7 +19,7 @@ private actor OutputLog {
     func append(_ samples: TTSAudio) { audio.append(samples) }
 }
 private actor BatchTestSynthesizer: TTSBatchSessionBackend {
-    enum Mode: Sendable { case normal, reversed, duplicate, missing, wrongInput, nan, changedRate, failure, zeroBatch, invalidPlan }
+    enum Mode: Sendable { case normal, reversed, duplicate, missing, wrongInput, nan, changedRate, stereo, changedChannels, brokenStereo, failure, zeroBatch, invalidPlan }
     var mode: Mode
     var calls: [[Int]] = [], unloads = 0
     let batchSize: Int
@@ -39,7 +39,8 @@ private actor BatchTestSynthesizer: TTSBatchSessionBackend {
         var result = units.map { unit in
             TTSOutputChunk(order: unit.order, input: mode == .wrongInput ? .text("incorrect") : unit.request.input,
                 audio: TTSAudio(pcm: mode == .nan ? [.nan] : [Float(unit.order[0]), 0],
-                    sampleRate: mode == .changedRate && unit.order[0] > 0 ? 2 : 1))
+                    sampleRate: mode == .changedRate && unit.order[0] > 0 ? 2 : 1,
+                    channels: mode == .stereo || mode == .changedChannels && unit.order[0] > 0 ? 2 : mode == .brokenStereo ? 0 : 1))
         }
         switch mode {
         case .reversed: result.reverse()
@@ -94,6 +95,27 @@ private actor IncrementalTestSynthesizer: TTSSynthesizing, TTSIncrementalUnitBac
 
 struct TTSSynthesisSessionTests {
     private func requests(_ count: Int) -> [TTSRequest] { (0..<count).map { TTSRequest(.text("Unit \($0).")) } }
+
+    @Test func nativeBackendCannotSilentlySkipALaterRequest() async throws {
+        let session = TTSSynthesisSession(NativeTestSynthesizer())
+        await #expect(throws:TTSError.self) { try await session.offline(requests(2)) { _ in } }
+        let buffer = try TTSPlaybackBuffer()
+        await #expect(throws:TTSError.self) { try await session.online(requests(2),buffer:buffer) { _ in } }
+        #expect(await buffer.status.bufferedRange == 0..<1)
+        // One request remains valid, and failure must leave the session reusable.
+        #expect(try await session.offline(requests(1)) { _ in }.audioSeconds == 1)
+    }
+
+    @Test func stereoDurationsAndChannelChangesAreHandled() async throws {
+        let backend = BatchTestSynthesizer(.stereo)
+        let session = TTSSynthesisSession(backend)
+        let report = try await session.offline(requests(2)) { _ in }
+        #expect(report.audioSeconds == 2)
+        await backend.reset(.changedChannels)
+        await #expect(throws:TTSError.self) { try await session.offline(requests(2)) { _ in } }
+        await backend.reset(.brokenStereo)
+        await #expect(throws:TTSError.self) { try await session.offline(requests(1)) { _ in } }
+    }
 
     @Test func ordersReversedResultsAndHandlesPartialFinalBatch() async throws {
         let backend = BatchTestSynthesizer(.reversed), log = OutputLog()

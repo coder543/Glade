@@ -172,11 +172,13 @@ public struct MOSSSynthesisPlan: Sendable {
         splitCharacters = max(targetCharacters, longestSafeSuccess, Int(Double(budget.proactiveSplitPositions) / ratio))
     }
 
-    static func partition(_ text: String, count: Int) throws -> [String] {
+    static func partition(_ text: String, count: Int, excluding protected:[NSRange] = []) throws -> [String] {
         let string = text as NSString, length = string.length
         func boundaries(_ pattern: String) throws -> [Int] {
             try NSRegularExpression(pattern: pattern).matches(in: text, range: NSRange(location: 0, length: length))
-                .map { $0.range.location + $0.range.length }.filter { $0 > 0 && $0 < length }
+                .map { $0.range.location + $0.range.length }.filter { boundary in
+                    boundary > 0 && boundary < length && !protected.contains { $0.location < boundary && boundary < NSMaxRange($0) }
+                }
         }
         let paragraphs = try boundaries(#"\n[ \t]*\n+"#)
         let sentences = try boundaries(#"[.!?。！？]["'”’)]*(?:\s+|(?=[\u3400-\u9fff]))"#)

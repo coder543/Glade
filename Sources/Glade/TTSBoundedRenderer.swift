@@ -13,14 +13,14 @@ enum TTSBoundedRenderer {
         do { return try await attempt(request) }
         catch {
             guard isCapacityError(error), let parts = try bisect(request) else { throw error }
-            var pcm:[Float] = [], rate:Int?
+            var pcm:[Float] = [], rate:Int?, channels:Int?
             for part in parts {
                 try Task.checkCancellation()
                 let audio = try await render(part,attempt:attempt)
-                guard rate == nil || rate == audio.sampleRate else { throw TTSError.invalidRequest("Capacity recovery changed audio format") }
-                rate = audio.sampleRate; pcm += audio.pcm
+                guard rate == nil || rate == audio.sampleRate, channels == nil || channels == audio.channels else { throw TTSError.invalidRequest("Capacity recovery changed audio format") }
+                rate = audio.sampleRate; channels = audio.channels; pcm += audio.pcm
             }
-            return TTSAudio(pcm:pcm,sampleRate:rate!)
+            return TTSAudio(pcm:pcm,sampleRate:rate!,channels:channels!)
         }
     }
     private static func bisect(_ request:TTSRequest) throws -> [TTSRequest]? {

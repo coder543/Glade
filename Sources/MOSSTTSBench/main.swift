@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 import Glade
 import GladeMOSS
+import MLX
 import Synchronization
 
 @main struct MOSSBenchmark {
@@ -38,7 +39,9 @@ import Synchronization
                   let renderingPolicy = MOSSRenderingPolicy(rawValue: option("--rendering-policy") ?? "serial") else {
                 throw TTSError.invalidRequest("Invalid residency or audio delivery policy")
             }
-            try MOSSSynthesizer.limitReusableGPUMemory(to: (Int(option("--gpu-cache-mib") ?? "128") ?? 128) * 1024 * 1024)
+            let cacheMiB = Int(option("--gpu-cache-mib") ?? "128") ?? 128
+            guard cacheMiB >= 0 else { throw TTSError.invalidRequest("Invalid GPU buffer-pool limit") }
+            Memory.cacheLimit = cacheMiB * 1024 * 1024
             let inputTexts = try option("--texts-json").map { try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(filePath: $0))) } ?? [text]
             let texts = Array(repeating: inputTexts, count: max(1, Int(option("--copies") ?? "1") ?? 1)).flatMap { $0 }
             let peaks = Mutex<[String: UInt64]>([:])

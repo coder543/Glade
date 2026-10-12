@@ -35,16 +35,22 @@ def main():
                 with safe_open(str(args.checkpoint / file), framework='numpy') as source:
                     value = source.get_tensor(name)
                     assert value.dtype == np.float32
-                    tensors[name] = np.ascontiguousarray(value)
+                    canonical = name.replace('.self_attn.in_proj.weight','.self_attn.in_projs.0.weight')\
+                        .replace('.self_attn.out_proj.weight','.self_attn.out_projs.0.weight')\
+                        .replace('.ffn.0.weight','.linear1.weight').replace('.ffn.2.weight','.linear2.weight')
+                    tensors[canonical] = np.ascontiguousarray(value)
             save_file(tensors, str(output))
         files.append(output.name)
         print('Saved', output.name, output.stat().st_size, flush=True)
-    metadata = dict(schema_version=1, model_family='moss_voice_encoder', precision='float32',
+    channels = config.get('number_channels', 1)
+    metadata = dict(schema_version=2 if channels > 1 else 1, model_family='moss_voice_encoder', precision='float32',
                     source_revision=args.source_revision, sample_rate=config['sampling_rate'],
                     downsample_rate=config['downsample_rate'], context_seconds=config['causal_transformer_context_duration'],
                     encoder=config['encoder_kwargs'], weight_files=files,
                     loudness=dict(target_dbfs=-20,minimum_gain_db=-3,maximum_gain_db=3),
                     attention='causal sliding window, equivalent to whole-reference encoding')
+    if channels > 1:
+        metadata['channels'] = channels
     (args.output / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
 
 

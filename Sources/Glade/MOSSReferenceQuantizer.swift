@@ -10,15 +10,18 @@ public struct MOSSReferenceQuantizer: Sendable {
     private let tensors: [String: Tensor]
     private let normalizedBooks: [[Float]]
     private let bookNorms: [[Float]]
+    private let codebooks: Int
 
-    public init(codecDirectory: URL) throws {
+    public init(codecDirectory: URL, codebooks: Int = 32) throws {
+        guard (1...32).contains(codebooks) else { throw TTSError.invalidRequest("Invalid reference RVQ depth") }
+        self.codebooks = codebooks
         let weights = try ParakeetFeatures.floats(codecDirectory.appending(path: "boundary.f32"))
         let tensors = try JSONDecoder().decode([String: Tensor].self, from: Data(contentsOf: codecDirectory.appending(path: "boundary.json")))
         guard tensors.values.allSatisfy({ $0.offset >= 0 && $0.count > 0 && $0.offset <= weights.count - $0.count }) else {
             throw TTSError.invalidRequest("Invalid MOSS reference quantizer weights")
         }
         var books: [[Float]] = [], norms: [[Float]] = []
-        for index in 0..<32 {
+        for index in 0..<codebooks {
             guard let book = tensors["quantizer.quantizers.\(index).codebook.weight"], book.shape == [1024,8] else {
                 throw TTSError.invalidRequest("Invalid MOSS reference codebook")
             }
@@ -51,8 +54,8 @@ public struct MOSSReferenceQuantizer: Sendable {
             throw TTSError.invalidRequest("Invalid MOSS reference latent")
         }
         var residual = try project("quantizer.input_proj", input: latent, frames: frames)
-        var output = [Int32](repeating: 0, count: frames*32)
-        for index in 0..<32 {
+        var output = [Int32](repeating: 0, count: frames*codebooks)
+        for index in 0..<codebooks {
             let name = "quantizer.quantizers.\(index)"
             var encoded = try project(name + ".in_proj", input: residual, frames: frames)
             for t in 0..<frames {
@@ -72,7 +75,7 @@ public struct MOSSReferenceQuantizer: Sendable {
                     let candidate = scores[code*frames+t] - bookNorms[index][code]
                     if candidate > value { best = code; value = candidate }
                 }
-                output[t*32+index] = Int32(best)
+                output[t*codebooks+index] = Int32(best)
                 for d in 0..<8 { selected[d*frames+t] = weights[book.offset+best*8+d] }
             }
             let decoded = try project(name + ".out_proj", input: selected, frames: frames)

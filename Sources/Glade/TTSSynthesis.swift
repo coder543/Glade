@@ -32,10 +32,15 @@ public struct TTSRequest: Sendable {
 }
 
 public struct TTSAudio: Sendable {
+    /// Frame-major, interleaved floating-point PCM. Mono uses one value per frame.
     public let pcm: [Float]
     public let sampleRate: Int
-    public var audioSeconds: Double { Double(pcm.count) / Double(sampleRate) }
-    public init(pcm: [Float], sampleRate: Int) { self.pcm = pcm; self.sampleRate = sampleRate }
+    public let channels: Int
+    public var frameCount: Int { channels > 0 ? pcm.count / channels : 0 }
+    public var audioSeconds: Double { Double(frameCount) / Double(sampleRate) }
+    public init(pcm: [Float], sampleRate: Int, channels: Int = 1) {
+        self.pcm = pcm; self.sampleRate = sampleRate; self.channels = channels
+    }
 }
 
 public enum TTSError: Error, LocalizedError, Sendable {
@@ -56,6 +61,11 @@ public protocol TTSSynthesizing: Actor {
 
 package protocol TTSLanguageResolving: Actor {
     func resolvedLanguage(for request: TTSRequest) throws -> String
+}
+
+/// Validate model-specific controls before aligning the written source to PCM.
+package protocol TTSAlignmentValidating: Actor {
+    func validateAlignmentRequests(_ requests: [TTSRequest]) throws
 }
 
 #if canImport(CoreAI)

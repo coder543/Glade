@@ -154,7 +154,7 @@ enum TTSDeviceBenchmark {
                 }
                 conditioning = try MOSSVoiceConditioning(voice: reference, audioCodes: codes.codes, codecRevision: codes.codecRevision, audioSeconds: codes.audioSeconds)
             }
-            try MOSSSynthesizer.limitReusableGPUMemory(to: 128*1024*1024)
+            Memory.cacheLimit = 128*1024*1024
             backend = .moss(try MOSSSynthesizer(bundle: MOSSModelBundle(languageDirectory: directory.appending(path:"language"), codecDirectory: codec),
                 maximumBatchSize: batch, maximumKVCacheBytes: (Int(DeviceBenchmark.option("--tts-kv-mib") ?? "256") ?? 256)*1024*1024,
                 voice: conditioning, codecResidency: .resident,

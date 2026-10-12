@@ -42,7 +42,7 @@ struct BenchmarkSheet: View {
                 .interactiveDismissDisabled(store.busy)
                 .onAppear { selection = models.first?.id ?? "" }
                 .onChange(of:selection) { _,_ in
-                    batchList = model?.family == .moss ? "1,2,4" : "1"
+                    batchList = model.map { [.moss,.mossLocal].contains($0.family) } == true ? "1,2,4" : "1"
                     if let model, ![.hybrid,.hybridCoreML].contains(model.family) { decoding = .tdt }
                 }
                 .fileImporter(isPresented:$importing,allowedContentTypes:kind == .asr ? [.audio] : [.plainText]) { result in
@@ -78,7 +78,7 @@ struct BenchmarkSheet: View {
             TextEditor(text:$text).font(.body).frame(minHeight:180).disabled(store.busy).accessibilityLabel("Benchmark text")
             HStack { Text("\(ToolText.paragraphs(text).count) ordered submissions").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Open text…") { importing = true }.buttonStyle(.bordered).disabled(store.busy) }
             HStack { Text("Batch sizes"); TextField("1,2,4",text:$batchList).textFieldStyle(.roundedBorder).frame(maxWidth:160) }
-            if model?.family != .moss && model?.family != .kokoro { Text("This model supports batch size 1.").font(.caption).foregroundStyle(.secondary) }
+            if model.map({ [.moss,.mossLocal,.kokoro].contains($0.family) }) != true { Text("This model supports batch size 1.").font(.caption).foregroundStyle(.secondary) }
             HStack { Toggle("Complete",isOn:$complete); Toggle("Streaming",isOn:$streaming) }
             HStack { Toggle("Resident",isOn:$resident); Toggle("Phased",isOn:$phased) }
             Text("Each configuration uses the same text, voice, seed and submission count. Lane capacity and memory limits are enforced by the backend.").font(.caption).foregroundStyle(.secondary)

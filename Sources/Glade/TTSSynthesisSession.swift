@@ -105,6 +105,9 @@ public actor TTSSynthesisSession {
                         receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void) async throws -> TTSRunMetrics {
         try begin(requests, execution: execution); defer { busy = false }
         let requests = try await resolveLanguages(requests)
+        if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
+            try await validator.validateAlignmentRequests(requests)
+        }
         let sink = TTSDeliverySink(requests: requests, delivery: delivery, alignment: wordAlignment, receiveChunk: receive)
         do {
             if let native = backend as? any TTSNativeSessionBackend {
@@ -132,6 +135,9 @@ public actor TTSSynthesisSession {
                        receive: @escaping @Sendable (TTSAudio) async throws -> Void) async throws -> TTSRunMetrics {
         try begin(requests, execution: execution); defer { busy = false }
         let requests = try await resolveLanguages(requests)
+        if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
+            try await validator.validateAlignmentRequests(requests)
+        }
         // A failed attempt to reuse a buffer must not close its existing run.
         try await buffer.attach()
         let sink = TTSDeliverySink(requests: requests, buffer: buffer, alignment: wordAlignment, receiveAudio: receive)
@@ -283,8 +289,9 @@ private actor TTSDeliverySink {
     let receiveAudio: (@Sendable (TTSAudio) async throws -> Void)?
     let timing: TTSWordTimingCollector?
     var timingRequest: Int?, timingOffset = 0.0
-    var open = true, delivering = false, rate: Int?, seconds = 0.0, first: Double?
+    var open = true, delivering = false, rate: Int?, channels: Int?, seconds = 0.0, first: Double?
     var seen: Set<[Int]> = [], previous: [Int]?
+    var deliveredRequests: Set<Int> = []
 
     init(requests: [TTSRequest], delivery: TTSAudioDelivery = .sourceOrder, buffer: TTSPlaybackBuffer? = nil,
          alignment: TTSWordAlignment? = nil,
@@ -294,7 +301,8 @@ private actor TTSDeliverySink {
         self.requests = requests; self.timing = alignment.map(TTSWordTimingCollector.init)
     }
     static func validate(_ audio: TTSAudio) throws {
-        guard audio.sampleRate > 0, !audio.pcm.isEmpty, audio.pcm.allSatisfy(\.isFinite) else {
+        guard audio.sampleRate > 0, (1...2).contains(audio.channels), !audio.pcm.isEmpty,
+              audio.pcm.count.isMultiple(of: audio.channels), audio.pcm.allSatisfy(\.isFinite) else {
             throw TTSError.invalidRequest("Synthesis produced empty or invalid PCM")
         }
     }
@@ -314,21 +322,25 @@ private actor TTSDeliverySink {
             throw TTSError.invalidRequest("Synthesis delivered requests out of source order")
         }
         try Self.validate(audio)
-        guard rate == nil || rate == audio.sampleRate else { throw TTSError.invalidRequest("Synthesis changed PCM sample rate") }
+        guard rate == nil || rate == audio.sampleRate, channels == nil || channels == audio.channels else {
+            throw TTSError.invalidRequest("Synthesis changed PCM format")
+        }
         delivering = true; defer { delivering = false }
         let arrival = ProcessInfo.processInfo.systemUptime-begin
         if let chunk, let receiveChunk { try await receiveChunk(chunk) }
         else if let receiveAudio { try await receiveAudio(audio) }
         if timingRequest != requestIndex { timingRequest = requestIndex; timingOffset = seconds }
-        rate = audio.sampleRate; seconds += audio.audioSeconds
+        rate = audio.sampleRate; channels = audio.channels; seconds += audio.audioSeconds
+        deliveredRequests.insert(requestIndex)
         if first == nil { first = arrival }
         await buffer?.receivedAudio(seconds: audio.audioSeconds, requestIndex: requestIndex,
                                     measureProduction: chunk == nil)
         let request = requests[requestIndex]
         if let chunk, delivery == .completionOrder {
             let text: String?
-            if case .text(let value) = chunk.input { text = value }
-            else { text = chunk.input == request.input ? request.spokenText : nil }
+            if chunk.input == request.input { text = request.alignmentText }
+            else if case .text(let value) = chunk.input { text = value }
+            else { text = nil }
             try await timing?.append(audio, order: chunk.order, text: text, language: request.language!, offset: nil)
             try await timing?.endScope()
         } else {
@@ -346,6 +358,8 @@ private actor TTSDeliverySink {
     }
     func finishWordTimings() async throws { try await timing?.endScope() }
     func validateCompletion() throws {
-        guard !delivering, seconds > 0 else { throw TTSError.invalidRequest("Synthesis ended without complete audio delivery") }
+        guard !delivering, seconds > 0, deliveredRequests.count == requests.count else {
+            throw TTSError.invalidRequest("Synthesis ended without complete audio delivery for every request")
+        }
     }
 }

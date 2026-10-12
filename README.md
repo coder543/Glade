@@ -142,7 +142,7 @@ when loading them.
 
 ### Speech synthesis
 
-All four models have native Swift runtimes. Mac qualification, export
+These models have native Swift runtimes. Mac qualification, export
 instructions, and numerical limitations are recorded in the linked model pages.
 
 | Model | Input | Swift product | Execution |
@@ -151,8 +151,9 @@ instructions, and numerical limitations are recorded in the linked model pages.
 | [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English text or phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
 | [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | Text in seven languages, eight official preset voices | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
 | [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
+| [MOSS-TTS Local Transformer v1.5](https://huggingface.co/coder543/moss-tts-local-transformer-v1.5-glade) | Text, v2 reference-audio conditioning | `GladeMOSS` | Quantized Swift MLX global/local generation on GPU, Core AI stereo codec on ANE |
 
-All four accept `.text` through the normal synthesis interfaces. Kokoro and
+All accept `.text` through the normal synthesis interfaces. Kokoro and
 Paradee include the original Misaki pipeline and frontend assets; explicit `.phonemes` input
 remains available for controlled pronunciation and numerical research. Pocket
 and MOSS tokenize text internally. The optional `GladeMOSS` product links MLX; clients
@@ -160,7 +161,7 @@ using only `Glade` do not link that runtime.
 
 Export and native usage guides: [Kokoro](Models/Kokoro/README.md),
 [Paradee](Models/Paradee/README.md), [Pocket](Models/Pocket/README.md), and
-[MOSS](Models/MOSS/Swift.md).
+[MOSS](Models/MOSS/Swift.md), and [MOSS Local Transformer](Models/MOSSLocal/README.md).
 
 [`TTSSynthesisSession`](Models/TTS.md) provides a shared interface: `offline`
 generates eagerly, while `online` generates ahead of a reported playback position
@@ -176,7 +177,7 @@ let session = TTSSynthesisSession(synthesizer)
 let requests = [TTSRequest(.text("Welcome to the glade."))]
 
 _ = try await session.offline(requests, execution: .phased()) { chunk in
-    // Store or play chunk.audio.pcm at chunk.audio.sampleRate.
+    // Store or play PCM using chunk.audio.sampleRate and chunk.audio.channels.
 }
 ```
 

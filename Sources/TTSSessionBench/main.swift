@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import Glade
 import GladeMOSS
+import MLX
 import Synchronization
 
 /// Explicit real-model qualification of the common session contract. No model
@@ -34,7 +35,7 @@ import Synchronization
             case "pocket": backend = try PocketSynthesizer(bundle: PocketModelBundle(directory: directory))
             case "moss":
                 guard let codec = option("--codec") else { throw TTSError.invalidRequest("MOSS requires --codec") }
-                try MOSSSynthesizer.limitReusableGPUMemory(to: 128*1024*1024)
+                Memory.cacheLimit = 128*1024*1024
                 var voice: MOSSVoiceConditioning?
                 if let file = option("--voice-file"), let encoder = option("--voice-encoder") {
                     voice = try await MOSSVoiceEncoder(encoderDirectory: URL(filePath: encoder), codecDirectory: URL(filePath: codec))

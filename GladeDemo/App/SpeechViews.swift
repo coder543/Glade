@@ -165,10 +165,12 @@ struct TTSView: View {
                         ForEach(store.synthesisLanguages) { Text($0.name).tag($0.id) }
                     }.pickerStyle(.menu).disabled(store.busy)
                 }
-                HStack {
-                    Picker("Voice",selection:$store.ttsVoice) { ForEach(store.languageVoices,id:\.self) { Text(store.voiceName($0)).tag($0) } }.pickerStyle(.menu).disabled(store.busy)
-                    if let sample = ExampleVoices.all.first(where:{$0.id == store.ttsVoice}), let url = sample.audioURL {
-                        Button { do { try store.ttsPlayer.load(url,autoplay:true) } catch { store.error = PlaygroundStore.detail(error) } } label: { Image(systemName:"play.circle") }.accessibilityLabel("Play voice example").disabled(store.busy)
+                if !store.languageVoices.isEmpty {
+                    HStack {
+                        Picker("Voice",selection:$store.ttsVoice) { ForEach(store.languageVoices,id:\.self) { Text(store.voiceName($0)).tag($0) } }.pickerStyle(.menu).disabled(store.busy)
+                        if let sample = ExampleVoices.all.first(where:{$0.id == store.ttsVoice}), let url = sample.audioURL {
+                            Button { do { try store.ttsPlayer.load(url,autoplay:true) } catch { store.error = PlaygroundStore.detail(error) } } label: { Image(systemName:"play.circle") }.accessibilityLabel("Play voice example").disabled(store.busy)
+                        }
                     }
                 }
                 TextEditor(text:$store.ttsText).font(.body).frame(minHeight:180).padding(8).background(Color.primary.opacity(0.03),in:RoundedRectangle(cornerRadius:12)).disabled(store.busy)
@@ -182,7 +184,7 @@ struct TTSView: View {
                         if [.kokoro,.paradee].contains(store.ttsModel.family) {
                             HStack { Text("Speed"); Slider(value:$store.ttsSpeed,in:0.5...2,step:0.05); Text(String(format:"%.2f×",store.ttsSpeed)).monospacedDigit() }
                         }
-                        if store.ttsModel.family == .moss { TextField("Language",text:$store.ttsLanguage).textFieldStyle(.roundedBorder) }
+                        if [.moss,.mossLocal].contains(store.ttsModel.family) { TextField("Language",text:$store.ttsLanguage).textFieldStyle(.roundedBorder) }
                         Toggle("English word timings · MFA",isOn:$store.alignTTS).disabled(!store.installed.contains("mfa") || (!store.synthesisLanguages.isEmpty && !store.synthesisLanguage.hasPrefix("en")))
                         Text("Phased execution releases weights between supported stages. Streaming generates ahead of playback and pauses when its buffer is full.").font(.caption).foregroundStyle(.secondary)
                     }.padding(.top,12)

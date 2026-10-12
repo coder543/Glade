@@ -1,7 +1,13 @@
 import SwiftUI
+import MLX
 
 @main struct GladeDemoApp: App {
     @State private var store = PlaygroundStore()
+    init() {
+        // Keep unused MLX buffers modest while this app shares memory with its
+        // audio models. This application policy does not cap active tensors.
+        Memory.cacheLimit = 128*1024*1024
+    }
     var body: some Scene {
         WindowGroup {
             TabView(selection:$store.tab) {

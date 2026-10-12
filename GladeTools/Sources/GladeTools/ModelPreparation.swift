@@ -8,7 +8,7 @@ public struct ComponentPlacement: Identifiable, Codable, Sendable {
 public enum ModelPreparation {
     public static func family(at directory: URL) throws -> ModelFamily {
         if FileManager.default.fileExists(atPath:directory.appending(path:"acoustic/meta.json").path) { return .mfa }
-        if FileManager.default.fileExists(atPath:directory.appending(path:"language").path) { return .moss }
+        if FileManager.default.fileExists(atPath:directory.appending(path:"language").path) { return try TTSRuntime.family(at:directory) }
         let metadata=try JSONSerialization.jsonObject(with:Data(contentsOf:directory.appending(path:"metadata.json"))) as? [String:Any]
         if let family=(metadata?["model_family"] as? String).flatMap(ModelFamily.init(rawValue:)), [.kokoro,.paradee,.pocket].contains(family) { return family }
         if metadata?["model"] as? String == "silero-vad-16k" { return .silero }
@@ -27,7 +27,7 @@ public enum ModelPreparation {
     }
     public static func prepare(directory: URL) async throws -> [ComponentPlacement] {
         switch try family(at:directory) {
-        case .kokoro,.paradee,.pocket,.moss:
+        case .kokoro,.paradee,.pocket,.moss,.mossLocal:
             let backend=try await TTSRuntime.makeSynthesizer(directory:directory)
             do { try await backend.prepare(); try await backend.unload() } catch { try? await backend.unload(); throw error }
         case .mfa:

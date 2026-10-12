@@ -134,7 +134,7 @@ struct DemoASRServices: Sendable {
     }
     var canUseSileroPlanning: Bool { asrModel.task != .liveASR && !usesNativeChunking }
     var ttsCapacity: Int {
-        if ttsModel.family == .moss { return 8 }
+        if [.moss,.mossLocal].contains(ttsModel.family) { return 8 }
         if ttsModel.family == .kokoro { return (try? KokoroModelBundle(directory: models.directory(for: ttsModel)).vocoderBatchCapacity) ?? 1 }
         return 1
     }
@@ -162,7 +162,10 @@ struct DemoASRServices: Sendable {
         if !installed.contains("mfa") { alignTTS = false }
         if !installed.contains(asrModelID), let first = availableASR.first { asrModelID = first.id; changeASRModel() }
         if !installed.contains(ttsModelID), let first = availableTTS.first { ttsModelID = first.id; changeTTSModel() }
-        if installed.contains(ttsModelID), !voices.contains(ttsVoice) { changeTTSModel() }
+        if installed.contains(ttsModelID) {
+            let availableVoices = voices
+            if !availableVoices.isEmpty, !availableVoices.contains(ttsVoice) { changeTTSModel() }
+        }
     }
     func changeASRModel() {
         if !canUseSileroPlanning { useVAD = false }
@@ -409,7 +412,7 @@ struct DemoASRServices: Sendable {
     func stopRecording() { do { try recorder.stop(); progress("Finishing recording") } catch { self.error = Self.detail(error) } }
     private func synthesisOptions() -> SynthesisOptions {
         var options = SynthesisOptions(); options.voice = ttsVoice.isEmpty ? nil : ttsVoice
-        options.language = ttsModel.family == .moss ? ttsLanguage : nil; options.speed = Float(ttsSpeed); options.batchSize = batchSize; options.memory = memory
+        options.language = [.moss,.mossLocal].contains(ttsModel.family) ? ttsLanguage : nil; options.speed = Float(ttsSpeed); options.batchSize = batchSize; options.memory = memory
         if alignTTS, installed.contains("mfa") { options.mfaDirectory = models.directory(for: GladeModelCatalog.models.first { $0.id == "mfa" }!) }
         return options
     }

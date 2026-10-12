@@ -42,9 +42,9 @@ struct MOSSMappedWeights {
     static let manifestName = "mapped-weights.json"
     let manifest: Manifest
     private let directory: URL
-    init(directory: URL) throws {
+    init(directory: URL, modelFamily: String = "moss_tts_v1_5") throws {
         manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: directory.appending(path: Self.manifestName)))
-        guard manifest.schemaVersion == 1, manifest.modelFamily == "moss_tts_v1_5",
+        guard manifest.schemaVersion == 1, manifest.modelFamily == modelFamily,
               manifest.alignment == 16384, manifest.file == "weights.bin", manifest.residualScale == 8,
               manifest.alignment.isMultiple(of: Int(sysconf(_SC_PAGESIZE))),
               manifest.linears.values.allSatisfy({ [4,8].contains($0) }) else {

@@ -71,7 +71,7 @@ struct SettingsView: View {
             HStack(spacing:12) {
                 VStack(alignment:.leading,spacing:4) {
                     Text(model.name).font(.callout.weight(.medium))
-                    if model.family == .moss { Text("MLX generation · Core AI codec").font(.caption).foregroundStyle(.secondary) }
+                    if [.moss,.mossLocal].contains(model.family) { Text("MLX generation · Core AI codec").font(.caption).foregroundStyle(.secondary) }
                     else if model.family == .hybridCoreML { Text("Core ML · TDT and CTC").font(.caption).foregroundStyle(.secondary) }
                     else if model.family == .mfa { Text("Native CPU acoustic alignment").font(.caption).foregroundStyle(.secondary) }
                 }

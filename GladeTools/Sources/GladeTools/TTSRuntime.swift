@@ -24,7 +24,7 @@ public struct SynthesisOptions: Sendable {
 
     func validateInput(for family: ModelFamily) throws {
         let hasReference = referenceAudio != nil || referenceCodes != nil || referenceEncoder != nil
-        guard family == .moss || !hasReference else { throw ToolError.invalid("This bundle does not expose reference voice conditioning") }
+        guard [.moss,.mossLocal].contains(family) || !hasReference else { throw ToolError.invalid("This bundle does not expose reference voice conditioning") }
         guard !phonemes || [.kokoro,.paradee].contains(family) else { throw ToolError.invalid("This model accepts ordinary text, not phonemes") }
         guard speed == 1 || [.kokoro,.paradee].contains(family) else { throw ToolError.invalid("This model does not expose speed control") }
         guard voice == nil || referenceAudio == nil else { throw ToolError.invalid("Choose a named voice or reference audio, not both") }
@@ -47,7 +47,10 @@ public enum ExampleVoices {
 
 public enum TTSRuntime {
     public static func family(at directory: URL) throws -> ModelFamily {
-        if FileManager.default.fileExists(atPath: directory.appending(path: "language").path) { return .moss }
+        if FileManager.default.fileExists(atPath: directory.appending(path: "language").path) {
+            let config = try JSONSerialization.jsonObject(with:Data(contentsOf:directory.appending(path:"language/config.json"))) as? [String:Any]
+            return config?["model_type"] as? String == "moss_tts_local" ? .mossLocal : .moss
+        }
         let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appending(path: "metadata.json"))) as? [String: Any]
         guard let value = raw?["model_family"] as? String, let family = ModelFamily(rawValue: value), [.kokoro,.paradee,.pocket].contains(family) else {
             throw ToolError.invalid("Unknown synthesis bundle")
@@ -60,6 +63,7 @@ public enum TTSRuntime {
         case .paradee: ["af_heart"]
         case .pocket: try PocketModelBundle(directory:directory).availableVoices
         case .moss: ExampleVoices.all.map(\.id)
+        case .mossLocal: []
         default: []
         }
     }
@@ -117,11 +121,37 @@ public enum TTSRuntime {
                 } else { throw ToolError.invalid("Reference audio requires encoded voice data or a voice encoder") }
             } else if options.voice != nil { throw ToolError.invalid("Unknown MOSS example voice") }
             let recovery = try options.mfaDirectory.map { try MFATTSPrefixRecovery(bundle: MFAForcedAlignerBundle(directory: $0)) }
-            try MOSSSynthesizer.limitReusableGPUMemory(to: 128 * 1024 * 1024)
             return try MOSSSynthesizer(bundle: MOSSModelBundle(languageDirectory: directory.appending(path: "language"), codecDirectory: codec),
                 maximumBatchSize: options.batchSize, maximumKVCacheBytes: options.maximumKVCacheBytes, voice: voice, recovery: recovery,
                 weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
                 renderingPolicy: options.memory == .phased ? .serial : .overlap, prefillChunkSize:options.prefillChunkSize)
+        case .mossLocal:
+            guard options.device != .cpu, options.voice == nil else {
+                throw ToolError.invalid("Local Transformer requires GPU generation; use reference audio to condition a voice")
+            }
+            let codec = directory.appending(path:"codec")
+            var codes:[Int32] = []
+            if let audio = options.referenceAudio {
+                if let file = options.referenceCodes {
+                    let stored = try JSONDecoder().decode(EncodedVoice.self,from:Data(contentsOf:file))
+                    let reference = try TTSVoiceReference(audioURL:audio)
+                    let metadata = try JSONSerialization.jsonObject(with:Data(contentsOf:codec.appending(path:"metadata.json"))) as? [String:Any]
+                    guard stored.schemaVersion == 2, stored.codecRevision == metadata?["revision"] as? String,
+                          !stored.codes.isEmpty, stored.codes.count.isMultiple(of:12), stored.codes.count <= 12*7500,
+                          stored.codes.allSatisfy({(0..<1024).contains($0)}), stored.audioSeconds.isFinite,
+                          (0.08...600).contains(stored.audioSeconds),
+                          stored.audioFingerprint == (try reference.audioFingerprint()) else {
+                        throw ToolError.invalid("Encoded Local reference does not match its audio or v2 codec")
+                    }
+                    codes = stored.codes
+                } else if let encoder = options.referenceEncoder {
+                    codes = try await MOSSLocalVoiceEncoder(encoderDirectory:encoder,codecDirectory:codec).encode(TTSVoiceReference(audioURL:audio))
+                } else { throw ToolError.invalid("Local reference audio requires its v2 voice encoder or encoded reference") }
+            }
+            return try MOSSLocalSynthesizer(bundle:MOSSLocalModelBundle(languageDirectory:directory.appending(path:"language"),codecDirectory:codec),
+                maximumBatchSize:options.batchSize,maximumKVCacheBytes:options.maximumKVCacheBytes,referenceCodes:codes,
+                weightResidency:options.memory == .phased ? .releaseForCodec : .resident,
+                codecComputePolicy:options.device == .gpu ? .gpu : nil)
         default: throw ToolError.invalid("This model does not synthesize speech")
         }
         #else
