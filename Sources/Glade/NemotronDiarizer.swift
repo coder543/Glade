@@ -1,5 +1,7 @@
 import Foundation
 
+/// Pass these updates to `STTSpeakerActivityTimeline`, then use
+/// `STTSpeakerAttribution` to map aligned word spans to speaker slots.
 public struct NemotronDiarizationUpdate: Sendable, Encodable {
   /// Absolute 10 ms frame index, carried across all updates of a recording.
   public let startFrame: Int
