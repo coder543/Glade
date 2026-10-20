@@ -2,8 +2,17 @@
 
 Published bundle: [coder543/pocket-tts-glade](https://huggingface.co/coder543/pocket-tts-glade).
 
-Specialized Swift/Core AI implementation of Kyutai's default six-layer Pocket
-checkpoints for English, French, German, Portuguese, Italian, Spanish and Dutch.
+The [October 20 publication](https://huggingface.co/coder543/pocket-tts-glade/commit/fb6cbbd6a21c6de27e9a63d82a69bbbdd7b4599a)
+contains the coherent schema-3 seven-language bundle and all six small English
+variants under `small/18m`, `small/18m-refl`, `small/7m`, `small/7m-refl`,
+`small/2m` and `small/2m-refl`. All 384 payload/card files were verified against
+the Hub's native checksums. The repository remains in the Glade TTS collection.
+The current packages have Mac qualification; earlier phone measurements describe
+the previous 512-position packages. Current phone qualification is separate.
+
+Swift/Core AI implementation of Kyutai's Pocket TTS checkpoints, including the
+October 2026 small English models and the original language profiles for
+English, French, German, Portuguese, Italian, Spanish and Dutch.
 Languages are independent downloads. English includes **Alba** and **Anna**;
 the other profiles include **Estelle**, **Juergen**, **Rafael**, **Giovanni**,
 **Lola** and **Daan**, respectively. These are Kyutai's official precomputed
@@ -28,17 +37,27 @@ quantization. Runtime qualification is recorded in
 
 This is an autoregressive speech generator, rather than an encoder-heavy model:
 
-1. A Unigram tokenizer and embedding table condition six causal Transformer
-   layers, width 1,024, with 16 attention heads.
+1. A Unigram tokenizer and embedding table condition a causal Transformer.
 2. Every autoregressive step generates one 32-dimensional audio latent,
-   representing 80 ms of audio. A six-block flow head evaluates the released
-   one-step LSD sampler, with temperature 0.3.
-3. Mimi expands the latents through two causal Transformer layers and a
-   convolutional waveform decoder into mono 24 kHz PCM.
+   representing 80 ms of audio. The flow head uses the checkpoint's one-step
+   LSD, drifting or pointwise sampler, with temperature 0.3.
+3. Mimi expands the latents through its causal Transformer and convolutional
+   waveform decoder into mono 24 kHz PCM.
 
-The exact checkpoint has 109.5 million parameters, including Mimi's unused
-voice-audio encoder. The shipped graphs omit that encoder and load matching
-precomputed conditioning caches for the official presets and reference samples.
+| English profile | Language layers × width | Query / KV heads | Audio decoder | Sampler / EOS |
+| --- | --- | --- | --- | --- |
+| Original | 6 × 1,024 | 16 / 16 | 2 × 512 | LSD / −4 |
+| 18.2M | 8 × 512 | 8 / 8 | 12 × 128 | drifting / −1 |
+| 6.9M | 8 × 224 | 8 / 2 | 12 × 128 | drifting / −1 |
+| 1.9M | 8 × 112 | 3 / 1 | 4 × 128 | pointwise / −1 |
+
+Each small profile also has an upstream reward-finetuned (`_refl`) checkpoint.
+The advertised small-model counts include generation and waveform decoding;
+the separate reference-audio encoder adds storage when voice cloning is included.
+Both official preset KV states and audio-reference conditioning are supported.
+The native prompt encoder preserves the source's 20 ms fade, 80 ms final pause,
+causal attention and convolution histories, speaker projection, and optional
+BOS before the voice prefix.
 
 Source sentence splitting, the 50-token chunk target, EOS threshold, extra
 frames after EOS, full language history, and 5 ms per-chunk fade-in are retained.
@@ -47,17 +66,20 @@ the configured full-history cache reports an error instead of truncating text
 or dropping history. The complete Moon reference uses the same 90 chunks and
 prepared token IDs as Kyutai's source.
 
-The language cache holds 512 positions, including the selected voice's prefix (126 positions for Alba, 159 for Anna).
-Mimi keeps its native 250-position attention context at 200 positions/second
-(1.25 seconds), along with the convolution histories and overlap-add tails.
+New exports use a 1,024-position language cache, including the selected voice's
+prefix. Mimi keeps its native 250-position attention context for original models
+or 50 positions for the small models, at 200 positions/second, along with the
+convolution histories and overlap-add tails.
 This audio-decoder window is part of the released model.
 
 ## Specialized implementation
 
 - Language projections use four-dimensional pointwise convolutions. Each full
-  six-layer decode plus flow head executes as one graph.
-- INT8 language weights retain FP16 activations. Mimi weights stay FP16.
-  Source timestep embeddings for the one-step sampler are folded as constants.
+  decode plus flow head executes as one graph. Grouped-query models keep only
+  their actual KV heads in the cache.
+- The exporter supports FP16 or INT8 language weights with FP16 activations.
+  Mimi weights stay FP16. Source timestep embeddings for the one-step sampler
+  are folded as constants.
 - FP16 normalization statistics and ELU eliminate costly device transitions.
   Numerical differences are measured against the original FP32 implementation.
 - Transposed convolutions are expressed as exact phase projections and
@@ -68,12 +90,13 @@ This audio-decoder window is part of the released model.
   This preserves every sample and does not make independent audio windows.
 - Host caches append only new language KV positions. Codec shifts use bulk
   copies, without retaining a second state snapshot. Fixed full-context codec
-  masks and rotary frequencies are reused.
+  masks are reused.
 
-Each profile contains two `.aimodel` packages, its tokenizer,
-embedding/projection resources, preset caches, metadata and licenses. Both assets
-prefer ANE. Fixture inputs and reference outputs are retained separately from
-published downloads. Hardware placement is verified separately with Instruments.
+Each profile contains language, waveform decoder and voice encoder `.aimodel`
+packages, its tokenizer, embedding/projection resources, preset caches, schema-3
+metadata and licenses. The voice encoder loads only for reference conditioning.
+Fixture inputs and reference outputs are retained separately from published
+downloads. Hardware placement is verified separately with Instruments.
 
 ```swift
 let bundle = try PocketModelBundle(directory: modelDirectory)
@@ -86,11 +109,18 @@ try await synthesizer.unload()
 ```
 
 Choose `codecBatchSize: 1` for the smallest output buffers. The default of eight
-amortizes codec work while producing 640 ms audio buffers after only a few tens
-of milliseconds of generation on this Mac. The result currently collects all
+amortizes codec work while producing 640 ms audio buffers. The result currently collects all
 PCM, even when the callback is supplied. Sampling uses the same Gaussian
 distribution as the source, but a different deterministic PRNG sequence;
 seed equality across the two runtimes does not imply waveform equality.
+
+To condition the model with an audio file, pass
+`referenceVoice: try TTSVoiceReference(audioURL: url)` instead of a preset in the
+initializer. `prepare()` encodes the reference once; `setReferenceVoice(_:)`
+changes or clears it. References are limited to 30 seconds. `unload()` releases
+the executable models and retains only the bounded encoded voice prefix for
+reuse. Changing language invalidates that prefix. A named voice on an individual
+request overrides reference conditioning for that request.
 
 ## Export
 
@@ -110,26 +140,32 @@ writes the profile and download manifests.
 
 `export_sample_voices.py --checkpoint DIR --source DIR --tokenizers DIR --output BUNDLE`
 uses the original audio-prompt frontend to add the four sample voices to each
-language, then updates both manifests. Neural inference graphs are unchanged.
+language or a standalone small-model bundle, then updates manifests when present.
+Neural inference graphs are unchanged.
 
 Defaults select W8A16 language weights, FP16 codec/normalization/ELU, a
-512-position language cache, 32-position prefill and codec batches 1/2/4/8.
+1,024-position language cache, 32-position prefill and codec batches 1/2/4/8.
 `--precision fp16`, `--normalization fp32`, `--codec-activation-precision fp32`,
 `--gpu-language` and `--attention-layout headwise` retain experimental controls.
-The headwise ANE alternative aborted at inference and is not qualified.
-Use `--stage language|codec|resources` only with matching bundle configuration.
+Use `--stage language|codec|voice_encoder|resources` only with the exact same
+export configuration; the exporter rejects mixed staged bundles. Select small
+profiles with `--language english_18m_2026-10`, `english_7m_2026-10`,
+`english_2m_2026-10`, or their `_refl` counterparts.
+
+Use `pocket-coreai-bench --model BUNDLE --verify-graphs --reference-dir EXPORT
+--output REPORT` to check the packaged graphs against the separate FP32 fixtures.
+The text benchmark records each measured pass's waveform, elapsed time, audio
+duration, and sampled memory peak; WAV writing is outside the measured interval.
 
 ## Provenance and licensing
 
 - [Weights](https://huggingface.co/kyutai/pocket-tts):
-  `3e82814a68665eec246ff649b14c71331f955c06`,
+  `a72dba0d1a5f1387c104f9d3e17abb8ab60b4fae`,
   per-language `model.safetensors`; **CC-BY-4.0**.
 - [Kyutai source](https://github.com/kyutai-labs/pocket-tts):
-  `41cbc84af539ea78a804ffca5f9c6edc1a22ce44`; **MIT**.
-- Tokenizer from `kyutai/pocket-tts-without-voice-cloning`:
-  `1e08e6a23401048648a9fdcfde2f89348215c2a7`.
-- Official preset conditioning from that repository:
-  `1e08e6a23401048648a9fdcfde2f89348215c2a7`.
+  `da629e60b68fc141a790daa05630735966b68720`; **MIT**.
+- Tokenizers and official preset conditioning use the same model repository
+  snapshot and per-variant directory. States are never reused across checkpoints.
 
 The bundle includes the weight license as `LICENSE`, code license as
 `CODE-LICENSE`, and attribution in its metadata. Conversion and quantization

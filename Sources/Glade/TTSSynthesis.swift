@@ -17,6 +17,11 @@ public struct TTSRequest: Sendable {
   /// Original words for phoneme input, used for optional acoustic word timings.
   /// Text inputs use their own source text unless this is explicitly supplied.
   public var spokenText: String?
+  /// Resolved for alignment independently of the model's optional target-language
+  /// control. An automatic model prompt must not acquire a forced English token.
+  package var alignmentLanguage: String?
+  /// Optional source-scoped timings can be unavailable even when audio synthesis succeeds.
+  package var sourceAlignmentUnavailableReason: String?
   package var preparedPhonemes: String?
   public init(
     _ input: TTSInput, voice: String? = nil, language: String? = nil,
@@ -77,6 +82,12 @@ package protocol TTSAlignmentValidating: Actor {
   func validateAlignmentRequests(_ requests: [TTSRequest]) throws
 }
 
+/// Detect frontend changes that cannot honestly retain the supplied source ranges.
+/// A returned reason disables only optional timings, not synthesis.
+package protocol TTSSourceAlignmentResolving: Actor {
+  func sourceAlignmentUnavailableReason(for request: TTSRequest) throws -> String?
+}
+
 #if canImport(CoreAI)
   extension KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
     func requestVoice(_ request: TTSRequest) throws -> String {
@@ -121,6 +132,14 @@ package protocol TTSAlignmentValidating: Actor {
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
       guard request.voice == nil || request.voice == "af_heart" else {
         throw TTSError.invalidRequest("Paradee supports its built-in voice only.")
+      }
+      if case .text = request.input, request.preparedPhonemes == nil {
+        var pcm: [Float] = []
+        for unit in try planRequests([request]) {
+          try Task.checkCancellation()
+          pcm += try await synthesize(unit.request).pcm
+        }
+        return TTSAudio(pcm: pcm, sampleRate: 24000)
       }
       let frontend = try ensureTextFrontend()
       return try await TTSBoundedRenderer.render(request) { [self] piece in

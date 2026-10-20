@@ -50,6 +50,32 @@ public struct TTSWordAlignment: Sendable {
     self.interval = interval
     self.receive = receive
   }
+
+  static func sourceMappingUnavailableReason(
+    sourceText: String?, spokenFragments: [String]
+  ) -> String? {
+    guard let sourceText else { return nil }
+    let source = MFAAlignmentText(transcript: sourceText).units
+    let spoken = spokenFragments.flatMap { MFAAlignmentText(transcript: $0).units }
+    guard source == spoken else {
+      return
+        "Word timings cannot be mapped to the supplied text after the model's text normalization."
+    }
+    return nil
+  }
+
+  static func sourceMappingUnavailableReason(
+    for request: TTSRequest, using resolver: (any TTSSourceAlignmentResolving)?
+  ) async throws -> String? {
+    guard let resolver else { return nil }
+    do {
+      return try await resolver.sourceAlignmentUnavailableReason(for: request)
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      return "Word timings are unavailable: \(error.localizedDescription)"
+    }
+  }
 }
 
 protocol TTSPrefixAligning: Actor {
@@ -76,7 +102,7 @@ actor TTSWordTimingCollector {
 
   func append(
     _ audio: TTSAudio, order: [Int], text: String?, language: String,
-    offset: Double?
+    offset: Double?, unavailableReason: String? = nil
   ) async throws {
     if self.order != order {
       try await endScope()
@@ -88,7 +114,7 @@ actor TTSWordTimingCollector {
       attempted = 0
       pcm.removeAll(keepingCapacity: true)
       converter.reset()
-      reason = nil
+      reason = unavailableReason
       speechEnded = false
       if text == nil || self.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         reason = "Original text is required to align phoneme input."

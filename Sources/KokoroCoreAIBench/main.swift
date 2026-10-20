@@ -181,6 +181,19 @@ import Synchronization
       )
       print("Stages: \(stages)")
       print("Errors: \(errors)")
+      if let measured = option("--measurement-finished-file") {
+        try Data().write(to: URL(filePath: measured), options: .atomic)
+      }
+      if let finished = option("--trace-finished-file") {
+        let deadline = ProcessInfo.processInfo.systemUptime + 300
+        while !FileManager.default.fileExists(atPath: finished) {
+          try Task.checkCancellation()
+          guard ProcessInfo.processInfo.systemUptime < deadline else {
+            throw KokoroError.invalidBundle("Trace driver did not release the benchmark")
+          }
+          try await Task.sleep(for: .milliseconds(50))
+        }
+      }
       try await synth.unload()
     } catch {
       FileHandle.standardError.write(Data("\(error)\n".utf8))

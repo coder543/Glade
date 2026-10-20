@@ -24,7 +24,8 @@ import Testing
   }
   let url = try #require(Bundle.module.url(forResource: "QwenTokenizer", withExtension: "json"))
   let data = try Data(contentsOf: url)
-  let tokenizer = try QwenAlignmentTokenizer(data: data)
+  let tokenizer = try ByteLevelBPETokenizer(
+    data: data, pattern: ByteLevelBPETokenizer.qwenPattern)
   for sample in try JSONDecoder().decode(Fixture.self, from: data).cases {
     #expect(try tokenizer.encode(sample.text) == sample.ids)
   }

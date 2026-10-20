@@ -240,6 +240,10 @@ struct NoticesView: View {
           DisclosureGroup("Misaki license") {
             Text(MisakiPhonemizer.licenseText()).font(.caption).textSelection(.enabled)
           }
+          DisclosureGroup("Ming TTS code licenses") {
+            Text(MingTTSNotices.licenseText()).font(.caption).textSelection(.enabled).frame(
+              maxWidth: .infinity, alignment: .leading)
+          }
           ForEach(GladeModelCatalog.models.filter { store.installed.contains($0.id) }) { model in
             DisclosureGroup(model.name) {
               Text(license(model)).font(.caption).textSelection(.enabled).frame(

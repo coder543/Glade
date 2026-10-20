@@ -9,6 +9,7 @@ import torch
 import soundfile as sf
 
 from reference import load, REVISION, SOURCE_REVISION
+from bundle_metadata import write_notice
 LANGUAGES = [('en', 'english'), ('fr', 'french'), ('de', 'german'), ('pt', 'portuguese'),
              ('it', 'italian'), ('es', 'spanish'), ('nl', 'dutch')]
 
@@ -46,14 +47,18 @@ def main():
     torch.set_num_threads(4)
     resources = Path(__file__).resolve().parents[2] / 'GladeTools/Sources/GladeTools/Resources/Voices'
     examples = json.loads((resources / 'examples.json').read_text())
-    for identifier, language in LANGUAGES:
+    root_metadata = json.loads((args.output / "metadata.json").read_text())
+    inventory = root_metadata.get("language_profiles", [{"id": root_metadata.get("language"), "directory": ""}])
+    for profile in inventory:
+        identifier = profile["id"]
         if identifier not in args.languages:
             continue
-        directory = args.output / 'profiles' / identifier
+        directory = args.output / profile["directory"]
         metadata_path = directory / 'metadata.json'
         metadata = json.loads(metadata_path.read_text())
         assert metadata['revision'] == REVISION and metadata['source_revision'] == SOURCE_REVISION
-        model = load(args.checkpoint, args.source, args.tokenizers / 'languages' / language / 'tokenizer.json', language)
+        variant = metadata["variant"]
+        model = load(args.checkpoint, args.source, args.tokenizers / 'languages' / variant / 'tokenizer.json', variant)
         from pocket_tts.data.audio_utils import convert_audio
         metadata['example_voices'] = {}
         for example in examples:
@@ -63,16 +68,17 @@ def main():
             values, rate = sf.read(resources / example['audioFile'], dtype='float32', always_2d=True)
             audio = convert_audio(torch.from_numpy(values.T.copy()), rate, model.config.mimi.sample_rate, 1)
             state = model.get_state_for_audio_prompt(audio)
-            offsets = [int(part['offset'][0]) for part in state.values()]
-            assert len(offsets) == 6 and len(set(offsets)) == 1
+            ordered = [state[layer.self_attn._module_absolute_name] for layer in model.flow_lm.transformer.layers]
+            offsets = [int(part['offset'][0]) for part in ordered]
+            assert len(offsets) == metadata["layers"] and len(set(offsets)) == 1
             positions = offsets[0]
             assert 0 < positions < metadata['context_capacity']
             # Same layers × heads × positions × head dimension layout used
             # for Kyutai's preset voices by export.py.
-            caches = [part['cache'][:, 0, :positions].transpose(1, 2) for part in state.values()]
+            caches = [part['cache'][:, 0, :positions].transpose(1, 2) for part in ordered]
             keys = torch.stack([part[0] for part in caches]).half()
             values = torch.stack([part[1] for part in caches]).half()
-            assert keys.shape == (6, 16, positions, 64) and keys.isfinite().all() and values.isfinite().all()
+            assert keys.shape == (metadata["layers"], metadata["kv_heads"], positions, metadata["head_dimension"]) and keys.isfinite().all() and values.isfinite().all()
             for suffix, data in [('keys', keys), ('values', values)]:
                 data.contiguous().numpy().tofile(directory / (example['id'] + '-' + suffix + '.f16'))
             name = example['id']
@@ -83,9 +89,11 @@ def main():
             metadata['example_voices'][name]['audioFingerprint'] = hashlib.sha256((resources / example['audioFile']).read_bytes()).hexdigest()
             print(f'{identifier}: {name}, {positions} prefix positions', flush=True)
         metadata_path.write_text(json.dumps(metadata, indent=2) + '\n')
+        write_notice(directory, metadata)
         del model
         gc.collect()
-    update_index(args.output)
+    if "language_profiles" in root_metadata:
+        update_index(args.output)
 
 
 if __name__ == '__main__':

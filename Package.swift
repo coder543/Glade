@@ -18,7 +18,10 @@ let package = Package(
     .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"]),
     .executable(name: "tts-coreai-bench", targets: ["KokoroCoreAIBench"]),
     .executable(name: "pocket-coreai-bench", targets: ["PocketCoreAIBench"]),
+    .executable(name: "ming-tts-bench", targets: ["MingTTSBench"]),
+    .executable(name: "ming-tiny-bench", targets: ["MingTinyBench"]),
     .library(name: "GladeMOSS", targets: ["GladeMOSS"]),
+    .library(name: "GladeMingTiny", targets: ["GladeMingTiny"]),
     .executable(name: "moss-tts-bench", targets: ["MOSSTTSBench"]),
     .executable(name: "moss-local-bench", targets: ["MOSSLocalBench"]),
     .executable(name: "moss-nano-bench", targets: ["MOSSNanoBench"]),
@@ -60,12 +63,24 @@ let package = Package(
     .executableTarget(name: "MFAAlignBench", dependencies: ["Glade"]),
     .executableTarget(name: "KokoroCoreAIBench", dependencies: ["Glade"]),
     .executableTarget(name: "PocketCoreAIBench", dependencies: ["Glade"]),
+    .executableTarget(name: "MingTTSBench", dependencies: ["Glade"]),
+    .executableTarget(
+      name: "MingTinyBench",
+      dependencies: ["Glade", "GladeMingTiny", .product(name: "MLX", package: "mlx-swift")]),
     // Optional GPU language backend. Existing Core AI clients do not link MLX.
     .target(
       name: "GladeMOSS",
       dependencies: [
         "Glade",
         .product(name: "MLX", package: "mlx-swift"),
+        .product(name: "MLXNN", package: "mlx-swift"),
+      ]),
+    .target(
+      name: "GladeMingTiny",
+      dependencies: [
+        "Glade", "STTAccelerate",
+        .product(name: "MLX", package: "mlx-swift"),
+        .product(name: "MLXFast", package: "mlx-swift"),
         .product(name: "MLXNN", package: "mlx-swift"),
       ]),
     .executableTarget(
@@ -83,6 +98,10 @@ let package = Package(
     .testTarget(
       name: "GladeMOSSTests",
       dependencies: ["GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
+    .testTarget(
+      name: "GladeMingTinyTests",
+      dependencies: ["GladeMingTiny", .product(name: "MLX", package: "mlx-swift")],
+      resources: [.process("Fixtures")]),
     .testTarget(
       name: "GladeTests", dependencies: ["Glade", "STTAccelerate"],
       resources: [.process("Fixtures")]),

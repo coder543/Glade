@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "GladeTextFST.h"
+#include "GladeAudioFeatures.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -73,6 +73,20 @@ public struct MisakiPhonemizer: Sendable {
     guard !result.isEmpty else { throw TTSError.invalidRequest("Enter some text to speak") }
     return result
   }
+  /// Paradee releases use their own sentence-first wrapper policy rather than
+  /// Kokoro's punctuation waterfall. Pronunciations retain full sentence context.
+  func planParadee(_ text: String, capacity: Int) throws -> [Unit] {
+    guard language == .americanEnglish, case .english(let frontend) = pipeline else {
+      throw TTSError.unsupportedInput("Paradee provides American English")
+    }
+    return try ParadeeTextPlan.plan(text, capacity: capacity) { sentence in
+      let output = try frontend.phonemize(sentence)
+      return zip(output.tokens, output.sourceRangesUTF16).map { token, range in
+        ParadeeTextPlan.Token(
+          phonemes: token.phonemes ?? "", whitespace: token.whitespace, sourceRangeUTF16: range)
+      }
+    }
+  }
   static func planNonEnglish(
     _ text: String, language: MisakiLanguage, capacity: Int,
     phonemize: (String) throws -> String

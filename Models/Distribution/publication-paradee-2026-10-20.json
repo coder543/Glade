@@ -1,0 +1,19 @@
+{
+  "repository": "coder543/paradee-8m-glade",
+  "revision": "ad4eae429708ab02854e4aeee526f71a32186867",
+  "verified_at": "2026-10-20T22:30:16.476710+00:00",
+  "payload_file_count": 56,
+  "repository_file_count": 57,
+  "payload_bytes": 45213010,
+  "profiles": {
+    "root": "Paradee 1.1, 512 tokens / 2048 frames, upstream sentence-first planning",
+    "v1.0/": "Paradee 1.0, 512 tokens / 2048 frames, upstream sentence-first planning"
+  },
+  "verification": "All payload files match Hugging Face native LFS/Xet SHA256 or native Git blob hashes; generated .gitattributes also verified. No weight redownload.",
+  "removed_files": [
+    "vocoder.aimodel/main.hash",
+    "vocoder.aimodel/main.mlirb",
+    "vocoder.aimodel/metadata.json"
+  ],
+  "qualification_report": "Benchmarks/Paradee/v1.1.md"
+}

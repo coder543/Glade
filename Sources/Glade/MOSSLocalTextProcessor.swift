@@ -3,9 +3,10 @@ import Foundation
 /// Native Local Transformer prompts. Audio frames have no delayed-codebook
 /// staggering, and upstream preserves the input text, including pause markup.
 public struct MOSSLocalTextProcessor: Sendable {
-  private let tokenizer: QwenAlignmentTokenizer
+  private let tokenizer: ByteLevelBPETokenizer
   public init(tokenizerURL: URL) throws {
-    tokenizer = try QwenAlignmentTokenizer(data: Data(contentsOf: tokenizerURL))
+    tokenizer = try ByteLevelBPETokenizer(
+      data: Data(contentsOf: tokenizerURL), pattern: ByteLevelBPETokenizer.qwenPattern)
   }
   public func prompt(text: String, language: String = "English", referenceCodes: [Int32] = [])
     throws -> [Int32]

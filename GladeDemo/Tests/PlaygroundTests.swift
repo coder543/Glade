@@ -97,11 +97,14 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
   let voices = ["alba", "anna"] + ExampleVoices.all.map(\.id)
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   var metadata: [String: Any] = [
-    "schema_version": 2, "model_family": "pocket", "language": "en", "sample_rate": 24000,
+    "schema_version": 3, "model_family": "pocket", "language": "en", "sample_rate": 24000,
     "latent_dimension": 32, "hidden_size": 1024, "layers": 6, "heads": 16, "head_dimension": 64,
+    "kv_heads": 16, "vocabulary_size": 4001, "condition_size": 1024,
+    "variant": "english", "flow_type": "lsd",
     "context_capacity": 512, "prefill_positions": 32, "codec_positions": 16,
     "codec_context_capacity": 256, "codec_attention_context": 250, "codec_layers": 2,
-    "codec_heads": 8, "samples_per_latent": 1920, "sampler_decode_steps": 1,
+    "codec_heads": 8, "codec_head_dimension": 64,
+    "samples_per_latent": 1920, "sampler_decode_steps": 1,
     "minimum_frames_before_eos": 6, "maximum_tokens_per_chunk": 50, "temperature": 0.3,
     "eos_threshold": -4, "tokens_per_second_estimate": 3, "generation_seconds_padding": 2,
     "voices": voices,
@@ -112,11 +115,18 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
       "replace_characters": [:],
     ] as [String: Any],
     "codec_state_layout": [], "codec_batches": [1, 2, 4, 8],
-    "compute_units": ["language": "neural_engine", "codec": "neural_engine"],
+    "compute_units": [
+      "language": "neural_engine", "codec": "neural_engine", "voice_encoder": "neural_engine",
+    ],
+    "voice_encoder": [
+      "samples_per_call": 15360, "positions_per_call": 128, "latents_per_call": 8,
+      "layers": 2, "heads": 8, "head_dimension": 64, "context_capacity": 256,
+      "attention_context": 250, "insert_bos": false, "state_layout": [],
+    ] as [String: Any],
   ]
   let path = directory.appending(path: "metadata.json")
   try JSONSerialization.data(withJSONObject: metadata).write(to: path)
-  for name in ["language.aimodel", "codec.aimodel"] {
+  for name in ["language.aimodel", "codec.aimodel", "voice_encoder.aimodel"] {
     try FileManager.default.createDirectory(
       at: directory.appending(path: name), withIntermediateDirectories: true)
   }
@@ -127,6 +137,7 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
   store.ttsModelID = "pocket"
   store.changeTTSModel()
   #expect(store.languageVoices == voices)
+  #expect(store.synthesisLanguages.first?.name == "English")
   #expect(!store.ttsModel.family.supportsUnconditionedVoice)
   store.ttsVoice = "example-kokoro-adam"
   store.reconcileModelSelections()

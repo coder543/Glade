@@ -1,4 +1,4 @@
-"""Package independent six-layer Pocket language profiles and optional downloads."""
+"""Package independent Pocket language profiles and optional downloads."""
 import argparse
 import json
 import shutil
@@ -34,7 +34,7 @@ def main():
             p.relative_to(args.output).as_posix() for p in target.rglob('*') if p.is_file())))
     for name in ['LICENSE', 'CODE-LICENSE']:
         shutil.copyfile(args.exports / 'english' / name, args.output / name)
-    (args.output / 'metadata.json').write_text(json.dumps(dict(schema_version=2,model_family='pocket',
+    (args.output / 'metadata.json').write_text(json.dumps(dict(schema_version=3,model_family='pocket',
         default_language='en',language_profiles=profiles),indent=2) + '\n')
     (args.output / 'NOTICE').write_text(
         'Pocket TTS weights, tokenizers and official preset conditioning: Kyutai, CC-BY-4.0.\n'

@@ -2,6 +2,24 @@ import Foundation
 import Glade
 import GladeMOSS
 
+/// One measured pass, retained in execution order alongside the displayed median.
+public struct BenchmarkSample: Codable, Sendable {
+  public let audioSeconds, seconds: Double
+  public let firstAudioSeconds: Double?
+  public let actualBatchSize, cacheUpperBoundBytes: Int?
+
+  public init(
+    audioSeconds: Double, seconds: Double, firstAudioSeconds: Double? = nil,
+    actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil
+  ) {
+    self.audioSeconds = audioSeconds
+    self.seconds = seconds
+    self.firstAudioSeconds = firstAudioSeconds
+    self.actualBatchSize = actualBatchSize
+    self.cacheUpperBoundBytes = cacheUpperBoundBytes
+  }
+}
+
 public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
   public var id = UUID()
   public let model, mode: String
@@ -11,11 +29,13 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
   public let actualBatchSize: Int?
   public let cacheUpperBoundBytes: Int?
   public let date: Date
+  public let samples: [BenchmarkSample]?
   public var rtfx: Double { seconds > 0 ? audioSeconds / seconds : 0 }
   public init(
     model: String, mode: String, batchSize: Int = 1, repetitions: Int, preparationSeconds: Double,
     audioSeconds: Double, seconds: Double, firstAudioSeconds: Double? = nil,
-    actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil
+    actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil,
+    samples: [BenchmarkSample]? = nil
   ) {
     self.model = model
     self.mode = mode
@@ -28,6 +48,7 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
     date = Date()
     self.actualBatchSize = actualBatchSize
     self.cacheUpperBoundBytes = cacheUpperBoundBytes
+    self.samples = samples
   }
 }
 public enum BenchmarkSelection {
@@ -78,7 +99,10 @@ public enum GladeBenchmarks {
     return BenchmarkMeasurement(
       model: model, mode: "ASR", repetitions: repetitions,
       preparationSeconds: median.preparationSeconds, audioSeconds: median.audioSeconds,
-      seconds: median.inferenceSeconds)
+      seconds: median.inferenceSeconds,
+      samples: samples.map {
+        BenchmarkSample(audioSeconds: $0.audioSeconds, seconds: $0.inferenceSeconds)
+      })
   }
   public static func tts(
     model: String, directory: URL, texts: [String], options: SynthesisOptions = .init(),
@@ -158,7 +182,13 @@ public enum GladeBenchmarks {
               audioSeconds: median.audioSeconds,
               seconds: median.wallSeconds, firstAudioSeconds: median.firstAudioSeconds,
               actualBatchSize: selected.lanes,
-              cacheUpperBoundBytes: selected.cache > 0 ? selected.cache : nil)
+              cacheUpperBoundBytes: selected.cache > 0 ? selected.cache : nil,
+              samples: samples.map {
+                BenchmarkSample(
+                  audioSeconds: $0.metrics.audioSeconds, seconds: $0.metrics.wallSeconds,
+                  firstAudioSeconds: $0.metrics.firstAudioSeconds, actualBatchSize: $0.lanes,
+                  cacheUpperBoundBytes: $0.cache > 0 ? $0.cache : nil)
+              })
             results.append(result)
             await receive(result)
           } catch {

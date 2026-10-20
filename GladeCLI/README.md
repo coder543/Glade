@@ -84,11 +84,13 @@ glade phonemize --model kokoro --text 'A clear voice makes an idea easier to und
 ```
 
 All synthesis models accept ordinary text. Kokoro and Paradee use Glade's native
-Misaki pipeline bundled with each model; Pocket and MOSS tokenize text internally. Explicit
+Misaki pipeline bundled with each model; Pocket, Ming and MOSS tokenize text internally. Explicit
 `--phonemes` remains available for research controls. Text files accept UTF-8 or
 UTF-16; JSON input is an ordered array of strings. Separate paragraphs in direct
-text/file input become ordered submissions. Long submissions are partitioned by
-the selected model's planner without dropping text.
+text/file input become ordered submissions, except Ming Tiny, which preserves
+the complete source including Podcast speaker labels and paragraph breaks.
+Long submissions use the selected model's native planner. A model with a fixed
+utterance budget reports runout instead of presenting truncated speech as complete.
 
 `--stream` writes PCM as it becomes available. File output consumes packets
 immediately and has no playback sleeps. `--memory phased` releases supported
@@ -117,6 +119,55 @@ glade tts --model /path/to/moss --text-file chapter.txt --voice-file voice.wav \
 
 The encoder reports its cache directory; pass the generated JSON file to
 `--voice-codes`. Reference identity and codec revision are checked before reuse.
+
+Pocket accepts a reference recording directly. Ming also needs the reference's
+transcript and encodes the recording once before synthesizing the submitted text:
+
+```sh
+glade tts --model /path/to/pocket --voice-file voice.wav \
+  --text 'Welcome to the glade.' --output pocket.wav
+glade tts --model /path/to/ming --voice-file voice.wav \
+  --voice-transcript 'The words spoken in the reference recording.' \
+  --text 'Welcome to the glade.' --language en --output ming.wav
+```
+
+Ming supports independent task choices: a built-in `--voice`, `--emotion`,
+`--dialect`, `--voice-description`, `--instruction`, or the grouped delivery
+attributes `--delivery-speed`, `--pitch` and `--volume`. These tasks are mutually
+exclusive. Reference audio may accompany an expressive task; a built-in voice
+cannot silently override it. `--zero-speaker` inserts the zero speaker slot used
+in upstream's instruction examples. `--speaker-embedding` accepts a JSON array
+of 192 finite values from a compatible speaker extractor. Neither option is
+required for ordinary acoustic voice conditioning. Those two embedding options
+apply to the dense 0.5B checkpoint; Tiny runs its native CAMP+ speaker encoder.
+
+The dense Ming checkpoint streams completed native text fragments in order. Its current phased policy
+releases executable models between fragments; language, flow and waveform models
+remain resident together while a fragment is generated.
+
+Tiny returns complete native utterances, without dense Ming's fragment splitter
+or silence trimming. Its standard speech task uses a recording and transcript;
+without an explicit voice, the CLI selects the included Reader B example.
+Emotion, dialect and delivery controls use the recording's speaker identity
+without acoustic continuation. Voice design and native IP voices use a masked
+speaker slot. Its phased policy releases codec functions during language
+generation, then releases language mappings and flow/aggregation functions before
+waveform decoding. The language backbone runs on GPU in either policy.
+
+```sh
+glade tts --model /path/to/ming-tiny --voice US_James \
+  --text 'Welcome to the glade.' --output tiny.wav
+glade tts --model /path/to/ming-tiny --voice example-reader-b --language fr \
+  --text 'Bienvenue dans la clairière.' --output french.wav
+glade tts --model /path/to/ming-tiny --ming-task podcast \
+  --voice-references speakers.json --text-file dialogue.txt --output dialogue.wav
+```
+
+`speakers.json` is an ordered array of `{"audio":"voice.wav","transcript":"..."}`
+objects. Relative audio paths resolve beside that JSON file. The script uses
+`speaker_1:`, `speaker_2:`, and subsequent labels in the same order. Podcast and
+`--ming-task paralinguistic` do not claim source word timings for their control
+labels. Tiny defaults to seed 1234, or 1235 for Podcast; `--seed` overrides it.
 
 ## Benchmarks
 

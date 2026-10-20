@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "model_family": "campPlusSpeaker",
+  "backend": "mlx",
+  "embedding_dimension": 192,
+  "dynamic_frame_count": true,
+  "feature_contract": {
+    "sample_rate": 16000,
+    "mono": "arithmetic_channel_mean",
+    "resampler": "sinc_interp_hann",
+    "resampler_lowpass_filter_width": 6,
+    "resampler_rolloff": 0.99,
+    "method": "kaldi_fbank",
+    "mel_bins": 80,
+    "frame_length_ms": 25.0,
+    "frame_shift_ms": 10.0,
+    "dither": 0.0,
+    "preemphasis_coefficient": 0.97,
+    "remove_dc_offset": true,
+    "snip_edges": true,
+    "round_to_power_of_two": true,
+    "window": "povey",
+    "low_freq": 20.0,
+    "high_freq": 0.0,
+    "use_log_fbank": true,
+    "use_power": true,
+    "use_energy": false,
+    "subtract_feature_mean_over_complete_reference": true,
+    "pad_or_trim_reference": false
+  }
+}

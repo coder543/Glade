@@ -4,10 +4,10 @@ from pathlib import Path
 import torch
 
 REPOSITORY = 'kyutai/pocket-tts'
-REVISION = '3e82814a68665eec246ff649b14c71331f955c06'
-SOURCE_REVISION = '41cbc84af539ea78a804ffca5f9c6edc1a22ce44'
-TOKENIZER_REVISION = '1e08e6a23401048648a9fdcfde2f89348215c2a7'
-VOICE_REVISION = '1e08e6a23401048648a9fdcfde2f89348215c2a7'
+REVISION = 'a72dba0d1a5f1387c104f9d3e17abb8ab60b4fae'
+SOURCE_REVISION = 'da629e60b68fc141a790daa05630735966b68720'
+TOKENIZER_REVISION = REVISION
+VOICE_REVISION = REVISION
 
 def load(checkpoint, source, tokenizer, language="english"):
     sys.path.insert(0, str(source))
@@ -17,7 +17,7 @@ def load(checkpoint, source, tokenizer, language="english"):
     cfg.weights_path = str(checkpoint/f'languages/{language}/model.safetensors')
     cfg.weights_path_without_voice_cloning = None
     cfg.flow_lm.lookup_table.tokenizer_path = str(tokenizer)
-    model = TTSModel._from_pydantic_config_with_weights(cfg, cfg.default_temperature, 1, None, -4).eval()
+    model = TTSModel._from_pydantic_config_with_weights(cfg, cfg.default_temperature, 1, None, cfg.default_eos_threshold).eval()
     return model
 
 def relative(a, b):

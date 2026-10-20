@@ -8,7 +8,7 @@ import Foundation
 /// A bundle may explicitly supply an architecture-specific public AoT asset.
 /// Core AI validates its compatibility when loading it. Do not silently switch
 /// backends or hide a broken compiled asset by falling back to another file.
-enum CoreAIModelAsset {
+package enum CoreAIModelAsset {
   static func existing(in directory: URL, named name: String) -> URL? {
     for suffix in ["aimodelc", "aimodel"] {
       let url = directory.appendingPathComponent("\(name).\(suffix)")
@@ -17,7 +17,7 @@ enum CoreAIModelAsset {
     return nil
   }
 
-  static func required(in directory: URL, named name: String) throws -> URL {
+  package static func required(in directory: URL, named name: String) throws -> URL {
     guard let url = existing(in: directory, named: name) else {
       throw GraniteError.invalidBundle("missing Core AI asset \(name)")
     }
@@ -37,7 +37,7 @@ enum CoreAIModelAsset {
 
     /// An OS purge can remove the ANE program beneath a cached specialization.
     /// Retry once through the public cache API, preserving graph and placement.
-    static func loadFunctions(
+    package static func loadFunctions(
       asset: URL, options: SpecializationOptions, names: [String]? = nil,
       onLoad: (@Sendable (String) -> Void)? = nil,
       onRetry: @Sendable (String) async -> Void

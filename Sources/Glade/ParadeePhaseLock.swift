@@ -29,7 +29,10 @@ final class ParadeePhaseLock {
   }
 
   func apply(wave: [Float], source: [Float], f0: [Float]) throws -> [Float] {
-    let count = min(wave.count, source.count)
+    guard wave.count == source.count else {
+      throw KokoroError.invalidBundle("phase-filter waveform and source lengths differ")
+    }
+    let count = wave.count
     guard count > 512, !f0.isEmpty, wave.allSatisfy(\.isFinite), source.allSatisfy(\.isFinite),
       f0.allSatisfy(\.isFinite)
     else {

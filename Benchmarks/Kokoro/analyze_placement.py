@@ -15,7 +15,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--category',default='Kokoro')
     p.add_argument('--process',default='kokoro-coreai-bench')
-    p.add_argument('--expected-calls',type=int,default=20)
+    p.add_argument('--expected-calls',type=int)
     args=p.parse_args();root=args.directory
     events=[e for e in rows(root/'signposts.xml') if e['subsystem']=='Glade'
         and e['category']==args.category and e['process'].startswith(args.process+' (')]
@@ -37,7 +37,9 @@ def main():
             ns.append(len(n));gs.append(len(g));nt.append(sum(e['duration'] for e in n)/1e6)
         stages[name]=dict(calls=len(intervals),ane_predictions=sum(ns),ane_predictions_per_call=sorted(set(ns)),
             gpu_intervals=sum(gs),gpu_intervals_per_call=sorted(set(gs)),median_ane_ms=statistics.median(nt))
-    if len(stages)!=4 or any(v['calls']!=args.expected_calls for v in stages.values()):raise RuntimeError('Incomplete calls for the four named stages')
+    recorded_calls=len(json.loads((root/'benchmark.json').read_text())['seconds'])
+    expected_calls=args.expected_calls if args.expected_calls is not None else recorded_calls
+    if len(stages)!=4 or any(v['calls']!=expected_calls for v in stages.values()):raise RuntimeError('Incomplete calls for the four named stages')
     report=dict(stages=stages,note='ANE attribution uses temporal containment; hardware intervals are not ALU occupancy.')
     args.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 

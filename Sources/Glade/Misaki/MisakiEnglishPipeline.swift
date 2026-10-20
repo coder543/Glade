@@ -69,8 +69,10 @@ struct MisakiEnglishPipeline: Sendable {
     var tokens: [MisakiToken]
     let joined: Bool
   }
-  func phonemize(_ input: String) throws -> (phonemes: String, tokens: [MisakiToken]) {
-    let (text, features) = preprocess(input)
+  func phonemize(_ input: String) throws -> (
+    phonemes: String, tokens: [MisakiToken], sourceRangesUTF16: [Range<Int>]
+  ) {
+    let (text, features, sourceBoundaries) = preprocess(input)
     var tokens = tokenizer.tokenize(text)
     let tags = tagger.tag(tokens, tokenizer: tokenizer)
     for i in tokens.indices {
@@ -172,21 +174,41 @@ struct MisakiEnglishPipeline: Sendable {
       tokens[i].phonemes = tokens[i].phonemes?.replacingOccurrences(of: "ɾ", with: "T")
         .replacingOccurrences(of: "ʔ", with: "t")
     }
-    return (tokens.map { ($0.phonemes ?? "") + $0.whitespace }.joined(), tokens)
+    let ranges = tokens.map { token in
+      let start = sourceBoundaries[token.startUTF16]
+      let end = sourceBoundaries[token.startUTF16 + token.text.utf16.count]
+      return start..<end
+    }
+    return (tokens.map { ($0.phonemes ?? "") + $0.whitespace }.joined(), tokens, ranges)
   }
-  private func preprocess(_ input: String) -> (String, [Feature]) {
+  private func preprocess(_ input: String) -> (String, [Feature], [Int]) {
     let text = String(input.drop(while: { $0.isWhitespace }))
     let string = text as NSString
     var output = ""
     var features: [Feature] = []
+    let leading = input.utf16.count - text.utf16.count
+    var sourceBoundaries = [leading]
+    func appendOriginal(_ range: NSRange) {
+      output += string.substring(with: range)
+      for offset in 0..<range.length {
+        sourceBoundaries.append(leading + range.location + offset + 1)
+      }
+    }
     var position = 0
     for match in links.matches(in: text, range: NSRange(location: 0, length: string.length)) {
-      output += string.substring(
-        with: NSRange(location: position, length: match.range.location - position))
+      appendOriginal(NSRange(location: position, length: match.range.location - position))
       let spoken = string.substring(with: match.range(at: 1))
       let raw = string.substring(with: match.range(at: 2))
       let start = output.utf16.count
       output += spoken
+      // The first/last spoken boundaries retain the entire source annotation.
+      // Interior boundaries refer to its visible word, without lexical changes.
+      for offset in 1...spoken.utf16.count {
+        sourceBoundaries.append(
+          leading
+            + (offset == spoken.utf16.count
+              ? NSMaxRange(match.range) : match.range(at: 1).location + offset))
+      }
       let value: String?
       if let integer = Int(raw) {
         value = String(integer)
@@ -205,8 +227,8 @@ struct MisakiEnglishPipeline: Sendable {
       }
       position = NSMaxRange(match.range)
     }
-    output += string.substring(from: position)
-    return (output, features)
+    appendOriginal(NSRange(location: position, length: string.length - position))
+    return (output, features, sourceBoundaries)
   }
   private func retokenize(_ tokens: [MisakiToken]) -> [Group] {
     var groups: [Group] = []

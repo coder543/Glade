@@ -1,5 +1,8 @@
 # Paradee-8M on M3
 
+This report records **v1.0** measurements from October 2026. The current
+[Paradee implementation](../../Models/Paradee/README.md) targets v1.1.
+
 October 8, 2026, M3 MacBook Air, 16 GB, macOS 27.0.1 (26A434), Swift 6.4,
 Release builds. Model and code remain experimental/unpublished. The independent
 Core AI implementation was developed and passed its first full-transcript

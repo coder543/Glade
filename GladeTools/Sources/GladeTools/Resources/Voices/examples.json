@@ -10,7 +10,8 @@
       "moss": "reader-a.codes.json",
       "mossLocal": "reader-a.local.codes.json",
       "mossNano": "reader-a.nano.codes.json"
-    }
+    },
+    "transcript": "THE COUNT HAD THROWN HIMSELF BACK ON HIS SEAT LEANING HIS SHOULDERS AGAINST THE PARTITION OF THE TENT AND REMAINED THUS HIS FACE BURIED IN HIS HANDS WITH HEAVING CHEST AND RESTLESS LIMBS"
   },
   {
     "id": "example-reader-b",
@@ -23,7 +24,8 @@
       "moss": "reader-b.codes.json",
       "mossLocal": "reader-b.local.codes.json",
       "mossNano": "reader-b.nano.codes.json"
-    }
+    },
+    "transcript": "IN OTHER WORDS WHILE HE HAD IMPLICIT FAITH IN THE ABILITY OF BALAAM'S ASS TO SPEAK HE WAS SOMEWHAT SKEPTICAL ON THE SUBJECT OF A BEAR'S SINGING AND YET HE HAD BEEN ASSURED OF THE LATTER ON THE TESTIMONY OF HIS OWN EXQUISITE ORGANS"
   },
   {
     "id": "example-kokoro-heart",
@@ -36,7 +38,8 @@
       "moss": "kokoro-heart.codes.json",
       "mossLocal": "kokoro-heart.local.codes.json",
       "mossNano": "kokoro-heart.nano.codes.json"
-    }
+    },
+    "transcript": "A quiet path leads through the trees. The air is fresh, and the morning light rests on the leaves. We pause for a moment to listen."
   },
   {
     "id": "example-kokoro-adam",
@@ -49,6 +52,7 @@
       "moss": "kokoro-adam.codes.json",
       "mossLocal": "kokoro-adam.local.codes.json",
       "mossNano": "kokoro-adam.nano.codes.json"
-    }
+    },
+    "transcript": "The room is bright and calm. A notebook waits beside the window, ready for new ideas. We speak clearly, taking our time with every sentence."
   }
 ]

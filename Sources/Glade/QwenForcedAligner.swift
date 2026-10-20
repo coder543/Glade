@@ -18,7 +18,7 @@
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public let bundle: QwenForcedAlignerBundle
     private let frontend: QwenAlignmentFeatures
-    private let tokenizer: QwenAlignmentTokenizer
+    private let tokenizer: ByteLevelBPETokenizer
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
@@ -38,8 +38,9 @@
       timing = stageTiming
       diagnostic = diagnosticOutput
       frontend = try QwenAlignmentFeatures(directory: bundle.directory)
-      tokenizer = try QwenAlignmentTokenizer(
-        data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
+      tokenizer = try ByteLevelBPETokenizer(
+        data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")),
+        pattern: ByteLevelBPETokenizer.qwenPattern)
       embeddings = try Data(
         contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"),
         options: .mappedIfSafe)

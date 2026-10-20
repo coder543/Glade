@@ -4,12 +4,15 @@ import Foundation
   import CoreAI
   import os
 
-  /// Specialized Paradee synthesis with original recurrence, source and phase lock.
+  /// Paradee synthesis with native recurrence and the released version-specific waveform head.
   public actor ParadeeSynthesizer {
     public let bundle: ParadeeModelBundle
     private let cpu: ParadeeCPU
-    private let signal: KokoroSignal
-    private let phase: ParadeePhaseLock
+    private enum WaveformRenderer {
+      case istftPhaseCorrected(KokoroSignal, ParadeePhaseLock)
+      case sourceFilterV2(ParadeeSignal)
+    }
+    private let renderer: WaveformRenderer
     private let policy: KokoroSynthesizer.ComputePolicy
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
@@ -33,8 +36,12 @@ import Foundation
       timing = stageTiming
       diagnostic = diagnosticOutput
       cpu = try ParadeeCPU(directory: bundle.directory, float16Storage: bundle.cpuFloat16Storage)
-      signal = try KokoroSignal(cpu: cpu.engine)
-      phase = try ParadeePhaseLock()
+      switch bundle.architecture {
+      case .istftPhaseCorrected:
+        renderer = try .istftPhaseCorrected(KokoroSignal(cpu: cpu.engine), ParadeePhaseLock())
+      case .sourceFilterV2:
+        renderer = try .sourceFilterV2(ParadeeSignal(directory: bundle.directory))
+      }
     }
     public func prepare() async throws {
       guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
@@ -154,6 +161,40 @@ import Foundation
           "valid": valid, "valid2": valid2,
         ])
       try diagnostic?("latent", channelMajor(acoustic, "latent", 128, count * 2))
+      let pcm: [Float]
+      switch renderer {
+      case .istftPhaseCorrected(let signal, let phase):
+        pcm = try await renderISTFT(
+          latent: acoustic["latent"]!, f0: f0, count: count, signal: signal, phase: phase,
+          seed: seed, gaussianNoise: gaussianNoise)
+      case .sourceFilterV2(let signal):
+        pcm = try await renderSourceFilter(
+          latent: acoustic["latent"]!, valid: valid2, f0: f0, count: count, signal: signal,
+          seed: seed, gaussianNoise: gaussianNoise)
+      }
+      return KokoroSynthesis(pcm: pcm, tokenDurations: durations)
+    }
+    private func renderSourceFilter(
+      latent: NDArray, valid: NDArray, f0: [Float], count: Int, signal: ParadeeSignal,
+      seed: UInt64, gaussianNoise: [Float]?
+    ) async throws -> [Float] {
+      let head = try await run("head", inputs: ["latent": latent, "valid": valid])
+      let parameters = try channelMajor(head, "parameters", 1282, count * 2)
+      let burst = try channelMajor(head, "burst", 96, count * 2)
+      try diagnostic?("parameters", parameters)
+      try diagnostic?("burst", burst)
+      let begin = ProcessInfo.processInfo.systemUptime
+      let pcm = try signal.render(
+        parameters: parameters, burst: burst, f0: f0, seed: seed, gaussian: gaussianNoise,
+        onStage: { name, seconds in self.timing?("source_filter_" + name, seconds) })
+      try diagnostic?("waveform", pcm)
+      timing?("source_filter", ProcessInfo.processInfo.systemUptime - begin)
+      return pcm
+    }
+    private func renderISTFT(
+      latent: NDArray, f0: [Float], count: Int, signal: KokoroSignal, phase: ParadeePhaseLock,
+      seed: UInt64, gaussianNoise: [Float]?
+    ) async throws -> [Float] {
       var begin = ProcessInfo.processInfo.systemUptime
       let source = try signal.source(
         f0: f0, seed: seed, gaussian: gaussianNoise, compactNoise: true)
@@ -162,6 +203,7 @@ import Foundation
       try diagnostic?("source", source)
       try diagnostic?("harmonics", harmonics)
       let frames = count * 120 + 1
+      let capacity = bundle.frameCapacity
       let spectralCapacity = bundle.spectrumCapacity
       var harmonicValues = [Float16](repeating: 0, count: 22 * spectralCapacity)
       for c in 0..<22 {
@@ -172,7 +214,7 @@ import Foundation
       let vocoder = try await run(
         "vocoder",
         inputs: [
-          "latent": acoustic["latent"]!,
+          "latent": latent,
           "harmonics": array(harmonicValues, [1, 22, 1, spectralCapacity]),
           "style": array(cpu.decoderStyle.map(Float16.init), [1, 16]),
           "valid20": array(mask(count * 20, capacity * 20), [1, 1, 1, capacity * 20]),
@@ -188,7 +230,7 @@ import Foundation
       let pcm = try phase.apply(wave: wave, source: source, f0: f0)
       try diagnostic?("filtered", pcm)
       timing?("phase_lock", ProcessInfo.processInfo.systemUptime - begin)
-      return KokoroSynthesis(pcm: pcm, tokenDurations: durations)
+      return pcm
     }
     private func run(_ stage: String, inputs: [String: NDArray]) async throws -> [String: NDArray] {
       try Task.checkCancellation()
@@ -197,7 +239,8 @@ import Foundation
         case "text": "Paradee text"
         case "prosody": "Paradee prosody"
         case "acoustic": "Paradee acoustic"
-        default: "Paradee vocoder"
+        case "vocoder": "Paradee vocoder"
+        default: "Paradee head"
         }
       let id = signposter.beginInterval(label, id: signposter.makeSignpostID())
       defer { signposter.endInterval(label, id) }
@@ -205,10 +248,15 @@ import Foundation
       var values = try await functions[stage]!.run(inputs: inputs)
       timing?(stage, ProcessInfo.processInfo.systemUptime - begin)
       var result = [String: NDArray]()
-      for key in stage == "text"
-        ? ["bert", "text"]
-        : stage == "prosody" ? ["f0", "noise"] : [stage == "acoustic" ? "latent" : "spectrum"]
-      {
+      let outputNames: [String] =
+        switch stage {
+        case "text": ["bert", "text"]
+        case "prosody": ["f0", "noise"]
+        case "acoustic": ["latent"]
+        case "vocoder": ["spectrum"]
+        default: ["parameters", "burst"]
+        }
+      for key in outputNames {
         guard let value = values.remove(key)?.ndArray else {
           throw KokoroError.invalidBundle("missing \(key)")
         }

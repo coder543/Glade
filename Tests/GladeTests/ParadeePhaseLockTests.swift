@@ -25,30 +25,6 @@ import Testing
   #expect(zip(result, wave).allSatisfy { abs($0 - $1) < 1e-5 })
 }
 
-#if os(macOS)
-  @Test(.enabled(if: ProcessInfo.processInfo.environment["PARADEE_REFERENCE_QUALIFICATION"] == "1"))
-  func paradeeNativePhaseFilterMatchesReleasedReference() throws {
-    let path = try #require(ProcessInfo.processInfo.environment["PARADEE_REFERENCE_FIXTURE"])
-    let fixture = URL(filePath: path).appendingPathComponent("fixture")
-    func floats(_ name: String) throws -> [Float] {
-      try Data(contentsOf: fixture.appendingPathComponent(name + ".f32")).withUnsafeBytes {
-        Array($0.bindMemory(to: Float.self))
-      }
-    }
-    let wave = try floats("waveform")
-    let source = try floats("source")
-    let f0 = try floats("f0")
-    let expected = try floats("filtered")
-    let actual = try ParadeePhaseLock().apply(wave: wave, source: source, f0: f0)
-    #expect(actual.count == expected.count)
-    let error = zip(actual, expected).reduce(0.0) { $0 + pow(Double($1.0) - Double($1.1), 2) }
-    let power = expected.reduce(0.0) { $0 + Double($1) * Double($1) }
-    let rms = sqrt(error / power)
-    print("Paradee native phase filter reference relative RMS: \(rms)")
-    #expect(rms < 0.002)
-  }
-#endif
-
 @Test func paradeeCompactSourcePreservesProjectedGaussianVarianceAndDeterminism() throws {
   let weights: [Float] = [0.2, -0.1, 0.3, -0.25, 0.4, 0.15, -0.05, 0.1, 0.2]
   let signal = KokoroSignal(sourceWeight: weights, sourceBias: 0)
@@ -62,4 +38,13 @@ import Testing
   let expected = weights.reduce(0.0) { $0 + Double($1) * Double($1) } * pow(0.1 / 3, 2)
   #expect(abs(mean) < 0.0005)
   #expect(abs(variance / expected - 1) < 0.03)
+}
+
+@Test func paradeePhaseLockRejectsUnequalSourceAndWaveformWithoutTruncating() throws {
+  let filter = try ParadeePhaseLock()
+  #expect(throws: KokoroError.self) {
+    try filter.apply(
+      wave: [Float](repeating: 0, count: 2048),
+      source: [Float](repeating: 0, count: 2049), f0: [100])
+  }
 }

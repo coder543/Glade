@@ -42,7 +42,7 @@ for config in ['Debug','Release']:
         'ENABLE_APP_SANDBOX':'YES','ENABLE_HARDENED_RUNTIME':'YES','ENABLE_RESOURCE_ACCESS_AUDIO_INPUT':'YES',
         'ENABLE_OUTGOING_NETWORK_CONNECTIONS':'YES','ENABLE_USER_SELECTED_FILES':'readonly'})
     add('project-'+config,'XCBuildConfiguration',name=config,buildSettings={
-        'SDKROOT':'auto','CLANG_ENABLE_MODULES':'YES','CLANG_ENABLE_OBJC_ARC':'YES','GCC_C_LANGUAGE_STANDARD':'gnu17',
+        'SDKROOT':'auto','ARCHS[sdk=macosx*]':'arm64','CLANG_ENABLE_MODULES':'YES','CLANG_ENABLE_OBJC_ARC':'YES','GCC_C_LANGUAGE_STANDARD':'gnu17',
         'SWIFT_OPTIMIZATION_LEVEL':'-Onone' if config=='Debug' else '-O','DEBUG_INFORMATION_FORMAT':'dwarf' if config=='Debug' else 'dwarf-with-dsym',
         'ENABLE_TESTABILITY':'YES' if config=='Debug' else 'NO','SWIFT_ACTIVE_COMPILATION_CONDITIONS':'DEBUG $(inherited)' if config=='Debug' else '$(inherited)',
         'ONLY_ACTIVE_ARCH':'YES' if config=='Debug' else 'NO'})

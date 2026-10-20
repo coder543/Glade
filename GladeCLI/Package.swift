@@ -13,7 +13,11 @@ let package = Package(
       name: "GladeCLI",
       dependencies: [
         .product(name: "Glade", package: "Glade"), .product(name: "GladeMOSS", package: "Glade"),
+        .product(name: "GladeMingTiny", package: "Glade"),
         .product(name: "GladeTools", package: "GladeTools"),
         .product(name: "MLX", package: "mlx-swift"),
-      ])
+      ]),
+    .testTarget(
+      name: "GladeCLITests",
+      dependencies: ["GladeCLI", .product(name: "GladeTools", package: "GladeTools")]),
   ])

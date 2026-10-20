@@ -20,15 +20,34 @@ TTS accepts direct text or UTF-8/UTF-16 files. All models use the normal text AP
 Kokoro includes all eight trained languages and 54 voices. English, Japanese and
 Mandarin use native Misaki paths; the other languages use permissive pronunciation
 data and Charsiu inference. Paradee uses the American English Misaki path.
-Pocket offers independent downloads for its seven languages, with official preset
-voices; English includes Alba and Anna. Each language also includes the four
-LibriSpeech/Kokoro sample voices.
+Pocket supports the original seven independent language profiles and six smaller
+English variants: 18.2M, 6.9M and 1.9M, each with base and reward-finetuned weights.
+English variants include the official Alba and Anna presets; every profile also
+includes the four LibriSpeech/Kokoro sample voices. Glade's library and CLI can
+encode an audio reference natively with each checkpoint's voice encoder and reuse
+its conditioning across requests. The demo's voice menu selects the bundled
+presets and samples.
 Streaming RTFx uses
 active generation time, with initial preparation and playback waits separate.
 Voice menus use the bundle's built-in voices and the included LibriSpeech/Kokoro
 examples. MOSS-TTS v1.5, Local Transformer and Nano offer Reader A, Reader B,
 Kokoro Heart and Kokoro Adam, alongside an explicit Unconditioned choice.
 Kokoro, Paradee and Pocket require a selected voice and do not offer Unconditioned.
+Ming 3.0 TTS 0.5B accepts ordinary text in Chinese, English, Japanese, Korean,
+German, French and Spanish. Its voice menu includes the upstream Chinese and
+English presets, the same four example voices, and Unconditioned. Options exposes
+emotion, delivery, dialect, voice-design and instruction tasks. Custom tasks
+replace the native-voice selection rather than combining conflicting controls.
+The language selector remains available when a language has no native preset.
+Ming Tiny offers the documented Chinese and English presets, seven language
+choices for reference-conditioned speech, and the four example recordings.
+Reader B is its default reference across languages; the other recordings remain selectable.
+Standard mode requires a preset or reference. Speaking Instruction also offers
+Unconditioned; emotion, delivery and dialect use a reference speaker.
+Switching modes preserves each voice selection. Voice Design uses its native
+masked speaker slot. Tiny emits complete utterances, and its phased mode
+releases language mappings before waveform decoding. The library and CLI also
+expose its native paralinguistic and ordered multi-speaker tasks.
 Complete generation saves a WAV; streaming starts playback and generates
 ahead of its playback position. Adaptive startup/refill targets use the observed
 source sequence rate, excluding initial preparation and full-buffer idle time.
@@ -71,7 +90,9 @@ utterances and two newly generated Kokoro examples. The manifest includes reader
 corpus, license and source attribution; Kokoro's example input texts are recorded.
 Each MOSS model has its own pre-encoded conditioning for these samples, verified
 against its declared codec revision and the reference audio fingerprint when
-loaded. Selecting a sample does not load a voice encoder on the device.
+loaded. Selecting a MOSS sample uses that cached conditioning.
+Ming encodes the example audio with its exact transcript into reusable acoustic
+conditioning. The manifest retains each transcript and its source.
 `Scripts/prepare-example-voices.py` reproduces Local Transformer and Nano's
 sample encodings using their original FP32 codecs. Model weights are
 not bundled with the app. Notices are available in Settings.

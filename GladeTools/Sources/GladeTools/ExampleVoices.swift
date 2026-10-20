@@ -3,6 +3,7 @@ import Foundation
 public struct ExampleVoice: Identifiable, Codable, Sendable {
   public let id, name, audioFile, attribution, license, source: String
   public let codesFiles: [String: String]
+  public let transcript: String?
 
   public var audioURL: URL? { resource(audioFile) }
   public func codesURL(for family: ModelFamily) -> URL? {
@@ -24,6 +25,11 @@ public enum ExampleVoices {
   }()
 
   public static func forModel(_ family: ModelFamily) -> [ExampleVoice] {
-    all.filter { $0.codesFiles[family.rawValue] != nil }
+    if [.mingTTS, .mingTiny].contains(family) {
+      return all.filter {
+        !($0.transcript?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+      }
+    }
+    return all.filter { $0.codesFiles[family.rawValue] != nil }
   }
 }

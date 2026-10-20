@@ -4,7 +4,7 @@
 
 On-device speech for Swift apps: transcription, live captions, speaker
 diarization, word alignment, voice activity detection, and speech synthesis. Glade provides model-specific runtimes built around Apple
-Core AI and Core ML, with optional Swift MLX for MOSS generation, a Swift
+Core AI and Core ML, with optional Swift MLX for MOSS and Ming Tiny generation, a Swift
 library, and command-line tools.
 
 Each model has its own optimized execution path. Model bundles carry the shapes,
@@ -148,8 +148,11 @@ instructions, and numerical limitations are recorded in the linked model pages.
 | Model | Input | Swift product | Execution |
 | --- | --- | --- | --- |
 | [Kokoro-82M](https://huggingface.co/coder543/kokoro-82m-glade) | Text or phonemes, selectable voices | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
-| [Paradee-8M](https://huggingface.co/coder543/paradee-8m-glade) | English text or phonemes, one voice | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
+| [Paradee-8M v1.0 / v1.1](https://huggingface.co/coder543/paradee-8m-glade) | English text or phonemes, one voice; upstream sentence splitting and full 510-phoneme context | `Glade` | Core AI ANE/GPU and CPU recurrence/signal processing |
 | [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade) | Text in seven languages, eight official preset voices | `Glade` | Core AI autoregressive generation and stateful Mimi decoding |
+| [Pocket TTS small variants](Models/Pocket/README.md) | English, official and reference voices; 18.2M, 6.9M and 1.9M, with base/REFL variants | `Glade` | Core AI generation, waveform decoding and reference encoding |
+| [Ming 3.0 TTS 0.5B](Models/MingTTS/README.md) | Seven languages, native voices, reference conditioning and delivery controls | `Glade` | Core AI language, flow and waveform networks; native text frontend |
+| [Ming 3.0 TTS Tiny](Models/MingTiny/README.md) | Seven languages, reference conditioning and native expressive tasks | `GladeMingTiny` | Swift MLX mixture-of-experts language and speaker networks, Core AI audio networks |
 | [MOSS-TTS-v1.5](https://huggingface.co/coder543/moss-tts-v1.5-glade) | Text, optional reference-audio voice cloning | `GladeMOSS` | Quantized Swift MLX generation on GPU, Core AI codec on ANE |
 | [MOSS-TTS Local Transformer v1.5](https://huggingface.co/coder543/moss-tts-local-transformer-v1.5-glade) | Text, v2 reference-audio conditioning | `GladeMOSS` | Quantized Swift MLX global/local generation on GPU, Core AI stereo codec on ANE |
 | [MOSS-TTS Nano 100M](Models/MOSSNano/README.md) | Text, Nano reference-audio conditioning | `Glade`; optional `GladeMOSS` voice encoder | Core AI global/local generation and stereo codec, preferring ANE |
@@ -157,8 +160,9 @@ instructions, and numerical limitations are recorded in the linked model pages.
 All accept `.text` through the normal synthesis interfaces. Kokoro and
 Paradee include the original Misaki pipeline and frontend assets; explicit `.phonemes` input
 remains available for controlled pronunciation and numerical research. Pocket
-and MOSS tokenize text internally. The optional `GladeMOSS` product links MLX; clients
-using only `Glade` do not link that runtime.
+and MOSS tokenize text internally. Ming uses each checkpoint's native text and
+task conventions. The optional `GladeMOSS` and `GladeMingTiny` products link MLX;
+clients using only `Glade` do not link that runtime.
 
 Export and native usage guides: [Kokoro](Models/Kokoro/README.md),
 [Paradee](Models/Paradee/README.md), [Pocket](Models/Pocket/README.md), and

@@ -124,7 +124,7 @@ enum TTSPhonemePlan {
           guard case .text(let text) = request.input,
             try MisakiTTSInput.language(request) == .americanEnglish
           else { throw TTSError.unsupportedInput("Paradee provides American English") }
-          return try frontend.plan(text, capacity: capacity)
+          return try frontend.planParadee(text, capacity: capacity)
         }
       ) { request in
         guard request.voice == nil || request.voice == "af_heart" else {
@@ -154,9 +154,10 @@ enum TTSPhonemePlan {
         guard request.speed == 1 else {
           throw TTSError.invalidRequest("Pocket supports native speed")
         }
-        return try textChunks(text, language: request.language, voice: request.voice).enumerated()
+        let planned = try plannedRequest(request)
+        return try textChunks(text, language: planned.language, voice: planned.voice).enumerated()
           .map { part, text in
-            var piece = request
+            var piece = planned
             piece.input = .text(text)
             piece.seed = request.seed &+ UInt64(part)
             return TTSWorkUnit(order: [index, part], request: piece)

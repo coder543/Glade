@@ -100,8 +100,15 @@ public struct TTSRunMetrics: Sendable {
 /// session becomes reusable. Do not share its backend with another active session.
 public actor TTSSynthesisSession {
   private let backend: any TTSSynthesizing
+  private let now: @Sendable () -> Double
   private var busy = false
-  public init(_ backend: any TTSSynthesizing) { self.backend = backend }
+  public init(_ backend: any TTSSynthesizing) {
+    self.init(backend, now: { ProcessInfo.processInfo.systemUptime })
+  }
+  init(_ backend: any TTSSynthesizing, now: @escaping @Sendable () -> Double) {
+    self.backend = backend
+    self.now = now
+  }
 
   public var capabilities: TTSSynthesisCapabilities {
     get async {
@@ -124,13 +131,16 @@ public actor TTSSynthesisSession {
     receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void
   ) async throws -> TTSRunMetrics {
     try begin(requests, execution: execution)
+    let start = now()
     defer { busy = false }
-    let requests = try await resolveLanguages(requests)
+    let requests = try await resolveLanguages(
+      requests, checkSourceMapping: wordAlignment != nil && delivery == .sourceOrder)
     if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
       try await validator.validateAlignmentRequests(requests)
     }
     let sink = TTSDeliverySink(
-      requests: requests, delivery: delivery, alignment: wordAlignment, receiveChunk: receive)
+      begin: start, now: now, requests: requests, delivery: delivery, alignment: wordAlignment,
+      sourceMappingResolver: backend as? any TTSSourceAlignmentResolving, receiveChunk: receive)
     do {
       if let native = backend as? any TTSNativeSessionBackend {
         try await native.runOffline(requests, execution: execution, delivery: delivery) {
@@ -163,15 +173,17 @@ public actor TTSSynthesisSession {
     receive: @escaping @Sendable (TTSAudio) async throws -> Void
   ) async throws -> TTSRunMetrics {
     try begin(requests, execution: execution)
+    let start = now()
     defer { busy = false }
-    let requests = try await resolveLanguages(requests)
+    let requests = try await resolveLanguages(requests, checkSourceMapping: wordAlignment != nil)
     if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
       try await validator.validateAlignmentRequests(requests)
     }
     // A failed attempt to reuse a buffer must not close its existing run.
     try await buffer.attach()
     let sink = TTSDeliverySink(
-      requests: requests, buffer: buffer, alignment: wordAlignment, receiveAudio: receive)
+      begin: start, now: now, requests: requests, buffer: buffer, alignment: wordAlignment,
+      receiveAudio: receive)
     do {
       if let native = backend as? any TTSNativeSessionBackend {
         try await native.runOnline(requests, execution: execution, options: options, buffer: buffer)
@@ -221,13 +233,21 @@ public actor TTSSynthesisSession {
     busy = true
   }
 
-  private func resolveLanguages(_ requests: [TTSRequest]) async throws -> [TTSRequest] {
+  private func resolveLanguages(
+    _ requests: [TTSRequest], checkSourceMapping: Bool
+  ) async throws -> [TTSRequest] {
     var result = requests
     for index in result.indices {
       if let resolver = backend as? any TTSLanguageResolving {
-        result[index].language = try await resolver.resolvedLanguage(for: requests[index])
+        result[index].alignmentLanguage = try await resolver.resolvedLanguage(for: requests[index])
       } else {
-        result[index].language = requests[index].language ?? "English"
+        result[index].alignmentLanguage = requests[index].language ?? "English"
+      }
+      result[index].sourceAlignmentUnavailableReason = nil
+      if checkSourceMapping {
+        result[index].sourceAlignmentUnavailableReason =
+          try await TTSWordAlignment.sourceMappingUnavailableReason(
+            for: requests[index], using: backend as? any TTSSourceAlignmentResolving)
       }
     }
     return result
@@ -353,31 +373,38 @@ package protocol TTSNativeSessionBackend: TTSSynthesizing {
 
 /// Isolates callback bookkeeping and rejects late/concurrent backend callbacks.
 private actor TTSDeliverySink {
-  let begin = ProcessInfo.processInfo.systemUptime
+  let begin: Double
+  let now: @Sendable () -> Double
   let requests: [TTSRequest]
   let delivery: TTSAudioDelivery
   let buffer: TTSPlaybackBuffer?
   let receiveChunk: (@Sendable (TTSOutputChunk) async throws -> Void)?
   let receiveAudio: (@Sendable (TTSAudio) async throws -> Void)?
   let timing: TTSWordTimingCollector?
+  let sourceMappingResolver: (any TTSSourceAlignmentResolving)?
   var timingRequest: Int?, timingOffset = 0.0
   var open = true, delivering = false, rate: Int?, channels: Int?, seconds = 0.0, first: Double?
   var seen: Set<[Int]> = [], previous: [Int]?
   var deliveredRequests: Set<Int> = []
 
   init(
+    begin: Double, now: @escaping @Sendable () -> Double,
     requests: [TTSRequest], delivery: TTSAudioDelivery = .sourceOrder,
     buffer: TTSPlaybackBuffer? = nil,
     alignment: TTSWordAlignment? = nil,
+    sourceMappingResolver: (any TTSSourceAlignmentResolving)? = nil,
     receiveChunk: (@Sendable (TTSOutputChunk) async throws -> Void)? = nil,
     receiveAudio: (@Sendable (TTSAudio) async throws -> Void)? = nil
   ) {
+    self.begin = begin
+    self.now = now
     self.delivery = delivery
     self.buffer = buffer
     self.receiveChunk = receiveChunk
     self.receiveAudio = receiveAudio
     self.requests = requests
     self.timing = alignment.map(TTSWordTimingCollector.init)
+    self.sourceMappingResolver = alignment == nil ? nil : sourceMappingResolver
   }
   static func validate(_ audio: TTSAudio) throws {
     guard audio.sampleRate > 0, (1...2).contains(audio.channels), !audio.pcm.isEmpty,
@@ -415,7 +442,7 @@ private actor TTSDeliverySink {
     }
     delivering = true
     defer { delivering = false }
-    let arrival = ProcessInfo.processInfo.systemUptime - begin
+    let arrival = now() - begin
     if let chunk, let receiveChunk {
       try await receiveChunk(chunk)
     } else if let receiveAudio {
@@ -436,27 +463,35 @@ private actor TTSDeliverySink {
     let request = requests[requestIndex]
     if let chunk, delivery == .completionOrder {
       let text: String?
+      var alignmentRequest = request
+      alignmentRequest.input = chunk.input
       if chunk.input == request.input {
         text = request.alignmentText
       } else if case .text(let value) = chunk.input {
         text = value
+        alignmentRequest.spokenText = nil
       } else {
         text = nil
+        alignmentRequest.spokenText = nil
       }
+      let unavailable = try await TTSWordAlignment.sourceMappingUnavailableReason(
+        for: alignmentRequest, using: sourceMappingResolver)
       try await timing?.append(
-        audio, order: chunk.order, text: text, language: request.language!, offset: nil)
+        audio, order: chunk.order, text: text, language: request.alignmentLanguage!, offset: nil,
+        unavailableReason: unavailable)
       try await timing?.endScope()
     } else {
       try await timing?.append(
-        audio, order: [requestIndex], text: request.alignmentText, language: request.language!,
-        offset: timingOffset)
+        audio, order: [requestIndex], text: request.alignmentText,
+        language: request.alignmentLanguage!,
+        offset: timingOffset, unavailableReason: request.sourceAlignmentUnavailableReason)
     }
     try Task.checkCancellation()
   }
   func finish() async -> TTSRunMetrics {
     open = false
     await timing?.close()
-    let wall = ProcessInfo.processInfo.systemUptime - begin
+    let wall = now() - begin
     return TTSRunMetrics(
       audioSeconds: seconds, wallSeconds: wall,
       firstAudioSeconds: first, wordAlignmentSeconds: await timing?.inferenceSeconds ?? 0,

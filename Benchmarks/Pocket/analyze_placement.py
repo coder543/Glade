@@ -5,6 +5,14 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Granite'))
 from analyze_trace import rows
 
+def validate_stage_counts(stages, recorded):
+    graph_prefixes = ('language/', 'codec/', 'voice_encoder/')
+    expected = {name: count for name, count in recorded.items() if name.startswith(graph_prefixes)}
+    unknown = {name for name in recorded if not name.startswith(graph_prefixes + ('host/',))}
+    if (unknown or not expected or set(stages) != set(expected)
+            or any(stages[name]['calls'] != count for name, count in expected.items())):
+        raise RuntimeError('Trace missed timed calls or captured unexpected stages')
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--directory',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
@@ -31,7 +39,7 @@ def main():
             gpu_intervals=sum(gs),gpu_intervals_per_call=sorted(set(gs)),median_ane_ms=statistics.median(times),
             median_graph_scope_ms=statistics.median(durations),ane_total_ms=sum(times),graph_scope_total_ms=sum(durations))
     recorded=json.loads((root/'benchmark.json').read_text())['stage_calls']
-    if any(recorded[name]!=s['calls'] for name,s in stages.items()):raise RuntimeError('Trace missed timed calls')
+    validate_stage_counts(stages, recorded)
     report=dict(stages=stages,note='Temporal containment, GPU filtered by process; hardware intervals do not measure ALU or memory-bandwidth utilization.')
     a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 

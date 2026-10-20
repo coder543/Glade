@@ -3,6 +3,7 @@ import Dispatch
 import Foundation
 import Glade
 import GladeMOSS
+import GladeMingTiny
 import GladeTools
 import MLX
 
@@ -33,9 +34,21 @@ import MLX
          --word-timings notRequested|requested|highQuality, --aligner ID_OR_BUNDLE,
          --vad ID_OR_BUNDLE. Native timestamps remain available without extra work.
     TTS: --voice NAME, --language English, --speed 1, --seed 42, --phonemes,
-         --device automatic|cpu|gpu (Kokoro, Paradee, Pocket),
+         --device automatic|cpu|gpu (Kokoro, Paradee, Pocket, Ming),
          --mfa ID_OR_BUNDLE, --timings-output JSONL, --kv-mib 1024; MOSS: --prefill-size 128, --voice-file AUDIO and
-         --voice-codes JSON or --voice-encoder DIR. Built-in/example voices:
+         --voice-codes JSON or --voice-encoder DIR.
+         Pocket and Ming accept --voice-file AUDIO directly; Ming also needs
+         --voice-transcript TEXT. Ming controls (choose one task):
+         --emotion happy|sad|angry|fearful|disgusted|surprised|neutral,
+         --dialect cantonese|sichuanese, --voice-description TEXT, --instruction TEXT,
+         or delivery attributes: --delivery-speed slow|medium|fast,
+         --pitch low|medium|high, --volume low|medium|high.
+         Optional speaker conditioning: --zero-speaker or --speaker-embedding JSON.
+         Ming Tiny accepts a built-in preset or reference audio with its transcript.
+         It also supports --ming-task paralinguistic|podcast.
+         Podcast: --voice-references JSON (ordered [{audio, transcript}, ...]).
+         Tiny's language model always runs on GPU; --device controls its audio networks.
+         Built-in/example voices:
          'glade models voices MODEL_ID_OR_BUNDLE'.
     --store supplies independent model storage. Downloads use latest HF main,
     resolving one verified snapshot. Output files are never overwritten.
@@ -50,10 +63,12 @@ import MLX
     "--voice-codes", "--mfa", "--timings-output", "--kv-mib", "--prefill-size", "--runs",
     "--batches", "--policies", "--modes", "--device", "--compute", "--qwen-decoder",
     "--encoder-concurrency", "--coreml-concurrency", "--coreml-strategy", "--scheduling",
-    "--handoff",
+    "--handoff", "--voice-transcript", "--instruction", "--voice-description",
+    "--emotion", "--dialect", "--delivery-speed", "--pitch", "--volume", "--speaker-embedding",
+    "--ming-task", "--voice-references",
   ]
   static let flagOptions: Set<String> = [
-    "--json", "--stream", "--realtime", "--quality-only", "--phonemes",
+    "--json", "--stream", "--realtime", "--quality-only", "--phonemes", "--zero-speaker",
   ]
   static func main() async {
     // CLI policy for MLX's process-wide reusable buffers; live allocations
@@ -307,7 +322,9 @@ import MLX
     }
     return value
   }
-  static func synthesisOptions(_ args: CommandArguments, store: GladeModelStore) async throws
+  static func synthesisOptions(
+    _ args: CommandArguments, store: GladeModelStore, family: ModelFamily? = nil
+  ) async throws
     -> SynthesisOptions
   {
     var value = SynthesisOptions()
@@ -326,6 +343,22 @@ import MLX
     value.referenceAudio = args.values["--voice-file"].map { URL(filePath: $0) }
     value.referenceEncoder = args.values["--voice-encoder"].map { URL(filePath: $0) }
     value.referenceCodes = args.values["--voice-codes"].map { URL(filePath: $0) }
+    value.referenceTranscript = args.values["--voice-transcript"]
+    value.mingTask = try mingTask(args)
+    if family == .mingTiny {
+      try configureMingTiny(args, options: &value)
+    } else if args.values["--ming-task"] != nil || args.values["--voice-references"] != nil {
+      throw ToolError.invalid("These task/reference options require Ming Tiny")
+    }
+    if args.flags.contains("--zero-speaker") {
+      guard args.values["--speaker-embedding"] == nil else {
+        throw ToolError.invalid("Choose zero speaker conditioning or a speaker embedding")
+      }
+      value.mingSpeaker = .zero
+    } else if let path = args.values["--speaker-embedding"] {
+      value.mingSpeaker = try MingTTSSpeakerConditioning(
+        embedding: JSONDecoder().decode([Float].self, from: Data(contentsOf: URL(filePath: path))))
+    }
     value.phonemes = args.flags.contains("--phonemes")
     guard let device = SynthesisDevice(rawValue: args.values["--device"] ?? "automatic") else {
       throw ToolError.invalid("Device must be automatic, cpu or gpu")
@@ -336,7 +369,100 @@ import MLX
     }
     return value
   }
-  static func texts(_ args: CommandArguments) throws -> [String] {
+  static func configureMingTiny(_ args: CommandArguments, options: inout SynthesisOptions) throws {
+    let task = options.mingTask
+    options.mingTask = .speech
+    switch task {
+    case .speech: options.mingTinyTask = .speech
+    case .voice(let id): options.mingTinyTask = .voice(id)
+    case .emotion(let value):
+      options.mingTinyTask = .emotion(MingTinyTask.Emotion(rawValue: value.rawValue)!)
+    case .dialect(let value):
+      options.mingTinyTask = .dialect(value == .cantonese ? .cantonese : .sichuanese)
+    case .attributes(let speed, let pitch, let volume):
+      options.mingTinyTask = .attributes(
+        speed: MingTinyTask.Speed(rawValue: (speed ?? .medium).rawValue)!,
+        pitch: MingTinyTask.Level(rawValue: (pitch ?? .medium).rawValue)!,
+        volume: MingTinyTask.Level(rawValue: (volume ?? .medium).rawValue)!)
+    case .voiceDesign(let text): options.mingTinyTask = .voiceDesign(text)
+    case .instruction(let text): options.mingTinyTask = .instruction(text)
+    }
+    if let mode = args.values["--ming-task"] {
+      guard task == .speech else { throw ToolError.invalid("Choose one Ming Tiny control task") }
+      switch mode {
+      case "speech": options.mingTinyTask = .speech
+      case "paralinguistic": options.mingTinyTask = .paralinguistic
+      case "podcast": options.mingTinyTask = .podcast
+      default: throw ToolError.invalid("Unknown Ming Tiny task")
+      }
+    }
+    if let voice = options.voice,
+      !ExampleVoices.forModel(.mingTiny).contains(where: { $0.id == voice })
+    {
+      guard options.mingTinyTask == .speech else {
+        throw ToolError.invalid("Choose a native voice or a Ming Tiny control task")
+      }
+      options.mingTinyTask = .voice(voice)
+      options.voice = nil
+    }
+    if args.values["--seed"] == nil {
+      options.seed = options.mingTinyTask == .podcast ? 1235 : 1234
+    }
+    if let path = args.values["--voice-references"] {
+      struct Reference: Decodable { let audio, transcript: String }
+      let source = URL(filePath: path)
+      let references = try JSONDecoder().decode([Reference].self, from: Data(contentsOf: source))
+      guard (2...32).contains(references.count), options.mingTinyTask == .podcast else {
+        throw ToolError.invalid(
+          "Ordered voice references are for Podcast with two or more speakers")
+      }
+      options.mingTinyReferences = try references.map {
+        MingTinyVoiceReference(
+          audio: try TTSVoiceReference(
+            audioURL: URL(filePath: $0.audio, relativeTo: source.deletingLastPathComponent())),
+          transcript: $0.transcript)
+      }
+    }
+  }
+  static func mingTask(_ args: CommandArguments) throws -> MingTTSTask {
+    var tasks: [MingTTSTask] = []
+    if let emotion = args.values["--emotion"] {
+      let choices: [String: MingTTSTask.Emotion] = [
+        "happy": .happy, "sad": .sad, "angry": .angry, "fearful": .fearful,
+        "disgusted": .disgusted, "surprised": .surprised, "neutral": .neutral,
+      ]
+      guard let choice = choices[emotion] else { throw ToolError.invalid("Invalid Ming emotion") }
+      tasks.append(.emotion(choice))
+    }
+    if let dialect = args.values["--dialect"] {
+      guard
+        let choice: MingTTSTask.Dialect = [
+          "cantonese": .cantonese, "sichuanese": .sichuanese,
+        ][dialect]
+      else { throw ToolError.invalid("Invalid Ming dialect") }
+      tasks.append(.dialect(choice))
+    }
+    if let text = args.values["--voice-description"] { tasks.append(.voiceDesign(text)) }
+    if let text = args.values["--instruction"] { tasks.append(.instruction(text)) }
+    if ["--delivery-speed", "--pitch", "--volume"].contains(where: { args.values[$0] != nil }) {
+      var speed: MingTTSTask.Speed?
+      if let name = args.values["--delivery-speed"] {
+        speed = ["slow": .slow, "medium": .medium, "fast": .fast][name]
+        guard speed != nil else { throw ToolError.invalid("Invalid Ming delivery speed") }
+      }
+      func level(_ option: String) throws -> MingTTSTask.Level? {
+        guard let name = args.values[option] else { return nil }
+        guard let value: MingTTSTask.Level = ["low": .low, "medium": .medium, "high": .high][name]
+        else { throw ToolError.invalid("Invalid Ming \(option) level") }
+        return value
+      }
+      tasks.append(
+        .attributes(speed: speed, pitch: try level("--pitch"), volume: try level("--volume")))
+    }
+    guard tasks.count <= 1 else { throw ToolError.invalid("Choose one Ming control task") }
+    return tasks.first ?? .speech
+  }
+  static func texts(_ args: CommandArguments, family: ModelFamily? = nil) throws -> [String] {
     let sources = ["--text", "--text-file", "--texts-json"].filter { args.values[$0] != nil }
     guard sources.count == 1 else {
       throw ToolError.invalid("Supply exactly one of --text, --text-file or --texts-json")
@@ -344,15 +470,17 @@ import MLX
     if let path = args.values["--texts-json"] {
       return try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(filePath: path)))
     }
-    return ToolText.paragraphs(
+    let text =
       try args.values["--text-file"].map { try ToolText.load(URL(filePath: $0)) }
-        ?? args.require("--text"))
+      ?? args.require("--text")
+    return family == .mingTiny ? [text] : ToolText.paragraphs(text)
   }
   static func tts(_ args: CommandArguments, store: GladeModelStore) async throws {
     let destination = URL(filePath: try args.require("--output"))
     let writer = try AudioOutput(url: destination)
     let directory = try await modelDirectory(args, store: store)
-    let configuration = try await synthesisOptions(args, store: store)
+    let configuration = try await synthesisOptions(
+      args, store: store, family: TTSRuntime.family(at: directory))
     guard args.values["--timings-output"] == nil || configuration.mfaDirectory != nil else {
       throw ToolError.invalid("TTS word timing output requires --mfa")
     }
@@ -363,7 +491,8 @@ import MLX
     // playback clock. Demand advances only after the writer accepts PCM.
     do {
       let metrics = try await TTSRuntime.synthesize(
-        directory: directory, texts: texts(args), options: configuration, streaming: streaming,
+        directory: directory, texts: texts(args, family: TTSRuntime.family(at: directory)),
+        options: configuration, streaming: streaming,
         buffer: buffer,
         progress: { diagnostic($0) },
         wordTimings: { update in
@@ -527,8 +656,9 @@ import MLX
         return mode
       }
       results = try await GladeBenchmarks.tts(
-        model: args.require("--model"), directory: directory, texts: texts(args),
-        options: synthesisOptions(args, store: store),
+        model: args.require("--model"), directory: directory,
+        texts: texts(args, family: TTSRuntime.family(at: directory)),
+        options: synthesisOptions(args, store: store, family: TTSRuntime.family(at: directory)),
         batches: batches, policies: policies, modes: modes, repetitions: runs,
         progress: { diagnostic($0) }
       ) { result in

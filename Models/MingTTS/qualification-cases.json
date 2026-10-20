@@ -1,0 +1,76 @@
+{
+  "repository": "https://github.com/inclusionAI/Ming-3.0-tts",
+  "source_revision": "e999c39fa676722aaa9ea29b5aa19a90525b271f",
+  "source_file": "cookbooks/cookbook.ipynb",
+  "description": "Short upstream texts for native frontend and synthesis qualification. Acoustic-reference cases can reuse one encoded voice. The source cookbook additionally demonstrates optional speaker embeddings.",
+  "reference": {
+    "audio": "data/voice_presets/voice_audio/lingguang.wav",
+    "transcript": "诶，你今天有空吗？我们能不能聊聊这件事啊？"
+  },
+  "cases": [
+    {
+      "id": "en-native-voice",
+      "language": "en",
+      "source_cell": 22,
+      "source_task": "IP",
+      "task": "voice",
+      "voice": "US_James",
+      "speaker": "zero",
+      "text": "The garden will remain open until sunset, provided the weather stays clear."
+    },
+    {
+      "id": "zh-acoustic-reference",
+      "language": "zh",
+      "source_cell": 4,
+      "source_task": "TTS",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "雨后的山谷很安静，远处亮起了一盏温暖的灯。"
+    },
+    {
+      "id": "ja-acoustic-reference",
+      "language": "ja",
+      "source_cell": 9,
+      "source_task": "MULTILINGUAL",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "あなた、ご自分のことばかりですのね。"
+    },
+    {
+      "id": "ko-acoustic-reference",
+      "language": "ko",
+      "source_cell": 9,
+      "source_task": "MULTILINGUAL",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "오늘 저녁에는 비가 올 것 같아요."
+    },
+    {
+      "id": "de-acoustic-reference",
+      "language": "de",
+      "source_cell": 9,
+      "source_task": "MULTILINGUAL",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "Der Garten bleibt bis Sonnenuntergang geöffnet."
+    },
+    {
+      "id": "fr-acoustic-reference",
+      "language": "fr",
+      "source_cell": 9,
+      "source_task": "MULTILINGUAL",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "Le vieux phare veille encore sur la baie."
+    },
+    {
+      "id": "es-acoustic-reference",
+      "language": "es",
+      "source_cell": 9,
+      "source_task": "MULTILINGUAL",
+      "task": "speech",
+      "conditioning": "reference",
+      "text": "El jardín permanece abierto hasta el atardecer."
+    }
+  ]
+}

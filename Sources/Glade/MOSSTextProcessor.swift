@@ -2,9 +2,10 @@ import Foundation
 
 /// Native text-only MOSS conditioning. Voice-reference encoding is separate.
 public struct MOSSTextProcessor: Sendable {
-  private let tokenizer: QwenAlignmentTokenizer
+  private let tokenizer: ByteLevelBPETokenizer
   public init(tokenizerURL: URL) throws {
-    tokenizer = try QwenAlignmentTokenizer(data: Data(contentsOf: tokenizerURL))
+    tokenizer = try ByteLevelBPETokenizer(
+      data: Data(contentsOf: tokenizerURL), pattern: ByteLevelBPETokenizer.qwenPattern)
   }
   public func promptTokens(text: String, language: String = "English") throws -> [Int32] {
     try prompt(text: text, language: language).textTokens

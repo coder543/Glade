@@ -1,6 +1,7 @@
 import Foundation
 import Glade
 import GladeMOSS
+import GladeMingTiny
 
 public enum ToolError: Error, LocalizedError, Sendable {
   case invalid(String)
@@ -15,10 +16,15 @@ public enum ModelTask: String, Codable, Sendable, CaseIterable {
 public enum ModelFamily: String, Codable, Sendable {
   case granite, turboCTC, parakeet, hybrid, hybridCoreML, cohere, qwenASR, nemotron, qwenAligner,
     mfa, diarizer, silero
-  case kokoro, paradee, pocket, moss, mossLocal, mossNano
+  case kokoro, paradee, pocket, moss, mossLocal, mossNano, mingTTS
+  case mingTiny = "mingTinyTTS"
 
-  public var acceptsReferenceAudio: Bool { [.moss, .mossLocal, .mossNano].contains(self) }
-  public var supportsUnconditionedVoice: Bool { [.moss, .mossLocal, .mossNano].contains(self) }
+  public var acceptsReferenceAudio: Bool {
+    [.pocket, .moss, .mossLocal, .mossNano, .mingTTS, .mingTiny].contains(self)
+  }
+  public var supportsUnconditionedVoice: Bool {
+    [.moss, .mossLocal, .mossNano, .mingTTS].contains(self)
+  }
 }
 
 public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
@@ -54,7 +60,8 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
       return ["metadata.json", "LICENSE", "NOTICE", "README.md"].contains(path)
     }
     if family == .mossNano, first == "codec" { return true }
-    if [.kokoro, .paradee].contains(family), first == "frontend" { return true }
+    if family == .mingTiny, ["language", "audio", "speaker"].contains(first) { return true }
+    if [.kokoro, .paradee, .mingTTS].contains(family), first == "frontend" { return true }
     if family == .pocket, first == "profiles" { return true }
     if components.count > 1 {
       return first.hasSuffix(".aimodel") || first.hasSuffix(".aimodelc")
@@ -96,6 +103,8 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
         languageDirectory: directory.appending(path: "language"),
         codecDirectory: directory.appending(path: "codec"))
     case .mossNano: _ = try MOSSNanoModelBundle(directory: directory)
+    case .mingTTS: _ = try MingTTSModelBundle(directory: directory)
+    case .mingTiny: _ = try MingTinyModelBundle(directory: directory)
     }
   }
 }
@@ -163,8 +172,35 @@ public enum GladeModelCatalog {
       "nemotron-multilingual", "Nemotron Multilingual",
       "coder543/nemotron-3.5-asr-streaming-0.6b-glade", task: .liveASR, family: .nemotron),
     .init("kokoro", "Kokoro-82M", "coder543/kokoro-82m-glade", task: .tts, family: .kokoro),
-    .init("paradee", "Paradee-8M", "coder543/paradee-8m-glade", task: .tts, family: .paradee),
+    .init("paradee", "Paradee-8M v1.1", "coder543/paradee-8m-glade", task: .tts, family: .paradee),
+    .init(
+      "paradee-v1", "Paradee-8M v1.0", "coder543/paradee-8m-glade", prefix: "v1.0/",
+      task: .tts, family: .paradee),
     .init("pocket", "Pocket TTS", "coder543/pocket-tts-glade", task: .tts, family: .pocket),
+    .init(
+      "pocket-18m", "Pocket TTS 18.2M", "coder543/pocket-tts-glade",
+      prefix: "small/18m/", task: .tts, family: .pocket),
+    .init(
+      "pocket-18m-refl", "Pocket TTS 18.2M · REFL", "coder543/pocket-tts-glade",
+      prefix: "small/18m-refl/", task: .tts, family: .pocket),
+    .init(
+      "pocket-7m", "Pocket TTS 6.9M", "coder543/pocket-tts-glade",
+      prefix: "small/7m/", task: .tts, family: .pocket),
+    .init(
+      "pocket-7m-refl", "Pocket TTS 6.9M · REFL", "coder543/pocket-tts-glade",
+      prefix: "small/7m-refl/", task: .tts, family: .pocket),
+    .init(
+      "pocket-2m", "Pocket TTS 1.9M", "coder543/pocket-tts-glade",
+      prefix: "small/2m/", task: .tts, family: .pocket),
+    .init(
+      "pocket-2m-refl", "Pocket TTS 1.9M · REFL", "coder543/pocket-tts-glade",
+      prefix: "small/2m-refl/", task: .tts, family: .pocket),
+    .init(
+      "ming-tts-0.5b", "Ming 3.0 TTS 0.5B", "coder543/ming-3.0-tts-0.5b-glade",
+      task: .tts, family: .mingTTS),
+    .init(
+      "ming-tts-tiny", "Ming 3.0 TTS Tiny", "coder543/ming-3.0-tts-tiny-glade",
+      task: .tts, family: .mingTiny),
     .init("moss", "MOSS-TTS 1.5", "coder543/moss-tts-v1.5-glade", task: .tts, family: .moss),
     .init(
       "moss-local", "MOSS-TTS Local 1.5", "coder543/moss-tts-local-transformer-v1.5-glade",

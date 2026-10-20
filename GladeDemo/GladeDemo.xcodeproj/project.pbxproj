@@ -147,6 +147,7 @@ ED8772ADEC3A6C25161BC957 = {
 "name" = "Debug";
 "buildSettings" = {
 "SDKROOT" = "auto";
+"ARCHS[sdk=macosx*]" = "arm64";
 "CLANG_ENABLE_MODULES" = "YES";
 "CLANG_ENABLE_OBJC_ARC" = "YES";
 "GCC_C_LANGUAGE_STANDARD" = "gnu17";
@@ -197,6 +198,7 @@ F72D4F08E84CA4C7F809A7CF = {
 "name" = "Release";
 "buildSettings" = {
 "SDKROOT" = "auto";
+"ARCHS[sdk=macosx*]" = "arm64";
 "CLANG_ENABLE_MODULES" = "YES";
 "CLANG_ENABLE_OBJC_ARC" = "YES";
 "GCC_C_LANGUAGE_STANDARD" = "gnu17";

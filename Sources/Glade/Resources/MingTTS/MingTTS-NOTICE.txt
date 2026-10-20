@@ -1,0 +1,38 @@
+Ming 3.0 TTS
+
+The native Ming TTS graph, prompt, text-preparation and synthesis implementations
+adapt inclusionAI/Ming-3.0-tts, copyright (c) 2025 inclusionAI, under the MIT
+license retained in MingTTS-LICENSE.txt.
+https://github.com/inclusionAI/Ming-3.0-tts
+
+The text-normalization token-field parser derives from TokenParser in
+WeTextProcessing, copyright (c) 2022 Zhendong Peng
+(pzd17@tsinghua.org.cn), under Apache License 2.0. The full license is retained
+in MingTTSTokenParser-LICENSE.txt. Glade ports the parser to Swift, validates
+malformed inputs and retains the upstream ordering and escaping conventions.
+
+OpenFst executes the released normalization transducers. Its separate license
+is retained in OpenFst-LICENSE.txt.
+
+Ming Tiny reference resampling follows TorchAudio 2.9.1's Hann-sinc
+transforms.Resample implementation, copyright (c) 2017 Facebook Inc.
+(Soumith Chintala), under the BSD 2-Clause license retained in
+TorchAudio-LICENSE.txt. Its CAMP+ log-mel features use the vendored Apache-2.0
+Kaldi implementation, with the same whole-reference mean subtraction.
+
+Ming Tiny's native Kimi Delta Attention math follows the permissively licensed
+FLA 0.4.2 reference equations and numerical conventions. FLA is copyright
+(c) 2023-2025 Songlin Yang; the KDA source also credits Yu Zhang and the
+Moonshot AI Team. The MIT license is retained in FLA-LICENSE.txt.
+https://github.com/fla-org/flash-linear-attention
+The Swift implementation uses MLX operations and does not include the
+upstream Triton or CUDA kernels.
+
+The CAMP+ speaker architecture is from the 3D-Speaker project, copyright
+3D-Speaker. All Rights Reserved. Its Apache License 2.0 is retained in
+CAMPPlus-LICENSE.txt. The native network converts the CAMP+ ONNX weights
+distributed with Ming Tiny, preserves the full reference feature sequence,
+and declares the source runtime's pooling convention in bundle metadata.
+https://github.com/modelscope/3D-Speaker
+The retained license was retrieved from revision
+065629c313eaf1a01c65c640c46d77e61e9607b4.

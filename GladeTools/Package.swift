@@ -13,6 +13,7 @@ let package = Package(
       name: "GladeTools",
       dependencies: [
         .product(name: "Glade", package: "Glade"), .product(name: "GladeMOSS", package: "Glade"),
+        .product(name: "GladeMingTiny", package: "Glade"),
         .product(name: "SwiftModelHub", package: "SwiftModelHub"),
       ], resources: [.process("Resources")]),
     .testTarget(

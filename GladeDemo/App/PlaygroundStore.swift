@@ -61,6 +61,23 @@ struct DemoASRServices: Sendable {
     })
 }
 
+struct DemoTTSModelServices: Sendable {
+  var voices: @Sendable (URL) throws -> [String]
+  var languages: @Sendable (URL) throws -> [TTSRuntime.Language]
+  static let live = DemoTTSModelServices(
+    voices: { try TTSRuntime.voices(at: $0) },
+    languages: { try TTSRuntime.languages(at: $0) })
+}
+
+enum MingDemoMode: String, CaseIterable {
+  case standard = "Standard"
+  case emotion = "Emotion"
+  case delivery = "Delivery"
+  case dialect = "Dialect"
+  case voiceDesign = "Voice design"
+  case instruction = "Speaking instruction"
+}
+
 @MainActor @Observable final class PlaygroundStore {
   enum Tab: Hashable { case asr, tts, settings }
   var tab: Tab = .asr
@@ -96,6 +113,17 @@ struct DemoASRServices: Sendable {
   var ttsVoice = "af_heart"
   var ttsLanguage = "English"
   var ttsSpeed: Double = 1
+  var mingMode: MingDemoMode = .standard
+  var mingEmotion: MingTTSTask.Emotion = .neutral
+  var mingSpeed: MingTTSTask.Speed = .medium
+  var mingPitch: MingTTSTask.Level = .medium
+  var mingVolume: MingTTSTask.Level = .medium
+  var mingDialect: MingTTSTask.Dialect = .sichuanese
+  var mingInstruction = ""
+  private var previousTinyMode: MingDemoMode = .standard
+  private var tinyStandardVoices: [String: String] = [:]
+  private var tinyReferenceVoice: String?
+  private var tinyInstructionVoice: String?
   var streaming = true
   var memory: SynthesisMemory = .phased
   var batchSize = 1
@@ -116,14 +144,17 @@ struct DemoASRServices: Sendable {
   @ObservationIgnored private var bufferObserver: Task<Void, Never>?
   @ObservationIgnored private var revision = 0
   @ObservationIgnored private let asrServices: DemoASRServices
+  @ObservationIgnored private let ttsModels: DemoTTSModelServices
   private let historyURL: URL
 
   init(
     root: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appending(path: "GladeDemo"),
-    asrServices: DemoASRServices = .live
+    asrServices: DemoASRServices = .live,
+    ttsModels: DemoTTSModelServices = .live
   ) {
     self.asrServices = asrServices
+    self.ttsModels = ttsModels
     models = GladeModelStore(root: root.appending(path: "Models"))
     outputs = root.appending(path: "Outputs")
     files = HuggingFaceModelAssetManager(applicationSupportDirectory: root)
@@ -175,23 +206,104 @@ struct DemoASRServices: Sendable {
     return 1
   }
   var voices: [String] {
-    (try? TTSRuntime.voices(at: models.directory(for: ttsModel)))
+    (try? ttsModels.voices(models.directory(for: ttsModel)))
       ?? ExampleVoices.forModel(ttsModel.family).map(\.id)
   }
   var synthesisLanguages: [TTSRuntime.Language] {
-    (try? TTSRuntime.languages(at: models.directory(for: ttsModel))) ?? []
+    (try? ttsModels.languages(models.directory(for: ttsModel))) ?? []
   }
   var synthesisLanguage: String {
-    synthesisLanguages.first(where: { $0.voices.contains(ttsVoice) })?.id ?? "en"
+    if [.mingTTS, .mingTiny].contains(ttsModel.family) {
+      if mingMode == .dialect { return "zh" }
+      return synthesisLanguages.first {
+        $0.id == ttsLanguage || $0.name.caseInsensitiveCompare(ttsLanguage) == .orderedSame
+      }?.id ?? "en"
+    }
+    if ttsModel.family == .pocket,
+      let selected = synthesisLanguages.first(where: {
+        $0.id == ttsLanguage || $0.name.caseInsensitiveCompare(ttsLanguage) == .orderedSame
+      }), selected.voices.contains(ttsVoice)
+    {
+      return selected.id
+    }
+    return synthesisLanguages.first(where: { $0.voices.contains(ttsVoice) })?.id ?? "en"
   }
   var languageVoices: [String] {
-    synthesisLanguages.first(where: { $0.id == synthesisLanguage })?.voices ?? voices
+    let choices = synthesisLanguages.first(where: { $0.id == synthesisLanguage })?.voices ?? voices
+    if ttsModel.family == .mingTiny, mingMode != .standard {
+      let references = Set(ExampleVoices.forModel(.mingTiny).map(\.id))
+      return choices.filter { references.contains($0) }
+    }
+    return choices
+  }
+  var showsMingControls: Bool { [.mingTTS, .mingTiny].contains(ttsModel.family) }
+  var allowsUnconditionedVoice: Bool {
+    ttsModel.family.supportsUnconditionedVoice
+      || (ttsModel.family == .mingTiny && mingMode == .instruction)
+  }
+  var showsVoicePicker: Bool {
+    if ttsModel.family == .mingTiny { return mingMode != .voiceDesign }
+    return ttsModel.family != .mingTTS || mingMode == .standard
+  }
+  var showsLanguagePicker: Bool {
+    if ttsModel.family == .mingTiny { return mingMode == .standard }
+    return ttsModel.family != .mingTTS || mingMode != .dialect
+  }
+  var synthesisOptionsComplete: Bool {
+    !showsMingControls || ![.voiceDesign, .instruction].contains(mingMode)
+      || !mingInstruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
   func selectSynthesisLanguage(_ identifier: String) {
-    if let voice = synthesisLanguages.first(where: { $0.id == identifier })?.voices.first {
+    if [.mingTTS, .mingTiny, .pocket].contains(ttsModel.family) {
+      ttsLanguage = identifier
+      let available = synthesisLanguages.first(where: { $0.id == identifier })?.voices ?? []
+      if !available.contains(ttsVoice),
+        !(ttsVoice.isEmpty && allowsUnconditionedVoice)
+      {
+        ttsVoice = defaultSynthesisVoice(in: available)
+      }
+    } else if let voice = synthesisLanguages.first(where: { $0.id == identifier })?.voices.first {
       ttsVoice = voice
     }
     if !identifier.hasPrefix("en") { alignTTS = false }
+  }
+  func changeMingMode() {
+    if ttsModel.family == .mingTiny {
+      let references = Set(ExampleVoices.forModel(.mingTiny).map(\.id))
+      if previousTinyMode == .standard, mingMode != .standard {
+        tinyStandardVoices[ttsLanguage] = ttsVoice
+      } else if previousTinyMode == .instruction,
+        ttsVoice.isEmpty || references.contains(ttsVoice)
+      {
+        tinyInstructionVoice = ttsVoice
+      } else if previousTinyMode != .standard, previousTinyMode != .voiceDesign,
+        previousTinyMode != .instruction,
+        references.contains(ttsVoice)
+      {
+        tinyReferenceVoice = ttsVoice
+      }
+      if mingMode == .standard {
+        if let remembered = tinyStandardVoices[ttsLanguage], languageVoices.contains(remembered) {
+          ttsVoice = remembered
+        }
+      } else if mingMode == .instruction {
+        let remembered = tinyInstructionVoice ?? ""
+        ttsVoice = remembered.isEmpty || languageVoices.contains(remembered) ? remembered : ""
+      } else if showsVoicePicker {
+        let returningToReferences =
+          [.standard, .instruction, .voiceDesign].contains(previousTinyMode)
+        if returningToReferences, let remembered = tinyReferenceVoice,
+          languageVoices.contains(remembered)
+        {
+          ttsVoice = remembered
+        } else if !languageVoices.contains(ttsVoice) {
+          ttsVoice = defaultSynthesisVoice(in: languageVoices)
+        }
+      }
+      previousTinyMode = mingMode
+    }
+    if !synthesisLanguage.hasPrefix("en") { alignTTS = false }
+    if mingMode == .standard { reconcileModelSelections() }
   }
   func refresh() async {
     installed = await models.installed()
@@ -210,12 +322,12 @@ struct DemoASRServices: Sendable {
       ttsModelID = first.id
       changeTTSModel()
     }
-    if installed.contains(ttsModelID) {
-      let availableVoices = voices
+    if installed.contains(ttsModelID), showsVoicePicker {
+      let availableVoices = languageVoices
       if !availableVoices.isEmpty, !availableVoices.contains(ttsVoice),
-        !(ttsVoice.isEmpty && ttsModel.family.supportsUnconditionedVoice)
+        !(ttsVoice.isEmpty && allowsUnconditionedVoice)
       {
-        changeTTSModel()
+        ttsVoice = defaultSynthesisVoice(in: availableVoices)
       }
     }
   }
@@ -225,9 +337,31 @@ struct DemoASRServices: Sendable {
   }
   func changeTTSModel() {
     batchSize = min(batchSize, ttsCapacity)
-    ttsVoice = voices.contains("af_heart") ? "af_heart" : voices.first ?? ""
     ttsSpeed = 1
+    mingMode = .standard
+    previousTinyMode = .standard
+    tinyStandardVoices = [:]
+    tinyReferenceVoice = nil
+    tinyInstructionVoice = nil
     ttsLanguage = "English"
+    if [.mingTTS, .mingTiny, .pocket].contains(ttsModel.family),
+      let language = synthesisLanguages.first(where: { $0.id == "en" }) ?? synthesisLanguages.first
+    {
+      ttsLanguage = language.id
+      ttsVoice = defaultSynthesisVoice(in: language.voices)
+    } else {
+      ttsVoice = defaultSynthesisVoice(in: voices)
+    }
+  }
+  private func defaultSynthesisVoice(in voices: [String], family: ModelFamily? = nil) -> String {
+    if (family ?? ttsModel.family) == .mingTiny {
+      return voices.contains("example-reader-b") ? "example-reader-b" : voices.first ?? ""
+    }
+    if (family ?? ttsModel.family) == .mingTTS {
+      let references = Set(ExampleVoices.all.map(\.id))
+      return voices.first(where: { !references.contains($0) }) ?? ""
+    }
+    return voices.contains("af_heart") ? "af_heart" : voices.first ?? ""
   }
   func voiceName(_ id: String) -> String {
     if let voice = ExampleVoices.all.first(where: { $0.id == id }) { return voice.name }
@@ -235,6 +369,13 @@ struct DemoASRServices: Sendable {
       return id.split(separator: "_").dropFirst().joined(separator: " ").capitalized
     }
     if ttsModel.family == .pocket { return id.capitalized }
+    if [.mingTTS, .mingTiny].contains(ttsModel.family) {
+      let parts = id.split(separator: "_")
+      if parts.count == 2, ["US", "UK"].contains(String(parts[0])) {
+        return "\(parts[1]) · \(parts[0])"
+      }
+      return id.replacingOccurrences(of: "_", with: " · ")
+    }
     switch id {
     case "af_heart": return "Heart"
     default: return id
@@ -407,10 +548,9 @@ struct DemoASRServices: Sendable {
     clearASRResults()
     asrResult = try await asrServices.transcribe(
       models.directory(for: model), file, options,
-      { [self] label, fraction in await self.progress(label, fraction) }
-    ) { [self] segment in
-      await self.appendTranscript(segment.text)
-    }
+      { [self] label, fraction in await self.progress(label, fraction) },
+      { [self] segment in await self.appendTranscript(segment.text) }
+    )
     try await compareWordTimings(file: file, language: options.language)
     try await analyze(file)
   }
@@ -593,13 +733,51 @@ struct DemoASRServices: Sendable {
       progress("Finishing recording")
     } catch { self.error = Self.detail(error) }
   }
-  private func synthesisOptions() -> SynthesisOptions {
+  func synthesisOptions() -> SynthesisOptions {
     var options = SynthesisOptions()
     options.voice = ttsVoice.isEmpty ? nil : ttsVoice
-    options.language = [.moss, .mossLocal].contains(ttsModel.family) ? ttsLanguage : nil
+    options.language =
+      [.mingTTS, .mingTiny, .pocket].contains(ttsModel.family)
+      ? synthesisLanguage
+      : [.moss, .mossLocal].contains(ttsModel.family) ? ttsLanguage : nil
     options.speed = Float(ttsSpeed)
     options.batchSize = batchSize
     options.memory = memory
+    if ttsModel.family == .mingTTS {
+      switch mingMode {
+      case .standard: break
+      case .emotion: options.mingTask = .emotion(mingEmotion)
+      case .delivery:
+        options.mingTask = .attributes(speed: mingSpeed, pitch: mingPitch, volume: mingVolume)
+      case .dialect:
+        options.mingTask = .dialect(mingDialect)
+        options.language = nil
+      case .voiceDesign: options.mingTask = .voiceDesign(mingInstruction)
+      case .instruction: options.mingTask = .instruction(mingInstruction)
+      }
+      if mingMode != .standard { options.voice = nil }
+    }
+    if ttsModel.family == .mingTiny {
+      options.seed = 1234
+      switch mingMode {
+      case .standard: break
+      case .emotion:
+        options.mingTinyTask = .emotion(MingTinyTask.Emotion(rawValue: mingEmotion.rawValue)!)
+      case .delivery:
+        options.mingTinyTask = .attributes(
+          speed: MingTinyTask.Speed(rawValue: mingSpeed.rawValue)!,
+          pitch: MingTinyTask.Level(rawValue: mingPitch.rawValue)!,
+          volume: MingTinyTask.Level(rawValue: mingVolume.rawValue)!)
+      case .dialect:
+        options.mingTinyTask = .dialect(mingDialect == .cantonese ? .cantonese : .sichuanese)
+      case .voiceDesign:
+        options.mingTinyTask = .voiceDesign(mingInstruction)
+        options.voice = nil
+      case .instruction:
+        options.mingTinyTask = .instruction(mingInstruction)
+      }
+      if mingMode != .standard { options.language = nil }
+    }
     if alignTTS, installed.contains("mfa") {
       options.mfaDirectory = models.directory(
         for: GladeModelCatalog.models.first { $0.id == "mfa" }!)
@@ -700,14 +878,7 @@ struct DemoASRServices: Sendable {
     model: ToolModel, text: String, batches: [Int], policies: [SynthesisMemory],
     modes: [BenchmarkSynthesisMode]
   ) {
-    var options = synthesisOptions()
-    options.batchSize = 1
-    if model.id != ttsModelID {
-      let choices = (try? TTSRuntime.voices(at: models.directory(for: model))) ?? []
-      options.voice = choices.contains("af_heart") ? "af_heart" : choices.first
-      options.speed = 1
-      options.language = nil
-    }
+    let options = benchmarkSynthesisOptions(for: model)
     run("TTS benchmark") {
       _ = try await GladeBenchmarks.tts(
         model: model.name, directory: self.models.directory(for: model),
@@ -716,6 +887,25 @@ struct DemoASRServices: Sendable {
         progress: { [self] label in await self.progress(label) },
         receive: { [self] result in await self.saveBenchmark(result) })
     }
+  }
+  func benchmarkSynthesisOptions(for model: ToolModel) -> SynthesisOptions {
+    var options = synthesisOptions()
+    options.batchSize = 1
+    guard model.id != ttsModelID else { return options }
+    let directory = models.directory(for: model)
+    let languages = (try? ttsModels.languages(directory)) ?? []
+    let language = languages.first(where: { $0.id == "en" }) ?? languages.first
+    let choices = language?.voices ?? (try? ttsModels.voices(directory)) ?? []
+    let selected = defaultSynthesisVoice(in: choices, family: model.family)
+    options.voice = selected.isEmpty ? nil : selected
+    options.speed = 1
+    options.seed = model.family == .mingTiny ? 1234 : SynthesisOptions().seed
+    options.language = [.mingTTS, .mingTiny, .pocket].contains(model.family) ? language?.id : nil
+    options.mingTask = .speech
+    options.mingSpeaker = nil
+    options.mingTinyTask = .speech
+    options.mingTinyReferences = []
+    return options
   }
   func saveBenchmark(_ measurement: BenchmarkMeasurement) {
     benchmarks.insert(measurement, at: 0)

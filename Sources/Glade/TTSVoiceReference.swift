@@ -1,8 +1,9 @@
 import CryptoKit
 import Foundation
 
-/// A reference audio file. Its filename supplies the voice name; no transcript
-/// or sidecar metadata is required. Apps choose storage and sharing locations.
+/// A reference audio file whose filename supplies the voice name.
+/// Models may require a matching transcript as a separate argument.
+/// Apps choose storage and sharing locations; no sidecar format is required.
 public struct TTSVoiceReference: Sendable {
   public let audioURL: URL
   public var name: String { audioURL.deletingPathExtension().lastPathComponent }

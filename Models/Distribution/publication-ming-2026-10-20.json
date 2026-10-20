@@ -1,0 +1,26 @@
+{
+  "publishedAt": "2026-10-20T22:14:40.070594+00:00",
+  "collection": "coder543/glade-tts-6ac8595f3da87be66fa135aa",
+  "models": [
+    {
+      "repository": "coder543/ming-3.0-tts-0.5b-glade",
+      "revision": "ae99c6ec77cebe3af4f6e5cfef5afb5f5bcc4931",
+      "fileCount": 45,
+      "sizeBytes": 2010223191,
+      "card": "Models/Distribution/ming-3.0-tts-0.5b-glade-card.md",
+      "publicationManifestSha256": "c18226ba95ac949590ae396e8744e346bd10dbfd6d5a2b555c73b91114edd9ed",
+      "verification": "All files match Hugging Face native LFS/Xet SHA256 or native Git blob identity; no weight redownload",
+      "qualification": "MacBook Air M3 16 GB; no iPhone performance claim"
+    },
+    {
+      "repository": "coder543/ming-3.0-tts-tiny-glade",
+      "revision": "98f824cf61f3255cd27a2ca869e31f8f84578944",
+      "fileCount": 40,
+      "sizeBytes": 6907340034,
+      "card": "Models/Distribution/ming-3.0-tts-tiny-glade-card.md",
+      "publicationManifestSha256": "4e5ebce7e1facf01f47c2a46bb4c9dc9d8a1c5f7acf09a0f2983665738b4908a",
+      "verification": "All files match Hugging Face native LFS/Xet SHA256 or native Git blob identity; no weight redownload",
+      "qualification": "MacBook Air M3 16 GB; no iPhone performance claim"
+    }
+  ]
+}

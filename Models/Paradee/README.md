@@ -1,51 +1,55 @@
 # Paradee-8M for Glade
 
-Published bundle: [coder543/paradee-8m-glade](https://huggingface.co/coder543/paradee-8m-glade).
+Native Swift text-to-24-kHz-PCM synthesis for
+[Paradee v1.1](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.1) and
+[v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0).
+Both support American English and one learned voice, Kokoro's `af_heart`.
+Ordinary text uses the bundled Misaki frontend; callers can also supply phonemes.
+The [published repository](https://huggingface.co/coder543/paradee-8m-glade)
+contains V1.1 at its root and V1.0 under `v1.0/`.
 
-Specialized Swift text/phonemes-to-24-kHz-PCM synthesis for
-[sahilmahendrakar/Paradee-8M-v1.0](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.0).
-English, one learned voice (`af_heart`). The native Swift runtime is Mac-qualified; iPhone qualification is not claimed.
-
-The released text student has 4.23M parameters; its decoder has 3.85M. The
-ALBERT/CNN/recurrent architecture is inherited from Kokoro with smaller widths,
-a learned constant style, and a projection to the original 512-channel acoustic
-feature space. Its waveform generator also has smaller channels. The released
-33-frame phase-locking filter is part of the model and remains enabled.
+Both distributions provide the full upstream 512-position text model: 510
+phonemes plus two boundary tokens. The standard text API follows the author's
+sentence-first splitting policy, phonemizes each sentence in context, and splits
+oversized sentences at the last phoneme-space within the limit. Duration overflow
+retries smaller units before delivering PCM, preserving the full source text.
+There is no short-chunk profile in the app catalog.
 
 ## Runtime design
 
-- Text ALBERT/CNN, pitch/noise prediction and acoustic decoding use Core AI with
-  ANE preference. A bounded Instruments trace verifies ANE predictions in every
-  one of twenty calls to each stage, with zero GPU intervals in those scopes.
-- The 192-wide bidirectional LSTMs and duration rounding run through CPU
-  Accelerate. Input projections are batched across all positions. CPU weight
-  storage is FP16 in the compact bundle, expanded once to FP32 for computation.
-- Waveform generation uses Core AI on GPU, with FP16 convolution weights and
-  FP32 normalization statistics. Its fully FP16 ANE experiment compiled but
-  aborted on the first generator call with Apple's MPSGraph code -19 assertion.
-  Earlier ANE stages completed successfully; this is isolated to the generator.
-- Source synthesis and 20-point STFT/iSTFT use native CPU math. Independent
-  Gaussian source channels project to a single Gaussian whose variance is
-  `sigma² * sum(weight²)` before tanh. The normal runtime uses that equivalent
-  distribution to reduce RNG work; explicit original Gaussian fixtures retain
-  the nine-channel calculation.
-- The released phase-locking filter uses native 1,024-point FFTs, the original
-  256-sample hop, 33-frame periodic-Hann smoothing, bins 86 through 341 and
-  pitch threshold `>60`. Native FFTs replace dense DFT basis convolutions.
-  Smoothing uses Accelerate cross-correlation, preserving kernel orientation.
+The releases share text ALBERT/CNN, pitch/noise prediction, acoustic decoding,
+192-wide bidirectional CPU LSTMs, and duration rounding. Four Core AI assets and
+FP16 CPU weight storage supply the learned parameters. Schema 2 metadata selects
+the actual waveform architecture rather than inferring it from missing files.
 
-The compact mixed bundle is about **12.3 MB**, including four `.aimodel` assets,
-CPU weights/layout, metadata and license. Fixtures and generated audio are
-excluded. ANE stages use W8A16, the GPU generator uses W16A16, and CPU arithmetic
-remains FP32. The smaller all-neural-W8 candidate is 11.2 MB but has a slower
-GPU generator on this M3; the mixed bundle is the selected candidate.
+| Release | Learned parameters | Waveform path | Full package |
+| --- | ---: | --- | ---: |
+| 1.1 | 7,884,450 | Frame-rate source-filter head and native DSP | 22.2 MB |
+| 1.0 | 8,080,406 | Upsampling generator, native ISTFT and phase filter | 23.0 MB |
 
-Shapes are 96 token slots (including boundaries), 192 acoustic frames (4.8 s),
-and 23,072 aligned spectral positions. Padding is excluded from utterance-wide
-normalization and masked between convolutions. The low-level phoneme API throws on excess capacity. The common text/synthesis
-interfaces include a native English frontend and retain all input while planning
-chunks. An acoustic-capacity failure retries smaller parts before audio for that
-unit is delivered. Numerical authoring controls still use original Misaki.
+Both packages include the 11.0 MB American English Misaki frontend and use 2,048
+acoustic frames. Counts precede weight-normalization materialization and exclude
+fixed tables and frontend parameters. V1.1 contains 4,231,828 text-side and
+3,652,622 decoder-side parameters, including its 990,018-parameter waveform head.
+
+The full-context profile requests ANE for text and GPU for prosody/acoustic.
+On this M3, the large prosody/acoustic assets failed ANE specialization; explicit
+GPU preferences avoid repeating failed attempts. V1.1 also uses ANE for its head.
+V1.0 uses a GPU FP16 vocoder with FP32 normalization; its other graphs use INT8
+weights and FP16 activations. V1.1's four graphs use INT8 weights/FP16 activations.
+Hardware interval measurements demonstrate execution placement, not ALU utilization.
+
+V1.1's head predicts harmonic gains, phase adjustments, noise gains and pulse
+shifts at 80 frames per second. Native Swift reconstructs the original
+64-harmonic source, pitch-modulated noise and short-window burst path. Centered,
+reflect-padded STFT grids retain the 600-point/150-sample and
+150-point/75-sample transforms. Phase accumulates in FP64 before FP32 interpolation.
+All 26,654 exact FP32 window/warp values ship in `signal.json` and `signal.f32`.
+V1.0 retains its original 20-point/5-sample waveform ISTFT and 33-frame phase filter.
+
+Padding is excluded from utterance normalization and masked between convolutions.
+Only valid outputs enter native reconstruction. The low-level phoneme API reports
+capacity errors; ordinary text planning preserves the entire input.
 
 ## Swift and CLI
 
@@ -53,31 +57,39 @@ unit is delivered. Numerical authoring controls still use original Misaki.
 let bundle = try ParadeeModelBundle(directory: modelDirectory)
 let runtime = try ParadeeSynthesizer(bundle: bundle)
 try await runtime.prepare()
-let result = try await runtime.synthesize(TTSRequest(.text("A gentle breeze moves through the trees.")))
-// result.pcm: 24 kHz mono Float samples
+let result = try await runtime.synthesize(
+  TTSRequest(.text("A gentle breeze moves through the trees.")))
+// result.pcm contains 24 kHz mono Float samples.
 try await runtime.unload()
 ```
 
-`tts-coreai-bench` selects the specialized runtime from bundle metadata. The
-existing Kokoro executable also uses that shared benchmark dispatch. Shipping
-library code uses public Apple APIs only.
-
 ```sh
-python Models/Paradee/export.py --checkpoint /path/to/upstream \
-  --source /path/to/author-repo --output /path/to/compact \
-  --misaki /path/to/frontend --tokens 96 --frames 192 --precision w8a16 --vocoder-precision fp16 \
-  --cpu-fp16-storage --fp32-normalization
-swift build -c release --product tts-coreai-bench
-.build/release/tts-coreai-bench --model /path/to/compact \
-  --phonemes 'həlˈO.' --output /path/to/result.json --runs 5
+python Models/Paradee/export.py --version 1.1 --checkpoint /path/to/upstream \
+  --source /path/to/author-repo --output /path/to/new-bundle \
+  --misaki /path/to/frontend --tokens 512 --frames 2048 \
+  --precision w8a16 --cpu-fp16-storage \
+  --text-device ane --prosody-device gpu --acoustic-device gpu --head-device ane
+swift build --package-path GladeCLI -c release --product glade --jobs 4
+glade tts --model /path/to/new-bundle \
+  --text 'A gentle breeze moves through the trees.' --output breeze.wav
 ```
 
-The source checkpoint is pinned for provenance to
-`f662642d44c03c17588e4176469c54d462c0b623`; author code is
-`9c8b4d7504cbee7e64de2d0341bb690f0b0ab708`. Export imports the author's model
-definitions directly, with their original weights. The phase-filter reference
-loads class definitions without executing the upstream training/export CLI.
-Dependencies match the Kokoro authoring environment; ONNX Runtime supplies an
-independent control. Original model/source licenses are Apache-2.0.
+For v1.0, select `--version 1.0`, its pinned checkpoint/source below, and
+`--vocoder-device gpu --vocoder-precision fp16`. Each export requires a fresh
+directory and writes all four stages. Per-stage device flags accept `ane`, `gpu`
+or `cpu`. Export checks padded FP32 stages against the original implementation,
+captures explicit noise fixtures, and records parameter/buffer inventories.
+`Models/Distribution/package_tts.py` strips debug metadata while checking unchanged
+graph signatures and operation statistics. Ordinary-text benchmarks use
+`glade benchmark tts` so Misaki remains inside the measured pipeline.
 
-[Performance, memory, numerical qualification and FluidAudio controls](../../Benchmarks/Paradee/README.md).
+| Release | Checkpoint revision | Source revision |
+| --- | --- | --- |
+| 1.1 | `330617ad1f097b4f6b02c103e54b39006c090b45` | `606e16e12f53bc6dfb814fe89fef338726687161` |
+| 1.0 | `f662642d44c03c17588e4176469c54d462c0b623` | `9c8b4d7504cbee7e64de2d0341bb690f0b0ab708` |
+
+Original model/source licenses are Apache-2.0. See the
+[current qualification report](../../Benchmarks/Paradee/v1.1.md) for full-pipeline
+measurements and placement. Earlier 96-token/192-frame experiments are research
+controls, with less context than upstream; they are not the published profiles.
+[Historical v1.0 measurements](../../Benchmarks/Paradee/README.md) remain separate.

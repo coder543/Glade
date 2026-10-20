@@ -268,7 +268,7 @@ struct TTSView: View {
           ).disabled(store.busy)
             .onChange(of: store.ttsModelID) { _, _ in store.changeTTSModel() }
           ModelTransfer(store: store, model: store.ttsModel)
-          if !store.synthesisLanguages.isEmpty {
+          if !store.synthesisLanguages.isEmpty && store.showsLanguagePicker {
             Picker(
               "Language",
               selection: Binding(
@@ -277,10 +277,12 @@ struct TTSView: View {
               ForEach(store.synthesisLanguages) { Text($0.name).tag($0.id) }
             }.pickerStyle(.menu).disabled(store.busy)
           }
-          if !store.languageVoices.isEmpty {
+          if store.showsVoicePicker
+            && (!store.languageVoices.isEmpty || store.allowsUnconditionedVoice)
+          {
             HStack {
               Picker("Voice", selection: $store.ttsVoice) {
-                if store.ttsModel.family.supportsUnconditionedVoice {
+                if store.allowsUnconditionedVoice {
                   Text("Unconditioned").tag("")
                 }
                 ForEach(store.languageVoices, id: \.self) { Text(store.voiceName($0)).tag($0) }
@@ -334,6 +336,7 @@ struct TTSView: View {
               if [.moss, .mossLocal].contains(store.ttsModel.family) {
                 TextField("Language", text: $store.ttsLanguage).textFieldStyle(.roundedBorder)
               }
+              if store.showsMingControls { mingOptions }
               Toggle("English word timings · MFA", isOn: $store.alignTTS).disabled(
                 !store.installed.contains("mfa")
                   || (!store.synthesisLanguages.isEmpty && !store.synthesisLanguage.hasPrefix("en"))
@@ -353,6 +356,7 @@ struct TTSView: View {
             ).frame(maxWidth: .infinity)
           }.buttonStyle(.borderedProminent).tint(.glade).disabled(
             store.busy || store.ttsText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              || !store.synthesisOptionsComplete
               || store.transfers[store.ttsModelID] != nil)
         }
       }
@@ -404,20 +408,31 @@ struct TTSView: View {
             }.labelStyle(.iconOnly).buttonStyle(.bordered)
           }
           if !store.ttsWords.isEmpty {
-            DisclosureGroup("Word timings · \(store.ttsWords.reduce(0){$0+$1.words.count}) words") {
-              ScrollView {
-                LazyVStack(alignment: .leading, spacing: 8) {
-                  ForEach(Array(store.ttsWords.enumerated()), id: \.offset) { _, update in
-                    ForEach(Array(update.words.enumerated()), id: \.offset) { _, word in
-                      Button {
-                        store.ttsPlayer.seek((update.audioOffsetSeconds ?? 0) + word.startSeconds)
-                      } label: {
-                        Text(word.text).foregroundStyle(.primary)
-                      }.buttonStyle(.plain)
+            let wordCount = store.ttsWords.reduce(0) { $0 + $1.words.count }
+            if !timingIssues.isEmpty {
+              Text(
+                wordCount == 0 ? "Word timings unavailable" : "Some word timings are unavailable"
+              ).font(.headline)
+              ForEach(timingIssues, id: \.self) { reason in
+                Text(reason).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+              }
+            }
+            if wordCount > 0 {
+              DisclosureGroup("Word timings · \(wordCount) words") {
+                ScrollView {
+                  LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(store.ttsWords.enumerated()), id: \.offset) { _, update in
+                      ForEach(Array(update.words.enumerated()), id: \.offset) { _, word in
+                        Button {
+                          store.ttsPlayer.seek((update.audioOffsetSeconds ?? 0) + word.startSeconds)
+                        } label: {
+                          Text(word.text).foregroundStyle(.primary)
+                        }.buttonStyle(.plain)
+                      }
                     }
                   }
-                }
-              }.frame(maxHeight: 200)
+                }.frame(maxHeight: 200)
+              }
             }
           }
         }
@@ -427,6 +442,57 @@ struct TTSView: View {
       switch result {
       case .success(let url): store.importedText(url)
       case .failure(let error): store.error = PlaygroundStore.detail(error)
+      }
+    }
+  }
+  private var timingIssues: [String] {
+    var seen = Set<String>()
+    return store.ttsWords.compactMap { update in
+      guard let reason = update.unavailableReason?.trimmingCharacters(in: .whitespacesAndNewlines),
+        !reason.isEmpty, seen.insert(reason).inserted
+      else { return nil }
+      return reason
+    }
+  }
+  private var mingOptions: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Picker("Speech style", selection: $store.mingMode) {
+        ForEach(MingDemoMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }.pickerStyle(.menu).onChange(of: store.mingMode) { _, _ in store.changeMingMode() }
+      switch store.mingMode {
+      case .standard: EmptyView()
+      case .emotion:
+        Picker("Emotion", selection: $store.mingEmotion) {
+          ForEach(MingTTSTask.Emotion.allCases, id: \.self) {
+            Text(String(describing: $0).capitalized).tag($0)
+          }
+        }.pickerStyle(.menu)
+      case .delivery:
+        Picker("Pace", selection: $store.mingSpeed) {
+          ForEach(MingTTSTask.Speed.allCases, id: \.self) {
+            Text(String(describing: $0).capitalized).tag($0)
+          }
+        }.pickerStyle(.menu)
+        Picker("Pitch", selection: $store.mingPitch) {
+          ForEach(MingTTSTask.Level.allCases, id: \.self) {
+            Text(String(describing: $0).capitalized).tag($0)
+          }
+        }.pickerStyle(.menu)
+        Picker("Volume", selection: $store.mingVolume) {
+          ForEach(MingTTSTask.Level.allCases, id: \.self) {
+            Text(String(describing: $0).capitalized).tag($0)
+          }
+        }.pickerStyle(.menu)
+      case .dialect:
+        Picker("Dialect", selection: $store.mingDialect) {
+          Text("Sichuanese").tag(MingTTSTask.Dialect.sichuanese)
+          Text("Cantonese").tag(MingTTSTask.Dialect.cantonese)
+        }.pickerStyle(.menu)
+      case .voiceDesign, .instruction:
+        TextField(
+          store.mingMode == .voiceDesign ? "Describe the voice" : "Describe how to speak",
+          text: $store.mingInstruction, axis: .vertical
+        ).textFieldStyle(.roundedBorder).lineLimit(2...5)
       }
     }
   }

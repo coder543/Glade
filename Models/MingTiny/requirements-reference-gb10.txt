@@ -1,0 +1,26 @@
+# GB10-compatible reference environment; use a dedicated Python 3.12 venv.
+# Upstream requirements-tiny.txt targets Python 3.10 and CUDA 11.8, which cannot
+# execute this model on GB10. Only Python, Torch/Torchaudio and Triton differ.
+# Use TRITON_PTXAS_PATH=/usr/local/cuda/bin/ptxas (CUDA 13) on GB10; Triton's
+# bundled CUDA 12.8 assembler cannot target sm_121a.
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.9.1+cu130
+torchaudio==2.9.1
+triton==3.5.1
+transformers==4.46.3
+tokenizers==0.20.3
+safetensors==0.8.0
+accelerate==1.14.0
+huggingface_hub==0.36.2
+packaging==26.2
+numpy==1.26.4
+scipy==1.15.3
+soundfile==0.14.0
+onnxruntime==1.23.2
+einops==0.8.2
+einx==0.4.3
+loguru==0.7.3
+x-transformers==2.7.4
+fla-core==0.4.2
+# Only needed by classify_parameters.py to construct the sibling dense model.
+diffusers==0.33.0

@@ -1210,6 +1210,10 @@
     {
       "source": "src/nnet3/discriminative-supervision.h",
       "sha256": "59bbe391c6d7472410a5d6395ff848bccf4491a5f212cc2aba44aba3be413670"
+    },
+    {
+      "source": "src/feat/feature-fbank.cc",
+      "sha256": "550f3a47a3c62e36b18c16b86dfd3be8f0606011ee9e1933d7052e7459790a22"
     }
   ],
   "vendored_files": [
@@ -3882,6 +3886,11 @@
       "path": "openfst/lib/weight.cc",
       "upstream_sha256": "7ce545b811b3803d52999fa92138a1acfe60367258e3bcb4450c7ddea79b36bc",
       "vendored_sha256": "6a1221b03055e8ecff27350c1c31bd7950bea2638c4920e3ac5c3154dd318ac9"
+    },
+    {
+      "path": "kaldi/feat/feature-fbank.cc",
+      "upstream_sha256": "550f3a47a3c62e36b18c16b86dfd3be8f0606011ee9e1933d7052e7459790a22",
+      "vendored_sha256": "550f3a47a3c62e36b18c16b86dfd3be8f0606011ee9e1933d7052e7459790a22"
     }
   ],
   "patches": [

@@ -1,5 +1,33 @@
 # Pending model uploads
 
+## October 20, 2026 publications
+
+- [Pocket TTS](https://huggingface.co/coder543/pocket-tts-glade/commit/fb6cbbd6a21c6de27e9a63d82a69bbbdd7b4599a):
+  six new English small variants (18.2M, 6.9M and 1.9M; base/REFL), plus a
+  coherent schema-3 update to the seven-language original. All 384 payload/card
+  files match HF's native hashes; the generated attributes file is also verified.
+  The catalog uses the original root and `small/…` prefixes.
+- [Ming 3.0 TTS 0.5B](https://huggingface.co/coder543/ming-3.0-tts-0.5b-glade/commit/ae99c6ec77cebe3af4f6e5cfef5afb5f5bcc4931):
+  45 files, 2,010.2 MB, all HF-native identities verified.
+- [Ming 3.0 TTS Tiny](https://huggingface.co/coder543/ming-3.0-tts-tiny-glade/commit/98f824cf61f3255cd27a2ca869e31f8f84578944):
+  40 files, 6,907.3 MB, all HF-native identities verified. Mac-qualified; no
+  phone qualification claim. Both Ming conversions and Pocket are in Glade TTS.
+
+The [Ming receipt](Distribution/publication-ming-2026-10-20.json) preserves
+revisions, exact bytes and staging identities. Verification did not redownload
+or rerun model weights. Redundant publication copies were removed after checks;
+qualified sources and useful measurement evidence remain on aiscratch.
+
+[Paradee v1.1 and v1.0](https://huggingface.co/coder543/paradee-8m-glade/commit/ad4eae429708ab02854e4aeee526f71a32186867)
+are published at the root and `v1.0/`. Both use full 510-phoneme context and
+upstream sentence-first planning; no compact profile is offered. All 56 payload
+files and server attributes match HF-native hashes. The single snapshot replaces
+only the obsolete root vocoder, retaining the V1.0 vocoder inside its profile.
+See the [receipt](Distribution/publication-paradee-2026-10-20.json) and
+[qualification](../Benchmarks/Paradee/v1.1.md): 90.5× and 54.3× on complete JFK,
+with matched 748.75-second outputs and coherent full-text coverage.
+There are no pending uploads from this model-porting work.
+
 ## Glade publication — October 8, 2026
 
 All 14 speech/audio repositories use `-glade` identifiers. Old API and download
