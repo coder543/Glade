@@ -101,7 +101,7 @@ struct BenchmarkSheet: View {
   }
   private var ttsInput: some View {
     DemoCard {
-      TextEditor(text: $text).font(.body).frame(minHeight: 180).disabled(store.busy)
+      TextEditor(text: $text).font(.body).frame(height: 180).disabled(store.busy)
         .focused($focusedField, equals: .benchmarkText)
         .accessibilityLabel("Benchmark text")
       HStack {

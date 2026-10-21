@@ -307,7 +307,7 @@ struct TTSView: View {
               }
             }
           }
-          TextEditor(text: $store.ttsText).font(.body).frame(minHeight: 180).padding(8).background(
+          TextEditor(text: $store.ttsText).font(.body).frame(height: 180).padding(8).background(
             Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12)
           ).disabled(store.busy)
             .focused($focusedField, equals: .synthesisText)
