@@ -2,8 +2,12 @@ import Foundation
 
 /// Best-effort offline timings: primary aligner, optional second aligner, then
 /// native timings. Timing failure never discards an otherwise valid transcript.
-/// Cancellation remains an error. Models are loaded one at a time.
+/// Cancellation remains an error. By default models load one at a time. A
+/// lightweight CPU primary can opt into overlapping recording fallback work.
 public actor STTFallbackWordAligner: STTForcedAligning {
+  /// Recording sessions may continue the primary pass while a single backup
+  /// worker prepares and aligns failed windows. Opt in only when both fit.
+  public nonisolated let overlapsRecordingFallback: Bool
   private let primary: any STTForcedAligning
   private let makeFallback: (@Sendable () async throws -> any STTForcedAligning)?
   private let onDiagnostic: @Sendable (String) -> Void
@@ -13,8 +17,10 @@ public actor STTFallbackWordAligner: STTForcedAligning {
   public init(
     primary: any STTForcedAligning,
     fallback: (@Sendable () async throws -> any STTForcedAligning)? = nil,
+    overlapsRecordingFallback: Bool = false,
     onDiagnostic: @escaping @Sendable (String) -> Void = { _ in }
   ) {
+    self.overlapsRecordingFallback = overlapsRecordingFallback
     self.primary = primary
     self.makeFallback = fallback
     self.onDiagnostic = onDiagnostic
@@ -133,6 +139,36 @@ public actor STTFallbackWordAligner: STTForcedAligning {
         ? "Keeping native word timings" : "Keeping transcript without word timings")
     return native ?? []
   }
+
+  // Recording orchestration owns the two independent workers and their audio
+  // cursors. No failed window retains PCM while waiting for backup preparation.
+  func recordingPrimary(
+    pcm: [Float], transcript: String, native: [STTWordTiming]?, language: String
+  ) async throws -> [STTWordTiming]? {
+    do {
+      try await prepare()
+      if let preparationError { throw preparationError }
+      let words = try await primary.boundedWordTimings(
+        pcm: pcm, transcript: transcript, native: native, language: language)
+      try Task.checkCancellation()
+      guard !words.isEmpty || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      else {
+        throw GraniteError.invalidBundle("aligner returned no words for a nonempty transcript")
+      }
+      return words
+    } catch {
+      try checkCancellation(error)
+      onDiagnostic("Primary alignment failed: \(error.localizedDescription)")
+      return nil
+    }
+  }
+
+  func makeRecordingFallback() async throws -> (any STTForcedAligning)? {
+    try Task.checkCancellation()
+    return try await makeFallback?()
+  }
+
+  func recordingDiagnostic(_ message: String) { onDiagnostic(message) }
 
   private func checkCancellation(_ error: any Error) throws {
     if error is CancellationError { throw error }

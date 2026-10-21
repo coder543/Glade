@@ -130,6 +130,14 @@ actor STTRecordingAlignment {
         }
         return
       }
+      if let concurrent = aligner as? STTFallbackWordAligner, concurrent.overlapsRecordingFallback {
+        try await STTConcurrentRecordingAlignment.run(
+          fileURL: fileURL, segments: segments, aligner: concurrent,
+          policy: policy, language: configuration.language, qualified: qualified,
+          onProgress: onProgress, onSegment: onSegment)
+        try await aligner.unload()
+        return
+      }
       await onProgress(
         .init(
           phase: .aligning, completedChunks: 0, totalChunks: segments.count,

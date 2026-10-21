@@ -30,6 +30,8 @@ public enum STTHandoffStorage: Sendable { case memory, disk }
 public struct STTRecordingProgress: Sendable {
   public enum Phase: Sendable {
     case planning, loading, encoding, editing, transcribing, aligning, finalizing
+    /// The primary pass is complete; remaining windows await the backup.
+    case preparingAlignmentFallback, aligningFallback
   }
   public let phase: Phase
   public let completedChunks: Int

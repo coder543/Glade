@@ -68,7 +68,8 @@ public struct MFAForcedAlignerBundle: Sendable {
 
   public func alignment() -> STTForcedAlignment {
     STTForcedAlignment(language: "en") {
-      STTFallbackWordAligner(primary: MFAForcedAligner(bundle: self))
+      STTFallbackWordAligner(
+        primary: MFAForcedAligner(bundle: self), overlapsRecordingFallback: true)
     }
   }
 }
