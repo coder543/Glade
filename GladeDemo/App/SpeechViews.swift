@@ -8,6 +8,7 @@ struct ASRView: View {
   @State private var recordingInput = false
   @State private var importing = false
   @State private var jsonURL: URL?
+  @FocusState private var focusedField: DemoTextField?
   var body: some View {
     DemoPage(title: "Speech to text", symbol: "waveform") {
       DemoCard {
@@ -52,6 +53,8 @@ struct ASRView: View {
                 Spacer()
                 TextField("en or auto", text: $store.asrLanguage).frame(maxWidth: 130)
                   .textFieldStyle(.roundedBorder)
+                  .focused($focusedField, equals: .asrLanguage)
+                  .submitLabel(.done).onSubmit { focusedField = nil }
               }
               if [.hybrid, .hybridCoreML].contains(store.asrModel.family) {
                 Picker("Decoder", selection: $store.decoding) {
@@ -83,6 +86,7 @@ struct ASRView: View {
           }.disabled(store.busy)
           if store.asrFile != nil && !store.recorder.isRecording {
             Button {
+              focusedField = nil
               jsonURL = nil
               store.transcribe()
             } label: {
@@ -167,6 +171,7 @@ struct ASRView: View {
       if !store.speakerRegions.isEmpty { regions("Speaker turns", regions: store.speakerRegions) }
       if !store.speechRegions.isEmpty { regions("Speech activity", regions: store.speechRegions) }
     }
+    .dismissibleKeyboard(focus: $focusedField)
     .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
       switch result {
       case .success(let url):
@@ -196,6 +201,7 @@ struct ASRView: View {
         }.padding(.vertical, 8)
         if store.recorder.isRecording { ProgressView(value: store.recorder.level).tint(.glade) }
         Button {
+          focusedField = nil
           if store.recorder.isRecording {
             store.stopRecording()
           } else {
@@ -253,6 +259,7 @@ struct ASRView: View {
 struct TTSView: View {
   @Bindable var store: PlaygroundStore
   @State private var importing = false
+  @FocusState private var focusedField: DemoTextField?
   var body: some View {
     DemoPage(title: "Text to speech", symbol: "speaker.wave.2") {
       DemoCard {
@@ -303,6 +310,7 @@ struct TTSView: View {
           TextEditor(text: $store.ttsText).font(.body).frame(minHeight: 180).padding(8).background(
             Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12)
           ).disabled(store.busy)
+            .focused($focusedField, equals: .synthesisText)
             .accessibilityLabel("Text to synthesize")
           HStack {
             Text("Separate paragraphs become ordered submissions.").font(.caption).foregroundStyle(
@@ -335,6 +343,8 @@ struct TTSView: View {
               }
               if [.moss, .mossLocal].contains(store.ttsModel.family) {
                 TextField("Language", text: $store.ttsLanguage).textFieldStyle(.roundedBorder)
+                  .focused($focusedField, equals: .synthesisLanguage)
+                  .submitLabel(.done).onSubmit { focusedField = nil }
               }
               if store.showsMingControls { mingOptions }
               Toggle("English word timings · MFA", isOn: $store.alignTTS).disabled(
@@ -347,6 +357,7 @@ struct TTSView: View {
             }.padding(.top, 12)
           }.disabled(store.busy)
           Button {
+            focusedField = nil
             store.synthesize()
           } label: {
             Label(
@@ -438,6 +449,7 @@ struct TTSView: View {
         }
       }
     }
+    .dismissibleKeyboard(focus: $focusedField)
     .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText]) { result in
       switch result {
       case .success(let url): store.importedText(url)
@@ -493,6 +505,7 @@ struct TTSView: View {
           store.mingMode == .voiceDesign ? "Describe the voice" : "Describe how to speak",
           text: $store.mingInstruction, axis: .vertical
         ).textFieldStyle(.roundedBorder).lineLimit(2...5)
+          .focused($focusedField, equals: .speakingInstruction)
       }
     }
   }

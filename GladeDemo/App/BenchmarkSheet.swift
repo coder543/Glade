@@ -17,6 +17,7 @@ struct BenchmarkSheet: View {
   @State private var resident = true
   @State private var phased = false
   @State private var decoding: ParakeetDecodingMode = .tdt
+  @FocusState private var focusedField: DemoTextField?
   private var models: [ToolModel] {
     GladeModelCatalog.models.filter {
       store.installed.contains($0.id) && (kind == .tts ? $0.task == .tts : $0.supportsRecorder)
@@ -54,7 +55,8 @@ struct BenchmarkSheet: View {
             ) { measurement in BenchmarkRow(measurement: measurement) }
           }
         }.padding(24)
-      }.navigationTitle(kind == .tts ? "TTS benchmark" : "ASR benchmark")
+      }.scrollDismissesKeyboard(.interactively)
+        .navigationTitle(kind == .tts ? "TTS benchmark" : "ASR benchmark")
         .toolbar { Button("Done") { dismiss() }.disabled(store.busy) }
         .interactiveDismissDisabled(store.busy)
         .onAppear { selection = models.first?.id ?? "" }
@@ -80,7 +82,7 @@ struct BenchmarkSheet: View {
             }
           } catch { store.error = PlaygroundStore.detail(error) }
         }
-    }
+    }.dismissibleKeyboard(focus: $focusedField)
   }
   private var asrInput: some View {
     DemoCard {
@@ -100,6 +102,7 @@ struct BenchmarkSheet: View {
   private var ttsInput: some View {
     DemoCard {
       TextEditor(text: $text).font(.body).frame(minHeight: 180).disabled(store.busy)
+        .focused($focusedField, equals: .benchmarkText)
         .accessibilityLabel("Benchmark text")
       HStack {
         Text("\(ToolText.paragraphs(text).count) ordered submissions").font(.caption)
@@ -110,6 +113,8 @@ struct BenchmarkSheet: View {
       HStack {
         Text("Batch sizes")
         TextField("1,2,4", text: $batchList).textFieldStyle(.roundedBorder).frame(maxWidth: 160)
+          .focused($focusedField, equals: .benchmarkBatches)
+          .submitLabel(.done).onSubmit { focusedField = nil }
       }
       if model.map({ [.moss, .mossLocal, .kokoro].contains($0.family) }) != true {
         Text("This model supports batch size 1.").font(.caption).foregroundStyle(.secondary)
@@ -128,6 +133,7 @@ struct BenchmarkSheet: View {
     }.disabled(store.busy)
   }
   private func start() {
+    focusedField = nil
     guard let model else { return }
     if kind == .asr {
       if let file { store.runASRBenchmark(model: model, file: file, decoding: decoding) }

@@ -7,6 +7,45 @@ import UniformTypeIdentifiers
 
 extension Color { static let glade = Color(red: 0.06, green: 0.40, blue: 0.29) }
 
+enum DemoTextField: Hashable {
+  case asrLanguage, synthesisText, synthesisLanguage, speakingInstruction
+  case benchmarkText, benchmarkBatches
+}
+
+extension View {
+  func dismissibleKeyboard(focus: FocusState<DemoTextField?>.Binding) -> some View {
+    modifier(KeyboardDismissal(focus: focus))
+  }
+}
+
+private struct KeyboardDismissal: ViewModifier {
+  let focus: FocusState<DemoTextField?>.Binding
+
+  func body(content: Content) -> some View {
+    #if os(iOS)
+      content
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if focus.wrappedValue != nil {
+            HStack {
+              Spacer()
+              Button {
+                focus.wrappedValue = nil
+              } label: {
+                Label("Done", systemImage: "keyboard.chevron.compact.down").frame(minHeight: 44)
+              }
+              .accessibilityLabel("Dismiss keyboard")
+            }
+            .padding(.horizontal, 20)
+            .background(.bar)
+          }
+        }
+        .onDisappear { focus.wrappedValue = nil }
+    #else
+      content
+    #endif
+  }
+}
+
 struct AudioShare: Transferable {
   let url: URL
   static var transferRepresentation: some TransferRepresentation {
@@ -30,6 +69,7 @@ struct DemoPage<Content: View>: View {
         content()
       }.padding(24).frame(maxWidth: 960, alignment: .leading).frame(maxWidth: .infinity)
     }
+    .scrollDismissesKeyboard(.interactively)
     .background(Color.primary.opacity(0.025))
   }
 }
