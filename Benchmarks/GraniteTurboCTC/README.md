@@ -1,16 +1,31 @@
 # Granite Speech 5.0 TurboCTC experiments
 
-This implementation is specialized for the 470M English CTC checkpoint. It does
+This implementation is specialized for the 470M multilingual CTC checkpoint. It does
 not run through Granite 4.1's acoustic projector/editor pipeline. The spectral
-FFT, byte-level decoder, file reader, and lossless recording chunker are shared
+FFT, file reader, and lossless recording chunker are shared
 utilities. TurboCTC owns its frontend framing/deltas, strided encoder blocks,
 attention layout, self-conditioning, fused graph boundaries, and runtime.
 
 Source: `ibm-granite/granite-speech-5.0-470m-turboctc`, revision
-`286456107c8ba1161f5c22dfe85466402c88333b`, Apache-2.0.
-Reference implementation: Transformers 5.16.0. Use the `coreai-models` Python
+`1dd23f46f6d4e6eae2531982ba2e33220086dd97`, Apache-2.0.
+Reference implementation: Transformers 5.16.1. Use a Core AI Python
 environment with that version of Transformers and its dependencies; keep the
 reference environment separate from existing NAR exports if versions differ.
+
+The October 21 checkpoint supports English, French, German, Spanish, Portuguese,
+Italian and Japanese, with native punctuation and capitalization. Its native
+Swift decoder implements the checkpoint's SentencePiece-style replacement,
+byte fallback, fusion and leading-space removal. Decoder fixtures retain the
+original token IDs and expected results for all seven languages, malformed byte
+runs and special tokens. Bundle metadata describes this decoding contract and
+the supported languages; the source revision records provenance.
+
+The [October qualification](multilingual-2026-10-21.md) records the new checkpoint's
+accuracy, throughput, language smoke checks and device placement.
+
+The September measurements below and in `RESULTS.md` describe the previous
+English-only weights. They are historical controls, not qualification of the
+multilingual checkpoint.
 
 Generated model assets, raw diagnostic tensors, audio, and compiled caches must
 remain outside the source repository. All inference commands are explicit;
@@ -87,8 +102,8 @@ normalization. Do not compare runs with different chunk plans as a kernel-speed
 measurement.
 
 `Models/GraniteTurboCTC/package.py --source BUNDLE --output RELEASE --license LICENSE`
-creates a fixture-free package with upstream attribution, Apache-2.0 text and
-SHA256 checksums. Neither export nor packaging publishes it. The Swift CLI
+creates a fixture-free package with upstream attribution and Apache-2.0 text.
+Neither export nor packaging publishes it. The Swift CLI
 detects this bundle's format automatically; Swift clients construct
 `TurboCTCModelBundle(directory:).makeTranscriber()` and pass that specialized
 runtime to `STTRecordingTranscriber` for bounded whole-file transcription.

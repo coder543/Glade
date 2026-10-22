@@ -1,0 +1,358 @@
+{
+  "repository": "ibm-granite/granite-speech-5.0-470m-turboctc",
+  "revision": "1dd23f46f6d4e6eae2531982ba2e33220086dd97",
+  "oracle": "tokenizers 0.23.3 decode(skip_special_tokens=True)",
+  "scope": "Original vocabulary subset and decoder; no model weights or inference",
+  "tokenizer": {
+    "model": {
+      "type": "BPE",
+      "byte_fallback": true,
+      "vocab": {
+        "<unk>": 0,
+        "<|nospeech|>": 1,
+        "<|pnc|>": 5,
+        "<|spltoken33|>": 254,
+        "<0x61>": 352,
+        "<0x81>": 384,
+        "<0x88>": 391,
+        "<0x97>": 406,
+        "<0xA5>": 420,
+        "<0xA9>": 424,
+        "<0xC3>": 450,
+        "<0xCC>": 459,
+        "<0xE6>": 485,
+        "<0xFF>": 510,
+        "▁a": 512,
+        "▁d": 514,
+        "▁c": 516,
+        "▁l": 521,
+        "▁e": 525,
+        "▁¿": 593,
+        "▁?": 649,
+        "▁–": 697,
+        "▁¡": 725,
+        "▁": 931,
+        "a": 933,
+        "o": 935,
+        "n": 936,
+        "f": 948,
+        ",": 951,
+        ".": 952,
+        "é": 966,
+        "?": 977,
+        "0": 978,
+        "ó": 980,
+        "á": 984,
+        "。": 1005,
+        "ü": 1013,
+        "!": 1067,
+        "ì": 1103,
+        "ed": 2055,
+        "os": 2060,
+        "▁is": 2083,
+        "un": 2112,
+        "▁this": 2138,
+        "▁le": 2140,
+        "ia": 2173,
+        "▁est": 2186,
+        "ite": 2351,
+        "ção": 2509,
+        "ora": 2600,
+        "chen": 2616,
+        "mo": 2648,
+        "▁ca": 2962,
+        "▁está": 2980,
+        "▁aus": 3294,
+        "ello": 3502,
+        "uen": 3840,
+        "▁oder": 3864,
+        "▁où": 5399,
+        "jour": 5960,
+        "ías": 5969,
+        "▁già": 6139,
+        "ße": 7377,
+        "▁schön": 9273,
+        "▁5.": 9868,
+        "▁こ": 10329,
+        "に": 10355,
+        "は": 10361,
+        "ん": 10363,
+        "ち": 10384,
+        "行": 10436,
+        "明": 10540,
+        "へ": 10610,
+        "きます": 13040,
+        "東京": 13067,
+        "日は": 13177,
+        "▁H": 13418,
+        "▁C": 13428,
+        "▁Gr": 13525,
+        "▁Bon": 13890,
+        "▁Ol": 13974,
+        "▁Mü": 14139,
+        "▁Gran": 14384,
+        "B": 16380,
+        "C": 16381
+      }
+    },
+    "decoder": {
+      "type": "Sequence",
+      "decoders": [
+        {
+          "type": "Replace",
+          "pattern": {
+            "String": "▁"
+          },
+          "content": " "
+        },
+        {
+          "type": "ByteFallback"
+        },
+        {
+          "type": "Fuse"
+        },
+        {
+          "type": "Strip",
+          "content": " ",
+          "start": 1,
+          "stop": 0
+        }
+      ]
+    },
+    "added_tokens": [
+      {
+        "id": 0,
+        "content": "<unk>",
+        "single_word": false,
+        "lstrip": false,
+        "rstrip": false,
+        "normalized": false,
+        "special": true
+      },
+      {
+        "id": 1,
+        "content": "<|nospeech|>",
+        "single_word": false,
+        "lstrip": false,
+        "rstrip": false,
+        "normalized": false,
+        "special": true
+      },
+      {
+        "id": 5,
+        "content": "<|pnc|>",
+        "single_word": false,
+        "lstrip": false,
+        "rstrip": false,
+        "normalized": false,
+        "special": true
+      },
+      {
+        "id": 254,
+        "content": "<|spltoken33|>",
+        "single_word": false,
+        "lstrip": false,
+        "rstrip": false,
+        "normalized": false,
+        "special": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "en",
+      "ids": [
+        13418,
+        3502,
+        951,
+        2138,
+        2083,
+        14384,
+        2351,
+        9868,
+        978,
+        1067
+      ],
+      "text": "Hello, this is Granite 5.0!"
+    },
+    {
+      "name": "fr",
+      "ids": [
+        13890,
+        5960,
+        951,
+        5399,
+        2186,
+        2140,
+        2962,
+        948,
+        966,
+        649
+      ],
+      "text": "Bonjour, où est le café ?"
+    },
+    {
+      "name": "de",
+      "ids": [
+        13525,
+        1013,
+        7377,
+        3294,
+        14139,
+        936,
+        2616,
+        697,
+        9273,
+        951,
+        3864,
+        977
+      ],
+      "text": "Grüße aus München – schön, oder?"
+    },
+    {
+      "name": "es",
+      "ids": [
+        725,
+        16380,
+        3840,
+        2060,
+        514,
+        5969,
+        1067,
+        593,
+        16381,
+        980,
+        2648,
+        2980,
+        977
+      ],
+      "text": "¡Buenos días! ¿Cómo está?"
+    },
+    {
+      "name": "pt",
+      "ids": [
+        13974,
+        984,
+        951,
+        512,
+        2509,
+        525,
+        516,
+        2600,
+        2509,
+        952
+      ],
+      "text": "Olá, ação e coração."
+    },
+    {
+      "name": "it",
+      "ids": [
+        13428,
+        2173,
+        935,
+        1067,
+        931,
+        450,
+        391,
+        6139,
+        521,
+        2112,
+        2055,
+        1103,
+        952
+      ],
+      "text": "Ciao! È già lunedì."
+    },
+    {
+      "name": "ja",
+      "ids": [
+        10329,
+        10363,
+        10355,
+        10384,
+        10361,
+        1005,
+        10540,
+        13177,
+        13067,
+        10610,
+        10436,
+        13040,
+        1005
+      ],
+      "text": "こんにちは。明日は東京へ行きます。"
+    },
+    {
+      "name": "utf8-bytes",
+      "ids": [
+        485,
+        406,
+        420,
+        450,
+        424
+      ],
+      "text": "日é"
+    },
+    {
+      "name": "incomplete-bytes",
+      "ids": [
+        485,
+        406
+      ],
+      "text": "��"
+    },
+    {
+      "name": "invalid-run-replaces-every-byte",
+      "ids": [
+        352,
+        510
+      ],
+      "text": "��"
+    },
+    {
+      "name": "special-inside-byte-run",
+      "ids": [
+        450,
+        5,
+        424
+      ],
+      "text": "é"
+    },
+    {
+      "name": "only-special-tokens",
+      "ids": [
+        0,
+        1,
+        5,
+        254
+      ],
+      "text": ""
+    },
+    {
+      "name": "exact-leading-and-trailing-space",
+      "ids": [
+        931,
+        931,
+        13418,
+        3502,
+        931
+      ],
+      "text": "  Hello "
+    },
+    {
+      "name": "empty",
+      "ids": [],
+      "text": ""
+    },
+    {
+      "name": "leading-space-before-combining-mark",
+      "ids": [
+        931,
+        459,
+        384,
+        933
+      ],
+      "text": "́a"
+    }
+  ]
+}

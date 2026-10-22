@@ -3,7 +3,8 @@ import Foundation
 /// Separate model contract: no editor, embeddings, or NAR shape assumptions.
 public struct TurboCTCModelBundle: Sendable {
   public static let repository = "ibm-granite/granite-speech-5.0-470m-turboctc"
-  public static let revision = "286456107c8ba1161f5c22dfe85466402c88333b"
+  public static let supportedLanguages = ["en", "fr", "de", "es", "pt", "it", "ja"]
+  public let revision: String
   public let directory: URL
   public let frameBuckets: [Int]
   public let stageBoundaries: [Int]
@@ -17,6 +18,8 @@ public struct TurboCTCModelBundle: Sendable {
       let format: String
       let repository: String
       let revision: String
+      let languages: [String]
+      let text_decoder: String
       let frame_buckets: [Int]
       let stage_boundaries: [Int]
       let input_channels: Int
@@ -31,7 +34,9 @@ public struct TurboCTCModelBundle: Sendable {
     let m = try JSONDecoder().decode(
       Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
     guard m.format == "granite-turboctc-coreai-v1", m.repository == Self.repository,
-      m.revision == Self.revision,
+      m.revision.count == 40,
+      m.revision.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+      m.languages == Self.supportedLanguages, m.text_decoder == "sentencepiece-bytefallback",
       m.input_channels == 320, m.hidden_channels == 1024, m.vocabulary_size == 16384,
       m.blank_id == 0, m.vocabulary_partition == 2048, m.attention_window == 128,
       ["int8", "fp16"].contains(m.weight_precision), m.activation_precision == "fp16",
@@ -43,6 +48,7 @@ public struct TurboCTCModelBundle: Sendable {
       throw GraniteError.invalidBundle("unsupported TurboCTC configuration")
     }
     self.directory = directory
+    revision = m.revision
     frameBuckets = m.frame_buckets
     stageBoundaries = m.stage_boundaries
     weightPrecision = m.weight_precision

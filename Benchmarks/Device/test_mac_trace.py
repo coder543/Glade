@@ -133,9 +133,10 @@ class TraceFixture:
 
         return Notification()
 
-    def execute(self):
+    def execute(self, extra_arguments=()):
         arguments = ["trace", "--binary", str(self.binary), "--model", str(self.root / "model"),
                      "--output", str(self.output)]
+        arguments += list(extra_arguments)
         original_handler = signal.getsignal(signal.SIGTERM)
         try:
             with patch.object(sys, "argv", arguments), \
@@ -153,6 +154,17 @@ class TraceFixture:
 
 
 class MacTraceTests(unittest.TestCase):
+    def test_asr_audio_uses_the_same_readiness_and_shutdown_protocol(self):
+        with tempfile.TemporaryDirectory() as path:
+            fixture = TraceFixture(Path(path))
+            audio = fixture.root / "speech.wav"
+            fixture.execute(["--audio", str(audio)])
+            capture = json.loads((fixture.output / "capture.json").read_text())
+            command = capture["command"]
+            self.assertEqual(command[command.index("--audio") + 1], str(audio))
+            self.assertEqual(fixture.events[:4],
+                             ["measured", "profiler-stopped", "target-released", "copied"])
+
     def test_profiler_detaches_before_target_exits(self):
         with tempfile.TemporaryDirectory() as path:
             fixture = TraceFixture(Path(path))

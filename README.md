@@ -106,7 +106,7 @@ licenses are listed in each model card.
 | [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-glade) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |
 | [Parakeet TDT V2](https://huggingface.co/coder543/parakeet-v2-glade) | English, `fast/` and `quality/` | Native TDT |
 | [Parakeet TDT V3](https://huggingface.co/coder543/parakeet-v3-glade) | Multilingual, `fast/` and `quality/` | Native TDT |
-| [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-glade) | English, pause-aware chunks up to 60 seconds | Native CTC |
+| [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-glade) | English, French, German, Spanish, Portuguese, Italian, Japanese; pause-aware chunks up to 60 seconds | Native CTC |
 | [Granite Speech 4.1 2B NAR](https://huggingface.co/coder543/granite-speech-4.1-2b-nar-glade) | Multilingual, staged encoder/editor processing | Separate alignment pass |
 | [Parakeet TDT–CTC 110M](https://huggingface.co/coder543/parakeet-tdt-ctc-110m-glade) | English, Fast/Quality; TDT or CTC from one encoder | Native TDT or CTC |
 | [Phonon-2](https://huggingface.co/coder543/phonon-2-glade-experimental) | Experimental size/speed profiles with lossless palette storage | Native TDT |
@@ -209,7 +209,7 @@ qualification results on one input, not an accuracy ranking.
 | Parakeet V2 quality, 240s | 0.153 s | 6.257 s | 175.0× |
 | Parakeet V3 fast, 15s | 0.129 s | 1.942 s | 563.9× |
 | Parakeet V3 quality, 240s | 0.189 s | 7.973 s | 137.4× |
-| Granite 5.0 TurboCTC, cuts ≤60s | 0.123 s | 2.433 s | 450.3× |
+| Granite 5.0 TurboCTC, multilingual, cuts ≤60s | 0.128 s | 2.459 s | 445.3× |
 | Granite 4.1 NAR, shared shapes + CPU Silero | 0.408 s | 21.90 s | 50.0× |
 | Parakeet 110M TDT, 15s | 0.073 s | 0.684 s | 1,602× |
 | Parakeet 110M CTC, 15s | 0.019 s | 0.613 s | 1,787× |

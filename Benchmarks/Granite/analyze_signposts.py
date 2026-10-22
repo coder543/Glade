@@ -11,6 +11,12 @@ def save_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2) + "\n")
 
 
+def recording_scope(recordings):
+    measured = [row for row in recordings if row['stage'] != 'Warmup']
+    assert not recordings or measured, 'Trace captured warmup but no measured recording'
+    return max(measured, key=lambda row: row['end'] - row['start']) if measured else None
+
+
 def cpu_samples(path, scope):
     root = ET.parse(path).getroot()
     ids = {e.get("id"): e for e in root.iter() if e.get("id")}
@@ -56,7 +62,7 @@ def main():
             if begin is None: continue
             intervals.append(dict(name=event["name"], stage=begin["message"] or begin["name"], start=begin["time"], end=event["time"], process=event["process"]))
     recordings = [r for r in intervals if r["name"] in ("Granite recording", "STT recording", "Stateful recording", "Qwen recording")]
-    scope = max(recordings, key=lambda r: r["end"] - r["start"]) if recordings else None
+    scope = recording_scope(recordings)
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
     shape_loads = [r for r in intervals if r["name"] == "Granite shape loading" and selected(r)]

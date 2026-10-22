@@ -30,6 +30,17 @@ private func footprint() -> UInt64 {
       guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
       return args[i + 1]
     }
+    func waitForTraceFile(_ name: String) async throws {
+      guard let path = option(name) else { return }
+      let deadline = ProcessInfo.processInfo.systemUptime + 300
+      while !FileManager.default.fileExists(atPath: path) {
+        try Task.checkCancellation()
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+        }
+        try await Task.sleep(for: .milliseconds(50))
+      }
+    }
     guard let model = option("--model"), let audio = option("--audio"),
       let output = option("--output")
     else {
@@ -102,10 +113,10 @@ private func footprint() -> UInt64 {
     for chunk in chunks {
       expected.append(try await runtime.transcribe(pcm: chunk.samples).tokenIDs)
     }
-    if let delay = option("--trace-delay").flatMap(Double.init) {
-      print("Trace ready pid \(getpid())")
-      try await Task.sleep(for: .seconds(delay))
+    if let ready = option("--ready-file") {
+      try Data().write(to: URL(filePath: ready), options: .atomic)
     }
+    try await waitForTraceFile("--release-file")
     var runs: [[String: Any]] = []
     for index in 0..<(Int(option("--runs") ?? "3") ?? 3) {
       peak.withLock { $0 = footprint() }
@@ -137,12 +148,11 @@ private func footprint() -> UInt64 {
       print("Run \(index + 1): \(seconds)s, \(duration / seconds)x, \(peak.withLock { $0 }) bytes")
       if chunks.count == 1 { print(text) }
     }
-    await runtime.unload()
     let report: [String: Any] = [
       "backend": "Core AI, ANE preferred", "model": model, "audio": audio,
       "weight_precision": bundle.weightPrecision,
       "activation_precision": bundle.activationPrecision,
-      "revision": TurboCTCModelBundle.revision, "preparation_seconds": preparation,
+      "revision": bundle.revision, "preparation_seconds": preparation,
       "encoder_concurrency": encoderConcurrency,
       "timing_scope":
         "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded",
@@ -154,5 +164,10 @@ private func footprint() -> UInt64 {
     ]
     try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
       .write(to: URL(fileURLWithPath: output))
+    if let measured = option("--measurement-finished-file") {
+      try Data().write(to: URL(filePath: measured), options: .atomic)
+    }
+    try await waitForTraceFile("--trace-finished-file")
+    await runtime.unload()
   }
 }

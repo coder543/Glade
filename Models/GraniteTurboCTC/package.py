@@ -13,6 +13,9 @@ def main():
     args = p.parse_args()
     metadata = json.loads((args.source/'metadata.json').read_text())
     assert metadata['format'] == 'granite-turboctc-coreai-v1'
+    assert metadata['repository'] == 'ibm-granite/granite-speech-5.0-470m-turboctc'
+    assert metadata['languages'] == ['en', 'fr', 'de', 'es', 'pt', 'it', 'ja']
+    assert metadata['text_decoder'] == 'sentencepiece-bytefallback'
     assert 'Apache License' in args.license.read_text() and 'Version 2.0' in args.license.read_text()
     files = ['metadata.json', 'tokenizer.json']
     for index in range(len(metadata['stage_boundaries'])-1):
@@ -26,7 +29,7 @@ def main():
     shutil.copy2(args.license, args.output/'LICENSE')
     (args.output/'README.md').write_text(f'''---
 license: apache-2.0
-language: en
+language: [en, fr, de, es, pt, it, ja]
 base_model: {metadata['repository']}
 base_model_relation: quantized
 pipeline_tag: automatic-speech-recognition
@@ -36,7 +39,9 @@ pipeline_tag: automatic-speech-recognition
 
 Converted model assets and runtime configuration for Glade.
 
-Glade conversion of IBM's English CTC speech recognizer, pinned to
+Glade conversion of IBM's multilingual CTC speech recognizer, with native punctuation
+and capitalization. It supports English, French, German, Spanish, Portuguese,
+Italian and Japanese. Converted from
 [{metadata['revision']}](https://huggingface.co/{metadata['repository']}/tree/{metadata['revision']}).
 The upstream model and these converted weights use Apache License 2.0.
 

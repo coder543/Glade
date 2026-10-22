@@ -1,4 +1,4 @@
-"""Mac-only placement capture, releasing warm synthesis after Instruments starts."""
+"""Mac-only placement capture, releasing the warmed benchmark after Instruments starts."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -27,6 +27,7 @@ def main(default_codec_batch=None):
     parser.add_argument('--device', help='Optional compute policy forwarded to the benchmark')
     parser.add_argument('--codec-batch', type=int, choices=[1,2,4,8], default=default_codec_batch)
     parser.add_argument('--text-file', type=Path)
+    parser.add_argument('--audio', type=Path, help='ASR benchmark input recording')
     args = parser.parse_args()
     if args.runs < 1 or args.seconds < 1:
         parser.error('Runs and recording seconds must be positive')
@@ -59,6 +60,7 @@ def main(default_codec_batch=None):
             if args.device is not None: command += ['--device', args.device]
             if args.codec_batch is not None: command += ['--codec-batch', str(args.codec_batch)]
             if args.text_file is not None: command += ['--text-file', str(args.text_file)]
+            if args.audio is not None: command += ['--audio', str(args.audio)]
             with Path(command[0]).open('rb') as executable:
                 binary_hash = hashlib.file_digest(executable, 'sha256').hexdigest()
             (args.output/'capture.json').write_text(json.dumps({
@@ -81,7 +83,7 @@ def main(default_codec_batch=None):
                 '--output', str(trace_path),
                 '--notify-tracing-started', notification.name], stdout=trace_log, stderr=subprocess.STDOUT, env=environment)
             seconds = notification.wait(tracer, args.output/'trace.log')
-            print(f'Instruments confirmed recording after {seconds:.2f}s; releasing warm synthesis', flush=True)
+            print(f'Instruments confirmed recording after {seconds:.2f}s; releasing warm benchmark', flush=True)
             release.touch()
             deadline = time.monotonic()+max(60, args.seconds+30)
             while not measured.exists():

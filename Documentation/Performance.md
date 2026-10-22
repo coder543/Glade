@@ -17,7 +17,7 @@ is **20 seconds**. Larger RTFx means faster.
 | Bundle / policy | 20s JFK | 18:15 JFK | Long RTFx |
 | --- | ---: | ---: | ---: |
 | Granite 4.1 NAR, shared shapes + CPU Silero¹ | 0.408 s | 21.90 s | 50.0× |
-| Granite 5.0 TurboCTC, one shape, quiet chunks ≤60s | 0.123 s | 2.433 s | 450.3× |
+| Granite 5.0 TurboCTC, multilingual, one shape, quiet chunks ≤60s | 0.128 s | 2.459 s | 445.3× |
 | Parakeet V2 fast, fixed 15s chunks | 0.150 s | 1.876 s | 584.0× |
 | Parakeet V2 quality, fixed 240s chunks, 45s/240s shapes | 0.153 s | 6.257 s | 175.0× |
 | Parakeet V3 fast, fixed 15s chunks | 0.129 s | 1.942 s | 563.9× |
@@ -32,6 +32,12 @@ The quality bundles select the smallest available shape that fits each chunk.
 These policies use different contexts and decoder placements;
 the table compares useful transcription workloads rather than isolating model
 architecture. It is one recording on one Mac, not an accuracy ranking.
+
+TurboCTC uses the October 21 multilingual checkpoint, measured on macOS 27.0.1
+build 26A434. Its full-file WER is 54/2,220 under Whisper normalization, versus
+53/2,220 for the original FP32 checkpoint on the same chunks. See the
+[multilingual qualification](../Benchmarks/GraniteTurboCTC/multilingual-2026-10-21.md).
+
 ¹ The Granite 4.1 row reuses the earlier paired test at fair thermal state;
 its CPU Silero planning is included. The newer rows use normal thermal state.
 ² Ultra's full-recording VAD adds 0.325 s, for about 2.79 s including planning.
@@ -56,7 +62,7 @@ these are measurements on this Mac, not guaranteed fresh-install times.
 | Bundle | Observed preparation with specialization | Subsequent cached preparation |
 | --- | ---: | ---: |
 | Granite 4.1 NAR, 59 shared-shape assets (includes cache recovery) | 24 min 2 s | 0.775 s |
-| Granite 5.0 TurboCTC, one shape | 1 min 30 s | 0.037 s |
+| Granite 5.0 TurboCTC, multilingual, one shape | 1 min 36 s | 0.070 s |
 | Parakeet V2 fast, one encoder shape | 33 s | 0.060 s |
 | Parakeet V2 quality, two encoder shapes | 6 min 2 s | 0.041 s |
 | Parakeet V3 fast, one encoder shape | 34 s | 0.10–0.21 s |
@@ -82,7 +88,7 @@ See [preparation evidence](../Benchmarks/RELEASES.md) and
 
 ## Measured iPhone performance
 
-iPhone 15 Pro Max, iOS 27 build 24A437, Release runtime. Three-run medians on the
+iPhone 15 Pro Max, iOS 27, Release runtime. Three-run medians on the
 same **“We choose to go to the Moon”** clips, after preparation and warmup. Phone
 times include bounded WAV reading/conversion, chunking, features, inference and
 output delivery; writing reports is excluded. Streaming models process the file
@@ -90,7 +96,7 @@ without real-time pauses. These include more host work than the Mac table above.
 
 | Bundle / profile | 20-second clip | 18 min 15 s | Long RTFx |
 | --- | ---: | ---: | ---: |
-| Granite 5.0 TurboCTC | 0.145 s | 3.029 s | 361.6× |
+| Granite 5.0 TurboCTC, multilingual | 0.142 s | 3.684 s | 297.3× |
 | Parakeet V2 fast | 0.166 s | 2.418 s | 453.0× |
 | Parakeet V2 quality | 0.171 s | 7.189 s | 152.4× |
 | Parakeet V3 fast | 0.162 s | 2.498 s | 438.5× |
@@ -99,6 +105,10 @@ without real-time pauses. These include more host work than the Mac table above.
 | Nemotron 3.5, live 1.12s | 0.386 s | 21.785 s | 50.3× |
 | Nemotron 3 Diarization, fast32 | 0.104 s | 5.532 s | 198.0× |
 | Nemotron 3 Diarization, fast128 | 0.041 s | 2.129 s | 514.4× |
+
+The multilingual TurboCTC row uses iOS 27.0.1 build 24A446 at fair thermal state;
+the other rows use the earlier build 24A437. Its full-file WER is 54/2,220 with
+Whisper normalization, with 21 traced ANE predictions and no target GPU intervals.
 
 Separate complete-recording traces recover all expected encoder/update scopes,
 with ANE predictions and zero target-process GPU intervals. Both quality shapes
@@ -111,7 +121,7 @@ thermals were recorded, and hot post-compilation runs were excluded.
 
 | Bundle / profile | Observed preparation with specialization | Cached preparation |
 | --- | ---: | ---: |
-| Granite 5.0 TurboCTC | 5.7 s² | 0.051 s |
+| Granite 5.0 TurboCTC, multilingual | 1 min 46 s | 0.092 s |
 | Parakeet V2 fast | 47.7 s | 0.115 s |
 | Parakeet V2 quality | encoder 446.9 s; subsampling 41.4 s¹ | 0.063 s |
 | Parakeet V3 fast | 46.6 s | 0.622 s |
@@ -123,9 +133,9 @@ thermals were recorded, and hot post-compilation runs were excluded.
 
 ¹ Components measured separately: a targeted rebuild of subsampling recovered
 ANE placement after an OS compiler-service failure, preserving the encoder cache.
-² Granite reused underlying caches from related graph tests; this is not a cold
-compilation measurement. All preparation values reflect observed cache histories,
-not guaranteed fresh-install times. See [phone qualification](../Benchmarks/Device/release-qualification-2026-09-27.json)
+All preparation values reflect observed cache histories,
+not guaranteed fresh-install times. See [TurboCTC's multilingual qualification](../Benchmarks/GraniteTurboCTC/multilingual-2026-10-21.md),
+[earlier phone qualification](../Benchmarks/Device/release-qualification-2026-09-27.json)
 and each linked model card for accuracy checks, preparation scope and limitations.
 
 ## Streaming transcription on Mac

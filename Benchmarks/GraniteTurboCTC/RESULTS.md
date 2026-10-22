@@ -1,5 +1,8 @@
 # Granite Speech 5.0 470M TurboCTC
 
+These historical measurements use the previous English-only checkpoint. See the
+[multilingual checkpoint qualification](multilingual-2026-10-21.md) for current results.
+
 Measured on the 16-GB M3 MacBook Air, macOS 27 build 26A428, September 26, 2026.
 This is a specialized CTC implementation, not the Granite 4.1 editor runtime.
 All shipping inference uses public Core AI APIs.

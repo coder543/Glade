@@ -39,7 +39,9 @@ import Testing
   defer { try? FileManager.default.removeItem(at: root) }
   var metadata: [String: Any] = [
     "format": "granite-turboctc-coreai-v1",
-    "repository": TurboCTCModelBundle.repository, "revision": TurboCTCModelBundle.revision,
+    "repository": TurboCTCModelBundle.repository, "revision": String(repeating: "a", count: 40),
+    "languages": TurboCTCModelBundle.supportedLanguages,
+    "text_decoder": "sentencepiece-bytefallback",
     "frame_buckets": [512, 1024, 3072], "stage_boundaries": [0, 1, 2, 8, 16],
     "input_channels": 320, "hidden_channels": 1024, "vocabulary_size": 16384,
     "blank_id": 0, "vocabulary_partition": 2048, "attention_window": 128,
@@ -61,10 +63,23 @@ import Testing
   try Data().write(to: root.appendingPathComponent("tokenizer.json"))
   let bundle = try TurboCTCModelBundle(directory: root)
   #expect(bundle.maximumAudioSeconds == 61.44)
+  #expect(bundle.revision == String(repeating: "a", count: 40))
   #expect(bundle.modelNames == ["stage_0", "stage_1", "stage_2", "stage_3"])
   for invalid in [[512, 513], [1024, 512], [512, 512], [], [4096]] {
     metadata["frame_buckets"] = invalid
     try write()
     #expect(throws: GraniteError.self) { try TurboCTCModelBundle(directory: root) }
+  }
+  metadata["frame_buckets"] = [512, 1024, 3072]
+  for (key, value) in [
+    ("revision", "not-a-revision" as Any),
+    ("text_decoder", "bytelevel" as Any),
+    ("languages", ["en"] as Any),
+  ] {
+    let saved = metadata[key]
+    metadata[key] = value
+    try write()
+    #expect(throws: GraniteError.self) { try TurboCTCModelBundle(directory: root) }
+    metadata[key] = saved
   }
 }

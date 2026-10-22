@@ -44,7 +44,7 @@ def main():
             print(len(chunks), 'reference seconds', time.perf_counter()-before, text[:80], flush=True)
             del logits, inputs
         assert total == len(audio)
-    report = dict(repository=REPOSITORY, revision=REVISION, dtype='float32', implementation='transformers 5.16.0 eager',
+    report = dict(repository=REPOSITORY, revision=REVISION, dtype='float32', implementation=f'transformers {__import__("transformers").__version__} eager',
         audio_sha256=hashlib.sha256(args.audio.read_bytes()).hexdigest(), chunks=chunks,
         text=' '.join(c['text'] for c in chunks))
     args.output.write_text(json.dumps(report, indent=2)+'\n')

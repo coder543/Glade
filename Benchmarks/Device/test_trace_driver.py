@@ -1,9 +1,27 @@
 """Model-free regressions for wireless placement capture and dual scopes."""
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+import run_device
 from run_device import device_trace_command, nemotron_expected_calls, parakeet_expected_calls, APP, WATCH_APP
 
 class DeviceTraceTests(unittest.TestCase):
-    def test_capture_owns_app_launch_and_preserves_model_arguments(self):
+    def test_custom_signed_identity_is_forwarded_to_preparation_preflight(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = ['run_device.py', '--device', 'device', '--model', 'model',
+                         '--audio', 'speech.wav', '--app-identifier', 'example.Benchmark',
+                         '--trace', str(root/'run.trace'), '--output', str(root/'report')]
+            with patch('sys.argv', arguments), patch('run_device.subprocess.run', side_effect=StopIteration) as execute:
+                with self.assertRaises(StopIteration):
+                    run_device.main()
+            command = execute.call_args.args[0]
+            self.assertIn('--prepare-only', command)
+            self.assertEqual(command[command.index('--app-identifier')+1], 'example.Benchmark')
+
+    @patch('run_device.trace_device_identifier', side_effect=lambda device: device)
+    def test_capture_owns_app_launch_and_preserves_model_arguments(self, _resolve_device):
         for template in ['Logging', 'Core AI']:
             arguments = ['--run-benchmark','--model','qualified','--output','unique.json']
             command = device_trace_command('device', template, 'options.json', 'run.trace', 'ready', arguments)
@@ -13,7 +31,8 @@ class DeviceTraceTests(unittest.TestCase):
             self.assertIn('--notify-tracing-started', command)
             self.assertEqual(command[command.index('--device') + 1], 'device')
 
-    def test_watch_capture_uses_the_watch_app_and_preserves_head_selection(self):
+    @patch('run_device.trace_device_identifier', side_effect=lambda device: device)
+    def test_watch_capture_uses_the_watch_app_and_preserves_head_selection(self, _resolve_device):
         arguments = ['--run-benchmark','--model','hybrid','--decoding','ctc']
         command = device_trace_command('watch','Logging','options.json','watch.trace','ready',arguments,WATCH_APP)
         self.assertEqual(command[command.index('--launch')+1:],['--',WATCH_APP,*arguments])

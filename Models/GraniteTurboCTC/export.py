@@ -1,6 +1,6 @@
 """Export and numerically verify specialized TurboCTC stages.
 
-Use the coreai-models Python environment plus transformers 5.16.0. All generated
+Use a Core AI Python environment plus transformers 5.16.1. All generated
 weights and fixtures live outside Git. This is an explicit real-model operation.
 """
 import argparse
@@ -20,7 +20,8 @@ from tokenizers import Tokenizer
 from ane import Stage, compress
 
 REPOSITORY = "ibm-granite/granite-speech-5.0-470m-turboctc"
-REVISION = "286456107c8ba1161f5c22dfe85466402c88333b"
+REVISION = "1dd23f46f6d4e6eae2531982ba2e33220086dd97"
+LANGUAGES = ["en", "fr", "de", "es", "pt", "it", "ja"]
 
 
 def collapse(ids):
@@ -55,6 +56,10 @@ def main():
     assert args.frames == sorted(set(args.frames)) and all(s > 0 and s % 512 == 0 for s in args.frames)
     assert args.boundaries == sorted(set(args.boundaries)) and args.boundaries[0] == 0 and args.boundaries[-1] == 16
     args.output.mkdir(parents=True, exist_ok=True)
+    tokenizer_spec = json.loads((args.checkpoint/'tokenizer.json').read_text())
+    assert tokenizer_spec['model']['byte_fallback']
+    assert tokenizer_spec['model']['vocab']['<unk>'] == 0
+    assert [step['type'] for step in tokenizer_spec['decoder']['decoders']] == ['Replace', 'ByteFallback', 'Fuse', 'Strip']
     torch.set_num_threads(2)
     model = GraniteSpeech5ForCTC.from_pretrained(args.checkpoint, dtype=torch.float32, attn_implementation='eager').eval()
     extractor = GraniteSpeech5FeatureExtractor.from_pretrained(args.checkpoint)
@@ -81,6 +86,7 @@ def main():
     ids = collapse(logits.argmax(-1)[0].tolist())
     tokenizer = Tokenizer.from_file(str(args.checkpoint/'tokenizer.json'))
     metadata = dict(format='granite-turboctc-coreai-v1', repository=REPOSITORY, revision=REVISION,
+        languages=LANGUAGES, text_decoder='sentencepiece-bytefallback',
         frame_buckets=args.frames, stage_boundaries=args.boundaries, input_channels=320, hidden_channels=1024,
         vocabulary_size=16384, blank_id=0, vocabulary_partition=2048, attention_window=128,
         weight_precision='int8' if args.precision == 'w8a16' else 'fp16', activation_precision='fp16',
@@ -97,7 +103,10 @@ def main():
         assert existing == metadata, 'Refuse to mix different export configurations'
     meta_path.write_text(json.dumps(metadata, indent=2)+'\n')
     shutil.copy2(args.checkpoint/'tokenizer.json', args.output/'tokenizer.json')
-    report = dict(fixture_samples=len(pcm), input_frames=active, token_ids=ids, text=tokenizer.decode(ids), stages=[])
+    report = dict(fixture_samples=len(pcm), input_frames=active,
+        parameter_count=sum(p.numel() for p in model.parameters()),
+        reference_transformers_version=__import__('transformers').__version__,
+        token_ids=ids, text=tokenizer.decode(ids), stages=[])
     print('Reference', report['text'], flush=True)
     for stage_index, (start, stop) in enumerate(zip(args.boundaries, args.boundaries[1:])):
         if args.only_stage is not None and args.only_stage != stage_index:

@@ -1,0 +1,389 @@
+{
+  "date": "2026-10-21",
+  "model_repository": "ibm-granite/granite-speech-5.0-470m-turboctc",
+  "model_revision": "1dd23f46f6d4e6eae2531982ba2e33220086dd97",
+  "languages": [
+    "en",
+    "fr",
+    "de",
+    "es",
+    "pt",
+    "it",
+    "ja"
+  ],
+  "parameter_count": 472928256,
+  "configuration": {
+    "format": "granite-turboctc-coreai-v1",
+    "repository": "ibm-granite/granite-speech-5.0-470m-turboctc",
+    "revision": "1dd23f46f6d4e6eae2531982ba2e33220086dd97",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "pt",
+      "it",
+      "ja"
+    ],
+    "text_decoder": "sentencepiece-bytefallback",
+    "frame_buckets": [
+      3072
+    ],
+    "stage_boundaries": [
+      0,
+      16
+    ],
+    "input_channels": 320,
+    "hidden_channels": 1024,
+    "vocabulary_size": 16384,
+    "blank_id": 0,
+    "vocabulary_partition": 2048,
+    "attention_window": 128,
+    "weight_precision": "int8",
+    "activation_precision": "fp16",
+    "preserve_convolution_down": true,
+    "preserve_ctc": false,
+    "batched_heads": false,
+    "window_batch": 4,
+    "relative_attention": "fourier",
+    "preserve_relative": true,
+    "split_glu": false,
+    "partition_head": false
+  },
+  "runtime_files": {
+    "metadata.json": {
+      "sha256": "868ffab278b27dec155341adc6141b9f7ec0911a39dd7b354c7e21989b6b3a63",
+      "bytes": 826
+    },
+    "tokenizer.json": {
+      "sha256": "a1c3ca763ce0690faf0df3456365358547acfdf766122c9e4a69be8e8708042e",
+      "bytes": 1699784
+    },
+    "stage_0.aimodel/main.mlirb": {
+      "sha256": "f1d9e234b485d6857bda3e7d8979b52d84aea1d50d23f7ab05148160c7b06020",
+      "bytes": 508907589
+    },
+    "stage_0.aimodel/main.hash": {
+      "sha256": "363fa3ba7169eb510976dc481a8b3b1800b8a427c55462e78e25d4bea7688834",
+      "bytes": 32
+    },
+    "stage_0.aimodel/metadata.json": {
+      "sha256": "3c34c11b3481b2e1ef267ba8af281723886dbe5a59924081e63f77662c03842d",
+      "bytes": 105
+    }
+  },
+  "mac": {
+    "full": {
+      "audio_seconds": 1095.320125,
+      "seconds": [
+        2.4805435417219996,
+        2.4594717083964497,
+        2.454578583361581,
+        2.460869750007987,
+        2.4559655832126737
+      ],
+      "median_seconds": 2.4594717083964497,
+      "median_rtfx": 445.3477229523154,
+      "thermal": [
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        }
+      ],
+      "scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
+    },
+    "short": {
+      "audio_seconds": 20,
+      "seconds": [
+        0.12726329173892736,
+        0.12342774984426796,
+        0.12838575011119246,
+        0.12764029181562364,
+        0.12941320822574198
+      ],
+      "median_seconds": 0.12764029181562364,
+      "median_rtfx": 156.69033434121252,
+      "thermal": [
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        },
+        {
+          "start": 0,
+          "end": 0
+        }
+      ],
+      "scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
+    },
+    "first_observed_preparation_seconds": 95.89815570833161,
+    "cached_preparation_seconds": 0.07048750016838312,
+    "binary_sha256": "ed352762f1422a54f54247ebd3d285b5b549731897077e3749803a27cc5e184c",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+    "placement": {
+      "calls": 21,
+      "ane_predictions": 21,
+      "gpu_intervals": 0,
+      "evidence": "Target stage signposts and ANE/GPU interval exports"
+    }
+  },
+  "iphone": {
+    "full": {
+      "audio_seconds": 1095.320125,
+      "seconds": [
+        4.811336916638538,
+        3.6844426665920764,
+        3.606226416770369
+      ],
+      "median_seconds": 3.6844426665920764,
+      "median_rtfx": 297.28244516642616,
+      "thermal": [
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace."
+    },
+    "short": {
+      "audio_seconds": 20,
+      "seconds": [
+        0.14926616684533656,
+        0.14155541663058102,
+        0.14086037501692772
+      ],
+      "median_seconds": 0.14155541663058102,
+      "median_rtfx": 141.2874228062516,
+      "thermal": [
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "scope": "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace."
+    },
+    "first_observed_preparation_seconds": 105.64607391669415,
+    "cached_preparation_seconds": 0.09207637491635978,
+    "binary_sha256": "d2fa2ffd643fde7bc488d48709e6d634f698e9a6c3250e90b19677cf8a5bbd2c",
+    "executable_architecture": "arm64",
+    "coreai_hardware_target": "h16p",
+    "os": "Version 27.0.1 (Build 24A446)",
+    "warmup_audio": "jfk_rice_16k_20s.wav",
+    "placement": {
+      "calls": 21,
+      "ane_predictions": 21,
+      "gpu_intervals": 0,
+      "recording_stage": "Run 1"
+    }
+  },
+  "accuracy": {
+    "reference_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "note": "Limited JFK accuracy check. Primary normalization follows stt-bench-matrix; Whisper additionally normalizes numbers and spelling.",
+    "results": [
+      {
+        "result": "reference-full.json",
+        "scores": {
+          "benchmark": {
+            "errors": 59,
+            "reference_words": 2219,
+            "wer": 0.02658855340243353
+          },
+          "whisper": {
+            "errors": 53,
+            "reference_words": 2220,
+            "wer": 0.023873873873873873
+          }
+        },
+        "runs": 1
+      },
+      {
+        "result": "mac-full.json",
+        "scores": {
+          "benchmark": {
+            "errors": 60,
+            "reference_words": 2219,
+            "wer": 0.027039206849932402
+          },
+          "whisper": {
+            "errors": 54,
+            "reference_words": 2220,
+            "wer": 0.024324324324324326
+          }
+        },
+        "runs": 5,
+        "median_seconds": 2.4594717083964497,
+        "rtfx": 445.3477229523154
+      }
+    ]
+  },
+  "iphone_accuracy": {
+    "reference_source": "https://github.com/coder543/stt-bench-matrix/blob/4689df1aec5dd0e96b223caf3a9a176675c10fa5/samples/jfk_rice_16k.txt",
+    "reference_sha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "note": "Limited JFK accuracy check. Primary normalization follows stt-bench-matrix; Whisper additionally normalizes numbers and spelling.",
+    "results": [
+      {
+        "result": "result.json",
+        "scores": {
+          "benchmark": {
+            "errors": 60,
+            "reference_words": 2219,
+            "wer": 0.027039206849932402
+          },
+          "whisper": {
+            "errors": 54,
+            "reference_words": 2220,
+            "wer": 0.024324324324324326
+          }
+        },
+        "runs": 3
+      }
+    ]
+  },
+  "language_smoke": {
+    "scope": "Synthetic speech conversion smoke tests; compare native runtime to original FP32 checkpoint, not a general accuracy benchmark",
+    "revision": "1dd23f46f6d4e6eae2531982ba2e33220086dd97",
+    "entries": [
+      {
+        "language": "en",
+        "audio_sha256": "cd395b6495e63dcad841987affa7fbb063d9ce0774334c3066794edbd02c91cf",
+        "reference_text": "Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.",
+        "converted_text": "Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.",
+        "token_parity": true,
+        "text_parity": true,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "fr",
+        "audio_sha256": "63383980898fd7cc3ebc95786226ae50cb7678460940e9dae9a4f620af3ea8fd",
+        "reference_text": "La lumière du soleil traverse les arbres. Une douce brise traverse la clarière. Bienvenue dans la clarière.",
+        "converted_text": "La lumière du soleil traverse les arbres, Une douce brise traverse la clarière. Bienvenue dans la clarière.",
+        "token_parity": false,
+        "text_parity": false,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "de",
+        "audio_sha256": "3e69038f62229cfd928187c88f3985d62aad1256fe6ab14372ebfc61973e4b3a",
+        "reference_text": "Das Sonnenlicht scheint durch die Bäume, eine sanfte Brise weht durch die Lichtung. Willkommen in der Lichtung.",
+        "converted_text": "Das Sonnenlicht scheint durch die Bäume, Eine sanfte Brise weht durch die Lichtung. Willkommen in der Lichtung.",
+        "token_parity": false,
+        "text_parity": false,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "es",
+        "audio_sha256": "6d88892b2aab84fe5d5578e5078e270765363b0527b611da835c63f907df71b2",
+        "reference_text": "La luz del sol atraviesa los árboles. Una suave brisa atraviesa el claro. Bienvenido al claro.",
+        "converted_text": "La luz del sol atraviesa los árboles. Una suave brisa atraviesa el claro. Bienvenido al claro.",
+        "token_parity": true,
+        "text_parity": true,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "pt",
+        "audio_sha256": "743399e6596b7659b330f064f8e1a48c1119d0e61e201c01e16ceb94a13991a1",
+        "reference_text": "A luz do sol atravessa as árvores. Uma brisa suave atravessa a clareira. Bem-vindo à clareira.",
+        "converted_text": "A luz do sol atravessa as árvores. Uma brisa suave atravessa a clareira. Bem-vindo à clareira.",
+        "token_parity": true,
+        "text_parity": true,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "it",
+        "audio_sha256": "51db0f07c21b2e702c3ef1ec033a13bfff36acd60d882dcaef1fe6c3b67bc1c3",
+        "reference_text": "La luce del sole attraversa gli alberi, una brezza leggera attraversa la radura. Benvenuto nella radura.",
+        "converted_text": "La luce del sole attraversa gli alberi, una brezza leggera attraversa la radura. Benvenuto nella radura.",
+        "token_parity": true,
+        "text_parity": true,
+        "letters_numbers_casefold_parity": true
+      },
+      {
+        "language": "ja",
+        "audio_sha256": "b21fe7971212f06d607df804a3e3afcffa526bdfc711a881e5c2899b1253dbdf",
+        "reference_text": "ケップは1枚1200円です切符は1枚1200円です",
+        "converted_text": "ケップは1枚1200円です切符は1枚1200円です",
+        "token_parity": true,
+        "text_parity": true,
+        "letters_numbers_casefold_parity": true
+      }
+    ],
+    "comparison_note": "Lexical check retains Unicode letters and numbers after case folding; punctuation, whitespace and case differences are ignored. This is conversion parity against FP32, not human-reference accuracy."
+  },
+  "qualification_notes": [
+    "Source FP32 rewrite preserves calibration frame IDs exactly before conversion.",
+    "Model preparation observations are not guaranteed pristine-system cold compilation times.",
+    "Instruments timings are excluded from speed measurements; placement does not establish arithmetic utilization.",
+    "Synthetic language checks compare conversion to FP32, not human-reference ASR accuracy.",
+    "The Mac and iPhone have different timer boundaries and OS builds."
+  ],
+  "ai_tracker_mac_result_ids": [
+    "1efed33c-8dd4-43f4-9abd-955be8344793",
+    "fd100b61-6b48-4506-b09e-cd7879380118",
+    "bc6786da-5cd0-4137-8a88-208760bf1806",
+    "ba8e0ce4-b5bf-45ac-ac1f-49918cefb873",
+    "812f0e84-7be3-49c9-a94a-1cac1e110616",
+    "44cd8441-3062-4c67-a2f9-6bd02c04fc65",
+    "47298993-9546-4526-8135-e94979a0d04f",
+    "05ea9474-0b43-41c5-8111-ca4e08d49d25",
+    "facae312-0506-4dd7-976b-4b8f93fb2851",
+    "c9dad92a-8810-484a-b369-6fe6499b61e3",
+    "1cc420ae-9554-475d-b7af-708769e7e730",
+    "f3a2ca6f-4837-48a2-9228-7e8afee33715",
+    "cd2bcf70-a141-4aa9-a3e5-86348e51c272",
+    "01a99335-6752-4f85-a174-96732bcf0be4"
+  ],
+  "ai_tracker_iphone_result_ids": [
+    "1b50dcf5-5271-449f-8f87-3dbc3c78791d",
+    "db5b7577-4665-4307-875a-c8e5bf237c75",
+    "3f458028-9553-4721-a298-831241a69272",
+    "67e0573c-e434-4d2b-a4f1-9bbbe90a4934",
+    "f62cf6ac-ea49-4db8-93ea-26fccdedd5e2",
+    "be452e54-634f-4f86-b9b7-9073831a94d5",
+    "766de3be-17fd-4ea7-9362-d05c1b18144b",
+    "cbd2331d-fd88-41a5-8ccc-307e6590d3f4"
+  ]
+}

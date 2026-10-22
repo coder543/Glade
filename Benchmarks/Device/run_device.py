@@ -127,6 +127,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device', required=True)
     p.add_argument('--platform', choices=['iphone','watch'], default='iphone')
+    p.add_argument('--app-identifier', help='Installed harness bundle identifier, when using a different signing profile')
     p.add_argument('--model', required=True, help='Relative to app Documents')
     p.add_argument('--group-model', action='store_true', help='Resolve --model in the benchmark app group')
     p.add_argument('--coreml-strategy', choices=['default','fastPrediction'], default='fastPrediction')
@@ -166,7 +167,7 @@ def main():
     p.add_argument('--trace-template', default='Logging',
         help='Instruments template name or path; placement requires Neural Engine, GPU and runtime signposts')
     args = p.parse_args()
-    app_identifier = WATCH_APP if args.platform == 'watch' else APP
+    app_identifier = args.app_identifier or (WATCH_APP if args.platform == 'watch' else APP)
     assert args.runs > 0
     if args.trace and args.prepare_only:
         p.error('--trace requires an inference run; preparation is captured separately')
@@ -231,7 +232,7 @@ def main():
         # hardware trace. The traced relaunch loads the same model cache.
         preflight = [sys.executable, str(Path(__file__).resolve()), '--prepare-only',
                      '--output', str(args.output/'preflight')]
-        for name in ['device','platform','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency','coreml_strategy']:
+        for name in ['device','platform','app_identifier','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency','coreml_strategy']:
             value = getattr(args,name)
             if value is not None: preflight += ['--'+name.replace('_','-'),str(value)]
         for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes','cpu_only','group_model']:

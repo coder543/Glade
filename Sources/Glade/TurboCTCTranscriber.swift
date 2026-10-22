@@ -8,7 +8,7 @@
   public actor TurboCTCTranscriber: STTBatchTranscribing {
     public let bundle: TurboCTCModelBundle
     private let features = TurboCTCFeatures()
-    private let decoder: GraniteTokenDecoder
+    private let decoder: TurboCTCTokenDecoder
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
     private let encoderConcurrency: Int
@@ -37,7 +37,7 @@
       self.preparationProgress = preparationProgress
       self.diagnosticOutput = diagnosticOutput
       self.stageTiming = stageTiming
-      decoder = try GraniteTokenDecoder(
+      decoder = try TurboCTCTokenDecoder(
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
     }
 
