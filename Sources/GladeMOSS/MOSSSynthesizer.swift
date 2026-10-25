@@ -183,8 +183,9 @@ public actor MOSSSynthesizer: TTSSynthesizing {
   }
   func loadLanguage() throws {
     if language == nil {
-      language = try MOSSLanguage(
-        directory: bundle.languageDirectory, prefillChunkSize: prefillChunkSize)
+      language = try MOSSBackend.perform("Loading speech generator") {
+        try MOSSLanguage(directory: bundle.languageDirectory, prefillChunkSize: prefillChunkSize)
+      }
       if let savedPrompt {
         language!.restorePrompt(savedPrompt)
         self.savedPrompt = nil

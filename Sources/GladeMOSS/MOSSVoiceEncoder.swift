@@ -92,7 +92,9 @@ public actor MOSSVoiceEncoder {
     let gain = Float(pow(10, min(3, max(-3, -20 - decibels)) / 20))
     let reader = try STTAudioFileReader(url: voice.audioURL, sampleRate: 24000)
     let quantizer = try MOSSReferenceQuantizer(codecDirectory: codecDirectory)
-    var network: MOSSReferenceNetwork? = try MOSSReferenceNetwork(directory: encoderDirectory)
+    var network: MOSSReferenceNetwork? = try MOSSBackend.perform("Loading voice encoder") {
+      try MOSSReferenceNetwork(directory: encoderDirectory)
+    }
     defer {
       network = nil
       Memory.clearCache()
@@ -103,7 +105,9 @@ public actor MOSSVoiceEncoder {
       try Task.checkCancellation()
       let frames = audio.count / 1920
       guard frames > 0 else { return }
-      let latent = network!.encode(audio).transposed(1, 0).asArray(Float.self)
+      let latent = try MOSSBackend.perform("Encoding voice reference") {
+        network!.encode(audio).transposed(1, 0).asArray(Float.self)
+      }
       let valid = latent.count / 768
       let cropped = (0..<768).flatMap { c in Array(latent[c * valid..<c * valid + frames]) }
       codes.append(contentsOf: try quantizer.encode(latent: cropped, frames: frames))

@@ -352,52 +352,57 @@ final class MOSSLanguage {
     return try prefillRows(rows)
   }
   func prefillRows(_ rows: [Int32]) throws -> (MLXArray, Cache) {
-    var cache = emptyCache()
-    var last: MLXArray?
-    let positions = rows.count / 33
-    var matched = 0
-    while matched < min(rows.count, cachedPromptRows.count),
-      rows[matched] == cachedPromptRows[matched]
-    { matched += 1 }
-    var prefix = matched / 33
-    if prefix == positions, rows.count == cachedPromptRows.count, let cachedPromptState,
-      let cachedPromptHidden
-    {
-      return (
-        cachedPromptHidden,
-        Cache(
+    return try MOSSBackend.perform("Preparing speech prompt") {
+      var cache = emptyCache()
+      var last: MLXArray?
+      let positions = rows.count / 33
+      var matched = 0
+      while matched < min(rows.count, cachedPromptRows.count),
+        rows[matched] == cachedPromptRows[matched]
+      { matched += 1 }
+      var prefix = matched / 33
+      if prefix == positions, rows.count == cachedPromptRows.count, let cachedPromptState,
+        let cachedPromptHidden
+      {
+        return (
+          cachedPromptHidden,
+          Cache(
+            layers: cachedPromptState.layers.map { $0.fork(prefix: prefix) }, length: prefix,
+            padding: [0])
+        )
+      }
+      if prefix == positions { prefix = max(0, prefix - 1) }
+      if prefix > 0, let cachedPromptState {
+        cache = Cache(
           layers: cachedPromptState.layers.map { $0.fork(prefix: prefix) }, length: prefix,
           padding: [0])
-      )
+      }
+      for start in stride(from: prefix, to: positions, by: prefillChunkSize) {
+        try Task.checkCancellation()
+        let count = min(prefillChunkSize, positions - start)
+        last = try MOSSBackend.perform("Preparing speech prompt") {
+          let result = hidden(
+            MLXArray(Array(rows[start * 33..<(start + count) * 33]), [1, count, 33]), cache: &cache)
+          let selected = result[0..., (count - 1)..<count, 0...]
+          eval(selected, cache.layers.compactMap(\.keys), cache.layers.compactMap(\.values))
+          return selected
+        }
+      }
+      guard let last else { throw MOSSError.invalidBundle("empty prompt") }
+      let retained = min(1024, positions)
+      cachedPromptRows = Array(rows.prefix(retained * 33))
+      cachedPromptState = Cache(
+        layers: cache.layers.map { $0.fork(prefix: retained) }, length: retained, padding: [0])
+      cachedPromptHidden = retained == positions ? last : nil
+      return (last, cache)
     }
-    if prefix == positions { prefix = max(0, prefix - 1) }
-    if prefix > 0, let cachedPromptState {
-      cache = Cache(
-        layers: cachedPromptState.layers.map { $0.fork(prefix: prefix) }, length: prefix,
-        padding: [0])
-    }
-    for start in stride(from: prefix, to: positions, by: prefillChunkSize) {
-      try Task.checkCancellation()
-      let count = min(prefillChunkSize, positions - start)
-      let result = hidden(
-        MLXArray(Array(rows[start * 33..<(start + count) * 33]), [1, count, 33]), cache: &cache)
-      last = result[0..., (count - 1)..<count, 0...]
-      eval(last!, cache.layers.compactMap(\.keys), cache.layers.compactMap(\.values))
-    }
-    guard let last else { throw MOSSError.invalidBundle("empty prompt") }
-    let retained = min(1024, positions)
-    cachedPromptRows = Array(rows.prefix(retained * 33))
-    cachedPromptState = Cache(
-      layers: cache.layers.map { $0.fork(prefix: retained) }, length: retained, padding: [0])
-    cachedPromptHidden = retained == positions ? last : nil
-    return (last, cache)
   }
 
-  func merge(_ caches: [Cache]) -> Cache {
+  func merge(_ caches: [Cache]) throws -> Cache {
     var inputs = caches
-    return mergeReleasingInputs(&inputs)
+    return try mergeReleasingInputs(&inputs)
   }
-  private func mergeReleasingInputs(_ caches: inout [Cache]) -> Cache {
+  private func mergeReleasingInputs(_ caches: inout [Cache]) throws -> Cache {
     if caches.count == 1 { return caches.removeFirst() }
     let length = caches.map(\.length).max()!
     let batch = caches.reduce(0) { $0 + $1.padding.count }
@@ -417,7 +422,7 @@ final class MOSSLanguage {
           cache.layers[layer].values![0..., 0..., 0..<cache.length, 0...]
         index = next
       }
-      eval(keys, values)
+      try MOSSBackend.perform("Combining speech histories") { eval(keys, values) }
       // Retire old per-layer buffers immediately. Keeping the complete
       // old rectangle until all 36 replacements exist doubles KV peaks.
       for index in caches.indices { caches[index].layers[layer] = LayerCache() }
@@ -443,7 +448,7 @@ final class MOSSLanguage {
   func raggedBatchError(_ prompt: [Int32]) throws -> Float {
     let prompts = [Array(prompt.prefix(min(70, prompt.count))), prompt]
     let prepared = try prompts.map(prefill)
-    var merged = merge(prepared.map(\.1))
+    var merged = try merge(prepared.map(\.1))
     let row = [Int32(configuration.audio_start_token_id)] + Array(repeating: Int32(1024), count: 32)
     let actual = hidden(MLXArray(row + row, [2, 1, 33]), cache: &merged)
     eval(actual)
@@ -460,11 +465,13 @@ final class MOSSLanguage {
   }
 
   private func sample(_ logits: MLXArray, topK: Int, topP: Float, random: MLXRandom.RandomState)
-    -> [Int32]
+    throws -> [Int32]
   {
-    let (sorted, retained) = MOSSSampling.filtered(logits, topK: topK, topP: topP)
-    let sampled = MLXRandom.categorical(retained, key: random).reshaped(-1, 1)
-    return takeAlong(sorted, sampled, axis: -1).reshaped(-1).asArray(Int32.self)
+    try MOSSBackend.perform("Sampling speech tokens") {
+      let (sorted, retained) = MOSSSampling.filtered(logits, topK: topK, topP: topP)
+      let sampled = MLXRandom.categorical(retained, key: random).reshaped(-1, 1)
+      return takeAlong(sorted, sampled, axis: -1).reshaped(-1).asArray(Int32.self)
+    }
   }
 
   /// A session admits requests between decoding steps. Its tensor batch size
@@ -518,150 +525,160 @@ final class MOSSLanguage {
       SavedState(random: random, cache: cache, hidden: h, lanes: lanes)
     }
     func admit(id: Int, prompt: MOSSPrompt, limit: Int) throws {
-      guard !activeIDs.contains(id), prompt.positions > 0, limit > 0,
-        prompt.positions + limit <= model.configuration.language_config.max_position_embeddings
-      else {
-        throw MOSSError.invalidBundle("prompt plus generation exceeds native context")
+      try MOSSBackend.perform("Admitting speech sequence") {
+        guard !activeIDs.contains(id), prompt.positions > 0, limit > 0,
+          prompt.positions + limit <= model.configuration.language_config.max_position_embeddings
+        else {
+          throw MOSSError.invalidBundle("prompt plus generation exceeds native context")
+        }
+        let prepared = try model.prefillRows(prompt.rows)
+        if let previous = h, cache != nil {
+          var inputs: [Cache] = []
+          if let existing = cache { inputs.append(existing) }
+          cache = nil
+          inputs.append(prepared.1)
+          cache = try model.mergeReleasingInputs(&inputs)
+          h = concatenated([previous, prepared.0])
+        } else {
+          cache = prepared.1
+          h = prepared.0
+        }
+        try MOSSBackend.perform("Admitting speech sequence") { eval(h!) }
+        lanes.append(Lane(id: id, promptPositions: prompt.positions, limit: limit))
       }
-      let prepared = try model.prefillRows(prompt.rows)
-      if let previous = h, cache != nil {
-        var inputs: [Cache] = []
-        if let existing = cache { inputs.append(existing) }
-        cache = nil
-        inputs.append(prepared.1)
-        cache = model.mergeReleasingInputs(&inputs)
-        h = concatenated([previous, prepared.0])
-      } else {
-        cache = prepared.1
-        h = prepared.0
-      }
-      eval(h!)
-      lanes.append(Lane(id: id, promptPositions: prompt.positions, limit: limit))
     }
     func step(emitAudio: Bool = false) throws -> [(Int, Generated)] {
-      guard var cache, var h, !lanes.isEmpty else { return [] }
-      try Task.checkCancellation()
-      self.cache = nil
-      self.h = nil
-      let c = model.configuration
-      var control: [Int] = []
-      var ordinary: [Int] = []
-      var next = Array(repeating: Int32(c.pad_token_id), count: lanes.count)
-      for lane in lanes.indices {
-        let state = lanes[lane].state
-        if let delay = state.delay, delay < 32 {
-          next[lane] = Int32(c.audio_assistant_delay_slot_token_id)
-        } else if state.delay == 32 {
-          next[lane] = Int32(c.audio_end_token_id)
-          lanes[lane].state.audio = false
-        } else if state.audio {
-          control.append(lane)
-        } else {
-          ordinary.append(lane)
-        }
-      }
-      if !control.isEmpty {
-        let scores =
-          model.controlHead(h.take(MLXArray(control.map(Int32.init)), axis: 0))[0..., 0] / 1.5
-        let chosen = model.sample(scores, topK: 2, topP: 1, random: random)
-        for (lane, choice) in zip(control, chosen) {
-          next[lane] = Int32(
-            choice == 0
-              ? c.audio_assistant_gen_slot_token_id : c.audio_assistant_delay_slot_token_id)
-        }
-      }
-      if !ordinary.isEmpty {
-        let scores =
-          model.textHead(h.take(MLXArray(ordinary.map(Int32.init)), axis: 0))[0..., 0] / 1.5
-        for token in [
-          c.pad_token_id, c.audio_assistant_gen_slot_token_id,
-          c.audio_assistant_delay_slot_token_id, c.audio_end_token_id,
-        ] {
-          scores[0..., token] = MLXArray(-Float.infinity).asType(scores.dtype)
-        }
-        for (row, lane) in ordinary.enumerated() where lanes[lane].state.rows.count <= 32 {
-          scores[row, c.im_end_token_id] = MLXArray(-Float.infinity).asType(scores.dtype)
-        }
-        for (lane, token) in zip(ordinary, model.sample(scores, topK: 50, topP: 1, random: random))
-        { next[lane] = token }
-      }
-      var rows = Array(
-        repeating: Array(repeating: Int32(c.audio_pad_code), count: 33), count: lanes.count)
-      var audioIndices: [Int32] = []
-      var destinations: [(Int, Int)] = []
-      for lane in lanes.indices {
-        rows[lane][0] = next[lane]
-        for codebook in 0..<32
-        where lanes[lane].state.length > codebook
-          && (lanes[lane].state.delay == nil || codebook >= lanes[lane].state.delay!)
-        {
-          audioIndices.append(Int32(lane * 32 + codebook))
-          destinations.append((lane, codebook + 1))
-        }
-      }
-      if !audioIndices.isEmpty {
-        let scores =
-          model.audioHead(h).reshaped(lanes.count * 32, 1025).take(MLXArray(audioIndices), axis: 0)[
-            0..., 0..<1024] / 1.7
-        for (position, token) in zip(
-          destinations, model.sample(scores, topK: 25, topP: 0.8, random: random))
-        { rows[position.0][position.1] = token }
-      }
-      var keep: [Int] = []
-      for lane in lanes.indices {
-        let token = Int(next[lane])
-        lanes[lane].state.rows.append(rows[lane])
-        if token == c.audio_start_token_id { lanes[lane].state.audio = true }
-        if [
-          c.audio_start_token_id, c.audio_assistant_gen_slot_token_id,
-          c.audio_assistant_delay_slot_token_id,
-        ].contains(token) {
-          lanes[lane].state.length += 1
-        }
-        if token == c.audio_end_token_id { lanes[lane].state.length = 0 }
-        if lanes[lane].state.delay == nil && token == c.audio_assistant_delay_slot_token_id {
-          lanes[lane].state.delay = 0
-        }
-        if let delay = lanes[lane].state.delay {
-          lanes[lane].state.delay = delay + 1 > 32 ? nil : delay + 1
-        }
-        lanes[lane].state.completed = token == c.im_end_token_id
-        if !lanes[lane].state.completed && lanes[lane].state.rows.count < lanes[lane].limit {
-          keep.append(lane)
-        }
-      }
-      var finished: [(Int, Generated)] = []
-      if emitAudio {
-        audioUpdates.removeAll(keepingCapacity: true)
-        for lane in lanes.indices {
-          let update = try MOSSCodeFrames.completed(
-            rows: lanes[lane].state.rows,
-            audioStartToken: Int32(c.audio_start_token_id), from: lanes[lane].nextAudioFrame)
-          lanes[lane].nextAudioFrame = update.nextFrame
-          if !update.codes.isEmpty {
-            audioUpdates.append(AudioUpdate(id: lanes[lane].id, codes: update.codes))
-          }
-        }
-      }
-      for lane in lanes.indices where !keep.contains(lane) {
-        finished.append((lanes[lane].id, try model.result(lanes[lane].state)))
-      }
-      if !keep.isEmpty {
-        if keep.count < lanes.count { model.compact(&cache, keep: keep) }
-        let input = MLXArray(keep.flatMap { rows[$0] }, [keep.count, 1, 33])
-        lanes = keep.map { lanes[$0] }
-        h = model.hidden(input, cache: &cache)
-        eval(h)
-      } else {
-        lanes.removeAll()
+      return try MOSSBackend.perform("Generating speech") {
+        guard var cache, var h, !lanes.isEmpty else { return [] }
+        try Task.checkCancellation()
         self.cache = nil
         self.h = nil
+        let c = model.configuration
+        var control: [Int] = []
+        var ordinary: [Int] = []
+        var next = Array(repeating: Int32(c.pad_token_id), count: lanes.count)
+        for lane in lanes.indices {
+          let state = lanes[lane].state
+          if let delay = state.delay, delay < 32 {
+            next[lane] = Int32(c.audio_assistant_delay_slot_token_id)
+          } else if state.delay == 32 {
+            next[lane] = Int32(c.audio_end_token_id)
+            lanes[lane].state.audio = false
+          } else if state.audio {
+            control.append(lane)
+          } else {
+            ordinary.append(lane)
+          }
+        }
+        if !control.isEmpty {
+          let scores =
+            model.controlHead(h.take(MLXArray(control.map(Int32.init)), axis: 0))[0..., 0] / 1.5
+          let chosen = try model.sample(scores, topK: 2, topP: 1, random: random)
+          for (lane, choice) in zip(control, chosen) {
+            next[lane] = Int32(
+              choice == 0
+                ? c.audio_assistant_gen_slot_token_id : c.audio_assistant_delay_slot_token_id)
+          }
+        }
+        if !ordinary.isEmpty {
+          let scores =
+            model.textHead(h.take(MLXArray(ordinary.map(Int32.init)), axis: 0))[0..., 0] / 1.5
+          for token in [
+            c.pad_token_id, c.audio_assistant_gen_slot_token_id,
+            c.audio_assistant_delay_slot_token_id, c.audio_end_token_id,
+          ] {
+            scores[0..., token] = MLXArray(-Float.infinity).asType(scores.dtype)
+          }
+          for (row, lane) in ordinary.enumerated() where lanes[lane].state.rows.count <= 32 {
+            scores[row, c.im_end_token_id] = MLXArray(-Float.infinity).asType(scores.dtype)
+          }
+          for (lane, token) in zip(
+            ordinary, try model.sample(scores, topK: 50, topP: 1, random: random))
+          { next[lane] = token }
+        }
+        var rows = Array(
+          repeating: Array(repeating: Int32(c.audio_pad_code), count: 33), count: lanes.count)
+        var audioIndices: [Int32] = []
+        var destinations: [(Int, Int)] = []
+        for lane in lanes.indices {
+          rows[lane][0] = next[lane]
+          for codebook in 0..<32
+          where lanes[lane].state.length > codebook
+            && (lanes[lane].state.delay == nil || codebook >= lanes[lane].state.delay!)
+          {
+            audioIndices.append(Int32(lane * 32 + codebook))
+            destinations.append((lane, codebook + 1))
+          }
+        }
+        if !audioIndices.isEmpty {
+          let scores =
+            model.audioHead(h).reshaped(lanes.count * 32, 1025).take(
+              MLXArray(audioIndices), axis: 0)[
+              0..., 0..<1024] / 1.7
+          for (position, token) in zip(
+            destinations, try model.sample(scores, topK: 25, topP: 0.8, random: random))
+          { rows[position.0][position.1] = token }
+        }
+        var keep: [Int] = []
+        for lane in lanes.indices {
+          let token = Int(next[lane])
+          lanes[lane].state.rows.append(rows[lane])
+          if token == c.audio_start_token_id { lanes[lane].state.audio = true }
+          if [
+            c.audio_start_token_id, c.audio_assistant_gen_slot_token_id,
+            c.audio_assistant_delay_slot_token_id,
+          ].contains(token) {
+            lanes[lane].state.length += 1
+          }
+          if token == c.audio_end_token_id { lanes[lane].state.length = 0 }
+          if lanes[lane].state.delay == nil && token == c.audio_assistant_delay_slot_token_id {
+            lanes[lane].state.delay = 0
+          }
+          if let delay = lanes[lane].state.delay {
+            lanes[lane].state.delay = delay + 1 > 32 ? nil : delay + 1
+          }
+          lanes[lane].state.completed = token == c.im_end_token_id
+          if !lanes[lane].state.completed && lanes[lane].state.rows.count < lanes[lane].limit {
+            keep.append(lane)
+          }
+        }
+        var finished: [(Int, Generated)] = []
+        if emitAudio {
+          audioUpdates.removeAll(keepingCapacity: true)
+          for lane in lanes.indices {
+            let update = try MOSSCodeFrames.completed(
+              rows: lanes[lane].state.rows,
+              audioStartToken: Int32(c.audio_start_token_id), from: lanes[lane].nextAudioFrame)
+            lanes[lane].nextAudioFrame = update.nextFrame
+            if !update.codes.isEmpty {
+              audioUpdates.append(AudioUpdate(id: lanes[lane].id, codes: update.codes))
+            }
+          }
+        }
+        for lane in lanes.indices where !keep.contains(lane) {
+          finished.append((lanes[lane].id, try model.result(lanes[lane].state)))
+        }
+        if !keep.isEmpty {
+          if keep.count < lanes.count { model.compact(&cache, keep: keep) }
+          let input = MLXArray(keep.flatMap { rows[$0] }, [keep.count, 1, 33])
+          lanes = keep.map { lanes[$0] }
+          h = try MOSSBackend.perform("Generating speech") {
+            let hidden = model.hidden(input, cache: &cache)
+            eval(hidden)
+            return hidden
+          }
+        } else {
+          lanes.removeAll()
+          self.cache = nil
+          self.h = nil
+        }
+        if !lanes.isEmpty {
+          self.cache = cache
+          self.h = h
+        }
+        return finished
+
       }
-      if !lanes.isEmpty {
-        self.cache = cache
-        self.h = h
-      }
-      return finished
     }
   }
 
