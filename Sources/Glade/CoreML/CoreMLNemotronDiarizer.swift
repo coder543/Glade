@@ -124,7 +124,7 @@ public actor CoreMLNemotronDiarizer {
       configuration.computeUnits = cpuOnly ? .cpuOnly : .cpuAndNeuralEngine
       configuration.optimizationHints.specializationStrategy =
         policy.specialization_strategy == "default" ? .default : .fastPrediction
-      models[name] = try MLModel(
+      models[name] = try CoreMLModelLoading.load(
         contentsOf: directory.appendingPathComponent(name + ".mlmodelc"),
         configuration: configuration)
       let elapsed = ProcessInfo.processInfo.systemUptime - start

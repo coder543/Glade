@@ -97,6 +97,15 @@ private func speakerFrontend(directory: URL, output: URL) throws {
 @main
 struct MingTinyBench {
   static func main() async throws {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
+      throw error
+    }
+  }
+  static func run() async throws {
     let args = Array(CommandLine.arguments.dropFirst())
     if args.first == "--benchmark" {
       try await benchmarkTiny(arguments: Array(args.dropFirst()))

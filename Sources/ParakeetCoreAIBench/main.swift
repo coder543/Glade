@@ -11,7 +11,11 @@ import Synchronization
   }
   static func main() async {
     setbuf(stdout, nil)
-    do { try await run() } catch {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
       exit(1)
     }
@@ -22,6 +26,17 @@ import Synchronization
     func option(_ name: String) -> String? {
       guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
       return args[i + 1]
+    }
+    func waitForTraceFile(_ name: String) async throws {
+      guard let path = option(name) else { return }
+      let deadline = ProcessInfo.processInfo.systemUptime + 300
+      while !FileManager.default.fileExists(atPath: path) {
+        try Task.checkCancellation()
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+        }
+        try await Task.sleep(for: .milliseconds(50))
+      }
     }
     guard let model = option("--model"), let audio = option("--audio"),
       let output = option("--output")
@@ -50,12 +65,13 @@ import Synchronization
       print("Invalidated public Core AI cache entries for \(bundle.modelNames.count) assets")
     }
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
-    let chunkSeconds = Double(option("--chunk-seconds") ?? "15") ?? 15
+    let chunkSeconds =
+      option("--chunk-seconds").flatMap(Double.init) ?? bundle.runtimePolicy?.chunkSeconds ?? 15
     guard chunkSeconds.isFinite, chunkSeconds >= 0.1, chunkSeconds <= bundle.maximumAudioSeconds
     else {
       throw GraniteError.invalidBundle("chunk duration must fit the model")
     }
-    let chunkPolicy = option("--chunk-policy") ?? "fixed"
+    let chunkPolicy = option("--chunk-policy") ?? bundle.runtimePolicy?.chunkPolicy ?? "fixed"
     let boundarySearchSeconds = option("--boundary-search-seconds").flatMap(Double.init)
     let planningStart = ProcessInfo.processInfo.systemUptime
     var vadPreparationSeconds = 0.0
@@ -153,7 +169,10 @@ import Synchronization
       try text.write(toFile: path, atomically: true, encoding: .utf8)
     }
     if let path = option("--features-output"), let chunk = chunks.first {
-      let features = try ParakeetFeatures(directory: bundle.directory).extract(chunk.samples)
+      let pcm =
+        bundle.leadingSilenceSamples > 0 && !chunk.samples.isEmpty
+        ? [Float](repeating: 0, count: bundle.leadingSilenceSamples) + chunk.samples : chunk.samples
+      let features = try ParakeetFeatures(directory: bundle.directory).extract(pcm)
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
     var memoryPhases = ["audio_loaded": MemoryMetrics.snapshot()]
@@ -195,12 +214,23 @@ import Synchronization
     } else {
       timing = nil
     }
-    let placement = ParakeetDecoderPlacement(rawValue: option("--decoder") ?? "cpu") ?? .cpu
+    let placement =
+      ParakeetDecoderPlacement(
+        rawValue: option("--decoder") ?? bundle.runtimePolicy?.decoder ?? "cpu") ?? .cpu
     var decoderOptions: ParakeetDecoderOptions = []
-    if args.contains("--decoder-reuse-outputs") { decoderOptions.insert(.reuseOutputs) }
-    if args.contains("--decoder-cache-features") { decoderOptions.insert(.cachedFeatures) }
+    if args.contains("--decoder-reuse-outputs") || bundle.runtimePolicy?.decoderReuseOutputs == true
+    {
+      decoderOptions.insert(.reuseOutputs)
+    }
+    if args.contains("--decoder-cache-features")
+      || bundle.runtimePolicy?.decoderCacheFeatures == true
+    {
+      decoderOptions.insert(.cachedFeatures)
+    }
     if args.contains("--decoder-profile") { decoderOptions.insert(.profileTiming) }
-    let encoderConcurrency = Int(option("--encoder-concurrency") ?? "1") ?? 1
+    let encoderConcurrency =
+      option("--encoder-concurrency").flatMap(Int.init) ?? bundle.runtimePolicy?.encoderConcurrency
+      ?? 1
     let initializationStart = ProcessInfo.processInfo.systemUptime
     let runtime = try ParakeetTranscriber(
       bundle: bundle, decoderPlacement: placement,
@@ -230,11 +260,21 @@ import Synchronization
       independentTexts.append(result.text)
     }
     memoryPhases["warmed"] = MemoryMetrics.snapshot()
+    if let ready = option("--ready-file") {
+      try Data().write(to: URL(filePath: ready), options: .atomic)
+    }
+    try await waitForTraceFile("--release-file")
     if let delay = option("--trace-delay").flatMap(Double.init) {
       print("Trace ready pid \(getpid())")
       try await Task.sleep(for: .seconds(delay))
     }
-    let batchSize = Int(option("--batch") ?? "1") ?? 1
+    let maximumBatch = placement == .cpu ? 32 : 128
+    let batchSize =
+      option("--batch").flatMap(Int.init)
+      ?? min(bundle.runtimePolicy?.decoderBatchSize ?? 1, maximumBatch)
+    guard (1...maximumBatch).contains(batchSize) else {
+      throw GraniteError.invalidBundle("batch size must be 1...\(maximumBatch) for this decoder")
+    }
     var firstBatchTokens: [[Int]]?
     var runs: [[String: Any]] = []
     for index in 0..<(Int(option("--runs") ?? "3") ?? 3) {
@@ -306,6 +346,10 @@ import Synchronization
         for: asset.resolvingSymlinksInPath(),
         options: SpecializationOptions(preferredComputeUnitKind: device))
     }
+    if let measured = option("--measurement-finished-file") {
+      try Data().write(to: URL(filePath: measured), options: .atomic)
+    }
+    try await waitForTraceFile("--trace-finished-file")
     await runtime.unload()
     memoryPhases["unloaded"] = MemoryMetrics.snapshot()
     let report: [String: Any] = [

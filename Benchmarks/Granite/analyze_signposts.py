@@ -11,9 +11,13 @@ def save_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2) + "\n")
 
 
-def recording_scope(recordings):
-    measured = [row for row in recordings if row['stage'] != 'Warmup']
+def recording_scope(recordings, index=None):
+    measured = sorted((row for row in recordings if row['stage'] != 'Warmup'), key=lambda row: row['start'])
     assert not recordings or measured, 'Trace captured warmup but no measured recording'
+    if index is not None:
+        if not 0 <= index < len(measured):
+            raise ValueError('Measured recording index is out of range')
+        return measured[index]
     return max(measured, key=lambda row: row['end'] - row['start']) if measured else None
 
 
@@ -46,6 +50,7 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cpu", type=Path, help="Symbolicated time-profile table")
     p.add_argument("--process-name", default="granite-tiled-native")
+    p.add_argument("--recording-index", type=int, help="Zero-based measured recording, excluding warmup; default selects the longest")
     args = p.parse_args()
     events = [r for r in rows(args.signposts) if r["process"].startswith(args.process_name + " (") and r["subsystem"] in ("Lexeme.GraniteCoreAI", "Glade") and r["name"] in ("Granite tile", "Granite encoder stream", "Granite editor stream", "Granite shape loading", "Granite recording", "STT recording", "Silero VAD", "Calibration graph", "TurboCTC stage", "TurboCTC frontend", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Stateful recording", "Qwen graph", "Qwen ASR graph", "Qwen recording")]
     # Adding os_signpost to Core AI can expose the same event through multiple
@@ -62,7 +67,7 @@ def main():
             if begin is None: continue
             intervals.append(dict(name=event["name"], stage=begin["message"] or begin["name"], start=begin["time"], end=event["time"], process=event["process"]))
     recordings = [r for r in intervals if r["name"] in ("Granite recording", "STT recording", "Stateful recording", "Qwen recording")]
-    scope = recording_scope(recordings)
+    scope = recording_scope(recordings, args.recording_index)
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
     shape_loads = [r for r in intervals if r["name"] == "Granite shape loading" and selected(r)]

@@ -23,8 +23,8 @@ struct ParakeetCPUDecoder: Sendable {
       throw GraniteError.invalidBundle("unsupported predictor layer count")
     }
     self.layerCount = layerCount
-    if storage == "phonon-int6-v1" {
-      let expanded = try PhononDecoderWeights.load(directory: directory)
+    if ["phonon-int6-v1", "packed-v1"].contains(storage) {
+      let expanded = try ParakeetPackedDecoderWeights.load(directory: directory, storage: storage)
       weights = expanded.0
       layout = expanded.1
     } else {
@@ -80,15 +80,18 @@ struct ParakeetCPUDecoder: Sendable {
 
   func transcript(
     _ result: (text: String, tokens: [Int], times: [Int], durations: [Int]),
-    sampleCount: Int
+    sampleCount: Int, leadingSilenceSamples: Int = 0
   ) throws -> GraniteTranscript {
     guard result.times.count == result.durations.count else {
       throw GraniteError.invalidBundle("missing TDT durations")
     }
     let duration = Double(sampleCount) / 16000
-    let timings = try STTWordAlignment.tokens(
+    let paddedTimings = try STTWordAlignment.tokens(
       ids: result.tokens, starts: result.times,
-      ends: zip(result.times, result.durations).map(+), frameSeconds: 0.08, audioSeconds: duration)
+      ends: zip(result.times, result.durations).map(+), frameSeconds: 0.08,
+      audioSeconds: duration + Double(leadingSilenceSamples) / 16000)
+    let timings = ParakeetAudioPadding.remove(
+      from: paddedTimings, samples: leadingSilenceSamples, audioSeconds: duration)
     let pieces = result.tokens.map {
       Array(vocabulary[$0].replacingOccurrences(of: "▁", with: " ").utf8)
     }

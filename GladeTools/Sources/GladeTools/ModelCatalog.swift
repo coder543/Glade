@@ -129,6 +129,12 @@ public enum GladeModelCatalog {
       "parakeet-ultra", "Parakeet Ultra", "coder543/parakeet-ultra-glade", task: .asr,
       family: .parakeet),
     .init(
+      "bark-plus", "Bark 3.0 Plus", "coder543/underdog-bark-3.0-plus-glade", task: .asr,
+      family: .parakeet),
+    .init(
+      "bark-pro", "Bark 3.0 Pro", "coder543/underdog-bark-3.0-pro-glade", task: .asr,
+      family: .parakeet),
+    .init(
       "parakeet-v2-fast", "Parakeet V2 · Fast", "coder543/parakeet-v2-glade", prefix: "fast/",
       task: .asr, family: .parakeet),
     .init(

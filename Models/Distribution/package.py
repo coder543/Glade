@@ -3,6 +3,7 @@ import argparse
 import gc
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 from coreai.authoring import AIModelAsset
@@ -14,16 +15,43 @@ def main():
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--profile', choices=['fast', 'quality'])
+    p.add_argument('--preserve-runtime', action='store_true',
+        help='Preserve a Parakeet bundle\'s validated scheduling instead of assigning a profile')
     p.add_argument('--chunk-seconds', type=float,
         help='Parakeet recording chunk limit, saved in runtime.json')
-    p.add_argument('--chunk-policy', choices=['fixed', 'learned', 'phonon'], default='fixed')
+    p.add_argument('--chunk-policy', choices=['fixed', 'quiet', 'learned', 'phonon'])
     a = p.parse_args()
     m = json.loads((a.source/'metadata.json').read_text())
     kind = m['format']
+    if a.preserve_runtime and (a.profile or a.chunk_seconds is not None or a.chunk_policy is not None
+            or kind != 'parakeet-tdt-coreai-v1'):
+        p.error('--preserve-runtime requires Parakeet metadata and no profile/chunk override')
+    a.chunk_policy = a.chunk_policy or 'fixed'
     if kind == 'parakeet-tdt-coreai-v1':
-        assert a.profile
-        chunk_seconds = a.chunk_seconds if a.chunk_seconds is not None else (15 if a.profile == 'fast' else 300)
-        if not 1 <= chunk_seconds <= (max(m['frame_buckets'])*8-1)/100:
+        if a.preserve_runtime:
+            original_policy = json.loads((a.source/'runtime.json').read_text())
+            if original_policy['profile'] not in ('fast', 'quality') or original_policy['decoder'] not in ('cpu', 'ane'):
+                p.error('unsupported source runtime profile or decoder')
+            concurrency = original_policy.get('encoder_concurrency')
+            batch = original_policy.get('decoder_batch_size')
+            reuse = original_policy.get('decoder_reuse_outputs')
+            cache = original_policy.get('decoder_cache_features')
+            maximum_batch = 32 if original_policy['decoder'] == 'cpu' else 128
+            if (type(concurrency) is not int or not 1 <= concurrency <= 4
+                    or type(batch) is not int or not 1 <= batch <= maximum_batch
+                    or type(reuse) is not bool or type(cache) is not bool
+                    or (original_policy['decoder'] == 'cpu' and (reuse or cache))):
+                p.error('unsupported source runtime concurrency, batch or decoder options')
+            chunk_seconds = original_policy['chunk_seconds']
+            if type(chunk_seconds) not in (int, float) or not math.isfinite(chunk_seconds):
+                p.error('source chunk duration must be finite')
+            a.chunk_policy = original_policy['chunk_policy']
+            if a.chunk_policy not in ('fixed', 'quiet', 'learned', 'phonon'):
+                p.error('unsupported source chunk policy')
+        else:
+            assert a.profile
+            chunk_seconds = a.chunk_seconds if a.chunk_seconds is not None else (15 if a.profile == 'fast' else 300)
+        if not 1 <= chunk_seconds <= (max(m['frame_buckets'])*8-1)/100 - m.get('leading_silence_samples', 0)/16000:
             p.error('chunk length must fit the exported encoder capacity')
         if a.chunk_policy == 'learned' and (not m.get('vad') or chunk_seconds > 30):
             p.error('learned cuts require Ultra VAD and at most 30-second chunks')
@@ -33,14 +61,21 @@ def main():
         names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']
         if m.get('decoder_storage') == 'phonon-int6-v1':
             names = [n for n in names if n not in ('decoder.json','decoder.f32')] + ['decoder.i6','decoder-packed.json']
+        if m.get('decoder_storage') == 'packed-v1':
+            names = [n for n in names if n not in ('decoder.json','decoder.f32')] + ['decoder.bin','decoder-packed.json']
         if m.get('encoder_weight_storage') == 'phonon-five-value-v1':
             names += ['encoder.fv','encoder-packed.json']
         if m.get('vad'): names += ['vad.f32','vad.json']
         if m.get('repository') == 'moondream/parakeet-ultra': names += ['LICENSE','NOTICE']
         if m.get('repository') == 'FermionResearch/Phonon-2': names += ['LICENSE','NOTICE']
+        if m.get('repository') in ('ConwayResearch/Underdog-Bark-3.0-Plus', 'ConwayResearch/Underdog-Bark-3.0-Pro'):
+            names += ['LICENSE', 'NOTICE']
+        if a.preserve_runtime:
+            names.append('runtime.json')
         encoders = [f'encoder_{i}' for i in range(len(m['encoder_stage_boundaries'])-1)] if 'encoder_stage_boundaries' in m else ['encoder']
         decoders = ['decoder_batch'] if m.get('decoder_graph_layout') == 'batched-only' else ['decoder', 'decoder_batch']
-        assets = encoders + ([] if m.get('fused_subsampling',False) else ['subsampling']) + (decoders if a.profile == 'fast' else [])
+        uses_decoder = original_policy['decoder'] == 'ane' if a.preserve_runtime else a.profile == 'fast'
+        assets = encoders + ([] if m.get('fused_subsampling',False) else ['subsampling']) + (decoders if uses_decoder else [])
     elif kind == 'parakeet-hybrid-coreai-v1':
         assert a.profile
         names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']

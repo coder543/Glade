@@ -304,7 +304,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     configuration.optimizationHints.specializationStrategy =
       policy.specialization_strategy == "default" ? .default : .fastPrediction
     let model = try autoreleasepool {
-      try MLModel(
+      try CoreMLModelLoading.load(
         contentsOf: directory.appendingPathComponent(name + ".mlmodelc"),
         configuration: configuration)
     }

@@ -69,7 +69,8 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
       configuration.optimizationHints.specializationStrategy =
         fastPrediction ? .fastPrediction : .default
       let graph = directory.appending(path: bundle.graphs[index])
-      models[name] = try await MLModel.load(contentsOf: graph, configuration: configuration)
+      models[name] = try await CoreMLModelLoading.loadAsync(
+        contentsOf: graph, configuration: configuration)
       await progress(
         .init(
           asset: name, completedAssets: index + 1, totalAssets: 2,

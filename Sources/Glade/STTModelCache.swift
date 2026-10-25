@@ -35,12 +35,39 @@
       try Task.checkCancellation()
       let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
       let generation = evidence.withLock { $0.begin(key) }
-      let model = try await AIModel.specialize(
-        contentsOf: key.url,
-        options: options, cache: shared(), cachePolicy: .default)
-      try Task.checkCancellation()
-      evidence.withLock { $0.complete(key, generation: generation, bookmark: model.bookmarkData) }
-      return model
+      let attempt = ModelPreparationLog.begin(
+        asset: key.url, backend: "coreai", operation: "specialize",
+        options: [
+          "preferredComputeUnit": options.preferredComputeUnitKind.map { String(describing: $0) }
+            ?? "default",
+          "allowedComputeUnits": options.allowedComputeUnitKinds.map { String(describing: $0) }
+            .sorted().joined(separator: ","),
+          "expectFrequentReshapes": String(options.expectFrequentReshapes),
+          "deviceArchitecture": AIModel.deviceArchitectureName,
+        ], logFastUnknownLoads: true)
+      do {
+        let cache = try shared()
+        let model = try await AIModel.specialize(
+          contentsOf: key.url, options: options, cache: cache, cachePolicy: .default)
+        let elapsed = attempt.elapsedSeconds
+        let finishedAt = Date()
+        try Task.checkCancellation()
+        evidence.withLock { $0.complete(key, generation: generation, bookmark: model.bookmarkData) }
+        let bookmark = model.bookmarkData
+        let startedAt = attempt.startedAt
+        attempt.finish(
+          functions: Array(model.functionNames).sorted(), elapsed: elapsed,
+          assetHash: STTModelPlacement.entry(from: bookmark)?.modelHash,
+          cacheEvidenceProvider: {
+            ModelPreparationLog.cacheEvidence(
+              artifact: STTModelPlacement.inspect(bookmark: bookmark).cachedArtifact,
+              since: startedAt, through: finishedAt)
+          })
+        return model
+      } catch {
+        attempt.finish(error: error, cancelled: Task.isCancelled)
+        throw error
+      }
     }
 
     /// Inspect only a specialization successfully loaded in this process, using

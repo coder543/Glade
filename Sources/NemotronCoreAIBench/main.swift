@@ -45,7 +45,11 @@ private struct QualityRecord: Encodable {
 @main struct NemotronBenchmark {
   static func main() async {
     setbuf(stdout, nil)
-    do { try await run() } catch {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
       if let error = error as? CoreAI.AssetError {
         print("AssetError", error.kind, error.debugMessage ?? "<none>")
       }

@@ -28,6 +28,8 @@ def main(default_codec_batch=None):
     parser.add_argument('--codec-batch', type=int, choices=[1,2,4,8], default=default_codec_batch)
     parser.add_argument('--text-file', type=Path)
     parser.add_argument('--audio', type=Path, help='ASR benchmark input recording')
+    parser.add_argument('--encoder-concurrency', type=int, choices=[1,2,3,4],
+        help='Optional ASR encoder request limit; one isolates placement scopes')
     args = parser.parse_args()
     if args.runs < 1 or args.seconds < 1:
         parser.error('Runs and recording seconds must be positive')
@@ -61,6 +63,8 @@ def main(default_codec_batch=None):
             if args.codec_batch is not None: command += ['--codec-batch', str(args.codec_batch)]
             if args.text_file is not None: command += ['--text-file', str(args.text_file)]
             if args.audio is not None: command += ['--audio', str(args.audio)]
+            if args.encoder_concurrency is not None:
+                command += ['--encoder-concurrency', str(args.encoder_concurrency)]
             with Path(command[0]).open('rb') as executable:
                 binary_hash = hashlib.file_digest(executable, 'sha256').hexdigest()
             (args.output/'capture.json').write_text(json.dumps({

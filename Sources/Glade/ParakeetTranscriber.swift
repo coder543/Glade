@@ -163,7 +163,8 @@
           encoded: input.values, frames: input.frames, capacity: input.capacity)
       }
       timing?("decoder", ProcessInfo.processInfo.systemUptime - start)
-      return try decoder.transcript(result, sampleCount: pcm.count)
+      return try decoder.transcript(
+        result, sampleCount: pcm.count, leadingSilenceSamples: bundle.leadingSilenceSamples)
     }
 
     /// Independent chunk computations with decoder weights reused across a bounded
@@ -247,7 +248,9 @@
       }
       timing?("decoder", ProcessInfo.processInfo.systemUptime - start)
       return try results.enumerated().map { i, result in
-        try decoder.transcript(result, sampleCount: inputs[i].samples)
+        try decoder.transcript(
+          result, sampleCount: inputs[i].samples,
+          leadingSilenceSamples: bundle.leadingSilenceSamples)
       }
     }
 
@@ -350,8 +353,12 @@
 
     private func encoderInput(pcm: [Float]) async throws -> EncoderInput {
       guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
+      // Each chunk is an independent utterance, exactly as when the publisher's
+      // transcribe API is called on manually split long recordings. Never pad an
+      // empty input into a synthetic utterance. Counts/timings remain unpadded.
+      let audio = ParakeetAudioPadding.prepend(to: pcm, samples: bundle.leadingSilenceSamples)
       let begin = ProcessInfo.processInfo.systemUptime
-      let mel = try features.extract(pcm)
+      let mel = try features.extract(audio)
       timing?("frontend", ProcessInfo.processInfo.systemUptime - begin)
       try diagnostic?("features", mel)
       guard !mel.isEmpty else {
@@ -360,7 +367,7 @@
           samples: pcm.count)
       }
       let physicalFrames = mel.count / 128
-      let validFrames = (pcm.count / 160 + 7) / 8
+      let validFrames = (audio.count / 160 + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= physicalFrames }) else {
         throw GraniteError.inputTooLong
       }
@@ -394,7 +401,7 @@
       }
       var subsamplingInputs = ["mel": melArray]
       if subsamplingUsesMasks {
-        let maskFrames = bundle.subsamplingValidMask ? pcm.count / 160 : physicalFrames
+        let maskFrames = bundle.subsamplingValidMask ? audio.count / 160 : physicalFrames
         for (i, divisor) in [2, 4, 8].enumerated() {
           var mask = [Float16](repeating: 0, count: capacity * 8 / divisor)
           for t in 0..<((maskFrames + divisor - 1) / divisor) { mask[t] = 1 }

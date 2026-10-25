@@ -13,7 +13,11 @@ private struct MemoryCheckpoint: Codable, Sendable {
 @main struct QwenASRBenchmark {
   static func main() async {
     setbuf(stdout, nil)
-    do { try await run() } catch {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }
@@ -224,7 +228,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       print(name, row.bytes)
     }
     checkpoint("before_specialization")
-    var model: AIModel? = try await AIModel.specialize(
+    var model: AIModel? = try await STTModelCache.load(
       contentsOf: asset, options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
     checkpoint("after_specialization")
     var functions: [String: InferenceFunction] = [:]

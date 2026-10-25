@@ -8,6 +8,15 @@ import os
 
 @main struct NanoBench {
   static func main() async throws {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
+      throw error
+    }
+  }
+  static func run() async throws {
     func option(_ name: String) -> String? {
       guard let i = CommandLine.arguments.firstIndex(of: name), i + 1 < CommandLine.arguments.count
       else { return nil }

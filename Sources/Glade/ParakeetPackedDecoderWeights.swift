@@ -1,9 +1,9 @@
 import Foundation
 import STTAccelerate
 
-/// Expands the publisher's INT6 tables without requantizing them. The large
+/// Expands the publisher's INT6/BF16 tables without requantizing them. The large
 /// embedding-to-LSTM table is derived once at load instead of being downloaded.
-enum PhononDecoderWeights {
+enum ParakeetPackedDecoderWeights {
   static func unpack(_ bytes: UnsafeRawPointer, rows: Int, columns: Int) -> [Float] {
     let count = rows * columns
     let packedBytes = ((count + 3) / 4) * 3
@@ -28,6 +28,16 @@ enum PhononDecoderWeights {
     return result
   }
 
+  static func unpackBFloat16(_ bytes: UnsafeRawPointer, count: Int) -> [Float] {
+    (0..<count).map {
+      Float(
+        bitPattern: UInt32(
+          UInt16(
+            littleEndian: bytes.loadUnaligned(
+              fromByteOffset: $0 * 2, as: UInt16.self))) << 16)
+    }
+  }
+
   private struct Record: Decodable {
     let offset: Int
     let bytes: Int
@@ -39,7 +49,13 @@ enum PhononDecoderWeights {
     let tensors: [String: Record]
   }
 
-  static func load(directory: URL) throws -> ([Float], [String: ParakeetCPUDecoder.Tensor]) {
+  static func load(directory: URL, storage: String) throws -> (
+    [Float], [String: ParakeetCPUDecoder.Tensor]
+  ) {
+    guard ["phonon-int6-v1", "packed-v1"].contains(storage) else {
+      throw GraniteError.invalidBundle("unsupported packed Parakeet decoder format")
+    }
+    let phonon = storage == "phonon-int6-v1"
     let metadata = try JSONDecoder().decode(
       Metadata.self,
       from: Data(contentsOf: directory.appendingPathComponent("decoder-packed.json")))
@@ -49,24 +65,27 @@ enum PhononDecoderWeights {
       "project_bias": [640], "head_bias": [8198],
       "bias_ih0": [2560], "bias_hh0": [2560], "bias_ih1": [2560], "bias_hh1": [2560],
     ]
-    guard metadata.format == "phonon-int6-decoder-v1",
+    guard metadata.format == (phonon ? "phonon-int6-decoder-v1" : "parakeet-packed-decoder-v1"),
       Set(metadata.tensors.keys) == Set(shapes.keys)
     else {
-      throw GraniteError.invalidBundle("unsupported Phonon decoder storage")
+      throw GraniteError.invalidBundle("unsupported packed Parakeet decoder storage")
     }
     let data = try Data(
-      contentsOf: directory.appendingPathComponent("decoder.i6"), options: .mappedIfSafe)
+      contentsOf: directory.appendingPathComponent(phonon ? "decoder.i6" : "decoder.bin"),
+      options: .mappedIfSafe)
     func tensor(_ name: String) throws -> [Float] {
       let record = metadata.tensors[name]!
       let shape = shapes[name]!
       let count = shape.reduce(1, *)
       let packedBytes = ((count + 3) / 4) * 3
-      let expectedBytes = shape.count == 2 ? packedBytes + shape[0] * 2 : count * 4
+      let matrix = shape.count == 2
+      let bfloat = matrix && !phonon && record.kind == "bfloat16"
+      let expectedBytes = matrix ? (bfloat ? count * 2 : packedBytes + shape[0] * 2) : count * 4
       guard record.shape == shape, record.bytes == expectedBytes, record.offset >= 0,
         record.offset <= data.count - expectedBytes,
-        record.kind == (shape.count == 2 ? "int6" : "float32")
+        record.kind == (matrix ? (bfloat ? "bfloat16" : "int6") : "float32")
       else {
-        throw GraniteError.invalidBundle("invalid Phonon decoder tensor \(name)")
+        throw GraniteError.invalidBundle("invalid packed Parakeet decoder tensor \(name)")
       }
       let result: [Float] = data.withUnsafeBytes { raw in
         let base = raw.baseAddress!.advanced(by: record.offset)
@@ -77,7 +96,8 @@ enum PhononDecoderWeights {
                 littleEndian: base.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self)))
           }
         }
-        return unpack(base, rows: shape[0], columns: shape[1])
+        return bfloat
+          ? unpackBFloat16(base, count: count) : unpack(base, rows: shape[0], columns: shape[1])
       }
       guard result.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
       return result

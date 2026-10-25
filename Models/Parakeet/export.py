@@ -70,6 +70,9 @@ def main():
     pcm, sr = sf.read(a.audio, dtype='float32')
     assert sr == 16000 and pcm.ndim == 1
     pcm = pcm[:min(len(pcm), (a.frames[0]*8-1)*160)]
+    leading = getattr(model, 'leading_silence_samples', 0)
+    if leading:
+        pcm = np.concatenate([np.zeros(leading, np.float32), pcm[:(a.frames[0]*8-1)*160-leading]])
     mel, mask = features(pcm, state)
     expected = encode(model, mel, mask)
     fixtures = [dict(samples=len(pcm), mel=mel, expected=expected)]
@@ -92,6 +95,8 @@ def main():
         bounded_norm_variance=a.bounded_norm_variance, accurate_silu=a.accurate_silu)
     if getattr(model, 'mask_subsampling_strides_only', False) or getattr(model, 'mask_subsampling_all', False):
         metadata['subsampling_valid_mask'] = True
+    if leading:
+        metadata['leading_silence_samples'] = leading
     if hasattr(model, 'vad_weights'):
         metadata['vad'] = dict(block_seconds=120,hidden_size=128,context_kernel=5,
             threshold=.5,minimum_speech_seconds=.1,minimum_gap_seconds=.1,

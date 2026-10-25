@@ -7,7 +7,11 @@ import Synchronization
 @main struct CohereBenchmark {
   static func main() async {
     setbuf(stdout, nil)
-    do { try await run() } catch {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
       exit(1)
     }

@@ -79,6 +79,11 @@ def load_ultra(directory):
 
 def load(directory, *, memory_map=True):
     directory = Path(directory)
+    if (directory/'bark-source.json').exists():
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from Bark.reference import load as load_bark
+        return load_bark(directory)
     if (directory/'model.fermion').exists():
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

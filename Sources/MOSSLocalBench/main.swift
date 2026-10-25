@@ -39,6 +39,15 @@ import Synchronization
     var audio: TTSAudio { TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2) }
   }
   static func main() async throws {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
+      throw error
+    }
+  }
+  static func run() async throws {
     let arguments = Array(CommandLine.arguments.dropFirst())
     func option(_ name: String) -> String? {
       guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else {

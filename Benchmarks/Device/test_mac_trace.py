@@ -158,10 +158,11 @@ class MacTraceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as path:
             fixture = TraceFixture(Path(path))
             audio = fixture.root / "speech.wav"
-            fixture.execute(["--audio", str(audio)])
+            fixture.execute(["--audio", str(audio), "--encoder-concurrency", "1"])
             capture = json.loads((fixture.output / "capture.json").read_text())
             command = capture["command"]
             self.assertEqual(command[command.index("--audio") + 1], str(audio))
+            self.assertEqual(command[command.index("--encoder-concurrency") + 1], "1")
             self.assertEqual(fixture.events[:4],
                              ["measured", "profiler-stopped", "target-released", "copied"])
 

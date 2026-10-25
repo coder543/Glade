@@ -103,7 +103,11 @@ public struct STTModelPlacement: Codable, Sendable, Equatable {
   #if canImport(CoreAI)
     /// Inspect an already-specialized model without running it or changing caches.
     public static func inspect(_ model: AIModel) -> Self {
-      guard let entry = entry(from: model.bookmarkData) else {
+      inspect(bookmark: model.bookmarkData)
+    }
+
+    static func inspect(bookmark: Data) -> Self {
+      guard let entry = entry(from: bookmark) else {
         return .unknown("Unrecognized model bookmark")
       }
       var size = 0

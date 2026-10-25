@@ -14,6 +14,7 @@ enum GraphProbe {
       let output_shape: [Int]
       let active_positions: Int
       let capture_path: String?
+      let invalidate_cache: Bool?
     }
     let spec = try JSONDecoder().decode(Spec.self, from: Data(contentsOf: manifest))
     let root = manifest.deletingLastPathComponent()
@@ -29,11 +30,15 @@ enum GraphProbe {
       view.copyElements(fromContentsOf: values)
       inputs[name] = array
     }
+    let asset = URL(filePath: spec.asset)
+    let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+    if spec.invalidate_cache == true {
+      try STTModelCache.deleteEntry(for: asset, options: options)
+    }
     let start = ProcessInfo.processInfo.systemUptime
     print("Preparing graph", spec.function)
     let model = try await STTModelCache.load(
-      contentsOf: URL(filePath: spec.asset),
-      options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+      contentsOf: asset, options: options)
     guard let function = try model.loadFunction(named: spec.function) else {
       throw GraniteError.missingOutput(spec.function)
     }
@@ -89,6 +94,7 @@ enum GraphProbe {
     try JSONSerialization.data(
       withJSONObject: [
         "preparation_seconds": preparation, "seconds": timings,
+        "model_specific_cache_entry_invalidated": spec.invalidate_cache == true,
         "relative_rms": rms,
         "placement": try JSONSerialization.jsonObject(with: JSONEncoder().encode(placement)),
       ],

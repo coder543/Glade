@@ -9,6 +9,17 @@ import Testing
   #expect(Set(models.map(\.id)).count == models.count)
   #expect(models.allSatisfy { $0.prefix.isEmpty || $0.prefix.hasSuffix("/") })
 }
+
+@Test(arguments: ["bark-plus", "bark-pro"])
+func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) throws {
+  let model = try GladeModelCatalog.model(id)
+  #expect(model.family == .parakeet && model.task == .asr)
+  #expect(model.prefix.isEmpty)
+  #expect(model.includes("decoder.bin"))
+  #expect(model.includes("decoder-packed.json"))
+  #expect(model.includes("encoder_5.aimodel/main.mlirb"))
+  #expect(!model.includes("coreml/encoder.mlpackage/weights.bin"))
+}
 @Test func streamingFileOptionsNeverSilentlyIgnoreAlignmentOrScheduling() throws {
   var options = ASROptions()
   options.wordTimings = .requested

@@ -86,6 +86,33 @@ followed by a new cached process. These timings exclude warmup and transcription
 See [preparation evidence](../Benchmarks/RELEASES.md) and
 [Granite 4.1 startup experiments](../Benchmarks/Granite/RESULTS.md#ahead-of-time-compilation-on-m3).
 
+## Durable preparation history
+
+Glade's Core AI and Core ML model-loading paths automatically record preparation. The
+history lives in Application Support under
+`Glade/ModelPreparation/<app-bundle-identifier-or-process-name>.jsonl` and remains
+across app launches. Hosts can select a different diagnostics directory with
+`ModelPreparationLog.setDirectory(_:)`, obtain its path with
+`ModelPreparationLog.fileURL`, and read events with `ModelPreparationLog.read()`.
+
+Each attempt records its asset path, Core AI asset hash when available, requested
+compute options, available functions, OS, elapsed time and outcome. Calls lasting
+at least five seconds write an initial record and periodic elapsed-time records,
+so an interrupted compilation leaves evidence. Failures and cancellations are
+retained even when fast. Successful Core AI calls under five seconds are omitted
+only when the inspected cache artifact predates the call; fresh or unknown cache
+evidence is retained. Core ML does not expose equivalent cache evidence, so its
+loads are retained. Artifact timestamps are evidence, not proof of a cache hit.
+
+Elapsed time covers the framework preparation call, including cache access and
+framework work; it is not a compiler CPU-time measurement. Cache inspection and
+append-only, synchronized writes run on a separate serial queue without delaying
+model completion. Hosts exporting diagnostics or controlling process shutdown
+can `await ModelPreparationLog.flush()` to drain queued writes. A forced process
+termination can lose the most recent queued event; previously synchronized
+records survive, and the reader tolerates an incomplete final line. No audio,
+transcript or device nickname is collected.
+
 ## Measured iPhone performance
 
 iPhone 15 Pro Max, iOS 27, Release runtime. Three-run medians on the

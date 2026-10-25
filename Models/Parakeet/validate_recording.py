@@ -4,6 +4,7 @@ import json
 import time
 from pathlib import Path
 import soundfile as sf
+import numpy as np
 import torch
 from reference import load, features, encode, decode, vocabulary, identity
 
@@ -32,7 +33,11 @@ def main():
     records = []
     for index, (start, count) in enumerate(plan):
         begin = time.perf_counter()
-        mel, mask = features(pcm[start:start+count], weights)
+        utterance = pcm[start:start+count]
+        leading = getattr(model, 'leading_silence_samples', 0)
+        if leading:
+            utterance = np.concatenate([np.zeros(leading, np.float32), utterance])
+        mel, mask = features(utterance, weights)
         encoded = encode(model, mel, mask)
         assert torch.isfinite(encoded).all()
         ids, times, durations = decode(model, encoded, return_durations=True)
@@ -42,6 +47,7 @@ def main():
         print(f'{index+1}/{len(plan)}: {record["seconds"]:.3f}s {record["text"]}', flush=True)
     report = dict(backend='FP32 checkpoint reference, CPU', repository=identity(model)[0], revision=identity(model)[1],
                   audio=str(a.audio), chunk_plan=str(a.chunks), chunks=records,
+                  leading_silence_samples=getattr(model, 'leading_silence_samples', 0),
                   text=' '.join(r['text'] for r in records),
                   note='Accuracy oracle; not an optimized reference timing benchmark.')
     a.output.write_text(json.dumps(report, indent=2)+'\n')

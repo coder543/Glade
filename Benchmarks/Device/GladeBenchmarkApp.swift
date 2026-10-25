@@ -118,13 +118,16 @@ import os
           display.text = error.localizedDescription
           let diagnostics = CoreAIModelAsset.diagnosticDescription(error)
           let output = DeviceBenchmark.option("--output") ?? "benchmark-result.json"
-          try? DeviceBenchmark.write(
-            ["error": display.text, "diagnostics": diagnostics],
-            to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
+          if DeviceBenchmark.option("--benchmark-plan") == nil {
+            try? DeviceBenchmark.write(
+              ["error": display.text, "diagnostics": diagnostics],
+              to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
+          }
           print("STT benchmark failed: \(display.text)")
           print(diagnostics)
           exitCode = 1
         }
+        await ModelPreparationLog.flush()
         screenSleep.setScreenSleepDisabled(false)
         if ProcessInfo.processInfo.arguments.contains("--exit-after-run") {
           try? await Task.sleep(for: .seconds(2))
@@ -218,6 +221,107 @@ private actor BatchBenchmarkRuntime: STTBatchTranscribing {
 }
 
 enum DeviceBenchmark {
+  @TaskLocal static var invocationArguments: [String]?
+  static var arguments: [String] { invocationArguments ?? ProcessInfo.processInfo.arguments }
+
+  private struct Plan: Decodable {
+    struct Job: Decodable {
+      let model: String
+      let audio: String
+      let output: String
+      let runs: Int
+      let verify: Bool?
+      let encoderConcurrency: Int?
+    }
+    let jobs: [Job]
+  }
+
+  /// Keep a single foreground/idle-prevention lifetime across related TDT
+  /// recording checks. Exiting after each long preparation can immediately
+  /// lock a phone whose ordinary idle deadline has already elapsed.
+  private static func runPlan(_ path: String, progress: @escaping @Sendable (String) async -> Void)
+    async throws -> String
+  {
+    let summary = option("--output") ?? "benchmark-plan.json"
+    func requireBasename(_ value: String) throws {
+      guard !value.isEmpty, !value.contains("/"), value != ".", value != ".." else {
+        throw GraniteError.invalidBundle("Benchmark plan paths must be Documents basenames")
+      }
+    }
+    try requireBasename(path)
+    try requireBasename(summary)
+    let plan = try JSONDecoder().decode(
+      Plan.self, from: Data(contentsOf: URL.documentsDirectory.appending(path: path)))
+    guard (1...16).contains(plan.jobs.count), Set(plan.jobs.map(\.output)).count == plan.jobs.count
+    else {
+      throw GraniteError.invalidBundle("Invalid or duplicate benchmark plan jobs")
+    }
+    for job in plan.jobs {
+      for value in [job.model, job.audio, job.output] { try requireBasename(value) }
+      guard (1...100).contains(job.runs) else {
+        throw GraniteError.invalidBundle("Invalid benchmark repetition count")
+      }
+      if let concurrency = job.encoderConcurrency, !(1...4).contains(concurrency) {
+        throw GraniteError.invalidBundle("Invalid encoder concurrency")
+      }
+      let metadata =
+        try JSONSerialization.jsonObject(
+          with: Data(
+            contentsOf: URL.documentsDirectory.appending(path: job.model + "/metadata.json")))
+        as? [String: Any]
+      guard metadata?["format"] as? String == "parakeet-tdt-coreai-v1" else {
+        throw GraniteError.invalidBundle(
+          "The recording plan currently supports Core AI TDT bundles")
+      }
+    }
+    let inputs = Set(
+      ([path, "jfk_rice_16k_20s.wav"] + plan.jobs.flatMap { [$0.model, $0.audio] })
+        .map { $0.precomposedStringWithCanonicalMapping.lowercased() })
+    let suffixes = [
+      "", ".error.json", ".progress.json", ".preparation.json", ".stages.json",
+      ".probabilities.f32",
+    ]
+    let destinations = (plan.jobs.map(\.output) + [summary]).flatMap { output in
+      suffixes.map { output + $0 }
+    }
+    let keys = destinations.map { $0.precomposedStringWithCanonicalMapping.lowercased() }
+    guard Set(keys).count == keys.count, inputs.isDisjoint(with: keys),
+      destinations.allSatisfy({
+        !FileManager.default.fileExists(atPath: URL.documentsDirectory.appending(path: $0).path)
+      })
+    else {
+      throw GraniteError.invalidBundle(
+        "Benchmark outputs must be new paths distinct from every input and report")
+    }
+    for job in plan.jobs {
+      var args = [
+        "--model", job.model, "--audio", job.audio, "--output", job.output, "--runs",
+        String(job.runs),
+      ]
+      if job.verify == true { args.append("--verify-bundle") }
+      if let concurrency = job.encoderConcurrency {
+        args += ["--encoder-concurrency", String(concurrency)]
+      }
+      try await $invocationArguments.withValue(args) {
+        do {
+          _ = try await run(progress: progress)
+        } catch {
+          try? write(
+            [
+              "error": error.localizedDescription,
+              "diagnostics": CoreAIModelAsset.diagnosticDescription(error),
+            ],
+            to: URL.documentsDirectory.appending(path: job.output + ".error.json"))
+          throw error
+        }
+      }
+    }
+    try write(
+      ["complete": true, "reports": plan.jobs.map(\.output)],
+      to: URL.documentsDirectory.appending(path: summary))
+    return "Benchmark plan completed."
+  }
+
   #if DEBUG
     static let hostBuildConfiguration = "Debug"
   #else
@@ -264,7 +368,7 @@ enum DeviceBenchmark {
   }
   static let signposter = OSSignposter(subsystem: "Glade", category: "DeviceBenchmark")
   static func option(_ key: String) -> String? {
-    let args = ProcessInfo.processInfo.arguments
+    let args = arguments
     guard let index = args.firstIndex(of: key), index + 1 < args.count else { return nil }
     return args[index + 1]
   }
@@ -326,6 +430,7 @@ enum DeviceBenchmark {
   }
   static func run(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
     setbuf(stdout, nil)
+    if let plan = option("--benchmark-plan") { return try await runPlan(plan, progress: progress) }
     guard ["default", "fastPrediction"].contains(option("--coreml-strategy") ?? "fastPrediction")
     else {
       throw GraniteError.invalidBundle("--coreml-strategy must be default or fastPrediction")
@@ -343,7 +448,7 @@ enum DeviceBenchmark {
       return try installNemotronPreview(source: source)
     }
     #if os(watchOS)
-      if ProcessInfo.processInfo.arguments.contains("--watch-catchup") {
+      if arguments.contains("--watch-catchup") {
         return try await WatchCatchupBenchmark.run(progress: progress)
       }
     #endif
@@ -385,7 +490,7 @@ enum DeviceBenchmark {
       modelDirectory = root.appendingPathComponent(modelName)
     }
     var freshDirectory: URL?
-    if ProcessInfo.processInfo.arguments.contains("--fresh-coreml-source") {
+    if arguments.contains("--fresh-coreml-source") {
       let copy = root.appendingPathComponent("CoreMLPreparation-" + UUID().uuidString)
       try FileManager.default.copyItem(at: modelDirectory, to: copy)
       modelDirectory = copy
@@ -431,7 +536,7 @@ enum DeviceBenchmark {
     }
     defer { sampler.cancel() }
     var verifiedFiles = 0
-    if ProcessInfo.processInfo.arguments.contains("--verify-bundle") {
+    if arguments.contains("--verify-bundle") {
       state.withLock { $0.phase = "Verifying model files" }
       verifiedFiles = try verify(modelDirectory)
       print(
@@ -460,7 +565,7 @@ enum DeviceBenchmark {
         options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
       print("Invalidated requested ANE-preferred asset cache:", name)
     }
-    let isNative = ProcessInfo.processInfo.arguments.contains("--native")
+    let isNative = arguments.contains("--native")
     let metadata =
       isNative
       ? nil
@@ -491,6 +596,16 @@ enum DeviceBenchmark {
     let isCoreMLParakeet = format == "parakeet-tdt-coreml-v1"
     let parakeetBundle =
       format == "parakeet-tdt-coreai-v1" ? try ParakeetModelBundle(directory: modelDirectory) : nil
+    let encoderConcurrency: Int?
+    if let raw = option("--encoder-concurrency") {
+      guard let value = Int(raw), (1...4).contains(value), parakeetBundle != nil else {
+        throw GraniteError.invalidBundle(
+          "--encoder-concurrency requires a Core AI TDT bundle and a value from 1 through 4")
+      }
+      encoderConcurrency = value
+    } else {
+      encoderConcurrency = nil
+    }
     let hybridBundle =
       format == "parakeet-hybrid-coreai-v1"
       ? try ParakeetHybridModelBundle(directory: modelDirectory) : nil
@@ -512,7 +627,7 @@ enum DeviceBenchmark {
           "--coreml-hybrid needs a relative diagnostic directory and Parakeet hybrid bundle")
       }
     }
-    let cpuOnly = ProcessInfo.processInfo.arguments.contains("--cpu-only")
+    let cpuOnly = arguments.contains("--cpu-only")
     if cpuOnly && hybridBundle == nil && !isCoreMLParakeet {
       throw GraniteError.invalidBundle(
         "--cpu-only requires a Parakeet hybrid or experimental Core ML bundle")
@@ -555,7 +670,7 @@ enum DeviceBenchmark {
       }
       await progress(label)
     }
-    let arguments = ProcessInfo.processInfo.arguments
+    let arguments = arguments
     let retainAllShapes: Bool? =
       arguments.contains("--all-shapes")
       ? true
@@ -594,7 +709,9 @@ enum DeviceBenchmark {
         timing: { name, seconds in stageTimings.withLock { $0[name, default: []].append(seconds) } }
       )
     } else if let parakeetBundle {
-      base = try parakeetBundle.makeTranscriber(preparationProgress: preparationProgress)
+      base = try parakeetBundle.makeTranscriber(
+        encoderConcurrency: encoderConcurrency,
+        preparationProgress: preparationProgress)
     } else if let hybridBundle {
       guard
         let mode = ParakeetDecodingMode(
@@ -686,7 +803,7 @@ enum DeviceBenchmark {
       try await Task.sleep(for: .seconds(settle))
       print("Settled preparation memory", memorySnapshot())
     }
-    if ProcessInfo.processInfo.arguments.contains("--prepare-only") {
+    if arguments.contains("--prepare-only") {
       try write(
         [
           "complete": true, "prepare_only": true, "load_seconds": preparation,
@@ -776,6 +893,10 @@ enum DeviceBenchmark {
         ? "native mixed precision"
         : turboBundle?.activationPrecision ?? bundle?.activationPrecision ?? "fp16",
       "bundle_metadata": metadata ?? [:],
+      "parakeet_encoder_concurrency": parakeetBundle.map {
+        encoderConcurrency ?? $0.runtimePolicy?.encoderConcurrency
+          ?? 1
+      } as Any? ?? NSNull(),
       "shape_residency": activeShapes ? "selected" : "all",
       "os": ProcessInfo.processInfo.operatingSystemVersionString,
       "device_architecture": AIModel.deviceArchitectureName,
@@ -836,7 +957,7 @@ enum DeviceBenchmark {
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
     guard Int(option("--runs") ?? "1") == 1,
-      !ProcessInfo.processInfo.arguments.contains("--prepare-only"),
+      !arguments.contains("--prepare-only"),
       option("--trace-ready-file") == nil,
       let audioName = option("--audio"), let vadName = option("--vad")
     else {
@@ -1343,7 +1464,7 @@ extension DeviceBenchmark {
     try await aligner.prepare()
     let load = ProcessInfo.processInfo.systemUptime - loadStart
     let loadMemory = memorySnapshot()
-    if ProcessInfo.processInfo.arguments.contains("--mfa-watch-live") {
+    if arguments.contains("--mfa-watch-live") {
       guard
         let group = FileManager.default.containerURL(
           forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
@@ -1436,7 +1557,7 @@ extension DeviceBenchmark {
         "id": input.id, "audio_seconds": duration, "seconds": times,
         "words": words.map { ["text": $0.text, "start": $0.startSeconds, "end": $0.endSeconds] },
       ])
-      if ProcessInfo.processInfo.arguments.contains("--mfa-live-control"), let gold = input.gold {
+      if arguments.contains("--mfa-live-control"), let gold = input.gold {
         var cutoff = 1.12
         while cutoff < duration {
           let selected = gold.filter { $0.end <= cutoff - 0.1 && $0.start >= max(0, cutoff - 8) }

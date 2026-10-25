@@ -18,6 +18,10 @@ import Synchronization
     let playbackSeconds, bufferedThroughSeconds, completedThroughSeconds: Double
   }
   static func main() async {
+    await run()
+    await ModelPreparationLog.flush()
+  }
+  static func run() async {
     do {
       let args = CommandLine.arguments
       func option(_ name: String) -> String? {
@@ -433,6 +437,7 @@ import Synchronization
       )
       try await runtime.unload()
     } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

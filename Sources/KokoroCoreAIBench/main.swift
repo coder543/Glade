@@ -6,6 +6,10 @@ import Synchronization
 
 @main struct KokoroBenchmark {
   static func main() async {
+    await run()
+    await ModelPreparationLog.flush()
+  }
+  static func run() async {
     do {
       let args = CommandLine.arguments
       func option(_ key: String) -> String? {
@@ -196,6 +200,7 @@ import Synchronization
       }
       try await synth.unload()
     } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

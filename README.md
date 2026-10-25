@@ -104,6 +104,7 @@ licenses are listed in each model card.
 | [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-glade) | Multilingual, chunks up to 35 seconds | Separate alignment pass |
 | [Qwen3-ASR 1.7B](https://huggingface.co/coder543/qwen3-asr-1.7b-glade) | Multilingual, 30-second chunks | Separate alignment pass |
 | [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-glade) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |
+| [Underdog Bark 3.0 Plus and Pro](Models/Bark/README.md) | English, quiet-boundary chunks up to 60 seconds | Native TDT |
 | [Parakeet TDT V2](https://huggingface.co/coder543/parakeet-v2-glade) | English, `fast/` and `quality/` | Native TDT |
 | [Parakeet TDT V3](https://huggingface.co/coder543/parakeet-v3-glade) | Multilingual, `fast/` and `quality/` | Native TDT |
 | [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/coder543/granite-speech-5.0-470m-turboctc-glade) | English, French, German, Spanish, Portuguese, Italian, Japanese; pause-aware chunks up to 60 seconds | Native CTC |
@@ -205,6 +206,8 @@ qualification results on one input, not an accuracy ranking.
 | Cohere Transcribe, cuts ≤35s | 0.411 s | 11.949 s | 91.7× |
 | Qwen3-ASR 1.7B, 30s | 1.645 s | 38.354 s | 28.6× |
 | Parakeet Ultra, native VAD cuts ≤30s | 0.192 s | 2.462 s | 444.9× |
+| Bark 3.0 Plus, quiet cuts ≤60s | 0.352 s | 3.937 s | 278.2× |
+| Bark 3.0 Pro, quiet cuts ≤60s | 0.342 s | 4.157 s | 263.5× |
 | Parakeet V2 fast, 15s | 0.150 s | 1.876 s | 584.0× |
 | Parakeet V2 quality, 240s | 0.153 s | 6.257 s | 175.0× |
 | Parakeet V3 fast, 15s | 0.129 s | 1.942 s | 563.9× |
@@ -218,6 +221,8 @@ Most rows include frontend, encoder and decoding, but exclude file reading and
 chunk planning. Granite 4.1 includes Silero planning; the 110M rows include file
 reading and planning. Ultra's full-file VAD adds 0.325 s beyond the listed time.
 Qwen's row is one final-bundle verification pass; other rows use warmed medians.
+Bark's [qualification notes](Models/Bark/README.md) include exact source-token
+parity on the tested cuts and separate placement captures.
 The [full measurement notes](Documentation/Performance.md) retain these scope
 and thermal differences, iPhone results, streaming results, and preparation tables.
 
@@ -228,6 +233,8 @@ invalidated by the OS. Offline compilation has not demonstrated a useful
 first-load improvement for the tested releases, so published Core AI bundles
 contain source assets. See [preparation measurements](Documentation/Performance.md)
 and [AoT experiments](Benchmarks/AOT.md).
+Glade also keeps a [durable preparation history](Documentation/Performance.md#durable-preparation-history)
+for diagnosing slow or interrupted loads across app launches.
 
 ## Development and evidence
 

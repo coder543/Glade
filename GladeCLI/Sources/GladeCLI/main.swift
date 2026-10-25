@@ -82,10 +82,12 @@ import MLX
     do {
       try await operation.value
       interrupt.cancel()
+      await ModelPreparationLog.flush()
     } catch {
       interrupt.cancel()
       let cancelled = operation.isCancelled || error is CancellationError
       diagnostic(cancelled ? "Cancelled" : error.localizedDescription)
+      await ModelPreparationLog.flush()
       exit(cancelled ? 130 : 1)
     }
   }

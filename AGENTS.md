@@ -24,6 +24,9 @@
   `python3 Scripts/check-swift-format.py` to validate formatting before committing.
 - Run builds, test sessions and model measurements sequentially. Do not create
   simulators or run iPhone tests without the user's request.
+- After all requested physical-device checks and report retrieval are complete,
+  uninstall the temporary Glade Benchmark app. Preserve client apps and shared
+  model storage. Reports identify hardware models, never personal device names.
 - Record first compilation separately from cached load and inference. ANE
   prediction intervals demonstrate execution, not arithmetic utilization.
 - Use bounded input buffers. Keep transcript callbacks ordered.

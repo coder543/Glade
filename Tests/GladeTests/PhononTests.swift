@@ -64,7 +64,7 @@ private let pausePolicy = PhononChunkingConfiguration(
   }
   for scale in scales { bytes += [UInt8(scale.bitPattern & 255), UInt8(scale.bitPattern >> 8)] }
   let actual = bytes.withUnsafeBytes {
-    PhononDecoderWeights.unpack($0.baseAddress! + 1, rows: 3, columns: 3)
+    ParakeetPackedDecoderWeights.unpack($0.baseAddress! + 1, rows: 3, columns: 3)
   }
   #expect(actual == codes.indices.map { Float(codes[$0]) * Float(scales[$0 / 3]) })
 }

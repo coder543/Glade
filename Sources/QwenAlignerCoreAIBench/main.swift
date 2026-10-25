@@ -23,7 +23,11 @@ private func footprint() -> UInt64 {
   }
   static func main() async {
     setbuf(stdout, nil)
-    do { try await run() } catch {
+    do {
+      try await run()
+      await ModelPreparationLog.flush()
+    } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

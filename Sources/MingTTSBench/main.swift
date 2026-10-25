@@ -6,6 +6,10 @@ import Synchronization
 
 @main struct MingBenchmark {
   static func main() async {
+    await run()
+    await ModelPreparationLog.flush()
+  }
+  static func run() async {
     setbuf(stdout, nil)
     do {
       let args = CommandLine.arguments
@@ -192,6 +196,7 @@ import Synchronization
       }
       try await runtime.unload()
     } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

@@ -9,6 +9,10 @@ import Synchronization
 /// inference is enabled by the unit-test targets.
 @main struct TTSSessionBenchmark {
   static func main() async {
+    await run()
+    await ModelPreparationLog.flush()
+  }
+  static func run() async {
     do {
       let args = CommandLine.arguments
       func option(_ key: String) -> String? {
@@ -177,6 +181,7 @@ import Synchronization
       try await backend.unload()
       print("\(metrics.audioSeconds)s audio in \(metrics.wallSeconds)s including loading")
     } catch {
+      await ModelPreparationLog.flush()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }
