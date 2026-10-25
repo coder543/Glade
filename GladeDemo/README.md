@@ -54,7 +54,8 @@ source sequence rate, excluding initial preparation and full-buffer idle time.
 Queued streaming audio drains through the same player after generation finishes;
 it is not interrupted to reopen the saved WAV. The player supports pause/resume
 and seeking once generation completes. Audio and input text can be copied/shared. Phased/resident
-execution, batching, speed where supported, and English MFA timings are selectable.
+execution, speed where supported, and English MFA timings are selectable. Glade
+automatically batches native text fragments and submitted jobs.
 
 Settings manages independent demo downloads through SwiftModelHub, resolving
 latest Hugging Face main once per transfer and verifying file hashes. Updates

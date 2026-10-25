@@ -35,11 +35,13 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
   import os
 
   public actor MingTTSSynthesizer: TTSSynthesizing {
-    private struct Cache {
+    struct Cache {
       var keys, values: NDArray
-      var position = 0
-      var retained = 0
+      var position = [0]
+      var retained = [0]
     }
+    public let maximumBatchSize: Int
+    public private(set) var lastMaximumBatchSize: Int?
     private let bundle: MingTTSModelBundle
     private let prompt: MingTTSPrompt
     private let textProcessor: MingTTSTextProcessor
@@ -59,6 +61,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       conditioning: MingTTSVoiceConditioning? = nil,
       speaker: MingTTSSpeakerConditioning? = nil,
       computePolicy: MOSSCodecComputePolicy? = nil,
+      maximumBatchSize: Int? = nil,
       timing: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
       self.bundle = bundle
@@ -66,6 +69,11 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       self.conditioning = conditioning
       self.speaker = speaker
       self.timing = timing
+      let maximumBatchSize = maximumBatchSize ?? bundle.batchSizes.last!
+      guard bundle.batchSizes.contains(maximumBatchSize) else {
+        throw TTSError.invalidRequest("Unsupported Ming batch size")
+      }
+      self.maximumBatchSize = maximumBatchSize
       compute =
         computePolicy
         ?? (bundle.metadata.preferred_compute_unit_kind == "gpu"
@@ -239,11 +247,17 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       {
         try Task.checkCancellation()
         let start = ProcessInfo.processInfo.systemUptime
+        let names = asset.functions.map(\.name).filter { name in
+          guard let suffix = name.split(separator: "_").last, let lanes = Int(suffix) else {
+            return true
+          }
+          return lanes <= maximumBatchSize
+        }
         let loaded = try await CoreAIModelAsset.loadFunctions(
           asset: CoreAIModelAsset.required(in: bundle.directory, named: asset.name),
           options: compute == .cpu
             ? .cpuOnly : SpecializationOptions(preferredComputeUnitKind: unit),
-          names: asset.functions.map(\.name), onRetry: { _ in })
+          names: names, onRetry: { _ in })
         for (entry, function) in loaded { functions[asset.name + "/" + entry] = function }
         timing?("prepare/" + asset.name, ProcessInfo.processInfo.systemUptime - start)
       }
@@ -274,45 +288,56 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       return result
     }
-    private func cache(layers: Int, capacity: Int) -> Cache {
+    private func cache(layers: Int, capacity: Int, lanes: Int = 1) -> Cache {
       Cache(
-        keys: Self.zeros([1, layers * 128, 1, capacity]),
-        values: Self.zeros([1, layers * 128, 1, capacity]))
+        keys: Self.zeros([1, layers * 128, lanes, capacity]),
+        values: Self.zeros([1, layers * 128, lanes, capacity]),
+        position: Array(repeating: 0, count: lanes), retained: Array(repeating: 0, count: lanes))
     }
     private func run(
       _ name: String, entry: String, hidden: NDArray, count: Int, window: Int?,
       state: inout Cache
     ) async throws -> (NDArray, NDArray?) {
+      let lanes = hidden.shape[2]
+      let entry = lanes == 1 ? entry : entry + "_\(lanes)"
       guard let function = functions[name + "/" + entry] else {
         throw TTSError.invalidRequest("Ming graph is not prepared: \(name)/\(entry)")
       }
       let positions = hidden.shape[3]
       let capacity = state.keys.shape[3]
       guard count > 0, count <= positions, count <= capacity,
-        window != nil || state.position + count <= capacity
+        state.position.count == lanes, state.retained.count == lanes,
+        state.keys.shape[2] == lanes,
+        window != nil || state.position.allSatisfy({ $0 + count <= capacity })
       else {
         throw TTSError.invalidRequest("Ming context capacity exceeded")
       }
-      var cos = [Float16](repeating: 0, count: 64 * positions)
+      var cos = [Float16](repeating: 0, count: 64 * lanes * positions)
       var sin = cos
       for channel in 0..<64 {
         let frequency = pow(1_000_000.0, -Double(channel % 32) / 32)
-        for t in 0..<positions {
-          let angle = Double(state.position + t) * frequency
-          cos[channel * positions + t] = Float16(Foundation.cos(angle))
-          sin[channel * positions + t] = Float16(Foundation.sin(angle))
+        for lane in 0..<lanes {
+          for t in 0..<positions {
+            let angle = Double(state.position[lane] + t) * frequency
+            cos[(channel * lanes + lane) * positions + t] = Float16(Foundation.cos(angle))
+            sin[(channel * lanes + lane) * positions + t] = Float16(Foundation.sin(angle))
+          }
         }
       }
-      var mask = [Float16](repeating: -40000, count: (capacity + positions) * positions)
-      for key in 0..<(capacity + count) {
-        let valid = key >= capacity || key < state.retained
-        guard valid else { continue }
-        let absolute =
-          key >= capacity ? state.position + key - capacity : state.position - state.retained + key
-        for query in 0..<positions {
-          let distance = state.position + query - absolute
-          if distance >= 0 && (window == nil || distance < window!) {
-            mask[key * positions + query] = 0
+      var mask = [Float16](repeating: -40000, count: (capacity + positions) * lanes * positions)
+      for lane in 0..<lanes {
+        for key in 0..<(capacity + count) {
+          let valid = key >= capacity || key < state.retained[lane]
+          guard valid else { continue }
+          let absolute =
+            key >= capacity
+            ? state.position[lane] + key - capacity
+            : state.position[lane] - state.retained[lane] + key
+          for query in 0..<positions {
+            let distance = state.position[lane] + query - absolute
+            if distance >= 0 && (window == nil || distance < window!) {
+              mask[(key * lanes + lane) * positions + query] = 0
+            }
           }
         }
       }
@@ -322,17 +347,17 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         "\(name, privacy: .public)/\(entry, privacy: .public)")
       defer { signposter.endInterval("Transformer", interval) }
       var output = try await function.run(inputs: [
-        "hidden": hidden, "cos": Self.array(cos, [1, 64, 1, positions]),
-        "sin": Self.array(sin, [1, 64, 1, positions]),
-        "mask": Self.array(mask, [1, capacity + positions, 1, positions]),
+        "hidden": hidden, "cos": Self.array(cos, [1, 64, lanes, positions]),
+        "sin": Self.array(sin, [1, 64, lanes, positions]),
+        "mask": Self.array(mask, [1, capacity + positions, lanes, positions]),
         "keys": state.keys, "values": state.values,
       ])
       guard let hidden = output.remove("hidden")?.ndArray,
         let keys = output.remove("next_keys")?.ndArray,
         let values = output.remove("next_values")?.ndArray,
         hidden.scalarType == .float16, keys.scalarType == .float16, values.scalarType == .float16,
-        hidden.shape == [1, 896, 1, positions],
-        keys.shape == [1, state.keys.shape[1], 1, positions],
+        hidden.shape == [1, 896, lanes, positions],
+        keys.shape == [1, state.keys.shape[1], lanes, positions],
         values.shape == keys.shape
       else {
         throw TTSError.invalidRequest("Missing or incorrectly shaped Ming transformer outputs")
@@ -340,16 +365,16 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       let extra = output.remove(name.hasPrefix("language") ? "stop_logits" : "spectrum")?.ndArray
       if let extra {
         guard extra.scalarType == .float16,
-          extra.shape == [1, name.hasPrefix("language") ? 2 : 3530, 1, positions]
+          extra.shape == [1, name.hasPrefix("language") ? 2 : 3530, lanes, positions]
         else {
           throw TTSError.invalidRequest("Incorrectly shaped Ming output projection")
         }
       }
-      let drop = max(0, state.retained + count - capacity)
+      let drop = state.retained.map { max(0, $0 + count - capacity) }
       Self.append(keys, to: &state.keys, retained: state.retained, drop: drop, count: count)
       Self.append(values, to: &state.values, retained: state.retained, drop: drop, count: count)
-      state.retained = min(capacity, state.retained + count)
-      state.position += count
+      state.retained = state.retained.map { min(capacity, $0 + count) }
+      state.position = state.position.map { $0 + count }
       timing?(name + "/" + entry, ProcessInfo.processInfo.systemUptime - started)
       return (hidden, extra)
     }
@@ -373,66 +398,84 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return result
     }
     private func aggregate(_ latent: [Float]) async throws -> [Float] {
-      guard let function = functions["aggregator/main"] else { throw TTSError.busy }
+      try await aggregateBatch([latent])[0]
+    }
+    private func aggregateBatch(_ latents: [[Float]]) async throws -> [[Float]] {
+      let lanes = latents.count
+      let entry = lanes == 1 ? "main" : "main_\(lanes)"
+      guard let function = functions["aggregator/" + entry] else { throw TTSError.busy }
       let start = ProcessInfo.processInfo.systemUptime
-      let interval = signposter.beginInterval("Audio aggregator", id: signposter.makeSignpostID())
+      let interval = signposter.beginInterval(
+        "Audio aggregator", id: signposter.makeSignpostID(), "\(entry, privacy: .public)")
       defer { signposter.endInterval("Audio aggregator", interval) }
       var output = try await function.run(inputs: [
-        "latent": Self.array(latent.map(Float16.init), [1, 64, 1, 1])
+        "latent": Self.laneRows(latents, width: 64, positions: 1)
       ])
       guard let value = output.remove("hidden")?.ndArray, value.scalarType == .float16,
-        value.shape == [1, 896, 1, 1]
-      else {
-        throw TTSError.invalidRequest("Missing Ming audio embedding")
-      }
-      timing?("aggregator", ProcessInfo.processInfo.systemUptime - start)
-      return Self.vector(value, position: 0)
+        value.shape == [1, 896, lanes, 1]
+      else { throw TTSError.invalidRequest("Missing Ming audio embedding") }
+      timing?("aggregator/" + entry, ProcessInfo.processInfo.systemUptime - start)
+      return (0..<lanes).map { Self.vector(value, position: 0, lane: $0) }
     }
     private func flow(
       _ condition: [Float], history: [Float], random: inout Random,
       initialNoise: [Float]? = nil
-    ) async throws
-      -> [Float]
-    {
-      guard let function = functions["flow/main"] else { throw TTSError.busy }
+    ) async throws -> [Float] {
+      var randoms = [random]
+      defer { random = randoms[0] }
+      return try await flowBatch(
+        [condition], histories: [history], randoms: &randoms,
+        initialNoise: initialNoise.map { [$0] })[0]
+    }
+    private func flowBatch(
+      _ conditions: [[Float]], histories: [[Float]], randoms: inout [Random],
+      initialNoise: [[Float]]? = nil
+    ) async throws -> [[Float]] {
+      let lanes = conditions.count
+      let entry = lanes == 1 ? "main" : "main_\(lanes)"
+      guard let function = functions["flow/" + entry] else { throw TTSError.busy }
       let times = try resource("flow.timesteps")
       let features = try resource("flow.time_features")
-      var noise = (0..<64).map { _ in random.normal() }
-      if let initialNoise { noise = initialNoise }
-      // The upstream sampler draws the entire SDE-noise tensor even at zero
-      // temperature. Keep this RNG consumption consistent between calls.
-      for _ in 0..<(10 * 64) { _ = random.normal() }
+      var noises = randoms.indices.map { lane in
+        (0..<64).map { _ in randoms[lane].normal() }
+      }
+      if let initialNoise { noises = initialNoise }
+      // Each lane consumes the upstream SDE draws, even at temperature zero.
+      for lane in randoms.indices { for _ in 0..<(10 * 64) { _ = randoms[lane].normal() } }
       let start = ProcessInfo.processInfo.systemUptime
-      let interval = signposter.beginInterval("Flow sampler", id: signposter.makeSignpostID())
+      let interval = signposter.beginInterval(
+        "Flow sampler", id: signposter.makeSignpostID(), "\(entry, privacy: .public)")
       defer { signposter.endInterval("Flow sampler", interval) }
       for step in 0..<10 {
         try Task.checkCancellation()
+        let time = Array(features[(step * 1024)..<((step + 1) * 1024)])
         var output = try await function.run(inputs: [
-          "noise": Self.array(noise.map(Float16.init), [1, 64, 1, 1]),
-          "condition": Self.array(condition.map(Float16.init), [1, 896, 1, 1]),
-          "history": Self.array(history.map(Float16.init), [1, 64, 1, 1]),
-          "time_features": Self.array(
-            Array(features[(step * 1024)..<((step + 1) * 1024)]).map(Float16.init), [1, 1024, 1, 1]),
+          "noise": Self.laneRows(noises, width: 64, positions: 1),
+          "condition": Self.laneRows(conditions, width: 896, positions: 1),
+          "history": Self.laneRows(histories, width: 64, positions: 1),
+          "time_features": Self.laneRows(
+            Array(repeating: time, count: lanes), width: 1024, positions: 1),
         ])
         guard let velocity = output.remove("velocity")?.ndArray, velocity.scalarType == .float16,
-          velocity.shape == [2, 64, 1, 1]
-        else {
-          throw TTSError.invalidRequest("Missing Ming flow velocity")
-        }
+          velocity.shape == [2, 64, lanes, 1]
+        else { throw TTSError.invalidRequest("Missing Ming flow velocity") }
         velocity.view(as: Float16.self).withUnsafePointer { values, _, strides in
-          for channel in 0..<64 {
-            let conditional = Float(values[channel * strides[1]])
-            let unconditional = Float(values[strides[0] + channel * strides[1]])
-            noise[channel] +=
-              (times[step + 1] - times[step]) * (conditional + 2 * (conditional - unconditional))
+          for lane in 0..<lanes {
+            for channel in 0..<64 {
+              let index = channel * strides[1] + lane * strides[2]
+              let conditional = Float(values[index])
+              let unconditional = Float(values[strides[0] + index])
+              noises[lane][channel] +=
+                (times[step + 1] - times[step]) * (conditional + 2 * (conditional - unconditional))
+            }
           }
         }
       }
-      guard noise.allSatisfy(\.isFinite) else {
+      guard noises.allSatisfy({ $0.allSatisfy(\.isFinite) }) else {
         throw TTSError.invalidRequest("Nonfinite Ming flow result")
       }
-      timing?("flow", ProcessInfo.processInfo.systemUptime - start)
-      return noise
+      timing?("flow/" + entry, ProcessInfo.processInfo.systemUptime - start)
+      return noises
     }
     package func verifySampler() async throws -> Double {
       guard !busy else { throw TTSError.busy }
@@ -609,8 +652,143 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       return metrics
     }
-    private func generate(text: String, language: String?, task: MingTTSTask, seed: UInt64)
-      async throws -> [Float]
+    private struct Unit {
+      let text: String
+      let language: String?
+      let task: MingTTSTask
+      let seed: UInt64
+    }
+    private struct Lane {
+      let index: Int
+      var states: [Cache]
+      var hidden, stop, history: [Float]
+      var random: Random
+      let budget: Int
+      var latents: [Float] = []
+    }
+    private struct Group {
+      var lanes: [Lane]
+      var states: [Cache]
+    }
+    private var activeBatchSizes: [Int] { bundle.batchSizes.filter { $0 <= maximumBatchSize } }
+    /// Repack only on admission or lane completion, never on ordinary decode steps.
+    static func repack(_ sources: [(Cache, Int)]) -> Cache {
+      let first = sources[0].0
+      let channels = first.keys.shape[1]
+      let capacity = first.keys.shape[3]
+      func packed(_ keyPath: KeyPath<Cache, NDArray>) -> NDArray {
+        var result = Self.zeros([1, channels, sources.count, capacity])
+        result.mutableView(as: Float16.self).withUnsafeMutablePointer { output, _, outStrides in
+          for (lane, source) in sources.enumerated() {
+            let tensor = source.0[keyPath: keyPath]
+            tensor.view(as: Float16.self).withUnsafePointer {
+              values, _, strides in
+              for channel in 0..<channels {
+                for t in 0..<source.0.retained[source.1] {
+                  output[channel * outStrides[1] + lane * outStrides[2] + t * outStrides[3]] =
+                    values[channel * strides[1] + source.1 * strides[2] + t * strides[3]]
+                }
+              }
+            }
+          }
+        }
+        return result
+      }
+      return Cache(
+        keys: packed(\.keys), values: packed(\.values),
+        position: sources.map { $0.0.position[$0.1] },
+        retained: sources.map { $0.0.retained[$0.1] })
+    }
+    private func partition(_ group: Group, keeping indices: [Int]) -> [Group] {
+      if indices == Array(group.lanes.indices) { return [group] }
+      return MingTTSBatchPlan.groups(indices, sizes: activeBatchSizes).map { chosen in
+        Group(
+          lanes: chosen.map { group.lanes[$0] },
+          states: group.states.map { state in Self.repack(chosen.map { (state, $0) }) })
+      }
+    }
+    private func generateBatch(_ units: [Unit]) async throws -> [[Float]] {
+      guard !units.isEmpty, units.count <= maximumBatchSize else {
+        throw TTSError.invalidRequest("Invalid Ming generation batch")
+      }
+      var initial: [Lane] = []
+      for (index, unit) in units.enumerated() {
+        initial.append(
+          try await prefill(
+            text: unit.text, language: unit.language,
+            task: unit.task, seed: unit.seed, index: index))
+      }
+      var groups = MingTTSBatchPlan.groups(Array(initial.indices), sizes: activeBatchSizes).map {
+        indices in
+        var lanes = indices.map { initial[$0] }
+        let states = lanes[0].states.indices.map { stage in
+          lanes.count == 1
+            ? lanes[0].states[stage] : Self.repack(lanes.map { ($0.states[stage], 0) })
+        }
+        for lane in lanes.indices { lanes[lane].states.removeAll() }
+        return Group(lanes: lanes, states: states)
+      }
+      initial.removeAll()
+      var completed = [[Float]?](repeating: nil, count: units.count)
+      while !groups.isEmpty {
+        var next: [Group] = []
+        for var group in groups {
+          try Task.checkCancellation()
+          var randoms = group.lanes.map(\.random)
+          let latents = try await flowBatch(
+            group.lanes.map(\.hidden),
+            histories: group.lanes.map(\.history), randoms: &randoms)
+          lastMaximumBatchSize = max(lastMaximumBatchSize ?? 0, group.lanes.count)
+          var keep: [Int] = []
+          for lane in group.lanes.indices {
+            group.lanes[lane].random = randoms[lane]
+            group.lanes[lane].latents += latents[lane]
+            let stop = group.lanes[lane].stop
+            guard stop.count == 2, stop.allSatisfy(\.isFinite) else {
+              throw TTSError.invalidRequest("Invalid Ming stop prediction")
+            }
+            let frames = group.lanes[lane].latents.count / 64
+            if frames >= 5 && stop[1] > stop[0] {
+              completed[group.lanes[lane].index] = group.lanes[lane].latents
+            } else {
+              guard frames < group.lanes[lane].budget else {
+                throw TTSError.invalidRequest(
+                  "Ming reached its context limit before finishing; use a shorter text or voice reference"
+                )
+              }
+              group.lanes[lane].history = latents[lane]
+              keep.append(lane)
+            }
+          }
+          for var live in partition(group, keeping: keep) {
+            let projected = try await aggregateBatch(live.lanes.map(\.history))
+            let result = try await runGroups(
+              family: "language", entry: "decode",
+              hidden: Self.laneRows(projected, width: 896, positions: 1),
+              count: 1, states: &live.states)
+            guard let logits = result.1 else {
+              throw TTSError.invalidRequest("Missing Ming stop logits")
+            }
+            for lane in live.lanes.indices {
+              live.lanes[lane].hidden = Self.vector(result.0, position: 0, lane: lane)
+              live.lanes[lane].stop = Self.vector(logits, position: 0, lane: lane)
+            }
+            next.append(live)
+          }
+        }
+        groups = next
+      }
+      var result: [[Float]] = []
+      for latents in completed {
+        guard let latents else { throw TTSError.invalidRequest("Missing Ming batch output") }
+        result.append(try await decode(latents))
+      }
+      return result
+    }
+    private func prefill(
+      text: String, language: String?, task: MingTTSTask, seed: UInt64, index: Int
+    )
+      async throws -> Lane
     {
       let reference = conditioning
       guard reference == nil || self.speaker != .zero else {
@@ -668,39 +846,10 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         }
         stop = Self.vector(logits, position: count - 1)
       }
-      var random = Random(state: seed)
-      var history =
-        reference.map { Array($0.latents.suffix(64)) } ?? [Float](repeating: 0, count: 64)
-      var latents: [Float] = []
-      var finished = false
-      for step in 0..<budget {
-        try Task.checkCancellation()
-        let latent = try await flow(hidden, history: history, random: &random)
-        latents += latent
-        guard stop.count == 2, stop.allSatisfy(\.isFinite) else {
-          throw TTSError.invalidRequest("Invalid Ming stop prediction")
-        }
-        if step >= 4 && stop[1] > stop[0] {
-          finished = true
-          break
-        }
-        if step + 1 == budget { break }
-        let next = try await aggregate(latent)
-        let result = try await runGroups(
-          family: "language", entry: "decode", hidden: Self.rows(next, width: 896, positions: 1),
-          count: 1, states: &states)
-        hidden = Self.vector(result.0, position: 0)
-        guard let logits = result.1 else {
-          throw TTSError.invalidRequest("Missing Ming stop logits")
-        }
-        stop = Self.vector(logits, position: 0)
-        history = latent
-      }
-      guard finished else {
-        throw TTSError.invalidRequest(
-          "Ming reached its context limit before finishing; use a shorter text or voice reference")
-      }
-      return try await decode(latents)
+      return Lane(
+        index: index, states: states, hidden: hidden, stop: stop,
+        history: reference.map { Array($0.latents.suffix(64)) } ?? Array(repeating: 0, count: 64),
+        random: Random(state: seed), budget: budget)
     }
     private func decode(_ latents: [Float]) async throws -> [Float] {
       let projected = try projection(
@@ -748,16 +897,46 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return MingTTSSignal.trimSilence(pcm)
     }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
+      try await synthesize([request])[0]
+    }
+    /// Independent requests share decoder work while retaining their own seeds,
+    /// voices, context histories and stop decisions. Results stay in source order.
+    public func synthesize(_ requests: [TTSRequest]) async throws -> [TTSAudio] {
       guard !busy else { throw TTSError.busy }
-      busy = true
-      defer { busy = false }
-      let (task, units) = try plan(request)
-      var pcm: [Float] = []
-      for (index, unit) in units.enumerated() {
-        pcm += try await generate(
-          text: unit, language: request.language, task: task, seed: request.seed &+ UInt64(index))
+      guard !requests.isEmpty else {
+        throw TTSError.invalidRequest("Invalid Ming request batch")
       }
-      return TTSAudio(pcm: pcm, sampleRate: 44100)
+      busy = true
+      lastMaximumBatchSize = nil
+      defer { busy = false }
+      let work = try workUnits(requests)
+      var pcm = Array(repeating: [Float](), count: requests.count)
+      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
+        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
+        let waves = try await generateBatch(batch.map(\.unit))
+        for (item, wave) in zip(batch, waves) { pcm[item.order[0]] += wave }
+      }
+      return pcm.map { TTSAudio(pcm: $0, sampleRate: 44100) }
+    }
+    private struct WorkUnit {
+      let order: [Int]
+      let unit: Unit
+    }
+    private func workUnits(_ requests: [TTSRequest]) throws -> [WorkUnit] {
+      // Upstream starts a fresh generate call for every native text fragment,
+      // reusing only the original voice prompt. No generated KV or latent
+      // history crosses a fragment boundary, so those units can share a batch.
+      // This does not permit splitting a model's stateful sequence for batching.
+      try requests.enumerated().flatMap { index, request in
+        let (task, fragments) = try plan(request)
+        return fragments.enumerated().map { part, text in
+          WorkUnit(
+            order: [index, part],
+            unit: Unit(
+              text: text, language: request.language,
+              task: task, seed: request.seed &+ UInt64(part)))
+        }
+      }
     }
     private func plan(_ request: TTSRequest) throws -> (MingTTSTask, [String]) {
       guard case .text(let text) = request.input, request.speed == 1 else {
@@ -781,44 +960,58 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       array([Float16](repeating: 0, count: shape.reduce(1, *)), shape)
     }
     private static func rows(_ input: [Float], width: Int, positions: Int) -> NDArray {
-      var result = [Float16](repeating: 0, count: width * positions)
-      for t in 0..<(input.count / width) {
-        for channel in 0..<width {
-          result[channel * positions + t] = Float16(input[t * width + channel])
+      laneRows([input], width: width, positions: positions)
+    }
+    private static func laneRows(_ inputs: [[Float]], width: Int, positions: Int) -> NDArray {
+      let lanes = inputs.count
+      var result = [Float16](repeating: 0, count: width * lanes * positions)
+      for (lane, input) in inputs.enumerated() {
+        for t in 0..<(input.count / width) {
+          for channel in 0..<width {
+            result[(channel * lanes + lane) * positions + t] = Float16(input[t * width + channel])
+          }
         }
       }
-      return array(result, [1, width, 1, positions])
+      return array(result, [1, width, lanes, positions])
     }
-    private static func vector(_ source: NDArray, position: Int) -> [Float] {
+    private static func vector(_ source: NDArray, position: Int, lane: Int = 0) -> [Float] {
       source.view(as: Float16.self).withUnsafePointer { values, shape, strides in
-        (0..<shape[1]).map { Float(values[$0 * strides[1] + position * strides[3]]) }
+        (0..<shape[1]).map {
+          Float(values[$0 * strides[1] + lane * strides[2] + position * strides[3]])
+        }
       }
     }
     private static func scaledRows(_ source: NDArray, by scale: Float) -> NDArray {
       let positions = source.shape[3]
+      let lanes = source.shape[2]
       let values = source.view(as: Float16.self).withUnsafePointer { input, shape, strides in
         (0..<shape[1]).flatMap { channel in
-          (0..<positions).map { t in
-            Float16(Float(input[channel * strides[1] + t * strides[3]]) * scale)
+          (0..<lanes).flatMap { lane in
+            (0..<positions).map { t in
+              Float16(
+                Float(input[channel * strides[1] + lane * strides[2] + t * strides[3]]) * scale)
+            }
           }
         }
       }
       return array(values, source.shape)
     }
     private static func append(
-      _ source: NDArray, to destination: inout NDArray, retained: Int, drop: Int, count: Int
+      _ source: NDArray, to destination: inout NDArray, retained: [Int], drop: [Int], count: Int
     ) {
       source.view(as: Float16.self).withUnsafePointer { values, shape, strides in
         destination.mutableView(as: Float16.self).withUnsafeMutablePointer {
           output, _, outStrides in
           for channel in 0..<shape[1] {
-            for t in 0..<(retained - drop) where drop > 0 {
-              output[channel * outStrides[1] + t * outStrides[3]] =
-                output[channel * outStrides[1] + (t + drop) * outStrides[3]]
-            }
-            for t in 0..<count {
-              output[channel * outStrides[1] + (retained - drop + t) * outStrides[3]] =
-                values[channel * strides[1] + t * strides[3]]
+            for lane in 0..<shape[2] {
+              let base = channel * outStrides[1] + lane * outStrides[2]
+              for t in 0..<(retained[lane] - drop[lane]) where drop[lane] > 0 {
+                output[base + t * outStrides[3]] = output[base + (t + drop[lane]) * outStrides[3]]
+              }
+              for t in 0..<count {
+                output[base + (retained[lane] - drop[lane] + t) * outStrides[3]] =
+                  values[channel * strides[1] + lane * strides[2] + t * strides[3]]
+              }
             }
           }
         }
@@ -858,7 +1051,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return MingText.isChinese(text) ? "Chinese" : "English"
     }
     package var synthesisCapabilities: TTSSynthesisCapabilities {
-      TTSSynthesisCapabilities(incrementalAudio: true)
+      TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize, incrementalAudio: true)
     }
     package func runOffline(
       _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
@@ -866,18 +1059,19 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     ) async throws {
       guard !busy else { throw TTSError.busy }
       busy = true
+      lastMaximumBatchSize = nil
       defer { busy = false }
-      for (index, request) in requests.enumerated() {
+      let work = try workUnits(requests)
+      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
         try Task.checkCancellation()
-        let (task, fragments) = try plan(request)
-        for (part, text) in fragments.enumerated() {
-          let pcm = try await generate(
-            text: text, language: request.language, task: task, seed: request.seed &+ UInt64(part))
-          if execution.isPhased { functions.removeAll() }
+        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
+        let waves = try await generateBatch(batch.map(\.unit))
+        if execution.isPhased { functions.removeAll() }
+        for (item, wave) in zip(batch, waves) {
           try await receive(
             TTSOutputChunk(
-              order: [index, part], input: .text(text), audio: TTSAudio(pcm: pcm, sampleRate: 44100)
-            ))
+              order: item.order, input: .text(item.unit.text),
+              audio: TTSAudio(pcm: wave, sampleRate: 44100)))
         }
       }
     }
@@ -888,25 +1082,28 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     ) async throws {
       guard !busy else { throw TTSError.busy }
       busy = true
+      lastMaximumBatchSize = nil
       defer { busy = false }
       if await buffer.usesAdaptivePolicy {
         try await load(families: ["language", "aggregator", "flow", "codec"])
         await buffer.productionStarted()
       }
-      for (index, request) in requests.enumerated() {
-        let (task, fragments) = try plan(request)
-        for (part, text) in fragments.enumerated() {
-          try Task.checkCancellation()
-          if !(await buffer.canAdmit) { try await buffer.waitForDemand() }
-          if await buffer.usesAdaptivePolicy { await buffer.productionStarted() }
-          let pcm = try await generate(
-            text: text, language: request.language, task: task, seed: request.seed &+ UInt64(part))
-          if execution.isPhased { functions.removeAll() }
+      let work = try workUnits(requests)
+      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
+        try Task.checkCancellation()
+        if !(await buffer.canAdmit) { try await buffer.waitForDemand() }
+        if await buffer.usesAdaptivePolicy { await buffer.productionStarted() }
+        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
+        let waves = try await generateBatch(batch.map(\.unit))
+        if execution.isPhased { functions.removeAll() }
+        if let first = waves.first {
+          await buffer.producedBatch(firstSourceAudioSeconds: Double(first.count) / 44100)
+        }
+        for (item, wave) in zip(batch, waves) {
           try await receive(
             TTSStreamPacket(
-              requestIndex: index, audio: TTSAudio(pcm: pcm, sampleRate: 44100)))
-          // The complete native utterance is stable and seekable. Wait for
-          // playback demand before admitting another fragment of a long input.
+              requestIndex: item.order[0],
+              audio: TTSAudio(pcm: wave, sampleRate: 44100)))
           await buffer.completedUnit()
         }
       }

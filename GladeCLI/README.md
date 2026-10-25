@@ -79,9 +79,11 @@ glade tts --model kokoro --text-file chapter.txt --voice af_heart --output chapt
 glade tts --model kokoro --text-file chapter.txt --voice af_heart \
   --mfa mfa --timings-output chapter-timings.jsonl --output timed-chapter.wav
 glade tts --model moss --texts-json passages.json --voice example-reader-a \
-  --batch-size 4 --memory phased --stream --output passages.wav
+  --memory phased --stream --output passages.wav
 glade phonemize --model kokoro --text 'A clear voice makes an idea easier to understand.'
 ```
+
+Glade chooses batching automatically from the work submitted to it.
 
 All synthesis models accept ordinary text. Kokoro and Paradee use Glade's native
 Misaki pipeline bundled with each model; Pocket, Ming and MOSS tokenize text internally. Explicit

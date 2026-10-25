@@ -11,7 +11,6 @@ struct BenchmarkSheet: View {
   @State private var file: URL?
   @State private var importing = false
   @State private var text = Self.defaultText
-  @State private var batchList = "1"
   @State private var complete = true
   @State private var streaming = false
   @State private var resident = true
@@ -61,7 +60,6 @@ struct BenchmarkSheet: View {
         .interactiveDismissDisabled(store.busy)
         .onAppear { selection = models.first?.id ?? "" }
         .onChange(of: selection) { _, _ in
-          batchList = model.map { [.moss, .mossLocal].contains($0.family) } == true ? "1,2,4" : "1"
           if let model, ![.hybrid, .hybridCoreML].contains(model.family) { decoding = .tdt }
         }
         .fileImporter(
@@ -111,15 +109,6 @@ struct BenchmarkSheet: View {
         Button("Open text…") { importing = true }.buttonStyle(.bordered).disabled(store.busy)
       }
       HStack {
-        Text("Batch sizes")
-        TextField("1,2,4", text: $batchList).textFieldStyle(.roundedBorder).frame(maxWidth: 160)
-          .focused($focusedField, equals: .benchmarkBatches)
-          .submitLabel(.done).onSubmit { focusedField = nil }
-      }
-      if model.map({ [.moss, .mossLocal, .kokoro].contains($0.family) }) != true {
-        Text("This model supports batch size 1.").font(.caption).foregroundStyle(.secondary)
-      }
-      HStack {
         Toggle("Complete", isOn: $complete)
         Toggle("Streaming", isOn: $streaming)
       }
@@ -128,7 +117,7 @@ struct BenchmarkSheet: View {
         Toggle("Phased", isOn: $phased)
       }
       Text(
-        "Each configuration uses the same text, voice, seed and submission count. Lane capacity and memory limits are enforced by the backend."
+        "Each configuration uses the same text, voice, seed and submission count. Glade compares its supported batching automatically."
       ).font(.caption).foregroundStyle(.secondary)
     }.disabled(store.busy)
   }
@@ -139,17 +128,11 @@ struct BenchmarkSheet: View {
       if let file { store.runASRBenchmark(model: model, file: file, decoding: decoding) }
       return
     }
-    let parts = batchList.split(separator: ",", omittingEmptySubsequences: false)
-    let batches = parts.compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-    guard batches.count == parts.count, !batches.isEmpty else {
-      store.error = "Enter positive batch sizes separated by commas"
-      return
-    }
     let policies = (resident ? [SynthesisMemory.overlapped] : []) + (phased ? [.phased] : [])
     let modes =
       (complete ? [BenchmarkSynthesisMode.complete] : []) + (streaming ? [.streaming] : [])
     store.runTTSBenchmark(
-      model: model, text: text, batches: batches, policies: policies, modes: modes)
+      model: model, text: text, policies: policies, modes: modes)
   }
   static let defaultText = [
     "Sunlight filters through the leaves and settles on the quiet path. A light breeze carries the sound of birds across the clearing.",

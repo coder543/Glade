@@ -25,7 +25,7 @@ def analyze(directory):
             if identifier in pending:
                 raise ValueError("Duplicate active Ming signpost")
             name = (event["message"] if event["name"] == "Transformer"
-                    else names[event["name"]])
+                    else names[event["name"]] + "/" + event["message"])
             pending[identifier] = name, event["time"]
         elif event["event-type"] == "End":
             if identifier not in pending:
@@ -41,8 +41,7 @@ def analyze(directory):
         expected.update(run["stage_calls"])
     # ISTFT and other host operations have timings but no Core AI signposts.
     expected = {name: count for name, count in expected.items()
-                if name in {"flow", "aggregator"}
-                or name.startswith(("language-", "codec-"))}
+                if name.startswith(("flow/", "aggregator/", "language-", "codec-"))}
     if {name: len(values) for name, values in scopes.items()} != expected:
         raise ValueError("Trace graph counts do not match the measured runs")
 

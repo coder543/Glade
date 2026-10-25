@@ -13,7 +13,8 @@ public struct SynthesisOptions: Sendable {
   public var language: String?
   public var speed: Float = 1
   public var seed: UInt64 = 42
-  public var batchSize = 1
+  /// Explicit diagnostic override; normal synthesis uses the model scheduler.
+  public var benchmarkBatchSize: Int?
   public var memory: SynthesisMemory = .phased
   public var maximumKVCacheBytes = 1024 * 1024 * 1024
   public var prefillChunkSize = 128
@@ -199,7 +200,7 @@ public enum TTSRuntime {
   public static func makeSynthesizer(directory: URL, options: SynthesisOptions = .init())
     async throws -> any TTSSynthesizing
   {
-    guard (1...64).contains(options.batchSize) else {
+    if let size = options.benchmarkBatchSize, !(1...64).contains(size) {
       throw ToolError.invalid("Choose a batch size between 1 and 64")
     }
     let family = try family(at: directory)
@@ -222,15 +223,15 @@ public enum TTSRuntime {
         }
         return try KokoroSynthesizer(
           bundle: bundle, computePolicy: device, frontendLanguage: language,
-          maximumBatchSize: options.batchSize)
+          maximumBatchSize: options.benchmarkBatchSize)
       case .paradee:
-        guard options.batchSize == 1 else {
+        guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
           throw ToolError.invalid("Paradee has one synthesis lane")
         }
         let bundle = try ParadeeModelBundle(directory: directory)
         return try ParadeeSynthesizer(bundle: bundle, computePolicy: device)
       case .pocket:
-        guard options.batchSize == 1 else {
+        guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
           throw ToolError.invalid("Pocket has one synthesis lane")
         }
         return try PocketSynthesizer(
@@ -238,13 +239,11 @@ public enum TTSRuntime {
           language: options.language, voice: options.voice,
           referenceVoice: try options.referenceAudio.map(TTSVoiceReference.init(audioURL:)))
       case .mingTTS:
-        guard options.batchSize == 1 else {
-          throw ToolError.invalid("This Ming conversion has one synthesis lane")
-        }
         let runtime = try MingTTSSynthesizer(
           bundle: MingTTSModelBundle(directory: directory), task: options.mingTask,
           speaker: options.mingSpeaker,
-          computePolicy: options.device == .cpu ? .cpu : options.device == .gpu ? .gpu : nil)
+          computePolicy: options.device == .cpu ? .cpu : options.device == .gpu ? .gpu : nil,
+          maximumBatchSize: options.benchmarkBatchSize)
         if let reference = mingReference {
           let voice = try await runtime.encodeVoice(
             TTSVoiceReference(audioURL: reference.audio), transcript: reference.transcript,
@@ -253,7 +252,9 @@ public enum TTSRuntime {
         }
         return runtime
       case .mingTiny:
-        guard options.batchSize == 1, options.device != .cpu else {
+        guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1,
+          options.device != .cpu
+        else {
           throw ToolError.invalid(
             "Ming Tiny has one GPU synthesis lane; its audio networks can use ANE or GPU")
         }
@@ -294,13 +295,14 @@ public enum TTSRuntime {
         return try MOSSSynthesizer(
           bundle: MOSSModelBundle(
             languageDirectory: directory.appending(path: "language"), codecDirectory: codec),
-          maximumBatchSize: options.batchSize, maximumKVCacheBytes: options.maximumKVCacheBytes,
+          maximumBatchSize: options.benchmarkBatchSize,
+          maximumKVCacheBytes: options.maximumKVCacheBytes,
           voice: voice, recovery: recovery,
           weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
           renderingPolicy: options.memory == .phased ? .serial : .overlap,
           prefillChunkSize: options.prefillChunkSize)
       case .mossNano:
-        guard options.batchSize == 1 else {
+        guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
           throw ToolError.invalid("Nano has one synthesis lane")
         }
         let codec = directory.appending(path: "codec")
@@ -317,7 +319,8 @@ public enum TTSRuntime {
         return try MOSSLocalSynthesizer(
           bundle: MOSSLocalModelBundle(
             languageDirectory: directory.appending(path: "language"), codecDirectory: codec),
-          maximumBatchSize: options.batchSize, maximumKVCacheBytes: options.maximumKVCacheBytes,
+          maximumBatchSize: options.benchmarkBatchSize,
+          maximumKVCacheBytes: options.maximumKVCacheBytes,
           referenceCodes: codes,
           weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
           codecComputePolicy: options.device == .gpu ? .gpu : nil)

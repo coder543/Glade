@@ -114,14 +114,15 @@ class QwenBlock(nn.Module):
             )
 
     def forward(self, hidden, cos, sin, mask, keys, values):
+        lanes, positions = hidden.shape[2:]
         normalized = self.input_norm(hidden)
-        query = self.q_proj(normalized).reshape(14, 64, 1, -1)
-        key = self.k_proj(normalized).reshape(2, 64, 1, -1)
+        query = self.q_proj(normalized).reshape(14, 64, lanes, positions)
+        key = self.k_proj(normalized).reshape(2, 64, lanes, positions)
         value = self.v_proj(normalized)
         query = rotate_halves(query, cos, sin)
-        key = rotate_halves(key, cos, sin).reshape(1, 128, 1, -1)
-        all_keys = torch.cat((keys, key), dim=-1).reshape(2, 64, 1, -1)
-        all_values = torch.cat((values, value), dim=-1).reshape(2, 64, 1, -1)
+        key = rotate_halves(key, cos, sin).reshape(1, 128, lanes, positions)
+        all_keys = torch.cat((keys, key), dim=-1).reshape(2, 64, lanes, -1)
+        all_values = torch.cat((values, value), dim=-1).reshape(2, 64, lanes, -1)
         if self.attention == "per-head":
             # Keep each query head and its shared KV head explicit. This avoids
             # relying on the compiler to infer GQA groups from repeated K/V.
@@ -134,7 +135,7 @@ class QwenBlock(nn.Module):
                 score = torch.matmul(
                     head_key.permute(0, 2, 3, 1), (head_query * 0.125).transpose(1, 2)
                 ).transpose(1, 2)
-                probabilities = (score + mask).softmax(dim=1)
+                probabilities = (score + mask).softmax(1)
                 attended_heads.append(torch.matmul(
                     head_value.transpose(1, 2), probabilities.transpose(1, 2)
                 ).transpose(1, 2))
@@ -146,11 +147,11 @@ class QwenBlock(nn.Module):
             score = torch.matmul(
                 all_keys.permute(0, 2, 3, 1), (query * 0.125).transpose(1, 2)
             ).transpose(1, 2)
-            probabilities = (score + mask).softmax(dim=1)
+            probabilities = (score + mask).softmax(1)
             attended = (
                 torch.matmul(all_values.transpose(1, 2), probabilities.transpose(1, 2))
                 .transpose(1, 2)
-                .reshape(1, 896, 1, -1)
+                .reshape(1, 896, lanes, positions)
             )
         hidden = hidden + self.o_proj(attended)
         normalized = self.post_norm(hidden)
@@ -211,8 +212,9 @@ class QwenGroup(nn.Module):
 
 
 class DiTBlock(nn.Module):
-    def __init__(self, state, prefix, inv_freq, positions, reduction_channels=256, normalization="scaled-fp16"):
+    def __init__(self, state, prefix, inv_freq, positions, reduction_channels=256, normalization="scaled-fp16", independent_attention_lanes=False):
         super().__init__()
+        self.independent_attention_lanes = independent_attention_lanes
         self.norm1 = RMSNorm(state[prefix + "norm1.weight"], statistics_precision=normalization)
         self.norm2 = RMSNorm(state[prefix + "norm2.weight"], statistics_precision=normalization)
         for name in ("to_q", "to_k", "to_v"):
@@ -236,21 +238,27 @@ class DiTBlock(nn.Module):
         self.register_buffer("sin", angles.sin().repeat(1, 2).T[None, :, None])
 
     def forward(self, hidden):
-        batch, _, _, positions = hidden.shape
+        batch, _, lanes, positions = hidden.shape
         normalized = self.norm1(hidden)
-        query = self.to_q(normalized).reshape(batch * 16, 64, 1, positions)
-        key = self.to_k(normalized).reshape(batch * 16, 64, 1, positions)
-        value = self.to_v(normalized).reshape(batch * 16, 64, 1, positions)
+        query = self.to_q(normalized).reshape(batch * 16, 64, lanes, positions)
+        key = self.to_k(normalized).reshape(batch * 16, 64, lanes, positions)
+        value = self.to_v(normalized).reshape(batch * 16, 64, lanes, positions)
         query = rotate_halves(query, self.cos, self.sin)
         key = rotate_halves(key, self.cos, self.sin)
-        score = torch.matmul(
-            key.permute(0, 2, 3, 1), (query * 0.125).transpose(1, 2)
-        ).transpose(1, 2)
-        attended = (
-            torch.matmul(value.transpose(1, 2), score.softmax(1).transpose(1, 2))
-            .transpose(1, 2)
-            .reshape(batch, 1024, 1, positions)
-        )
+        def attend(query, key, value):
+            score = torch.matmul(
+                key.permute(0, 2, 3, 1), (query * 0.125).transpose(1, 2)
+            ).transpose(1, 2)
+            return torch.matmul(value.transpose(1, 2), score.softmax(1).transpose(1, 2)).transpose(1, 2)
+        if self.independent_attention_lanes:
+            # Keep the aggregator's two-token softmaxes independent: Core AI's
+            # ANE lowering fails on that reduction with multiple spatial lanes.
+            # The expensive projections and feed-forward layers remain batched.
+            attended = torch.cat([attend(query[:, :, i:i+1], key[:, :, i:i+1], value[:, :, i:i+1])
+                                  for i in range(lanes)], dim=2)
+        else:
+            attended = attend(query, key, value)
+        attended = attended.reshape(batch, 1024, lanes, positions)
         hidden = hidden + self.out(attended)
         return hidden + self.down(
             F.gelu(self.up(self.norm2(hidden)), approximate="tanh")
@@ -273,6 +281,7 @@ class AudioAggregator(nn.Module):
                 2,
                 reduction_channels,
                 normalization,
+                independent_attention_lanes=True,
             )
             for index in range(8)
         )
@@ -280,7 +289,7 @@ class AudioAggregator(nn.Module):
         self.output = projection(state, prefix + "final_layer.linear", reduction_channels)
 
     def forward(self, latent):
-        hidden = torch.cat((self.cls, self.input(latent)), -1)
+        hidden = torch.cat((self.cls.expand(-1, -1, latent.shape[2], -1), self.input(latent)), -1)
         for block in self.blocks:
             hidden = block(hidden)
         return self.output(self.norm(hidden[..., :1]))
@@ -341,7 +350,7 @@ def time_features(state, time):
     return F.linear(hidden, state[prefix + "2.weight"], state[prefix + "2.bias"])
 
 
-def qwen_inputs(count, capacity, layers, *, offset=0, past=0, window=None):
+def qwen_inputs(count, capacity, layers, *, offset=0, past=0, window=None, lanes=1):
     position = torch.arange(count) + offset
     angles = position[:, None] * torch.exp(
         torch.arange(32)[None] * (-math.log(1000000) / 32)
@@ -355,7 +364,7 @@ def qwen_inputs(count, capacity, layers, *, offset=0, past=0, window=None):
     if window is not None:
         allowed &= distance < window
     mask = torch.where(allowed, 0.0, -40000.0)[None, :, None]
-    return dict(
+    inputs = dict(
         hidden=torch.zeros(1, 896, 1, count),
         cos=cos,
         sin=sin,
@@ -363,3 +372,4 @@ def qwen_inputs(count, capacity, layers, *, offset=0, past=0, window=None):
         keys=torch.zeros(1, layers * 128, 1, capacity),
         values=torch.zeros(1, layers * 128, 1, capacity),
     )
+    return {name: value.expand(-1, -1, lanes, -1).contiguous() for name, value in inputs.items()}

@@ -206,3 +206,7 @@ import Testing
   #expect(ModelFamily.mingTTS.acceptsReferenceAudio)
   #expect(ModelFamily.mingTTS.supportsUnconditionedVoice)
 }
+
+@Test func ordinarySynthesisLeavesBatchSchedulingToTheModel() {
+  #expect(SynthesisOptions().benchmarkBatchSize == nil)
+}

@@ -199,7 +199,7 @@ struct BenchmarkRow: View {
       }
       HStack {
         Text(
-          measurement.mode + " · cap \(measurement.batchSize)"
+          measurement.mode + " · batch \(measurement.batchSize)"
             + (measurement.actualBatchSize.map { " · peak \($0) lanes" } ?? ""))
         Spacer()
         Text(String(format: "%.3f s", measurement.seconds)).monospacedDigit()

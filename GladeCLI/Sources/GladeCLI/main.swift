@@ -15,7 +15,7 @@ import MLX
     glade asr AUDIO --model ID_OR_BUNDLE [--output FILE] [--json]
     glade live AUDIO --model ID_OR_BUNDLE [--realtime] [--quality-only]
     glade tts --model ID_OR_BUNDLE (--text TEXT | --text-file FILE | --texts-json FILE)
-              --output AUDIO.wav [--stream] [--memory phased|overlapped] [--batch-size N]
+              --output AUDIO.wav [--stream] [--memory phased|overlapped]
     glade align AUDIO --model ID_OR_BUNDLE --transcript FILE [--language en]
     glade diarize AUDIO --model ID_OR_BUNDLE [--output JSONL]
     glade vad AUDIO --model ID_OR_BUNDLE [--output JSONL]
@@ -59,7 +59,7 @@ import MLX
   static let valueOptions: Set<String> = [
     "--languages", "--model", "--store", "--output", "--language", "--decoding", "--chunk-seconds",
     "--word-timings", "--aligner", "--vad", "--transcript", "--text", "--text-file", "--texts-json",
-    "--voice", "--speed", "--seed", "--batch-size", "--memory", "--voice-file", "--voice-encoder",
+    "--voice", "--speed", "--seed", "--memory", "--voice-file", "--voice-encoder",
     "--voice-codes", "--mfa", "--timings-output", "--kv-mib", "--prefill-size", "--runs",
     "--batches", "--policies", "--modes", "--device", "--compute", "--qwen-decoder",
     "--encoder-concurrency", "--coreml-concurrency", "--coreml-strategy", "--scheduling",
@@ -338,7 +338,6 @@ import MLX
     else { throw ToolError.invalid("Invalid seed or memory policy") }
     value.seed = seed
     value.memory = memory
-    value.batchSize = try args.integer("--batch-size", default: 1, range: 1...64)
     value.maximumKVCacheBytes =
       try args.integer("--kv-mib", default: 1024, range: 64...16384) * 1024 * 1024
     value.prefillChunkSize = try args.integer("--prefill-size", default: 128, range: 1...128)
@@ -643,7 +642,7 @@ import MLX
           options: asrOptions(args, store: store), repetitions: runs, progress: { diagnostic($0) })
       ]
     } else if task == "tts" {
-      let batches = try csvIntegers(args.values["--batches"] ?? "1")
+      let batches = try args.values["--batches"].map(csvIntegers)
       let policies = try (args.values["--policies"] ?? "overlapped,phased").split(separator: ",")
         .map {
           guard let value = SynthesisMemory(rawValue: String($0)) else {

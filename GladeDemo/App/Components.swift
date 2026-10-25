@@ -9,7 +9,7 @@ extension Color { static let glade = Color(red: 0.06, green: 0.40, blue: 0.29) }
 
 enum DemoTextField: Hashable {
   case asrLanguage, synthesisText, synthesisLanguage, speakingInstruction
-  case benchmarkText, benchmarkBatches
+  case benchmarkText
 }
 
 extension View {

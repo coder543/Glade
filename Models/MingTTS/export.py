@@ -106,6 +106,7 @@ def metadata(
 ):
     return dict(
         schema_version=1, model_family="mingTTS", sample_rate=44100, channels=1,
+        batch_attention_layout="independent-aggregator-attention",
         repository=REPOSITORY, revision=REVISION, source_repository=SOURCE_REPOSITORY,
         source_revision=SOURCE_REVISION, precision=precision, normalization=normalization, attention=attention,
         language_hidden_scale=language_hidden_scale,
@@ -140,6 +141,7 @@ def main():
     for name in ("checkpoint", "source", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--stage", choices=("all", "resources", "language", "aggregator", "flow", "codec", "encoder"), default="all")
+    parser.add_argument("--asset", help="Author one named transformer group for a preparation probe or resume")
     parser.add_argument("--precision", choices=("fp16", "w8a16"), default="w8a16")
     parser.add_argument("--language-precision", choices=("fp16", "w8a16"), default="fp16",
                         help="Language projection weights; other families use --precision (default: fp16)")
@@ -152,9 +154,15 @@ def main():
     parser.add_argument("--language-normalization", choices=("scaled-fp16", "fp32", "bounded-fp16"), default="bounded-fp16",
                         help="Language normalization arithmetic (default: bounded-fp16)")
     parser.add_argument("--language-attention", choices=("repeated-kv", "per-head"))
-    parser.add_argument("--language-group-layers", type=int, default=12)
+    parser.add_argument("--language-group-layers", type=int, default=4)
     parser.add_argument("--codec-group-layers", type=int, default=12)
+    parser.add_argument("--batches", type=int, nargs="+", default=[1, 2, 4],
+                        help="Independent spatial lanes for language decode, flow and aggregator")
     args = parser.parse_args()
+    if args.asset is not None and args.stage not in ("language", "codec", "encoder"):
+        parser.error("--asset requires a transformer-family stage")
+    if args.batches != sorted(set(args.batches)) or args.batches[0] != 1 or any(b not in (1, 2, 4, 8) for b in args.batches):
+        parser.error("Batches must be sorted unique values from 1,2,4,8, starting with 1")
     for count in (args.language_group_layers, args.codec_group_layers):
         if count <= 0 or 24 % count:
             parser.error("Group layers must be a positive divisor of 24")
@@ -180,6 +188,7 @@ def main():
         flow_reduction_channels=flow_reduction, language_precision=language_precision,
     )
     spec["parameter_counts"] = parameter_counts(args.checkpoint)
+    spec["batch_sizes"] = args.batches
     old_path = args.output / "metadata.json"
     previous = json.loads(old_path.read_text()) if old_path.exists() else {}
     if previous:
@@ -196,16 +205,19 @@ def main():
     if args.stage in ("all", "aggregator"):
         state = read_weights(args.checkpoint, ["linear_proj_audio."])
         module = AudioAggregator(state, args.reduction_channels, args.normalization).eval()
-        inputs = dict(latent=torch.zeros(1, 64, 1, 1))
-        assets.append(export_graph(module, [("main", inputs, ["hidden"])], args.output, "aggregator", args.precision))
+        entries = [("main" if b == 1 else f"main_{b}", dict(latent=torch.zeros(1, 64, b, 1)), ["hidden"])
+                   for b in args.batches]
+        assets.append(export_graph(module, entries, args.output, "aggregator", args.precision))
         del state, module
         gc.collect()
     if args.stage in ("all", "flow"):
         state = read_weights(args.checkpoint, ["flowloss.cfm.model."])
         module = FlowVelocity(state, flow_reduction, args.normalization).eval()
-        inputs = dict(noise=torch.zeros(1, 64, 1, 1), condition=torch.zeros(1, 896, 1, 1),
-                      history=torch.zeros(1, 64, 1, 1), time_features=torch.zeros(1, 1024, 1, 1))
-        assets.append(export_graph(module, [("main", inputs, ["velocity"])], args.output, "flow", args.precision))
+        entries = [("main" if b == 1 else f"main_{b}",
+                    dict(noise=torch.zeros(1, 64, b, 1), condition=torch.zeros(1, 896, b, 1),
+                         history=torch.zeros(1, 64, b, 1), time_features=torch.zeros(1, 1024, b, 1)), ["velocity"])
+                   for b in args.batches]
+        assets.append(export_graph(module, entries, args.output, "flow", args.precision))
         del state, module
         gc.collect()
     specifications = [
@@ -219,6 +231,9 @@ def main():
         if args.stage not in ("all", requested):
             continue
         for group, start in enumerate(range(0, total, count)):
+            name = f"{family}-{group}"
+            if args.asset is not None and args.asset != name:
+                continue
             last = start + count == total
             prefixes = [prefix + f".layers.{i}." for i in range(start, start + count)]
             if last:
@@ -236,13 +251,17 @@ def main():
                 outputs += ["stop_logits" if family == "language" else "spectrum"]
             entries = [(entry, qwen_inputs(positions, capacity, count, window=window), outputs)
                        for entry, positions in functions]
-            name = f"{family}-{group}"
+            if family == "language":
+                entries += [(f"decode_{b}", qwen_inputs(1, capacity, count, lanes=b), outputs)
+                            for b in args.batches if b != 1]
             item = export_graph(module, entries, args.output, name,
                                 language_precision if family == "language" else args.precision)
             item.update(family=family, layer_start=start, layers=count, cache_capacity=capacity, window=window)
             assets.append(item)
             del state, module
             gc.collect()
+    if args.asset is not None and not assets:
+        parser.error("No transformer group matched --asset")
     # Stage exports update their own assets while retaining completed sibling stages.
     names = {asset["name"] for asset in assets}
     spec["assets"] = [asset for asset in previous.get("assets", []) if asset["name"] not in names] + assets

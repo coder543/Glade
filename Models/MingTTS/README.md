@@ -32,8 +32,20 @@ pipeline serves direct synthesis and offline requests.
 
 `MingTTSSynthesizer` implements the common `TTSSynthesizing` interface, including
 ordinary text requests, language selection, reproducible seeds and ordered
-online/offline sessions. The bundle contains the tokenizer and text frontend;
+online/offline sessions. Glade automatically batches normalized text fragments
+and independent jobs using the bundle's supported capacities. Callers do not
+choose a lane count. Each lane keeps its own prompt, KV history, seed and stop
+decision; completed lanes are removed. Language decoding, flow sampling and
+audio aggregation share work, while prefill and waveform reconstruction retain
+their original per-utterance behavior. The bundle contains the tokenizer and text frontend;
 applications do not need Python or pre-tokenized input.
+
+The upstream fragment loop starts a fresh generation with the original voice
+conditioning for every fragment; generated KV caches and latent history do not
+carry between fragments. These existing boundaries make fragment batching
+possible. Decoding within each fragment stays sequential. Models that carry
+state between chunks must preserve that dependency; they can batch separate
+application requests without discarding context within a request.
 
 `MingTTSTask` selects ordinary speech, a built-in voice, emotion, delivery
 attributes, Sichuanese or Cantonese, voice design, or a free-form instruction.

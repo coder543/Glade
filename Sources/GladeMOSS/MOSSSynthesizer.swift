@@ -145,13 +145,14 @@ public actor MOSSSynthesizer: TTSSynthesizing {
 
   public init(
     bundle: MOSSModelBundle, budget: MOSSGenerationBudget = .standard,
-    maximumBatchSize: Int = 2, maximumKVCacheBytes: Int = 2 * 1024 * 1024 * 1024,
+    maximumBatchSize: Int? = nil, maximumKVCacheBytes: Int = 2 * 1024 * 1024 * 1024,
     voice: MOSSVoiceConditioning? = nil, recovery: MFATTSPrefixRecovery? = nil,
     codecResidency: MOSSCodecResidency = .resident,
     weightResidency: MOSSWeightResidency = .resident,
     renderingPolicy: MOSSRenderingPolicy = .serial,
     maximumBufferedAudioChunks: Int = 2, minimumPhaseFrames: Int = 128, prefillChunkSize: Int = 128
   ) throws {
+    let maximumBatchSize = maximumBatchSize ?? 2
     guard (1...64).contains(maximumBatchSize), maximumKVCacheBytes > 0,
       (1...128).contains(prefillChunkSize),
       (1...64).contains(maximumBufferedAudioChunks), (1...4096).contains(minimumPhaseFrames),

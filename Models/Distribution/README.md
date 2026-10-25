@@ -1,5 +1,21 @@
 # Publishing runtime bundles
 
+For batchable models, show single-lane (batch size 1) performance separately
+from the best measured batched performance, identifying its batch size. Use
+matched inputs and warmed medians rather than the fastest individual pass.
+Batch sizes are benchmark controls; normal Glade clients use automatic
+scheduling.
+
+Publish both RTFx and words per minute (WPM) throughput. RTFx is audio seconds
+divided by processing seconds; WPM is a fixed source-word count times 60 divided
+by processing seconds. Use reference-transcript words for ASR and supplied-text
+words for TTS, so recognition errors or speaking rate do not change the work
+count. Record the word-count convention and preserve the exact input/reference.
+Do not infer word counts from phonemes or invent segmentation for languages
+without a qualified counting convention. For a batch, distinguish aggregate
+throughput from a single stream's production rate. Keep preparation, warmup,
+file writing and traced timings separate from warmed inference measurements.
+
 Publish runtime configuration and assets, without a separate checksum manifest.
 Hugging Face records SHA-256 for LFS/Xet files and Git blob SHA-1 for ordinary
 Git files. Clients resolve one snapshot and let SwiftModelHub verify each file

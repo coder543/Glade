@@ -329,11 +329,6 @@ struct TTSView: View {
                 Text("Phased · lower memory").tag(SynthesisMemory.phased)
                 Text("Resident · allow overlap").tag(SynthesisMemory.overlapped)
               }.pickerStyle(.menu)
-              if store.ttsCapacity > 1 {
-                Stepper(
-                  "Batch size: \(store.batchSize)", value: $store.batchSize,
-                  in: 1...store.ttsCapacity)
-              }
               if [.kokoro, .paradee].contains(store.ttsModel.family) {
                 HStack {
                   Text("Speed")

@@ -108,3 +108,11 @@ private func arguments(_ values: [String]) throws -> CommandArguments {
     try GladeCLI.mingTask(arguments(["--instruction", "Speak softly."]))
       == .instruction("Speak softly."))
 }
+
+@Test func normalTTSCliDoesNotRequireOrExposeLaneCounts() async throws {
+  let options = try await GladeCLI.synthesisOptions(
+    arguments([]), store: GladeModelStore(root: FileManager.default.temporaryDirectory),
+    family: .mingTTS)
+  #expect(options.benchmarkBatchSize == nil)
+  #expect(!GladeCLI.valueOptions.contains("--batch-size"))
+}

@@ -106,7 +106,7 @@ public enum GladeBenchmarks {
   }
   public static func tts(
     model: String, directory: URL, texts: [String], options: SynthesisOptions = .init(),
-    batches: [Int] = [1], policies: [SynthesisMemory] = [.overlapped, .phased],
+    batches: [Int]? = nil, policies: [SynthesisMemory] = [.overlapped, .phased],
     modes: [BenchmarkSynthesisMode] = [.complete, .streaming], repetitions: Int = 3,
     progress: @escaping @Sendable (String) async -> Void = { _ in },
     receive: @escaping @Sendable (BenchmarkMeasurement) async -> Void = { _ in }
@@ -116,16 +116,20 @@ public enum GladeBenchmarks {
         "Supply benchmark text, delivery/memory policies and 1–20 repetitions")
     }
     let family = try TTSRuntime.family(at: directory)
+    let mingBatches =
+      family == .mingTTS ? try MingTTSModelBundle(directory: directory).batchSizes : nil
     let actualCapacity =
-      family == .moss
-      ? 64
-      : (family == .mossLocal
-        ? 16
-        : (family == .kokoro
-          ? try KokoroModelBundle(directory: directory).vocoderBatchCapacity : 1))
-    let sizes = try BenchmarkSelection.batches(batches, capacity: actualCapacity)
-    guard texts.count >= (sizes.max() ?? 1) else {
-      throw ToolError.invalid("Supply at least as many text requests as the largest batch size")
+      switch family {
+      case .moss: 64
+      case .mossLocal: 16
+      case .mingTTS: mingBatches!.last!
+      case .kokoro: try KokoroModelBundle(directory: directory).vocoderBatchCapacity
+      default: 1
+      }
+    let automatic = [1, 2, 4].filter { $0 <= actualCapacity && (mingBatches?.contains($0) ?? true) }
+    let sizes = try BenchmarkSelection.batches(batches ?? automatic, capacity: actualCapacity)
+    if let mingBatches, !sizes.allSatisfy(mingBatches.contains) {
+      throw ToolError.invalid("This Ming bundle supports batch sizes \(mingBatches)")
     }
     var results: [BenchmarkMeasurement] = []
     // Identical text/voice/seed/request count for every configuration. The
@@ -134,7 +138,7 @@ public enum GladeBenchmarks {
       for memory in policies {
         for size in sizes {
           var configuration = options
-          configuration.batchSize = size
+          configuration.benchmarkBatchSize = size
           configuration.memory = memory
           await progress("Warmup · \(mode.rawValue) · \(memory.rawValue) · batch \(size)")
           let started = ProcessInfo.processInfo.systemUptime
@@ -148,7 +152,7 @@ public enum GladeBenchmarks {
             _ = try await measure(session, requests: requests, memory: memory, mode: mode)
             struct Sample {
               let metrics: TTSRunMetrics
-              let lanes, cache: Int
+              let lanes, cache: Int?
             }
             var samples: [Sample] = []
             for index in 0..<repetitions {
@@ -161,14 +165,16 @@ public enum GladeBenchmarks {
                 session, requests: requests, memory: memory, mode: mode)
               let statistics = await (backend as? MOSSSynthesizer)?.lastSessionStatistics ?? []
               let localLanes = await (backend as? MOSSLocalSynthesizer)?.lastMaximumBatchSize
+              let mingLanes = await (backend as? MingTTSSynthesizer)?.lastMaximumBatchSize
               let localCache = await (backend as? MOSSLocalSynthesizer)?.lastMaximumKVCacheBytes
               samples.append(
                 Sample(
                   metrics: metrics,
                   lanes: localLanes ?? statistics.flatMap(\.batches).map(\.lanes).max()
-                    ?? min(size, texts.count),
-                  cache: localCache ?? statistics.flatMap(\.batches).map(\.cacheUpperBoundBytes)
-                    .max() ?? 0))
+                    ?? mingLanes,
+                  cache: localCache
+                    ?? statistics.flatMap(\.batches).map(\.cacheUpperBoundBytes)
+                    .max()))
             }
             let selected = try BenchmarkSelection.median(
               samples, duration: { $0.metrics.wallSeconds })
@@ -182,12 +188,12 @@ public enum GladeBenchmarks {
               audioSeconds: median.audioSeconds,
               seconds: median.wallSeconds, firstAudioSeconds: median.firstAudioSeconds,
               actualBatchSize: selected.lanes,
-              cacheUpperBoundBytes: selected.cache > 0 ? selected.cache : nil,
+              cacheUpperBoundBytes: selected.cache.flatMap { $0 > 0 ? $0 : nil },
               samples: samples.map {
                 BenchmarkSample(
                   audioSeconds: $0.metrics.audioSeconds, seconds: $0.metrics.wallSeconds,
                   firstAudioSeconds: $0.metrics.firstAudioSeconds, actualBatchSize: $0.lanes,
-                  cacheUpperBoundBytes: $0.cache > 0 ? $0.cache : nil)
+                  cacheUpperBoundBytes: $0.cache.flatMap { $0 > 0 ? $0 : nil })
               })
             results.append(result)
             await receive(result)

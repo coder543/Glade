@@ -26,7 +26,7 @@ excluded. This is a conversion and quantization, with no additional training.
 Download one consistent repository snapshot and keep its files together.
 Glade's `MingTTSModelBundle` and `MingTTSSynthesizer` consume these assets without
 Python, pre-tokenized text or user-supplied phonemes. Core AI requires macOS 27
-or iOS 27. The measurements below qualify this conversion on the Mac.
+or iOS 27. The measurements below qualify this conversion on the Mac and iPhone.
 
 ```sh
 hf download coder543/ming-3.0-tts-0.5b-glade --local-dir ./ming-tts
@@ -50,6 +50,12 @@ incremental playback of unfinished latent frames. The language graph supports
 its native 64-position causal window. The default text fragment target is 50
 characters, as recorded in the runtime metadata.
 
+Glade automatically batches independent native fragments and application jobs,
+using up to four occupied lanes. Native fragment boundaries are unchanged:
+upstream starts each fragment with a fresh language cache and the original
+voice conditioning. Autoregressive steps within each fragment remain
+sequential. Completed lanes are removed; outputs retain their source order.
+
 ## Representation and sampler
 
 - Language projections and embeddings retain FP16 checkpoint values. Bounded
@@ -65,12 +71,15 @@ characters, as recorded in the runtime metadata.
   conventions and their source revision.
 - `resources.f32` retains small host projections and reconstruction constants.
   The original 3,528-point inverse FFT, 882-sample hop and edge trimming run on
-  CPU. The bundle includes nine `.aimodel` assets, including reference encoders.
+  CPU. The bundle includes thirteen `.aimodel` assets, including reference encoders.
+  The language backbone is divided into six four-layer assets to reduce device
+  specialization time. This changes graph boundaries, not attention context.
 
-## Measured Mac performance
+## Measured performance
 
-M3 MacBook Air, 16 GB, macOS 27.0.1; Release Glade runtime, one warmup and three
-measured passes. The complete ordinary-text input is:
+Release Glade runtime, one full-workload warmup and three measured passes per
+configuration. The ordinary-text input repeats this passage four times, with
+paragraph breaks, for 60 source words:
 
 > Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.
 
@@ -78,19 +87,36 @@ These runs use unconditioned speech and seed 1895. Initial preparation, warmup,
 WAV writing and Instruments are outside the inference timer. Host text frontend,
 flow sampling and waveform reconstruction are included.
 
-| Pass | Audio | Generation | RTFx |
-| --- | ---: | ---: | ---: |
-| 1 | 6.10 s | 3.169 s | 1.925× |
-| 2 | 6.10 s | 3.429 s | 1.779× |
-| 3 | 6.10 s | 3.224 s | 1.892× |
-| Median | 6.10 s | 3.224 s | **1.892×** |
+| Device | Batch 1 RTFx | Batch 1 WPM | Best measured RTFx | WPM | Batch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| M3 MacBook Air, 16 GB | 1.68× | 243 | **3.68×** | 539 | 4 |
+| iPhone Duo, A20 Pro | 2.26× | 326 | **5.00×** | 729 | 4 |
+| iPhone 15 Pro Max, A17 Pro | 1.48× | 214 | **3.21×** | 468 | 4 |
 
-The highest per-run sampled process physical footprint plus Neural Engine
-no-footprint ledger is **2.0 GB** (decimal). This is a measured memory counter,
-not download size or a sum of overlapping GPU and unified-memory estimates.
-A separate Instruments capture confirms ANE execution for the synthesis graph
-calls. Host frontend and signal processing run on CPU. Hardware intervals
-establish execution, not arithmetic utilization or exclusive operator placement.
+Medians measured October 25, 2026. macOS 27.0.1, iOS 27.1 on Duo and iOS 27.0.1
+on the 15 Pro Max; all these runs remained in nominal thermal state. Generated
+audio lasts 24.6–24.9 seconds. RTFx is generated audio duration divided by
+generation time. WPM is source words divided by generation time, multiplied by
+60, using whitespace-delimited English tokens containing letters or digits;
+it measures text throughput, not speaking rate. One external text request is
+internally fragmented and batched; request concurrency is one.
+
+Peak sampled process footprint plus the disjoint ANE no-footprint ledger was
+3.0 GB on Mac, 3.9 GB on Duo and 2.3 GB on the 15 Pro Max (decimal). GPU and
+task-resident ANE allocations already included in the footprint are not added
+again; compiler/service allocations are excluded.
+
+Separate Instruments captures on all three devices match every expected
+synthesis graph call to ANE predictions, with no target GPU intervals. Host
+frontend and signal processing run on CPU. Hardware intervals establish
+execution, not arithmetic utilization.
+
+The smaller language assets trade some warm runtime performance for preparation
+time. On Duo, summing separately measured cold asset times gives approximately
+283 seconds including loading overhead, versus 604 seconds for two twelve-layer
+language assets with the same lane shapes. This is an estimate from independent
+asset measurements, not a newly measured fully cleared-cache load. Preparation
+is excluded from the throughput table.
 
 ## Qualification and limits
 
@@ -100,12 +126,14 @@ The selected graph's flow integration differs by 1.84% relative RMS from its
 retained source fixture; inverse-FFT reconstruction differs by 0.000024%.
 Internal RMS is not a perceptual-quality score.
 
-Cohere Transcribe recovered every source word from the short English synthesis.
-The three repetitions produced identical waveform bytes, so this is one distinct
-audio check, not three independent quality observations. Separate short checks
+Cohere Transcribe recovered every source word from all distinct recordings of
+the repeated English passage. Repetitions produced identical waveform bytes per
+configuration, and regrouping the language layers preserved those bytes on the
+Mac. Round-trip recognition is a coherence check, not a perceptual quality
+comparison, and includes the recognizer's errors. Separate short checks
 exercise all seven languages and the ordered CLI delivery path. They do not
 establish general multilingual pronunciation, speaker similarity or long-form
-quality. No iPhone performance claim is made here.
+quality.
 
 ## Attribution
 

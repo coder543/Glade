@@ -5,6 +5,14 @@ import Glade
 import Synchronization
 
 @main struct MingBenchmark {
+  private struct Input: Codable {
+    let text: String
+    let voice, language: String?
+    let seed: UInt64
+    var request: TTSRequest {
+      TTSRequest(.text(text), voice: voice, language: language, seed: seed)
+    }
+  }
   static func main() async {
     await run()
     await ModelPreparationLog.flush()
@@ -36,6 +44,7 @@ import Synchronization
         ?? "Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade."
       guard let compute = MOSSCodecComputePolicy(rawValue: option("--device") ?? "ane"),
         let runs = Int(option("--runs") ?? "3"), (1...100).contains(runs),
+        let requestCount = Int(option("--requests") ?? "1"), (1...64).contains(requestCount),
         let seed = UInt64(option("--seed") ?? "1895")
       else {
         throw TTSError.invalidRequest("Invalid Ming benchmark configuration")
@@ -54,10 +63,31 @@ import Synchronization
       defer { sampler.cancel() }
       let prepareStart = ProcessInfo.processInfo.systemUptime
       let bundle = try MingTTSModelBundle(directory: directory)
+      let batchSize = Int(option("--batch") ?? "\(bundle.batchSizes.last!)") ?? 0
+      let inputs =
+        try option("--input-manifest").map {
+          try JSONDecoder().decode([Input].self, from: Data(contentsOf: URL(filePath: $0)))
+        }
+        ?? Array(
+          repeating: Input(
+            text: text, voice: option("--voice"),
+            language: option("--language") ?? "en", seed: seed), count: requestCount)
+      guard !inputs.isEmpty, inputs.count <= 64 else {
+        throw TTSError.invalidRequest("Invalid Ming input manifest")
+      }
+      let sourceWords: Int? =
+        inputs.allSatisfy({ ["en", "English"].contains($0.language ?? "") })
+        ? inputs.reduce(0) { total, input in
+          total
+            + input.text.split(whereSeparator: \.isWhitespace).filter {
+              $0.unicodeScalars.contains(where: CharacterSet.alphanumerics.contains)
+            }.count
+        } : nil
       let runtime = try MingTTSSynthesizer(
         bundle: bundle, speaker: args.contains("--zero-speaker") ? .zero : nil,
-        computePolicy: compute,
+        computePolicy: compute, maximumBatchSize: batchSize,
         timing: { name, seconds in
+          if name.hasPrefix("prepare/") { print(name, seconds) }
           timings.withLock { $0[name, default: 0] += seconds }
           stageCalls.withLock { $0[name, default: 0] += 1 }
         })
@@ -100,8 +130,10 @@ import Synchronization
       let preparationMemory = peaks.withLock { $0 }
       print("Ming prepared in \(preparation)s")
       let warmStart = ProcessInfo.processInfo.systemUptime
-      _ = try await runtime.synthesize(
-        TTSRequest(.text("Hello world."), voice: option("--voice"), language: "en", seed: seed))
+      for start in stride(from: 0, to: inputs.count, by: batchSize) {
+        _ = try await runtime.synthesize(
+          inputs[start..<min(inputs.count, start + batchSize)].map(\.request))
+      }
       let warmup = ProcessInfo.processInfo.systemUptime - warmStart
       if let ready = option("--ready-file") { try Data().write(to: URL(filePath: ready)) }
       if let release = option("--release-file") {
@@ -117,32 +149,44 @@ import Synchronization
         stageCalls.withLock { $0.removeAll() }
         peaks.withLock { $0.removeAll() }
         let cpuStart = cpuSeconds()
+        let thermalStart = ProcessInfo.processInfo.thermalState.rawValue
         let started = ProcessInfo.processInfo.systemUptime
-        let audio = try await runtime.synthesize(
-          TTSRequest(
-            .text(text), voice: option("--voice"), language: option("--language") ?? "en",
-            seed: seed))
+        var audio: [TTSAudio] = []
+        for start in stride(from: 0, to: inputs.count, by: batchSize) {
+          audio += try await runtime.synthesize(
+            inputs[start..<min(inputs.count, start + batchSize)].map(\.request))
+        }
         let seconds = ProcessInfo.processInfo.systemUptime - started
+        let thermalEnd = ProcessInfo.processInfo.thermalState.rawValue
         let cpuEnd = cpuSeconds()
         peaks.withLock { p in
           for (name, value) in memory() { p[name] = max(p[name, default: 0], value) }
         }
         let inferenceMemory = peaks.withLock { $0 }
-        let waveform = output + ".run-\(index).wav"
-        let format = AVAudioFormat(
-          standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
-        let file = try AVAudioFile(forWriting: URL(filePath: waveform), settings: format.settings)
-        let pcm = AVAudioPCMBuffer(
-          pcmFormat: format, frameCapacity: AVAudioFrameCount(audio.pcm.count))!
-        pcm.frameLength = pcm.frameCapacity
-        audio.pcm.withUnsafeBufferPointer {
-          pcm.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count)
+        var waveforms: [String] = []
+        for (item, wave) in audio.enumerated() {
+          let waveform =
+            output + ".run-\(index)" + (inputs.count == 1 ? "" : ".item-\(item)") + ".wav"
+          let format = AVAudioFormat(
+            standardFormatWithSampleRate: Double(wave.sampleRate), channels: 1)!
+          let file = try AVAudioFile(forWriting: URL(filePath: waveform), settings: format.settings)
+          let pcm = AVAudioPCMBuffer(
+            pcmFormat: format, frameCapacity: AVAudioFrameCount(wave.pcm.count))!
+          pcm.frameLength = pcm.frameCapacity
+          wave.pcm.withUnsafeBufferPointer {
+            pcm.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count)
+          }
+          try file.write(from: pcm)
+          waveforms.append(waveform)
         }
-        try file.write(from: pcm)
+        let duration = audio.reduce(0) { $0 + $1.audioSeconds }
         var row: [String: Any] = [
-          "seconds": seconds, "audio_seconds": audio.audioSeconds,
-          "rtfx": audio.audioSeconds / seconds,
-          "stage_seconds": timings.withLock { $0 }, "memory": inferenceMemory, "waveform": waveform,
+          "seconds": seconds, "audio_seconds": duration,
+          "rtfx": duration / seconds, "request_audio_seconds": audio.map(\.audioSeconds),
+          "wpm": sourceWords.map { Double($0) * 60 / seconds } as Any? ?? NSNull(),
+          "stage_seconds": timings.withLock { $0 }, "memory": inferenceMemory,
+          "waveform": waveforms[0], "waveforms": waveforms,
+          "thermal_start": thermalStart, "thermal_end": thermalEnd,
           "stage_calls": stageCalls.withLock { $0 },
         ]
         if let cpuStart, let cpuEnd {
@@ -150,37 +194,50 @@ import Synchronization
         }
         measurements.append(row)
         print(
-          "Run \(index + 1): \(audio.audioSeconds)s audio / \(seconds)s = \(audio.audioSeconds / seconds)x"
+          "Run \(index + 1): \(duration)s audio / \(seconds)s = \(duration / seconds)x"
         )
       }
       let metadata = try JSONSerialization.jsonObject(
         with: Data(contentsOf: directory.appending(path: "metadata.json")))
-      try write(
-        [
-          "runtime": "Glade", "harness": "ming-tts-bench", "model_metadata": metadata,
-          "text": text, "language": option("--language") ?? "en",
-          "voice": option("--voice")
-            ?? (option("--voice-file") == nil ? "unconditioned" : "reference-conditioned"),
-          "reference_audio": option("--voice-file") as Any? ?? NSNull(),
-          "reference_audio_sha256": try option("--voice-file").map {
-            try TTSVoiceReference(audioURL: URL(filePath: $0)).audioFingerprint()
-          } as Any? ?? NSNull(),
-          "reference_transcript": option("--voice-transcript") as Any? ?? NSNull(),
-          "seed": seed, "device_preference": compute.rawValue, "timing_scope": "warm_text_to_audio",
-          "zero_speaker_slot": args.contains("--zero-speaker")
-            || (option("--voice") != nil && option("--voice-file") == nil),
-          "zero_speaker_explicit": args.contains("--zero-speaker"),
-          "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
-          "preparation_seconds": preparation, "preparation_memory": preparationMemory,
-          "warmup_seconds": warmup, "runs": measurements,
-          "compiler_placement": STTModelCache.loadedPlacements(in: bundle.directory).map {
-            loaded in
-            [
-              "asset": loaded.asset.lastPathComponent, "status": loaded.placement.status.rawValue,
-              "detail": loaded.placement.detail, "functions": loaded.placement.functions,
-            ] as [String: Any]
-          },
-        ], to: output)
+      var report: [String: Any] = [
+        "runtime": "Glade", "harness": "ming-tts-bench", "model_metadata": metadata,
+        "text": text, "language": option("--language") ?? "en",
+        "input_requests": try JSONSerialization.jsonObject(with: JSONEncoder().encode(inputs)),
+        "batch_size": batchSize, "request_count": inputs.count,
+        "source_words": sourceWords as Any? ?? NSNull(),
+        "word_count_method":
+          "Whitespace-delimited English source tokens containing letters or digits",
+        "voice": option("--voice")
+          ?? (option("--voice-file") == nil ? "unconditioned" : "reference-conditioned"),
+        "reference_audio": option("--voice-file") as Any? ?? NSNull(),
+        "reference_audio_sha256": try option("--voice-file").map {
+          try TTSVoiceReference(audioURL: URL(filePath: $0)).audioFingerprint()
+        } as Any? ?? NSNull(),
+        "reference_transcript": option("--voice-transcript") as Any? ?? NSNull(),
+        "seed": seed, "device_preference": compute.rawValue, "timing_scope": "warm_text_to_audio",
+        "zero_speaker_slot": args.contains("--zero-speaker")
+          || (option("--voice") != nil && option("--voice-file") == nil),
+        "zero_speaker_explicit": args.contains("--zero-speaker"),
+        "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
+        "preparation_seconds": preparation, "preparation_memory": preparationMemory,
+        "warmup_seconds": warmup, "runs": measurements,
+        "request_zero_speaker_slots": inputs.map {
+          args.contains("--zero-speaker") || ($0.voice != nil && option("--voice-file") == nil)
+        },
+        "compiler_placement": STTModelCache.loadedPlacements(in: bundle.directory).map {
+          loaded in
+          [
+            "asset": loaded.asset.lastPathComponent, "status": loaded.placement.status.rawValue,
+            "detail": loaded.placement.detail, "functions": loaded.placement.functions,
+          ] as [String: Any]
+        },
+      ]
+      if option("--input-manifest") != nil {
+        for key in ["text", "language", "voice", "seed", "zero_speaker_slot"] {
+          report.removeValue(forKey: key)
+        }
+      }
+      try write(report, to: output)
       if let measured = option("--measurement-finished-file") {
         try Data().write(to: URL(filePath: measured), options: .atomic)
       }

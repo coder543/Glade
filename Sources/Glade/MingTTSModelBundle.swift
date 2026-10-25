@@ -9,6 +9,7 @@ public struct MingTTSModelBundle: Sendable {
     public let id, language: String
   }
   public var sampleRate: Int { metadata.sample_rate }
+  public var batchSizes: [Int] { metadata.batch_sizes ?? [1] }
   let metadata: Metadata
   let tensors: [String: Tensor]
 
@@ -49,6 +50,7 @@ public struct MingTTSModelBundle: Sendable {
     let silence_frame_seconds, silence_threshold, silence_tail_seconds: Double
     let language_group_layers, codec_group_layers: Int
     let preferred_compute_unit_kind: String
+    let batch_sizes: [Int]?
     let assets: [Asset]
   }
 
@@ -86,7 +88,10 @@ public struct MingTTSModelBundle: Sendable {
       })
     else { throw TTSError.invalidRequest("Unsupported Ming TTS architecture or sampling metadata") }
     let names = m.assets.map(\.name)
-    guard Set(names).count == names.count else {
+    let batches = m.batch_sizes ?? [1]
+    guard batches.first == 1, batches == Set(batches).sorted(),
+      batches.allSatisfy({ [1, 2, 4, 8].contains($0) }), Set(names).count == names.count
+    else {
       throw TTSError.invalidRequest("Duplicate Ming TTS assets")
     }
     var expectedNames: Set<String> = ["flow", "aggregator"]
@@ -110,15 +115,20 @@ public struct MingTTSModelBundle: Sendable {
           asset.layers == group, asset.cache_capacity == capacity,
           asset.window == (family == "language" ? nil : 64),
           Set(asset.functions.map(\.name))
-            == (family == "language" ? Set(["prefill", "decode"]) : Set(["main"])),
-          asset.functions.count == (family == "language" ? 2 : 1)
+            == (family == "language"
+              ? Set(["prefill"] + batches.map { $0 == 1 ? "decode" : "decode_\($0)" })
+              : Set(["main"])),
+          asset.functions.count == (family == "language" ? batches.count + 1 : 1)
         else { throw TTSError.invalidRequest("Invalid Ming \(family) graph layout") }
         for entry in asset.functions {
-          let count = entry.name == "decode" ? 1 : positions
+          let lanes =
+            entry.name.hasPrefix("decode_")
+            ? Int(entry.name.dropFirst("decode_".count))! : 1
+          let count = entry.name.hasPrefix("decode") ? 1 : positions
           let expectedInputs = [
-            "hidden": [1, 896, 1, count], "cos": [1, 64, 1, count],
-            "sin": [1, 64, 1, count], "mask": [1, capacity + count, 1, count],
-            "keys": [1, group * 128, 1, capacity], "values": [1, group * 128, 1, capacity],
+            "hidden": [1, 896, lanes, count], "cos": [1, 64, lanes, count],
+            "sin": [1, 64, lanes, count], "mask": [1, capacity + count, lanes, count],
+            "keys": [1, group * 128, lanes, capacity], "values": [1, group * 128, lanes, capacity],
           ]
           var expectedOutputs = ["hidden", "next_keys", "next_values"]
           if start + group == layers && family == "language" {
@@ -137,18 +147,25 @@ public struct MingTTSModelBundle: Sendable {
     }
     for name in ["aggregator", "flow"] {
       let asset = m.assets.first { $0.name == name }!
-      let inputs =
-        name == "aggregator"
-        ? ["latent": [1, 64, 1, 1]]
-        : [
-          "noise": [1, 64, 1, 1], "history": [1, 64, 1, 1],
-          "condition": [1, 896, 1, 1], "time_features": [1, 1024, 1, 1],
-        ]
-      guard asset.family == nil, asset.functions.count == 1,
-        asset.functions[0].name == "main", asset.functions[0].inputs == inputs,
-        asset.functions[0].outputs == [name == "aggregator" ? "hidden" : "velocity"]
+      guard asset.family == nil, asset.functions.count == batches.count,
+        Set(asset.functions.map(\.name)) == Set(batches.map { $0 == 1 ? "main" : "main_\($0)" })
       else {
         throw TTSError.invalidRequest("Incorrect Ming \(name) input/output contract")
+      }
+      for entry in asset.functions {
+        let lanes = entry.name == "main" ? 1 : Int(entry.name.dropFirst("main_".count))!
+        let inputs =
+          name == "aggregator"
+          ? ["latent": [1, 64, lanes, 1]]
+          : [
+            "noise": [1, 64, lanes, 1], "history": [1, 64, lanes, 1],
+            "condition": [1, 896, lanes, 1], "time_features": [1, 1024, lanes, 1],
+          ]
+        guard entry.inputs == inputs,
+          entry.outputs == [name == "aggregator" ? "hidden" : "velocity"]
+        else {
+          throw TTSError.invalidRequest("Incorrect Ming \(name) input/output contract")
+        }
       }
     }
     for name in names { _ = try CoreAIModelAsset.required(in: directory, named: name) }

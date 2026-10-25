@@ -54,11 +54,12 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   var busy = false
   var sessionActive = false
   public init(
-    bundle: MOSSLocalModelBundle, maximumBatchSize: Int = 2,
+    bundle: MOSSLocalModelBundle, maximumBatchSize: Int? = nil,
     maximumKVCacheBytes: Int = 1024 * 1024 * 1024, budget: MOSSGenerationBudget = .standard,
     referenceCodes: [Int32] = [], weightResidency: MOSSWeightResidency = .releaseForCodec,
     minimumPhaseFrames: Int = 128, codecComputePolicy: MOSSCodecComputePolicy? = nil
   ) throws {
+    let maximumBatchSize = maximumBatchSize ?? 2
     guard (1...16).contains(maximumBatchSize), maximumKVCacheBytes > 0,
       referenceCodes.count.isMultiple(of: 12), referenceCodes.count <= 12 * 7500,
       referenceCodes.allSatisfy({ (0..<1024).contains($0) }),

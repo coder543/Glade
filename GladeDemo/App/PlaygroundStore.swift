@@ -126,7 +126,6 @@ enum MingDemoMode: String, CaseIterable {
   private var tinyInstructionVoice: String?
   var streaming = true
   var memory: SynthesisMemory = .phased
-  var batchSize = 1
   var alignTTS = false
   var ttsFile: URL?
   var ttsMetrics: TTSRunMetrics?
@@ -196,15 +195,6 @@ enum MingDemoMode: String, CaseIterable {
       || (metadata?["vad"] is [String: Any] && policy?["chunk_policy"] as? String != "fixed")
   }
   var canUseSileroPlanning: Bool { asrModel.task != .liveASR && !usesNativeChunking }
-  var ttsCapacity: Int {
-    if [.moss, .mossLocal].contains(ttsModel.family) { return 8 }
-    if ttsModel.family == .kokoro {
-      return
-        (try? KokoroModelBundle(directory: models.directory(for: ttsModel)).vocoderBatchCapacity)
-        ?? 1
-    }
-    return 1
-  }
   var voices: [String] {
     (try? ttsModels.voices(models.directory(for: ttsModel)))
       ?? ExampleVoices.forModel(ttsModel.family).map(\.id)
@@ -336,7 +326,6 @@ enum MingDemoMode: String, CaseIterable {
     if ![.hybrid, .hybridCoreML].contains(asrModel.family) { decoding = .tdt }
   }
   func changeTTSModel() {
-    batchSize = min(batchSize, ttsCapacity)
     ttsSpeed = 1
     mingMode = .standard
     previousTinyMode = .standard
@@ -741,7 +730,6 @@ enum MingDemoMode: String, CaseIterable {
       ? synthesisLanguage
       : [.moss, .mossLocal].contains(ttsModel.family) ? ttsLanguage : nil
     options.speed = Float(ttsSpeed)
-    options.batchSize = batchSize
     options.memory = memory
     if ttsModel.family == .mingTTS {
       switch mingMode {
@@ -875,7 +863,7 @@ enum MingDemoMode: String, CaseIterable {
     }
   }
   func runTTSBenchmark(
-    model: ToolModel, text: String, batches: [Int], policies: [SynthesisMemory],
+    model: ToolModel, text: String, batches: [Int]? = nil, policies: [SynthesisMemory],
     modes: [BenchmarkSynthesisMode]
   ) {
     let options = benchmarkSynthesisOptions(for: model)
@@ -890,7 +878,6 @@ enum MingDemoMode: String, CaseIterable {
   }
   func benchmarkSynthesisOptions(for model: ToolModel) -> SynthesisOptions {
     var options = synthesisOptions()
-    options.batchSize = 1
     guard model.id != ttsModelID else { return options }
     let directory = models.directory(for: model)
     let languages = (try? ttsModels.languages(directory)) ?? []
