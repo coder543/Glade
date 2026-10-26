@@ -103,8 +103,6 @@ struct BenchmarkSheet: View {
         .focused($focusedField, equals: .benchmarkText)
         .accessibilityLabel("Benchmark text")
       HStack {
-        Text("\(ToolText.paragraphs(text).count) ordered submissions").font(.caption)
-          .foregroundStyle(.secondary)
         Spacer()
         Button("Open text…") { importing = true }.buttonStyle(.bordered).disabled(store.busy)
       }

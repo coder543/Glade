@@ -118,7 +118,9 @@ import os
           display.text = error.localizedDescription
           let diagnostics = CoreAIModelAsset.diagnosticDescription(error)
           let output = DeviceBenchmark.option("--output") ?? "benchmark-result.json"
-          if DeviceBenchmark.option("--benchmark-plan") == nil {
+          if DeviceBenchmark.option("--benchmark-plan") == nil
+            && DeviceBenchmark.option("--benchmark-queue") == nil
+          {
             try? DeviceBenchmark.write(
               ["error": display.text, "diagnostics": diagnostics],
               to: URL.documentsDirectory.appendingPathComponent(output + ".error.json"))
@@ -127,7 +129,7 @@ import os
           print(diagnostics)
           exitCode = 1
         }
-        await ModelPreparationLog.flush()
+        await GladeDiagnostics.flushLogs()
         screenSleep.setScreenSleepDisabled(false)
         if ProcessInfo.processInfo.arguments.contains("--exit-after-run") {
           try? await Task.sleep(for: .seconds(2))
@@ -322,6 +324,78 @@ enum DeviceBenchmark {
     return "Benchmark plan completed."
   }
 
+  #if os(iOS)
+    private static func runQueue(
+      _ name: String, progress: @escaping @Sendable (String) async -> Void
+    )
+      async throws -> String
+    {
+      guard name.range(of: "^[A-Za-z0-9_-]{1,80}$", options: .regularExpression) != nil else {
+        throw GraniteError.invalidBundle("Invalid qualification queue name")
+      }
+      let queue = URL.documentsDirectory.appending(path: name)
+      try FileManager.default.createDirectory(at: queue, withIntermediateDirectories: true)
+      let root = URL.documentsDirectory.resolvingSymlinksInPath().standardizedFileURL
+      guard queue.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root.path + "/")
+      else {
+        throw GraniteError.invalidBundle("Qualification queue escapes Documents")
+      }
+      var processed: Set<String> = []
+      while true {
+        try Task.checkCancellation()
+        if FileManager.default.fileExists(atPath: queue.appending(path: "stop").path) {
+          return "Qualification queue stopped."
+        }
+        let jobs = try FileManager.default.contentsOfDirectory(
+          at: queue, includingPropertiesForKeys: nil
+        )
+        .filter {
+          $0.lastPathComponent.hasSuffix(".job.json") && !processed.contains($0.lastPathComponent)
+            && FileManager.default.fileExists(atPath: $0.appendingPathExtension("ready").path)
+        }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard let source = jobs.first else {
+          await progress("Waiting for the next qualification job…")
+          try await Task.sleep(for: .seconds(1))
+          continue
+        }
+        processed.insert(source.lastPathComponent)
+        let identity = try BenchmarkQueueJob.identity(for: source)
+        do {
+          let job = try BenchmarkQueueJob.load(from: source, queue: queue)
+          let invocation = try job.invocation(documents: .documentsDirectory, queue: queue)
+          var status: [String: Any] = ["id": job.id, "state": "running"]
+          try write(status, to: identity.status)
+          do {
+            try await $invocationArguments.withValue(invocation.arguments) {
+              _ = try await run(progress: progress)
+            }
+            status["state"] = "complete"
+          } catch {
+            status["state"] = "failed"
+            status["error"] = error.localizedDescription
+            try? write(
+              [
+                "error": error.localizedDescription,
+                "diagnostics": CoreAIModelAsset.diagnosticDescription(error),
+              ],
+              to: invocation.report.appendingPathExtension("error.json"))
+          }
+          await GladeDiagnostics.flushLogs()
+          try write(status, to: identity.status)
+          print("Qualification job", job.id, status["state"]!)
+        } catch {
+          try write(
+            ["id": identity.id, "state": "rejected", "error": error.localizedDescription],
+            to: identity.status)
+          print("Qualification job rejected:", source.lastPathComponent, error.localizedDescription)
+          await progress("Qualification job rejected: \(error.localizedDescription)")
+        }
+      }
+    }
+
+  #endif
+
   #if DEBUG
     static let hostBuildConfiguration = "Debug"
   #else
@@ -396,16 +470,51 @@ enum DeviceBenchmark {
     }
     print("Trace recording acknowledged")
   }
+  static func requireRelativeBenchmarkPath(_ path: String) throws {
+    guard !path.isEmpty, !path.hasPrefix("/"),
+      !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: {
+        $0.isEmpty || $0 == "." || $0 == ".."
+      })
+    else { throw GraniteError.invalidBundle("Invalid benchmark relative path") }
+  }
   static func verify(_ directory: URL) throws -> Int {
     struct Entry: Decodable {
       let path: String
       let bytes: Int
       let sha256: String
     }
-    let entries = try JSONDecoder().decode(
-      [Entry].self, from: Data(contentsOf: directory.appendingPathComponent("SHA256.json")))
+    let root = directory.resolvingSymlinksInPath()
+    let manifest: URL
+    if let path = option("--verification-manifest") {
+      try requireRelativeBenchmarkPath(path)
+      manifest = URL.documentsDirectory.appending(path: path)
+      guard
+        manifest.resolvingSymlinksInPath().path.hasPrefix(
+          URL.documentsDirectory.resolvingSymlinksInPath().path + "/")
+      else { throw GraniteError.invalidBundle("Verification manifest escapes Documents") }
+    } else {
+      manifest = directory.appending(path: "SHA256.json")
+    }
+    let handle = try FileHandle(forReadingFrom: manifest)
+    defer { try? handle.close() }
+    let raw = try handle.read(upToCount: 16 * 1024 * 1024 + 1) ?? Data()
+    guard raw.count <= 16 * 1024 * 1024 else {
+      throw GraniteError.invalidBundle("Verification manifest too large")
+    }
+    let entries = try JSONDecoder().decode([Entry].self, from: raw)
+    guard !entries.isEmpty, entries.count <= 4096,
+      Set(entries.map { $0.path.precomposedStringWithCanonicalMapping.lowercased() }).count
+        == entries.count
+    else { throw GraniteError.invalidBundle("Empty or duplicate verification manifest") }
     for entry in entries {
-      let file = try FileHandle(forReadingFrom: directory.appendingPathComponent(entry.path))
+      try requireRelativeBenchmarkPath(entry.path)
+      let url = directory.appendingPathComponent(entry.path).resolvingSymlinksInPath()
+      guard entry.bytes >= 0,
+        entry.sha256.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+        url.path.hasPrefix(root.path + "/"),
+        try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+      else { throw GraniteError.invalidBundle("Invalid verification entry") }
+      let file = try FileHandle(forReadingFrom: url)
       defer { try? file.close() }
       var hash = SHA256()
       var count = 0
@@ -430,6 +539,11 @@ enum DeviceBenchmark {
   }
   static func run(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
     setbuf(stdout, nil)
+    #if os(iOS)
+      if let queue = option("--benchmark-queue") {
+        return try await runQueue(queue, progress: progress)
+      }
+    #endif
     if let plan = option("--benchmark-plan") { return try await runPlan(plan, progress: progress) }
     guard ["default", "fastPrediction"].contains(option("--coreml-strategy") ?? "fastPrediction")
     else {
@@ -573,6 +687,20 @@ enum DeviceBenchmark {
         with: Data(contentsOf: modelDirectory.appendingPathComponent("metadata.json")))
         as? [String: Any]
     let format = metadata?["format"] as? String
+    if option("--qwen-decoder") != nil, format != "qwen3-asr-coreai-v1" {
+      throw GraniteError.invalidBundle("Decoder placement override requires Qwen3-ASR")
+    }
+    if arguments.contains("--cpu-only"),
+      ![
+        "parakeet-hybrid-coreai-v1", "parakeet-tdt-coreml-v1",
+        "nemotron-rnnt-streaming-coreml-v1", "nemotron3-diarization-coreml-v1",
+      ].contains(format ?? "")
+    {
+      throw GraniteError.invalidBundle("CPU-only control is unavailable for this model family")
+    }
+    if option("--encoder-concurrency") != nil, format != "parakeet-tdt-coreai-v1" {
+      throw GraniteError.invalidBundle("Encoder concurrency override requires a Core AI TDT bundle")
+    }
     if format == "qwen3-forced-aligner-coreai-v1" {
       return try await runAlignment(
         modelDirectory: modelDirectory, metadata: metadata!, output: output,
@@ -742,8 +870,13 @@ enum DeviceBenchmark {
       base = try cohereBundle.makeTranscriber(
         language: "en", preparationProgress: preparationProgress)
     } else if let qwenASRBundle {
+      guard
+        let decoderPlacement = QwenASRDecoderPlacement(rawValue: option("--qwen-decoder") ?? "ane")
+      else {
+        throw GraniteError.invalidBundle("Qwen decoder must be ane or gpu")
+      }
       base = try QwenASRTranscriber(
-        bundle: qwenASRBundle, language: option("--language"),
+        bundle: qwenASRBundle, language: option("--language"), decoderPlacement: decoderPlacement,
         preparationProgress: preparationProgress,
         stageTiming: { name, seconds in
           stageTimings.withLock { $0[name, default: []].append(seconds) }
@@ -874,11 +1007,16 @@ enum DeviceBenchmark {
       "decoding_mode": option("--decoding") ?? hybridBundle?.defaultDecodingMode.rawValue
         ?? (isCoreMLParakeet ? "tdt" : "model-default"),
       "host_build_configuration": hostBuildConfiguration,
+      "qwen_decoder_placement": qwenASRBundle == nil
+        ? NSNull() : (option("--qwen-decoder") ?? "ane") as Any,
       "backend": isNative
         ? "Lexeme packaged transcribe.cpp, Metal, 4 CPU threads"
         : (isCoreMLAcoustic
           ? "Experimental Core ML \(cpuOnly ? "CPU-only" : "CPU+ANE") encoder; CPU decoder; \(coreMLConcurrency) concurrent async requests"
-          : (cpuOnly ? "Core AI CPU-only encoder; CPU decoder" : "Core AI, ANE preferred")),
+          : (cpuOnly
+            ? "Core AI CPU-only encoder; CPU decoder"
+            : option("--qwen-decoder") == "gpu"
+              ? "Core AI, ANE encoder/prefill and GPU decoder preferred" : "Core AI, ANE preferred")),
       "coreai_available_compute_units": ComputeUnitKind.availableKinds.map {
         String(describing: $0)
       }.sorted(),

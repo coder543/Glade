@@ -16,11 +16,11 @@ import Testing
   store.installed = ["ming-tts-tiny"]
   store.ttsModelID = "ming-tts-tiny"
   store.changeTTSModel()
-  #expect(store.ttsVoice == "example-reader-b")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   for language in languages {
     store.selectSynthesisLanguage(language)
-    #expect(store.ttsVoice == "example-reader-b")
-    #expect(store.synthesisOptions().voice == "example-reader-b")
+    #expect(store.ttsVoice == "example-kokoro-heart")
+    #expect(store.synthesisOptions().voice == "example-kokoro-heart")
     #expect(store.languageVoices == examples)
   }
   store.ttsVoice = "example-kokoro-heart"
@@ -56,7 +56,7 @@ import Testing
   store.mingMode = .emotion
   store.changeMingMode()
   #expect(!store.allowsUnconditionedVoice)
-  #expect(store.ttsVoice == "example-reader-b")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   store.ttsVoice = "example-kokoro-heart"
   store.mingMode = .instruction
   store.changeMingMode()
@@ -95,7 +95,7 @@ import Testing
   store.mingMode = .emotion
   store.changeMingMode()
   #expect(store.languageVoices == examples)
-  #expect(store.ttsVoice == "example-reader-b")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   store.ttsVoice = "example-kokoro-heart"
   store.mingMode = .dialect
   store.changeMingMode()
@@ -140,7 +140,7 @@ import Testing
   store.installed = ["ming-tts-tiny"]
   store.ttsModelID = "ming-tts-tiny"
   store.changeTTSModel()
-  #expect(store.ttsVoice == "example-reader-b")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   #expect(store.synthesisLanguage == "en")
   #expect(store.synthesisOptions().seed == 1234)
   store.selectSynthesisLanguage("fr")
@@ -149,7 +149,7 @@ import Testing
   store.mingEmotion = .happy
   #expect(store.showsVoicePicker)
   #expect(!store.showsLanguagePicker)
-  #expect(store.synthesisOptions().voice == "example-reader-b")
+  #expect(store.synthesisOptions().voice == "example-kokoro-heart")
   #expect(store.synthesisOptions().language == nil)
   #expect(store.synthesisOptions().mingTinyTask == .emotion(.happy))
   store.mingMode = .dialect
@@ -165,7 +165,7 @@ import Testing
   store.mingMode = .standard
   store.changeMingMode()
   #expect(store.showsVoicePicker)
-  #expect(store.ttsVoice == "example-reader-b")
+  #expect(store.ttsVoice == "example-kokoro-heart")
 }
 
 private func modelChoices(_ languages: [TTSRuntime.Language]) -> DemoTTSModelServices {
@@ -184,7 +184,7 @@ private func mingChoices() -> DemoTTSModelServices {
   ])
 }
 
-@MainActor @Test func mingDefaultsToAnEnglishVoiceAndKeepsVoiceLessLanguagesSelected() {
+@MainActor @Test func mingDefaultsToHeartAndKeepsLanguagesSelected() {
   let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: root) }
   let store = PlaygroundStore(root: root, ttsModels: mingChoices())
@@ -192,16 +192,16 @@ private func mingChoices() -> DemoTTSModelServices {
   store.ttsModelID = "ming-tts-0.5b"
   store.changeTTSModel()
   #expect(store.synthesisLanguage == "en")
-  #expect(store.ttsVoice == "US_Emma")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   #expect(store.voiceName("US_Emma") == "Emma · US")
   store.selectSynthesisLanguage("fr")
-  #expect(store.ttsVoice.isEmpty)
+  #expect(store.ttsVoice == "example-kokoro-heart")
   #expect(store.synthesisLanguage == "fr")
   #expect(store.synthesisOptions().language == "fr")
-  #expect(store.synthesisOptions().voice == nil)
+  #expect(store.synthesisOptions().voice == "example-kokoro-heart")
   #expect(store.languageVoices == ExampleVoices.all.map(\.id))
   store.reconcileModelSelections()
-  #expect(store.ttsVoice.isEmpty)
+  #expect(store.ttsVoice == "example-kokoro-heart")
   #expect(store.synthesisLanguage == "fr")
   store.ttsVoice = "example-kokoro-heart"
   store.selectSynthesisLanguage("ja")
@@ -252,11 +252,11 @@ private func mingChoices() -> DemoTTSModelServices {
   store.changeMingMode()
   #expect(!store.showsLanguagePicker)
   #expect(store.synthesisLanguage == "zh")
-  #expect(!store.alignTTS)
+  #expect(!store.supportsTTSWordTimings)
   #expect(store.synthesisOptions().language == nil)
   #expect(store.synthesisOptions().mingTask == .dialect(.cantonese))
   store.reconcileModelSelections()
-  #expect(store.ttsVoice == "US_Emma")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   store.mingMode = .voiceDesign
   store.mingInstruction = " \n"
   #expect(!store.synthesisOptionsComplete)
@@ -266,8 +266,8 @@ private func mingChoices() -> DemoTTSModelServices {
   store.mingMode = .standard
   store.changeMingMode()
   #expect(store.showsVoicePicker)
-  #expect(store.ttsVoice == "US_Emma")
-  #expect(store.synthesisOptions().voice == "US_Emma")
+  #expect(store.ttsVoice == "example-kokoro-heart")
+  #expect(store.synthesisOptions().voice == "example-kokoro-heart")
   #expect(store.synthesisOptions().mingTask == .speech)
 }
 
@@ -326,7 +326,7 @@ private func mingChoices() -> DemoTTSModelServices {
   #expect(store.mingMode == .standard)
   #expect(store.synthesisOptions().mingTinyTask == .speech)
   #expect(store.synthesisOptions().mingTask == .speech)
-  #expect(store.synthesisOptions().voice == "example-reader-b")
+  #expect(store.synthesisOptions().voice == "example-kokoro-heart")
   store.mingMode = .voiceDesign
   store.mingInstruction = "A bright narrator."
   store.ttsModelID = "ming-tts-0.5b"
@@ -334,5 +334,5 @@ private func mingChoices() -> DemoTTSModelServices {
   #expect(store.mingMode == .standard)
   #expect(store.synthesisOptions().mingTinyTask == .speech)
   #expect(store.synthesisOptions().mingTask == .speech)
-  #expect(store.synthesisOptions().voice == "US_Emma")
+  #expect(store.synthesisOptions().voice == "example-kokoro-heart")
 }

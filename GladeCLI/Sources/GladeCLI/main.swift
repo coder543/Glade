@@ -82,12 +82,12 @@ import MLX
     do {
       try await operation.value
       interrupt.cancel()
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
     } catch {
       interrupt.cancel()
       let cancelled = operation.isCancelled || error is CancellationError
       diagnostic(cancelled ? "Cancelled" : error.localizedDescription)
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       exit(cancelled ? 130 : 1)
     }
   }
@@ -463,7 +463,7 @@ import MLX
     guard tasks.count <= 1 else { throw ToolError.invalid("Choose one Ming control task") }
     return tasks.first ?? .speech
   }
-  static func texts(_ args: CommandArguments, family: ModelFamily? = nil) throws -> [String] {
+  static func texts(_ args: CommandArguments) throws -> [String] {
     let sources = ["--text", "--text-file", "--texts-json"].filter { args.values[$0] != nil }
     guard sources.count == 1 else {
       throw ToolError.invalid("Supply exactly one of --text, --text-file or --texts-json")
@@ -474,7 +474,7 @@ import MLX
     let text =
       try args.values["--text-file"].map { try ToolText.load(URL(filePath: $0)) }
       ?? args.require("--text")
-    return family == .mingTiny ? [text] : ToolText.paragraphs(text)
+    return [text]
   }
   static func tts(_ args: CommandArguments, store: GladeModelStore) async throws {
     let destination = URL(filePath: try args.require("--output"))
@@ -492,7 +492,7 @@ import MLX
     // playback clock. Demand advances only after the writer accepts PCM.
     do {
       let metrics = try await TTSRuntime.synthesize(
-        directory: directory, texts: texts(args, family: TTSRuntime.family(at: directory)),
+        directory: directory, texts: texts(args),
         options: configuration, streaming: streaming,
         buffer: buffer,
         progress: { diagnostic($0) },
@@ -508,6 +508,14 @@ import MLX
         String(
           format: "%.2f× RTFx · %.3fs audio · %.3fs generation",
           metrics.audioSeconds / metrics.wallSeconds, metrics.audioSeconds, metrics.wallSeconds))
+      if let statistics = metrics.generationStatistics {
+        diagnostic(
+          "\(statistics.attempts) generation attempts · \(statistics.cappedAttempts) capped · \(statistics.retrySplits) recovery splits"
+        )
+        if let seconds = statistics.cappedGenerationSeconds, statistics.cappedAttempts > 0 {
+          diagnostic(String(format: "%.2fs spent on capped generation attempts", seconds))
+        }
+      }
     } catch {
       await writer.finish()
       throw error
@@ -658,7 +666,7 @@ import MLX
       }
       results = try await GladeBenchmarks.tts(
         model: args.require("--model"), directory: directory,
-        texts: texts(args, family: TTSRuntime.family(at: directory)),
+        texts: texts(args),
         options: synthesisOptions(args, store: store, family: TTSRuntime.family(at: directory)),
         batches: batches, policies: policies, modes: modes, repetitions: runs,
         progress: { diagnostic($0) }

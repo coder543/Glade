@@ -19,7 +19,7 @@ extension DeviceBenchmark {
     onPreparationStage: @escaping @Sendable (String) -> Void,
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
-    guard !ProcessInfo.processInfo.arguments.contains("--two-pass"), option("--vad") == nil,
+    guard !DeviceBenchmark.arguments.contains("--two-pass"), option("--vad") == nil,
       (option("--text") != nil) != (option("--segments") != nil)
     else {
       throw GraniteError.invalidBundle(
@@ -65,7 +65,7 @@ extension DeviceBenchmark {
     ]
     try write(preparationReport, to: output.appendingPathExtension("preparation.json"))
     print("Prepared model in", preparation, "seconds")
-    if ProcessInfo.processInfo.arguments.contains("--prepare-only") {
+    if DeviceBenchmark.arguments.contains("--prepare-only") {
       var report = preparationReport
       report["complete"] = true
       report["prepare_only"] = true

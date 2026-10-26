@@ -7,16 +7,19 @@ public struct BenchmarkSample: Codable, Sendable {
   public let audioSeconds, seconds: Double
   public let firstAudioSeconds: Double?
   public let actualBatchSize, cacheUpperBoundBytes: Int?
+  public let generationStatistics: TTSGenerationStatistics?
 
   public init(
     audioSeconds: Double, seconds: Double, firstAudioSeconds: Double? = nil,
-    actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil
+    actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil,
+    generationStatistics: TTSGenerationStatistics? = nil
   ) {
     self.audioSeconds = audioSeconds
     self.seconds = seconds
     self.firstAudioSeconds = firstAudioSeconds
     self.actualBatchSize = actualBatchSize
     self.cacheUpperBoundBytes = cacheUpperBoundBytes
+    self.generationStatistics = generationStatistics
   }
 }
 
@@ -28,6 +31,7 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
   public let firstAudioSeconds: Double?
   public let actualBatchSize: Int?
   public let cacheUpperBoundBytes: Int?
+  public let generationStatistics: TTSGenerationStatistics?
   public let date: Date
   public let samples: [BenchmarkSample]?
   public var rtfx: Double { seconds > 0 ? audioSeconds / seconds : 0 }
@@ -35,7 +39,7 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
     model: String, mode: String, batchSize: Int = 1, repetitions: Int, preparationSeconds: Double,
     audioSeconds: Double, seconds: Double, firstAudioSeconds: Double? = nil,
     actualBatchSize: Int? = nil, cacheUpperBoundBytes: Int? = nil,
-    samples: [BenchmarkSample]? = nil
+    samples: [BenchmarkSample]? = nil, generationStatistics: TTSGenerationStatistics? = nil
   ) {
     self.model = model
     self.mode = mode
@@ -49,6 +53,7 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
     self.actualBatchSize = actualBatchSize
     self.cacheUpperBoundBytes = cacheUpperBoundBytes
     self.samples = samples
+    self.generationStatistics = generationStatistics
   }
 }
 public enum BenchmarkSelection {
@@ -193,8 +198,9 @@ public enum GladeBenchmarks {
                 BenchmarkSample(
                   audioSeconds: $0.metrics.audioSeconds, seconds: $0.metrics.wallSeconds,
                   firstAudioSeconds: $0.metrics.firstAudioSeconds, actualBatchSize: $0.lanes,
-                  cacheUpperBoundBytes: $0.cache.flatMap { $0 > 0 ? $0 : nil })
-              })
+                  cacheUpperBoundBytes: $0.cache.flatMap { $0 > 0 ? $0 : nil },
+                  generationStatistics: $0.metrics.generationStatistics)
+              }, generationStatistics: median.generationStatistics)
             results.append(result)
             await receive(result)
           } catch {

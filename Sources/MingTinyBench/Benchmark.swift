@@ -106,6 +106,114 @@ private struct TinyStageMetrics {
   var calls: [String: Int] = [:]
 }
 
+/// One ordinary full-text request, with opt-in source-chunk evidence for
+/// diagnosing joins and early stops. No warmups or throughput claims.
+func renderTiny(arguments: [String]) async throws {
+  let options = try TinyBenchmarkOptions(
+    arguments: arguments.contains("--runs") ? arguments : arguments + ["--runs", "1"])
+  guard options.runs == 1, options.gates.isEmpty else {
+    throw TTSError.invalidRequest("A listening render uses one pass and no trace gates")
+  }
+  try FileManager.default.createDirectory(
+    at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+  struct Chunk: Codable, Sendable {
+    let order: [Int]
+    let source: String
+    let targetText: String
+    let seed: UInt64
+    let task, language: String?
+    let promptTokenIDs, speakerPositions: [Int]
+    let acousticStart: Int?
+    let minimumDecodeSteps, maximumDecodeSteps: Int
+    let startSeconds, audioSeconds: Double
+  }
+  struct Capture {
+    var pcm: [Float] = []
+    var chunks: [Chunk] = []
+  }
+  let capture = Mutex(Capture())
+  let references =
+    try options.referenceAudio.map {
+      [
+        MingTinyVoiceReference(
+          audio: try TTSVoiceReference(audioURL: $0), transcript: options.referenceTranscript)
+      ]
+    } ?? []
+  let execution: TTSExecutionPolicy = options.policy == "phased" ? .phased() : .overlapped
+  let bundle = try MingTinyModelBundle(directory: options.model)
+  let runtime = try MingTinySynthesizer(
+    bundle: bundle,
+    task: references.isEmpty ? .voice(options.voice) : .speech,
+    references: references, audioComputePolicy: options.compute, executionPolicy: execution)
+  do {
+    try await runtime.prepare()
+    let session = TTSSynthesisSession(runtime)
+    let metrics = try await session.offline(
+      [TTSRequest(.text(options.text), language: options.language, seed: options.seed)],
+      execution: execution
+    ) { chunk in
+      guard case .text(let source) = chunk.input else {
+        throw TTSError.unsupportedInput("Expected text")
+      }
+      let target = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+      let description = try await runtime.describePrompt(text: target, language: options.language)
+      capture.withLock {
+        $0.chunks.append(
+          Chunk(
+            order: chunk.order, source: source,
+            targetText: target,
+            seed: options.seed,
+            task: description.request.name, language: description.request.targetLanguage,
+            promptTokenIDs: description.input.ids,
+            speakerPositions: description.input.speakerPositions,
+            acousticStart: description.input.acousticStart,
+            minimumDecodeSteps: description.request.minimumDecodeSteps,
+            maximumDecodeSteps: description.request.maximumDecodeSteps,
+            startSeconds: Double($0.pcm.count) / 44100, audioSeconds: chunk.audio.audioSeconds))
+        $0.pcm += chunk.audio.pcm
+      }
+    }
+    let collected = capture.withLock { $0 }
+    try tinyWriteWaveform(
+      TTSAudio(pcm: collected.pcm, sampleRate: 44100), to: options.waveform("run-0"))
+    struct ModelIdentity: Codable {
+      let repository, revision, source_repository, source_revision: String
+    }
+    let modelIdentity = try JSONDecoder().decode(
+      ModelIdentity.self, from: Data(contentsOf: options.model.appending(path: "metadata.json")))
+    struct Report: Encodable {
+      let purpose = "Functional full-text listening render; not a throughput benchmark"
+      let controller = "Glade full-text controller"
+      let model: ModelIdentity
+      let audioComputePreference, executionPolicy: String
+      let referenceAudioSHA256, referenceTranscript: String?
+      let modelMetadataSHA256, languageManifestSHA256: String
+      let executableSHA256: String?
+      let chunks: [Chunk]
+      let generationStatistics: TTSGenerationStatistics?
+    }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    try encoder.encode(
+      Report(
+        model: modelIdentity,
+        audioComputePreference: options.compute.rawValue, executionPolicy: options.policy,
+        referenceAudioSHA256: try options.referenceAudio.map(tinyFileSHA256),
+        referenceTranscript: options.referenceTranscript,
+        modelMetadataSHA256: try tinyFileSHA256(options.model.appending(path: "metadata.json")),
+        languageManifestSHA256: try tinyFileSHA256(
+          bundle.languageDirectory.appending(path: "mapped-weights.json")),
+        executableSHA256: try Bundle.main.executableURL.map(tinyFileSHA256),
+        chunks: collected.chunks, generationStatistics: metrics.generationStatistics)
+    )
+    .write(to: options.output, options: .atomic)
+    try await runtime.unload()
+  } catch {
+    try? await runtime.unload()
+    throw error
+  }
+}
+
 private func tinyMemory() -> [String: UInt64] {
   var info = task_vm_info_data_t()
   var count = mach_msg_type_number_t(
@@ -232,14 +340,13 @@ func benchmarkTiny(arguments: [String]) async throws {
     tinyProgress("Tiny prepared in \(preparationSeconds)s; same-text warmup starting")
     resetMetrics()
     let warmStart = ProcessInfo.processInfo.systemUptime
+    let beforeWarm = await runtime.generationStatistics
     let warm = try await runtime.synthesize(
       text: options.text, language: options.language, seed: options.seed)
+    let warmGeneration = await runtime.generationStatistics.since(beforeWarm)
     let warmSeconds = ProcessInfo.processInfo.systemUptime - warmStart
     let warmMetrics = captureMetrics()
     try tinyWriteWaveform(warm.audio, to: options.waveform("warmup"))
-    guard warm.stopped else {
-      throw TTSError.invalidRequest("Tiny warmup reached its generation limit; waveform retained")
-    }
     tinyProgress("Tiny warmup completed in \(warmSeconds)s; \(warm.latentFrames) latent frames")
     if let ready = options.gates["--ready-file"] {
       try Data().write(to: ready, options: .atomic)
@@ -250,20 +357,17 @@ func benchmarkTiny(arguments: [String]) async throws {
       try Task.checkCancellation()
       tinyProgress("Tiny measured run \(index + 1)/\(options.runs) starting")
       resetMetrics()
+      let beforeRun = await runtime.generationStatistics
       let cpuStart = tinyCPUSeconds()
       let started = ProcessInfo.processInfo.systemUptime
       let result = try await runtime.synthesize(
         text: options.text, language: options.language, seed: options.seed)
+      let generation = await runtime.generationStatistics.since(beforeRun)
       let seconds = ProcessInfo.processInfo.systemUptime - started
       let cpuEnd = tinyCPUSeconds()
       var row = captureMetrics()
       let waveform = options.waveform("run-\(index)")
       try tinyWriteWaveform(result.audio, to: waveform)
-      guard result.stopped else {
-        throw TTSError.invalidRequest(
-          "Tiny run \(index + 1) reached its generation limit; waveform retained, no speed result published"
-        )
-      }
       guard seconds.isFinite, seconds > 0 else {
         throw TTSError.invalidRequest("Invalid Tiny benchmark duration")
       }
@@ -271,7 +375,9 @@ func benchmarkTiny(arguments: [String]) async throws {
       row["seconds"] = seconds
       row["audio_seconds"] = result.audio.audioSeconds
       row["rtfx"] = result.audio.audioSeconds / seconds
-      row["stopped"] = result.stopped
+      row["native_utterances"] = result.nativeUtterances
+      row["generation_statistics"] = try JSONSerialization.jsonObject(
+        with: JSONEncoder().encode(generation))
       row["latent_frames"] = result.latentFrames
       row["stop_probabilities"] = result.stopProbabilities
       row["waveform"] = waveform.path
@@ -312,7 +418,10 @@ func benchmarkTiny(arguments: [String]) async throws {
         "preparation_seconds": preparationSeconds, "preparation": preparationMetrics,
         "warmup_seconds": warmSeconds, "warmup": warmMetrics,
         "warmup_waveform": options.waveform("warmup").path,
-        "warmup_stopped": warm.stopped, "runs": measurements,
+        "warmup_native_utterances": warm.nativeUtterances,
+        "warmup_generation_statistics": try JSONSerialization.jsonObject(
+          with: JSONEncoder().encode(warmGeneration)),
+        "utterance_planning": "Glade full-text controller", "runs": measurements,
         "compiler_placement": STTModelCache.loadedPlacements(in: bundle.directory).map { loaded in
           [
             "asset": loaded.asset.lastPathComponent, "status": loaded.placement.status.rawValue,

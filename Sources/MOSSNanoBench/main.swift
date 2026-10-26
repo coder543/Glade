@@ -10,9 +10,9 @@ import os
   static func main() async throws {
     do {
       try await run()
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
     } catch {
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       throw error
     }
   }

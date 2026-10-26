@@ -18,13 +18,17 @@ reference encoder, waveform decoder, audio aggregator, flow sampler and small
 projection heads. Exported metadata records the complete component inventory;
 registered rotary-frequency and inverse-FFT window buffers are excluded.
 
-The Swift runtime consumes ordinary text, the checkpoint tokenizer, and the
-upstream Chinese/English normalization transducers. Japanese, Korean, German,
-French, and Spanish follow upstream's explicit-language normalization bypass.
+The Swift runtime consumes ordinary text and the checkpoint tokenizer. It
+preserves numerals, punctuation and inline controls instead of expanding numbers
+or running the Chinese/English normalization transducers. Prose is grouped at
+clause boundaries around a target of 24 semantic units; a complete long clause
+can exceed that target. Blank lines retain paragraph pauses, and wrapped lines
+become spaces in the spoken prompt. Context limits trigger smaller source slices;
+capped generations are discarded and retried without extending native stop limits.
 Built-in voices are named instruction controls. Acoustic voice references
 require the corresponding transcript.
 
-Online delivery returns each completed normalized fragment in source order,
+Online delivery returns each completed fragment in source order,
 using the upstream whole-fragment waveform reconstruction. The same native
 pipeline serves direct synthesis and offline requests.
 
@@ -32,20 +36,21 @@ pipeline serves direct synthesis and offline requests.
 
 `MingTTSSynthesizer` implements the common `TTSSynthesizing` interface, including
 ordinary text requests, language selection, reproducible seeds and ordered
-online/offline sessions. Glade automatically batches normalized text fragments
-and independent jobs using the bundle's supported capacities. Callers do not
+online/offline sessions. Glade automatically batches active fragments from
+independent submitted jobs using the bundle's supported capacities. Callers do not
 choose a lane count. Each lane keeps its own prompt, KV history, seed and stop
 decision; completed lanes are removed. Language decoding, flow sampling and
 audio aggregation share work, while prefill and waveform reconstruction retain
 their original per-utterance behavior. The bundle contains the tokenizer and text frontend;
 applications do not need Python or pre-tokenized input.
 
-The upstream fragment loop starts a fresh generation with the original voice
-conditioning for every fragment; generated KV caches and latent history do not
-carry between fragments. These existing boundaries make fragment batching
-possible. Decoding within each fragment stays sequential. Models that carry
-state between chunks must preserve that dependency; they can batch separate
-application requests without discarding context within a request.
+Each fragment starts a fresh generation with the original voice conditioning;
+generated KV caches and latent history do not carry between fragments. Its
+random stream continues from the previous fragment, including draws spent on
+capped attempts. Glade therefore batches independent submitted jobs, with one
+active fragment per job, and preserves the fragment dependency within each job.
+Later jobs' completed audio spools to temporary files when source-order delivery
+is requested, so the first job can stream without retaining all later PCM in RAM.
 
 `MingTTSTask` selects ordinary speech, a built-in voice, emotion, delivery
 attributes, Sichuanese or Cantonese, voice design, or a free-form instruction.
@@ -117,6 +122,8 @@ The ten flow steps use the upstream EPSS schedule, sway coefficient `-1`,
 guidance `conditional + 2 * (conditional - unconditional)`, sigma `0.25`,
 and temperature `0`. Initial Gaussian noise remains stochastic at temperature
 zero; the upstream sampler also consumes its SDE-noise draws at that setting.
+Glade preserves that draw order and the initial reference-posterior draw count.
+Its reproducible Gaussian generator is not bit-identical to CUDA's generator.
 The stop head is accepted after at least five generated latent frames.
 
 ## Qualification fixtures

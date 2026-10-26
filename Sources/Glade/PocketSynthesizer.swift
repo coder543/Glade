@@ -13,7 +13,8 @@ import Foundation
   }
 
   /// Pocket's checkpoint-selected one-step sampler and stateful Mimi audio decoder.
-  public actor PocketSynthesizer {
+  public actor PocketSynthesizer: TTSGenerationReporting {
+    public private(set) var generationStatistics = TTSGenerationStatistics()
     public private(set) var bundle: PocketModelBundle
     private var tokenizer: PocketTokenizer
     private var embeddings: [Float16], projection: [Float], bos: [Float]
@@ -313,6 +314,8 @@ import Foundation
             pending.removeAll(keepingCapacity: true)
           }
         }
+        TTSGenerationLog.attempt(
+          completed: completed, model: "pocketTTS", statistics: &generationStatistics)
         guard completed else { throw PocketError.generationLimit }
         while !pending.isEmpty {
           let count = bundle.codecBatches.filter { $0 <= pending.count && $0 <= codecBatchSize }

@@ -160,4 +160,28 @@ class TTSScopeTests(unittest.TestCase):
                 report=dict(correct);report.update(changed)
                 with self.assertRaises(RuntimeError):validate_report_scope(values,report)
 
+class MingTraceTests(unittest.TestCase):
+    fixture = TTSTraceTests.fixture
+    def test_ming_distinct_batch_entries_and_exact_coverage(self):
+        for missing, extra in [(False,False),(True,False),(False,True)]:
+            with self.subTest(missing=missing,extra=extra),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);report=self.fixture(root);report['family']='mingTTS'
+                report['runs'][0]['stage_calls']={'language-0/decode_4':1,'flow/main_4':1,'aggregator/main_4':1,'codec-0/main':1}
+                posts=[]
+                def pair(id,name,message,start,category='MingTTS'):
+                    for event,at in [('Begin',start),('End',start+50_000_000)]:
+                        posts.append(dict(identifier=id,name=name,time=at,category=category,subsystem='Glade',
+                            process='GladeBenchmark (123)',message=message,**{'event-type':event}))
+                pair('scope','TTS recording','',0,'DeviceBenchmark');posts[-1]['time']=1_000_000_000
+                pair('language','Transformer','language-0/decode_4',100_000_000)
+                pair('flow','Flow sampler','main_4',200_000_000)
+                if not missing:pair('aggregate','Audio aggregator','main_4',300_000_000)
+                pair('codec','Transformer','codec-0/main',400_000_000)
+                if extra:pair('extra','Flow sampler','main_2',500_000_000)
+                table(root/'signposts.xml',['identifier','name','time','category','subsystem','process','message','event-type'],posts)
+                if missing or extra:
+                    with self.assertRaisesRegex(RuntimeError,'Ming synthesis'):analyze(root,report)
+                else:
+                    self.assertEqual(set(analyze(root,report)['runs'][0]['stages']),set(report['runs'][0]['stage_calls']))
+
 if __name__=='__main__':unittest.main()

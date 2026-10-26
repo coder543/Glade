@@ -60,8 +60,10 @@ manage file-backed pages; it does not remove the language model's working set.
   layers select eight of 128 routed experts and add a shared expert.
 - Prompt and generated positions share a 4,096-position budget. The original
   old-shift generation loop retains its terminal latent and emits 13–250 latents
-  at 12.5 Hz. The common interface reports an unfinished capped utterance as a
-  runout rather than presenting it as complete speech.
+  at 12.5 Hz. Glade handles full prose input by grouping clauses into native
+  utterances and retrying capped attempts as smaller pieces. Its stop classifier
+  and frame limits remain unchanged; incomplete attempts are never presented as
+  completed speech.
 - The sampler uses ten EPSS Euler steps, guidance
   `unconditional + 2 * (conditional - unconditional)`, sigma 0.25, temperature 0
   and sway -1. Noise/state are FP32; velocity, guidance and time increments

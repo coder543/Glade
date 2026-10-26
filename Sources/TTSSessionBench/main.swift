@@ -10,7 +10,7 @@ import Synchronization
 @main struct TTSSessionBenchmark {
   static func main() async {
     await run()
-    await ModelPreparationLog.flush()
+    await GladeDiagnostics.flushLogs()
   }
   static func run() async {
     do {
@@ -181,7 +181,7 @@ import Synchronization
       try await backend.unload()
       print("\(metrics.audioSeconds)s audio in \(metrics.wallSeconds)s including loading")
     } catch {
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

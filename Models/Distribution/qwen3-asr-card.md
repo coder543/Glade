@@ -16,23 +16,27 @@ The converted weights retain **Apache-2.0** licensing; see LICENSE and NOTICE.
 This conversion is not endorsed by the upstream authors.
 
 This repository contains one offline transcription bundle, approximately
-**2.68 GB**, using **30-second chunks** and up to **eight independent decoder
+**2.7 GB**, using **30-second chunks** and up to **eight independent decoder
 lanes**. It prefers ANE for both the audio encoder and autoregressive text
 decoder. W8A16 quantization retains selected sensitive tensors in FP16.
 
-Requires physical Apple silicon with macOS 27 or iOS 27 and Glade's model-specific
-host runtime. The `.aimodel` functions accept features, embeddings and KV
-caches, not audio files. The host must implement the frontend, prompt assembly,
-greedy generation and tokenization described by the metadata and sidecars.
-These assets do not load through Transformers or Core ML's MLModel API.
+Requires physical Apple silicon with macOS 27 or iOS 27. Glade handles the
+audio frontend, prompt assembly, greedy generation and tokenization using the
+included metadata and sidecars. These `.aimodel` assets do not load through
+Transformers or Core ML's `MLModel` API.
 
 ## Bundle and semantics
 
 - `subsampling.aimodel` and `audio.aimodel` preserve Qwen's frontend and native
   eight-second offline audio attention windows. Text attention sees all audio
   embeddings within each 30-second chunk.
-- Four `text_*.aimodel` assets cover all 28 text layers. Each shares source
-  weights across prefill and one-/eight-lane decode entrypoints.
+- Fourteen `text_*.aimodel` assets cover all 28 text layers, two per asset.
+  Shared 64-position projections serve prefill and one-/eight-lane decode
+  entrypoints without changing attention history. Smaller assets reduce
+  observed specialization time compared with seven-layer assets.
+- This bundle uses Glade's default ANE preference. The explicit GPU decoder
+  override is unavailable for this shared-projection layout; preference does
+  not guarantee placement on every device or OS version.
 - Compact KV caches start at 512 positions and expand to 1,024 when needed.
   Every valid context position is retained. Exhaustion is an error, not silent
   truncation. Independent chunks do not share decoder history.
@@ -55,42 +59,51 @@ costs are excluded from the ASR measurements below.
 
 ## Measured performance
 
-JFK's **“We choose to go to the Moon”** speech: a **20-second excerpt** and the
-**18-minute 15-second recording**. Full recordings use 37 contiguous chunks,
-with every input sample retained. The M3 is a 16 GB MacBook Air.
+JFK's **“We choose to go to the Moon”** speech: **18 minutes 15 seconds**
+(1,095.32 seconds), divided into 37 contiguous chunks with every input sample
+retained. All rows below use this two-layer bundle, eight internal decoder
+lanes, one warmup and the median of three warmed measurements. The M3 is a
+16 GB MacBook Air.
 
-| Device | Audio | Processing | Audio / elapsed |
+| Device | Processing | Audio / elapsed | Measured range |
 | --- | ---: | ---: | ---: |
-| M3 MacBook Air | 20 seconds | 1.645 s | 12.2× |
-| M3 MacBook Air | 18 min 15 s | 38.354 s | 28.6× |
-| iPhone 15 Pro Max | 20 seconds | 2.106 s | 9.5× |
-| iPhone 15 Pro Max | 18 min 15 s | 55.574 s | 19.7× |
+| M3 MacBook Air | 42.844 s | **25.6×** | 42.10–50.28 s |
+| iPhone 15 Pro Max | 60.109 s | **18.2×** | 59.71–66.04 s |
+| iPhone Duo | 27.655 s | **39.6×** | 27.48–35.19 s |
 
-The short Mac result and both phone results are three-run warmed medians. The
-full Mac row is one final-package verification pass; the prior three warmed
-passes with the same runtime/graphs had a **39.37-second median** and identical
-tokens. Mac measurements exclude file I/O and preparation. Phone measurements
-include bounded file reading, chunking and output delivery, but exclude model
-preparation. The long phone runs ranged **51.20–57.71 s**, with fair/serious
-thermal state after initial compilation; short phone runs were nominal.
-Measurements were made September 29–30, 2026.
+Measured October 24–25, 2026. Mac timing includes CPU features, encoder,
+prefill, generation and text decoding, and excludes file I/O and preparation.
+Phone timing additionally includes bounded audio reading, chunking and output
+delivery; preparation is excluded. Mac and Duo runs remained in the nominal
+thermal state. The 15 Pro Max remained in the serious thermal state after initial
+compilation, including after a two-minute idle cooldown. Its result reflects
+that condition.
 
-Peak full-recording memory was **4.51 GB** on Mac, combining simultaneous client
-and separately attributed ANE allocations. Phone client footprint peaked at
-**4.46 GB**, which already includes its ANE allocation. These measurements do
-not reserve memory or guarantee that another app has the same memory allowance.
+Peak full-recording memory was **3.42 GB** on Mac, combining simultaneous
+client and separately attributed ANE allocations, and **5.12 GB** client
+footprint on Duo, which already includes its ANE allocation. The 15 Pro Max client footprint peaked at **3.27 GB**.
+These are task-attributed memory measurements, not physical residency or an
+assurance of another application's memory allowance.
 
-| Device | Observed preparation involving specialization | Cached preparation |
-| --- | ---: | ---: |
-| M3 MacBook Air | 346 s when introducing the compact text graphs | 0.080 s for the final package |
-| iPhone 15 Pro Max | 557 s (9 min 17 s) | 1.64–2.47 s |
+### Preparation
 
-These are observed loads, not guaranteed clean-device compilation times. The
-Mac already had related audio/head graphs cached in the 346-second experiment.
-Packaging removes debug locations; its first Mac load took 60.14 s while
-reusing existing backend caches. Core AI's underlying caches are not fully
-observable, and the OS may invalidate them. The phone's four text assets took
-151, 148, 113 and 116 seconds during its initial load.
+The Duo's fourteen text assets took **357.4 seconds** in total on their first
+observed preparations; the unchanged audio and head assets were already
+cached. The complete observed load was **357.9 seconds**, and a subsequent
+cached load took **0.95 seconds**. The same two-layer layout required
+**270.4 seconds** for all 17 assets on the 15 Pro Max; its subsequent
+cached load took **0.43 seconds**. A cached Mac load took **0.16 seconds**.
+
+In the Duo comparison, four seven-layer text assets took **532.2 seconds**
+across their first observed preparations. Splitting to two layers reduced
+that time by **33%**, trading a 24.411-second warmed median (**44.9×**) for
+27.655 seconds (**39.6×**) on the full recording. The text layers, attention
+history, quantization and chunking policy remain the same.
+
+These are observed preparation intervals rather than guaranteed clean-device
+compile times. Core AI can reuse related backend caches and the OS can evict
+them. The Mac's 73.85-second observed preparation reused related caches and
+must not be read as a cold compilation result.
 
 ## Qualification
 
@@ -98,17 +111,21 @@ observable, and the OS may invalidate them. The phone's four text assets took
   reference, including the tied embedding/head values. Layer checks compared
   hidden states, KV updates and vocabulary decisions, including the compact
   512-to-1,024-position cache transition.
-- The final package returned identical tokens to the qualified runtime for
-  every full-recording chunk. Phone full-recording outputs also matched Mac.
+- Full-recording repetitions returned stable token sequences on each device.
+  Whisper-normalized transcripts matched the previously qualified reference
+  using the same cuts. Case and punctuation can differ across layouts or
+  devices without changing that normalized text.
 - Whisper-normalized WER was **61/2,220 errors (2.75%)** on this recording,
-  equal to the BF16 Transformers/MPS reference using the same cuts. The source
-  took **204.60 s** in one measured pass. This does not establish parity with
-  native whole-recording recognition or a general accuracy ranking.
-- A complete short phone trace matched **226 model-call scopes** to ANE work,
-  with **zero app GPU intervals**. Final-package Mac compiler metadata marks
-  all seven assets fully on ANE. Full-length phone traces had incomplete
-  signpost coverage, so they are not evidence of complete full-run placement.
-  Placement evidence is not a measure of ALU utilization or energy efficiency.
+  equal to the BF16 Transformers/MPS reference using the same cuts. This is
+  an English recording regression, not parity with native whole-recording
+  recognition or a general accuracy ranking.
+- A complete short Duo trace matched **722 model calls** to **722 ANE
+  prediction intervals**, with **zero target GPU intervals**. A short M3 trace
+  likewise covered **722 expected calls**, all with ANE predictions and no
+  target GPU intervals.
+  The 15 Pro Max trace also covered **722 expected calls**, each with ANE
+  predictions and zero target GPU intervals. Placement evidence demonstrates execution, not ALU
+  utilization or energy efficiency.
 
 Download the complete repository snapshot. Source paths, evaluation audio,
 reference tensors and compiled device caches are excluded. Hugging Face's

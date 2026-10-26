@@ -34,7 +34,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
   import STTAccelerate
   import os
 
-  public actor MingTTSSynthesizer: TTSSynthesizing {
+  public actor MingTTSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
     struct Cache {
       var keys, values: NDArray
       var position = [0]
@@ -42,9 +42,9 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     }
     public let maximumBatchSize: Int
     public private(set) var lastMaximumBatchSize: Int?
+    public private(set) var generationStatistics = TTSGenerationStatistics()
     private let bundle: MingTTSModelBundle
     private let prompt: MingTTSPrompt
-    private let textProcessor: MingTTSTextProcessor
     private let embeddings: Data
     private let resources: [Float]
     private let compute: MOSSCodecComputePolicy
@@ -81,8 +81,6 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
           : bundle.metadata.preferred_compute_unit_kind == "cpu" ? .cpu : .neuralEngine)
       prompt = try MingTTSPrompt(
         tokenizerData: Data(contentsOf: bundle.directory.appending(path: "tokenizer.json")))
-      textProcessor = try MingTTSTextProcessor(
-        directory: bundle.directory.appending(path: "frontend"))
       embeddings = try Data(
         contentsOf: bundle.directory.appending(path: "embeddings.f16"), options: .mappedIfSafe)
       resources = try ParakeetFeatures.floats(bundle.directory.appending(path: "resources.f32"))
@@ -652,11 +650,11 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       return metrics
     }
-    private struct Unit {
-      let text: String
-      let language: String?
-      let task: MingTTSTask
-      let seed: UInt64
+    private typealias Unit = MingTTSSequencePlan.Unit
+    private typealias Random = MingTTSRandom
+    private struct Generation {
+      let pcm: [Float]?
+      let frames: Int
     }
     private struct Lane {
       let index: Int
@@ -707,7 +705,8 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
           states: group.states.map { state in Self.repack(chosen.map { (state, $0) }) })
       }
     }
-    private func generateBatch(_ units: [Unit]) async throws -> [[Float]] {
+    private func generateBatch(_ units: [Unit], completedFrames: [Int]) async throws -> [Generation]
+    {
       guard !units.isEmpty, units.count <= maximumBatchSize else {
         throw TTSError.invalidRequest("Invalid Ming generation batch")
       }
@@ -716,7 +715,8 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         initial.append(
           try await prefill(
             text: unit.text, language: unit.language,
-            task: unit.task, seed: unit.seed, index: index))
+            task: unit.task, seed: unit.seed, index: index,
+            completedFrames: completedFrames[unit.order[0]]))
       }
       var groups = MingTTSBatchPlan.groups(Array(initial.indices), sizes: activeBatchSizes).map {
         indices in
@@ -730,6 +730,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       initial.removeAll()
       var completed = [[Float]?](repeating: nil, count: units.count)
+      var frameCounts = [Int](repeating: 0, count: units.count)
       while !groups.isEmpty {
         var next: [Group] = []
         for var group in groups {
@@ -749,12 +750,16 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
             }
             let frames = group.lanes[lane].latents.count / 64
             if frames >= 5 && stop[1] > stop[0] {
+              TTSGenerationLog.attempt(
+                completed: true, model: "mingTTS", statistics: &generationStatistics)
               completed[group.lanes[lane].index] = group.lanes[lane].latents
+              frameCounts[group.lanes[lane].index] = frames
             } else {
-              guard frames < group.lanes[lane].budget else {
-                throw TTSError.invalidRequest(
-                  "Ming reached its context limit before finishing; use a shorter text or voice reference"
-                )
+              if frames >= group.lanes[lane].budget {
+                TTSGenerationLog.attempt(
+                  completed: false, model: "mingTTS", statistics: &generationStatistics)
+                frameCounts[group.lanes[lane].index] = frames
+                continue
               }
               group.lanes[lane].history = latents[lane]
               keep.append(lane)
@@ -778,15 +783,20 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         }
         groups = next
       }
-      var result: [[Float]] = []
-      for latents in completed {
-        guard let latents else { throw TTSError.invalidRequest("Missing Ming batch output") }
-        result.append(try await decode(latents))
+      var result: [Generation] = []
+      for index in completed.indices {
+        guard frameCounts[index] > 0 else {
+          throw TTSError.invalidRequest("Missing Ming batch output")
+        }
+        let pcm: [Float]?
+        if let latents = completed[index] { pcm = try await decode(latents) } else { pcm = nil }
+        result.append(Generation(pcm: pcm, frames: frameCounts[index]))
       }
       return result
     }
     private func prefill(
-      text: String, language: String?, task: MingTTSTask, seed: UInt64, index: Int
+      text: String, language: String?, task: MingTTSTask, seed: UInt64, index: Int,
+      completedFrames: Int = 0
     )
       async throws -> Lane
     {
@@ -799,12 +809,8 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         self.speaker
         ?? (reference == nil && task.usesZeroSpeakerByDefault ? .zero : nil)
       try await load(families: ["language", "aggregator", "flow", "codec"])
-      let input = try prompt.input(
-        text: text, language: language, task: task,
-        speakerCount: speaker == nil ? 0 : 1,
-        referenceTranscript: reference?.transcript,
-        referenceFrames: (reference?.latents.count ?? 0) / 64)
-      let budget = bundle.metadata.context_capacity - input.ids.count
+      let input = try modelInput(text: text, language: language, task: task)
+      let budget = min(1000, bundle.metadata.context_capacity - input.ids.count)
       guard budget >= 5 else {
         throw TTSError.invalidRequest("Ming text and voice reference exceed the context budget")
       }
@@ -849,7 +855,9 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return Lane(
         index: index, states: states, hidden: hidden, stop: stop,
         history: reference.map { Array($0.latents.suffix(64)) } ?? Array(repeating: 0, count: 64),
-        random: Random(state: seed), budget: budget)
+        random: Random(
+          state: seed, referenceFrames: (reference?.latents.count ?? 0) / 64,
+          completedFrames: completedFrames), budget: budget)
     }
     private func decode(_ latents: [Float]) async throws -> [Float] {
       let projected = try projection(
@@ -899,46 +907,38 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
       try await synthesize([request])[0]
     }
-    /// Independent requests share decoder work while retaining their own seeds,
-    /// voices, context histories and stop decisions. Results stay in source order.
     public func synthesize(_ requests: [TTSRequest]) async throws -> [TTSAudio] {
       guard !busy else { throw TTSError.busy }
-      guard !requests.isEmpty else {
-        throw TTSError.invalidRequest("Invalid Ming request batch")
-      }
       busy = true
       lastMaximumBatchSize = nil
       defer { busy = false }
-      let work = try workUnits(requests)
       var pcm = Array(repeating: [Float](), count: requests.count)
-      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
-        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
-        let waves = try await generateBatch(batch.map(\.unit))
-        for (item, wave) in zip(batch, waves) { pcm[item.order[0]] += wave }
+      try await render(requests, execution: .overlapped, delivery: .completionOrder) { chunk in
+        pcm[chunk.order[0]] += chunk.audio.pcm
       }
       return pcm.map { TTSAudio(pcm: $0, sampleRate: 44100) }
     }
-    private struct WorkUnit {
-      let order: [Int]
-      let unit: Unit
+    private func modelInput(text: String, language: String?, task: MingTTSTask) throws
+      -> MingTTSPrompt.Input
+    {
+      let speaker =
+        self.speaker ?? (conditioning == nil && task.usesZeroSpeakerByDefault ? .zero : nil)
+      let targetLanguage: String? = if case .dialect = task { nil } else { language }
+      return try prompt.input(
+        text: text, language: targetLanguage, task: task,
+        speakerCount: speaker == nil ? 0 : 1, referenceTranscript: conditioning?.transcript,
+        referenceFrames: (conditioning?.latents.count ?? 0) / 64)
     }
-    private func workUnits(_ requests: [TTSRequest]) throws -> [WorkUnit] {
-      // Upstream starts a fresh generate call for every native text fragment,
-      // reusing only the original voice prompt. No generated KV or latent
-      // history crosses a fragment boundary, so those units can share a batch.
-      // This does not permit splitting a model's stateful sequence for batching.
-      try requests.enumerated().flatMap { index, request in
+    private func workUnits(_ requests: [TTSRequest]) throws -> [[Unit]] {
+      guard !requests.isEmpty else { throw TTSError.invalidRequest("Invalid Ming request batch") }
+      return try requests.enumerated().map { index, request in
         let (task, fragments) = try plan(request)
-        return fragments.enumerated().map { part, text in
-          WorkUnit(
-            order: [index, part],
-            unit: Unit(
-              text: text, language: request.language,
-              task: task, seed: request.seed &+ UInt64(part)))
+        return fragments.enumerated().map { part, prose in
+          Unit(order: [index, part], request: request, task: task, prose: prose)
         }
       }
     }
-    private func plan(_ request: TTSRequest) throws -> (MingTTSTask, [String]) {
+    private func plan(_ request: TTSRequest) throws -> (MingTTSTask, [MingProsePlan.Unit]) {
       guard case .text(let text) = request.input, request.speed == 1 else {
         throw TTSError.unsupportedInput(
           "Ming takes ordinary text; use its native attribute task to control speaking speed")
@@ -948,7 +948,75 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         throw TTSError.invalidRequest("Unknown Ming built-in voice: \(id)")
       }
       let language: String? = if case .dialect = task { nil } else { request.language }
-      return (task, try textProcessor.fragments(text, task: task, language: language))
+      func fit(_ unit: MingProsePlan.Unit) throws -> [MingProsePlan.Unit] {
+        guard !unit.text.isEmpty else { throw TTSError.invalidRequest("Ming text is empty") }
+        if try modelInput(text: unit.text, language: language, task: task).ids.count
+          <= bundle.metadata.context_capacity - 5
+        {
+          return [unit]
+        }
+        guard !task.isWholeUtterance else {
+          throw TTSError.invalidRequest("Ming instruction utterance exceeds its context budget")
+        }
+        let (left, right) = try MingProsePlan.bisect(unit.source)
+        return try fit(
+          MingProsePlan.Unit(source: left, pauseBeforeSeconds: unit.pauseBeforeSeconds))
+          + fit(MingProsePlan.Unit(source: right))
+      }
+      let units =
+        task.isWholeUtterance
+        ? [MingProsePlan.Unit(source: text)] : try MingProsePlan.units(text)
+      return (task, try units.flatMap(fit))
+    }
+    /// One active fragment per job preserves native RNG continuation. Distinct
+    /// submitted jobs still share occupied decoder lanes; later PCM is spooled
+    /// when the caller requests source-order delivery.
+    private func render(
+      _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
+      buffer: TTSPlaybackBuffer? = nil,
+      receive: (TTSOutputChunk) async throws -> Void
+    ) async throws {
+      var work = MingTTSSequencePlan(try workUnits(requests))
+      let ordered =
+        delivery == .sourceOrder ? MingTTSOutputOrder(requestCount: requests.count) : nil
+      let playback = buffer.map { MingTTSPlayback($0) }
+      if let buffer, await buffer.usesAdaptivePolicy {
+        try await load(families: ["language", "aggregator", "flow", "codec"])
+      }
+      func deliver(_ chunk: TTSOutputChunk) async throws {
+        try await playback?.beforeDelivery()
+        try await receive(chunk)
+        if let buffer { await buffer.completedUnit() }
+      }
+      while true {
+        let batch = work.batch(maximum: maximumBatchSize)
+        if batch.isEmpty { break }
+        try Task.checkCancellation()
+        try await playback?.beginBatch()
+        let results = try await generateBatch(batch, completedFrames: work.completedFrames)
+        if execution.isPhased { functions.removeAll() }
+        if let first = results.first?.pcm {
+          await playback?.generated(seconds: Double(first.count) / 44100)
+        }
+        for (unit, result) in zip(batch, results) {
+          if try work.finish(unit, frames: result.frames, stopped: result.pcm != nil) {
+            TTSGenerationLog.retrySplit(model: "mingTTS", statistics: &generationStatistics)
+          }
+          guard let wave = result.pcm else { continue }
+          let pause = [Float](
+            repeating: 0, count: Int((unit.prose.pauseBeforeSeconds * 44100).rounded()))
+          let chunk = TTSOutputChunk(
+            order: unit.order, input: .text(unit.prose.source),
+            audio: TTSAudio(pcm: pause + wave, sampleRate: 44100))
+          if let ordered {
+            if let ready = try ordered.receive(chunk) { try await deliver(ready) }
+          } else {
+            try await deliver(chunk)
+          }
+        }
+        ordered?.update(finished: work.finished)
+        while let ready = try ordered?.next() { try await deliver(ready) }
+      }
     }
     private static func array(_ values: [Float16], _ shape: [Int]) -> NDArray {
       var result = NDArray(shape: shape, scalarType: .float16)
@@ -1017,16 +1085,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
         }
       }
     }
-    private struct Random {
-      var state: UInt64
-      mutating func uniform() -> Double {
-        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return (Double(state >> 11) + 0.5) / 9_007_199_254_740_992
-      }
-      mutating func normal() -> Float {
-        Float(sqrt(-2 * log(uniform())) * cos(2 * Double.pi * uniform()))
-      }
-    }
+
   }
 
   extension MingTTSSynthesizer: TTSNativeSessionBackend, TTSLanguageResolving,
@@ -1035,7 +1094,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     package func sourceAlignmentUnavailableReason(for request: TTSRequest) throws -> String? {
       let (_, fragments) = try plan(request)
       let spoken = fragments.map { fragment in
-        MingTTSTextProcessor.tags.reduce(fragment) {
+        MingTTSTextProcessor.tags.reduce(fragment.text) {
           $0.replacingOccurrences(of: $1, with: " ")
         }
       }
@@ -1061,19 +1120,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       busy = true
       lastMaximumBatchSize = nil
       defer { busy = false }
-      let work = try workUnits(requests)
-      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
-        try Task.checkCancellation()
-        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
-        let waves = try await generateBatch(batch.map(\.unit))
-        if execution.isPhased { functions.removeAll() }
-        for (item, wave) in zip(batch, waves) {
-          try await receive(
-            TTSOutputChunk(
-              order: item.order, input: .text(item.unit.text),
-              audio: TTSAudio(pcm: wave, sampleRate: 44100)))
-        }
-      }
+      try await render(requests, execution: execution, delivery: delivery) { try await receive($0) }
     }
     package func runOnline(
       _ requests: [TTSRequest], execution: TTSExecutionPolicy, options: TTSOnlineOptions,
@@ -1084,28 +1131,8 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       busy = true
       lastMaximumBatchSize = nil
       defer { busy = false }
-      if await buffer.usesAdaptivePolicy {
-        try await load(families: ["language", "aggregator", "flow", "codec"])
-        await buffer.productionStarted()
-      }
-      let work = try workUnits(requests)
-      for start in stride(from: 0, to: work.count, by: maximumBatchSize) {
-        try Task.checkCancellation()
-        if !(await buffer.canAdmit) { try await buffer.waitForDemand() }
-        if await buffer.usesAdaptivePolicy { await buffer.productionStarted() }
-        let batch = Array(work[start..<min(work.count, start + maximumBatchSize)])
-        let waves = try await generateBatch(batch.map(\.unit))
-        if execution.isPhased { functions.removeAll() }
-        if let first = waves.first {
-          await buffer.producedBatch(firstSourceAudioSeconds: Double(first.count) / 44100)
-        }
-        for (item, wave) in zip(batch, waves) {
-          try await receive(
-            TTSStreamPacket(
-              requestIndex: item.order[0],
-              audio: TTSAudio(pcm: wave, sampleRate: 44100)))
-          await buffer.completedUnit()
-        }
+      try await render(requests, execution: execution, delivery: .sourceOrder, buffer: buffer) {
+        try await receive(TTSStreamPacket(requestIndex: $0.order[0], audio: $0.audio))
       }
     }
   }

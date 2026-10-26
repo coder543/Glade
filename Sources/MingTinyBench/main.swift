@@ -99,15 +99,17 @@ struct MingTinyBench {
   static func main() async throws {
     do {
       try await run()
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
     } catch {
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       throw error
     }
   }
   static func run() async throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    if args.first == "--benchmark" {
+    if args.first == "--render" {
+      try await renderTiny(arguments: Array(args.dropFirst()))
+    } else if args.first == "--benchmark" {
       try await benchmarkTiny(arguments: Array(args.dropFirst()))
     } else if args.first == "--model" {
       try await benchmarkTiny(arguments: args)

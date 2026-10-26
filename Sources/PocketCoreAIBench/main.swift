@@ -7,7 +7,7 @@ import Synchronization
 @main struct PocketBenchmark {
   static func main() async {
     await run()
-    await ModelPreparationLog.flush()
+    await GladeDiagnostics.flushLogs()
   }
   static func run() async {
     setbuf(stdout, nil)
@@ -169,7 +169,7 @@ import Synchronization
       }
       try await runtime.unload()
     } catch {
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

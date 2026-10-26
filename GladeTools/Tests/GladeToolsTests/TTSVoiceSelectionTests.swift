@@ -1,8 +1,33 @@
+import AVFoundation
+import CryptoKit
 import Foundation
 import Glade
 import Testing
 
 @testable import GladeTools
+
+@Test func mingHeartUsesTheQualifiedShortReferenceAndExactTranscript() throws {
+  let expected =
+    "A quiet path leads through the trees. The air is fresh, and the morning light rests on the leaves."
+  var options = SynthesisOptions()
+  options.voice = "example-kokoro-heart"
+  let dense = try #require(try TTSRuntime.mingReferenceInput(options: options))
+  let tiny = try #require(try TTSRuntime.tinyReferences(options).first)
+  #expect(dense.audio == tiny.audio.audioURL)
+  #expect(dense.transcript == expected)
+  #expect(tiny.transcript == expected)
+  let fingerprint = SHA256.hash(data: try Data(contentsOf: dense.audio))
+    .map { String(format: "%02x", $0) }.joined()
+  #expect(fingerprint == "625af9d5df33a61e9f300bd24c4332f8fe339fcbb782b0d10b6e07f05705b175")
+  let audio = try AVAudioFile(forReading: dense.audio)
+  #expect(abs(Double(audio.length) / audio.fileFormat.sampleRate - 5.975) < 1e-6)
+  for family: ModelFamily in [.moss, .mossLocal, .mossNano] {
+    let original = try #require(ExampleVoices.forModel(family).first { $0.id == options.voice })
+    #expect(original.audioURL != dense.audio)
+    #expect(original.codesURL(for: family) != nil)
+    #expect(original.transcript?.hasSuffix("We pause for a moment to listen.") == true)
+  }
+}
 
 @Test func mingTinyNamedPresetsResolveWithoutReferenceAudioOrLanguagePrompt() throws {
   let inventory = ["US_James": "en", "US_Stella": "en", "灵小柔": "zh"]

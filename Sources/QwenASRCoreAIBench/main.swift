@@ -28,6 +28,17 @@ private struct MemoryCheckpoint: Codable, Sendable {
       guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
       return args[i + 1]
     }
+    func waitForTraceFile(_ name: String) async throws {
+      guard let path = option(name) else { return }
+      let deadline = ProcessInfo.processInfo.systemUptime + 300
+      while !FileManager.default.fileExists(atPath: path) {
+        try Task.checkCancellation()
+        guard ProcessInfo.processInfo.systemUptime < deadline else {
+          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+        }
+        try await Task.sleep(for: .milliseconds(50))
+      }
+    }
     if let manifest = option("--gpu-shape-probe"), let output = option("--output") {
       try await GPUShapeProbe.run(
         manifest: URL(filePath: manifest), output: URL(filePath: output),
@@ -157,6 +168,12 @@ private struct MemoryCheckpoint: Codable, Sendable {
     var rows: [[String: Any]] = []
     var expected: [[Int]]?
     for run in 0...runs {
+      if run == 1 {
+        if let ready = option("--ready-file") {
+          try Data().write(to: URL(filePath: ready), options: .atomic)
+        }
+        try await waitForTraceFile("--release-file")
+      }
       if run == 1, let delay = option("--trace-delay").flatMap(Double.init) {
         print("Trace ready pid", getpid())
         try await Task.sleep(for: .seconds(delay))
@@ -189,8 +206,9 @@ private struct MemoryCheckpoint: Codable, Sendable {
       print("Run", run, seconds, "seconds", Double(samples) / 16000 / seconds, "RTFx")
       if chunks.count == 1 { print(text) }
     }
-    await runtime.unload()
-    if checkpoint != nil {
+    let waitForTrace = option("--trace-finished-file") != nil
+    if !waitForTrace { await runtime.unload() }
+    if checkpoint != nil && !waitForTrace {
       try await Task.sleep(for: .seconds(1))
       checkpoint?("unloaded_after_one_second")
     }
@@ -215,6 +233,11 @@ private struct MemoryCheckpoint: Codable, Sendable {
     try JSONSerialization.data(
       withJSONObject: auditedReport, options: [.prettyPrinted, .sortedKeys]
     ).write(to: URL(filePath: output))
+    if let measured = option("--measurement-finished-file") {
+      try Data().write(to: URL(filePath: measured), options: .atomic)
+    }
+    try await waitForTraceFile("--trace-finished-file")
+    if waitForTrace { await runtime.unload() }
   }
 
   static func probeAsset(_ asset: URL, output: URL, order: [String]?) async throws {

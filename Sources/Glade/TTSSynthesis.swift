@@ -27,7 +27,10 @@ public struct TTSRequest: Sendable {
     _ input: TTSInput, voice: String? = nil, language: String? = nil,
     speed: Float = 1, seed: UInt64 = 42, spokenText: String? = nil
   ) {
-    self.input = input
+    switch input {
+    case .text(let text): self.input = .text(text.replacingOccurrences(of: "\r\n", with: "\n"))
+    case .phonemes: self.input = input
+    }
     self.voice = voice
     self.language = language
     self.speed = speed

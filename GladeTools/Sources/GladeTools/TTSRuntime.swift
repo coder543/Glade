@@ -567,7 +567,8 @@ public enum TTSRuntime {
         audioSeconds: metrics.audioSeconds, wallSeconds: metrics.wallSeconds,
         firstAudioSeconds: metrics.firstAudioSeconds,
         wordAlignmentSeconds: metrics.wordAlignmentSeconds,
-        generationSeconds: metrics.generationSeconds, preparationSeconds: preparationSeconds)
+        generationSeconds: metrics.generationSeconds, preparationSeconds: preparationSeconds,
+        generationStatistics: metrics.generationStatistics)
     } catch {
       try? await backend.unload()
       throw error

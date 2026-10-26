@@ -1,10 +1,12 @@
 #if os(iOS)
   @preconcurrency import AVFoundation
   import CryptoKit
+  import CoreAI
   import Darwin
   import Foundation
   import Glade
   import GladeMOSS
+  import GladeMingTiny
   import MLX
   import os
   import Synchronization
@@ -39,7 +41,8 @@
     }
     private enum Backend: Sendable {
       case kokoro(KokoroSynthesizer), paradee(ParadeeSynthesizer), pocket(PocketSynthesizer), moss(
-        MOSSSynthesizer), mossLocal(MOSSLocalSynthesizer), mossNano(MOSSNanoSynthesizer)
+        MOSSSynthesizer), mossLocal(MOSSLocalSynthesizer), mossNano(MOSSNanoSynthesizer), ming(
+          MingTTSSynthesizer), mingTiny(MingTinySynthesizer)
       var synthesizer: any TTSSynthesizing {
         switch self {
         case .kokoro(let x): x
@@ -48,6 +51,8 @@
         case .moss(let x): x
         case .mossLocal(let x): x
         case .mossNano(let x): x
+        case .ming(let x): x
+        case .mingTiny(let x): x
         }
       }
     }
@@ -65,12 +70,23 @@
         throw TTSError.invalidRequest(
           "TTS needs --tts-family, --model and --tts-input relative to Documents")
       }
+      let previousCacheLimit = Memory.cacheLimit
+      Memory.peakMemory = 0
+      defer {
+        Memory.cacheLimit = previousCacheLimit
+        Memory.clearCache()
+      }
       let documents = URL.documentsDirectory
       func path(_ relative: String) throws -> URL {
-        guard !relative.hasPrefix("/"), !relative.split(separator: "/").contains("..") else {
+        try DeviceBenchmark.requireRelativeBenchmarkPath(relative)
+        let url = documents.appending(path: relative)
+        guard
+          url.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(
+            documents.resolvingSymlinksInPath().standardizedFileURL.path + "/")
+        else {
           throw TTSError.invalidRequest("Benchmark paths must remain inside Documents")
         }
-        return documents.appending(path: relative)
+        return url
       }
       if let marker = DeviceBenchmark.option("--tts-transfer-ready") {
         let ready = try path(marker)
@@ -92,6 +108,21 @@
         }
       }
       let directory = try path(name)
+      let verifiedFiles =
+        DeviceBenchmark.arguments.contains("--verify-bundle")
+        ? try DeviceBenchmark.verify(directory) : 0
+      guard
+        let compute = KokoroSynthesizer.ComputePolicy(
+          rawValue: DeviceBenchmark.option("--tts-compute") ?? "automatic")
+      else { throw TTSError.invalidRequest("Unknown TTS compute policy") }
+      let codecCompute: MOSSCodecComputePolicy? =
+        compute == .gpu ? .gpu : compute == .cpu ? .cpu : nil
+      if family == "moss", compute != .automatic {
+        throw TTSError.invalidRequest("MOSS uses its native GPU/ANE scheduling")
+      }
+      if ["mossLocal", "mingTiny"].contains(family), compute == .cpu {
+        throw TTSError.invalidRequest("This language backend requires GPU execution")
+      }
       let inputURL = try path(inputName)
       let inputData = try Data(contentsOf: inputURL)
       let strings: [String]
@@ -105,9 +136,39 @@
       else {
         throw TTSError.invalidRequest("Empty synthesis benchmark input")
       }
-      let args = ProcessInfo.processInfo.arguments
+      let args = DeviceBenchmark.arguments
+      guard let seed = UInt64(DeviceBenchmark.option("--tts-seed") ?? "42") else {
+        throw TTSError.invalidRequest("Invalid synthesis seed")
+      }
       let voice = DeviceBenchmark.option("--tts-voice")
       let language = DeviceBenchmark.option("--tts-language")
+      let sourceWords: Int? =
+        !args.contains("--tts-phonemes") && ["en", "English"].contains(language ?? "")
+        ? strings.reduce(0) { count, text in
+          count
+            + text.split(whereSeparator: \.isWhitespace).filter {
+              $0.unicodeScalars.contains(where: CharacterSet.alphanumerics.contains)
+            }.count
+        } : nil
+      if family == "mingTiny", language != nil {
+        throw TTSError.invalidRequest("Ming Tiny language is determined by its built-in voice")
+      }
+      if DeviceBenchmark.option("--tts-voice-audio") != nil
+        || DeviceBenchmark.option("--tts-voice-codes") != nil
+      {
+        guard ["moss", "mossLocal", "mossNano"].contains(family) else {
+          throw TTSError.invalidRequest("Reference files are unsupported for this benchmark family")
+        }
+      }
+      let hasReferenceAudio = DeviceBenchmark.option("--tts-voice-audio") != nil
+      let hasReferenceCodes = DeviceBenchmark.option("--tts-voice-codes") != nil
+      if family == "moss", hasReferenceAudio != hasReferenceCodes {
+        throw TTSError.invalidRequest(
+          "MOSS reference conditioning requires audio and codes together")
+      }
+      if ["mossLocal", "mossNano"].contains(family), hasReferenceAudio {
+        throw TTSError.invalidRequest("This benchmark family accepts encoded reference codes only")
+      }
       let phonemes = args.contains("--tts-phonemes")
       let streaming = args.contains("--tts-streaming")
       // The default accepts original text and times the common session's
@@ -117,7 +178,11 @@
       guard !phonemes || ["kokoro", "paradee"].contains(family) else {
         throw TTSError.invalidRequest("Phoneme inputs are only valid for Kokoro and Paradee")
       }
-      guard !native || (!streaming && !["moss", "mossLocal", "mossNano"].contains(family)) else {
+      guard
+        !native
+          || (!streaming
+            && !["moss", "mossLocal", "mossNano", "mingTTS", "mingTiny"].contains(family))
+      else {
         throw TTSError.invalidRequest(
           "Backend-only measurements require a non-streaming native backend")
       }
@@ -186,20 +251,31 @@
       let backend: Backend
       switch family {
       case "kokoro":
+        let bundle = try KokoroModelBundle(directory: directory)
+        let frontendLanguage: MisakiLanguage
+        if let language {
+          frontendLanguage = try MisakiLanguage(identifier: language)
+        } else {
+          guard let selected = bundle.voiceLanguages[voice ?? bundle.defaultVoice] else {
+            throw TTSError.invalidRequest("Unknown Kokoro voice")
+          }
+          frontendLanguage = selected
+        }
         backend = .kokoro(
           try KokoroSynthesizer(
-            bundle: KokoroModelBundle(directory: directory), maximumBatchSize: batch,
-            stageTiming: stage))
+            bundle: bundle, computePolicy: compute, frontendLanguage: frontendLanguage,
+            maximumBatchSize: batch, stageTiming: stage))
       case "paradee":
         guard batch == 1 else { throw TTSError.invalidRequest("Paradee is single-lane") }
         backend = .paradee(
           try ParadeeSynthesizer(
-            bundle: ParadeeModelBundle(directory: directory), stageTiming: stage))
+            bundle: ParadeeModelBundle(directory: directory), computePolicy: compute,
+            stageTiming: stage))
       case "pocket":
         guard batch == 1 else { throw TTSError.invalidRequest("Pocket is single-lane") }
         backend = .pocket(
           try PocketSynthesizer(
-            bundle: PocketModelBundle(directory: directory),
+            bundle: PocketModelBundle(directory: directory), computePolicy: compute,
             language: language, voice: voice, stageTiming: stage))
       case "moss":
         guard !phonemes else { throw TTSError.invalidRequest("MOSS takes text") }
@@ -249,6 +325,7 @@
           backend = .mossNano(
             try MOSSNanoSynthesizer(
               bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: referenceCodes,
+              computePolicy: codecCompute,
               timing: stage))
         } else {
           Memory.cacheLimit = 64 * 1024 * 1024
@@ -261,234 +338,282 @@
               maximumKVCacheBytes: (Int(DeviceBenchmark.option("--tts-kv-mib") ?? "256") ?? 256)
                 * 1024 * 1024,
               referenceCodes: referenceCodes,
-              weightResidency: memory == "phased" ? .releaseForCodec : .resident))
+              weightResidency: memory == "phased" ? .releaseForCodec : .resident,
+              codecComputePolicy: codecCompute))
         }
+      case "mingTTS":
+        guard !phonemes else {
+          throw TTSError.invalidRequest("Ming requires text synthesis")
+        }
+        backend = .ming(
+          try MingTTSSynthesizer(
+            bundle: MingTTSModelBundle(directory: directory), computePolicy: codecCompute,
+            maximumBatchSize: batch,
+            timing: stage))
+      case "mingTiny":
+        guard batch == 1, !phonemes, let voice else {
+          throw TTSError.invalidRequest(
+            "Ming Tiny qualification needs a built-in voice and one lane")
+        }
+        backend = .mingTiny(
+          try MingTinySynthesizer(
+            bundle: MingTinyModelBundle(directory: directory), task: .voice(voice),
+            audioComputePolicy: codecCompute,
+            executionPolicy: execution, timing: stage))
       default: throw TTSError.invalidRequest("Unknown TTS family")
       }
       let synth = backend.synthesizer
-      try await synth.prepare()
-      let preparationSeconds = ProcessInfo.processInfo.systemUptime - preparationStart
-      let preparationMemory = phases.withLock { $0["Preparing TTS model", default: [:]] }
-      print("TTS preparation complete in", preparationSeconds, "seconds")
-      var report: [String: Any] = [
-        "complete": true, "family": family,
-        "host_build_configuration": DeviceBenchmark.hostBuildConfiguration,
-        "model": name,
-        "input_sha256": SHA256.hash(data: inputData).map { String(format: "%02x", $0) }.joined(),
-        "input_count": strings.count,
-        "input_kind": phonemes ? "phonemes" : "text", "native_control": native,
-        "streaming": streaming, "memory_policy": native ? "resident" : memory,
-        "benchmark_scope": scope, "includes_text_frontend": !native && !phonemes,
-        "includes_chunk_planning": !native,
-        "timing_scope": native
-          ? "Native synthesis calls only; external phonemization/planning and collector callbacks excluded"
-          : "Complete common synthesis session including text frontend when applicable, chunk planning, neural/native work and collector callbacks; model preparation and WAV writing excluded",
-        "codec_residency": family == "moss" ? "resident during codec phase" : "model-native",
-        "prefill_chunk_size": Int(DeviceBenchmark.option("--tts-prefill") ?? "128") ?? 128,
-        "batch_size": batch, "preparation_seconds": preparationSeconds,
-        "preparation_memory": preparationMemory,
-        "system": ProcessInfo.processInfo.operatingSystemVersionString,
-        "preparation_stage_seconds": timings.withLock {
-          $0.filter { $0.key.hasPrefix("prepare_") }.mapValues { $0.reduce(0, +) }
-        },
-        "memory_scope":
-          "50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded.",
-      ]
-      report["memory_after_preparation"] = DeviceBenchmark.memorySnapshot()
-      if let language { report["requested_language"] = language }
-      if let voice { report["requested_voice"] = voice }
-      if case .pocket(let runtime) = backend {
-        let selected = await runtime.bundle
-        let selectedVoice = voice ?? selected.defaultVoice
-        report["selected_language"] = selected.language
-        report["selected_voice"] = selectedVoice
-        report["voice_prefix_positions"] = selected.voicePrefixes[selectedVoice]
-        report["available_languages"] = selected.languages.map(\.id)
-        report["available_voices"] = selected.availableVoices
-        report["expected_compute_units"] = selected.computeUnits
-      }
-      if case .moss = backend {
-        report["mlx_after_preparation"] = [
-          "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
-          "peak_bytes": Memory.peakMemory,
+      do {
+        try await synth.prepare()
+        let preparationSeconds = ProcessInfo.processInfo.systemUptime - preparationStart
+        let preparationMemory = phases.withLock { $0["Preparing TTS model", default: [:]] }
+        print("TTS preparation complete in", preparationSeconds, "seconds")
+        var report: [String: Any] = [
+          "complete": true, "family": family,
+          "verified_model_files": verifiedFiles, "requested_compute": compute.rawValue,
+          "host_build_configuration": DeviceBenchmark.hostBuildConfiguration,
+          "model": name,
+          "input_sha256": SHA256.hash(data: inputData).map { String(format: "%02x", $0) }.joined(),
+          "input_count": strings.count,
+          "input_kind": phonemes ? "phonemes" : "text", "native_control": native,
+          "streaming": streaming, "memory_policy": native ? "resident" : memory,
+          "benchmark_scope": scope, "includes_text_frontend": !native && !phonemes,
+          "includes_chunk_planning": !native,
+          "timing_scope": native
+            ? "Native synthesis calls only; external phonemization/planning and collector callbacks excluded"
+            : "Complete common synthesis session including text frontend when applicable, chunk planning, neural/native work and collector callbacks; model preparation and WAV writing excluded",
+          "codec_residency": family == "moss" ? "resident during codec phase" : "model-native",
+          "prefill_chunk_size": Int(DeviceBenchmark.option("--tts-prefill") ?? "128") ?? 128,
+          "batch_size": batch, "seed": seed, "preparation_seconds": preparationSeconds,
+          "preparation_memory": preparationMemory,
+          "system": ProcessInfo.processInfo.operatingSystemVersionString,
+          "device_architecture": AIModel.deviceArchitectureName,
+          "physical_memory_bytes": ProcessInfo.processInfo.physicalMemory,
+          "low_power_mode": ProcessInfo.processInfo.isLowPowerModeEnabled,
+          "mlx_cache_limit_bytes": Memory.cacheLimit,
+          "preparation_stage_seconds": timings.withLock {
+            $0.filter { $0.key.hasPrefix("prepare_") }.mapValues { $0.reduce(0, +) }
+          },
+          "memory_scope":
+            "50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded.",
         ]
-      }
-      report["complete"] = args.contains("--prepare-only")
-      try DeviceBenchmark.write(report, to: output)
-      if args.contains("--prepare-only") {
-        try await synth.unload()
-        report["prepare_only"] = true
-        try DeviceBenchmark.write(report, to: output)
-        return "TTS preparation complete."
-      }
-      if let settle = Double(DeviceBenchmark.option("--settle") ?? "0"), settle > 0 {
-        phase.withLock { $0 = "Cooling before measurement" }
-        await progress("Cooling before measurement…")
-        try await Task.sleep(for: .seconds(settle))
-      }
-      let session = TTSSynthesisSession(synth)
-      let requests = strings.map { text in
-        TTSRequest(
-          phonemes ? .phonemes(text) : .text(text), voice: voice, language: language, seed: 42)
-      }
-      phase.withLock { $0 = "Warmup" }
-      await progress("Warming synthesis model…")
-      // Use a bounded native-language excerpt for Pocket qualification.
-      // Other long-form controls keep a short warmup.
-      let warmupText =
-        family == "pocket" && language != nil ? String(strings[0].prefix(160)) : "Hello world."
-      let warmup = TTSRequest(
-        phonemes ? .phonemes(strings[0]) : .text(warmupText), voice: voice, language: language)
-      let warmupCheckpoint = Task.detached {
-        while !Task.isCancelled {
-          try? DeviceBenchmark.write(
-            [
-              "phase": "Warmup", "memory": DeviceBenchmark.memorySnapshot(),
-              "mlx": [
-                "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
-                "peak_bytes": Memory.peakMemory,
-              ],
-            ],
-            to: output.appendingPathExtension("warmup.json"))
-          try? await Task.sleep(for: .milliseconds(250))
+        report["memory_after_preparation"] = DeviceBenchmark.memorySnapshot()
+        if let language { report["requested_language"] = language }
+        if let voice { report["requested_voice"] = voice }
+        if case .pocket(let runtime) = backend {
+          let selected = await runtime.bundle
+          let selectedVoice = voice ?? selected.defaultVoice
+          report["selected_language"] = selected.language
+          report["selected_voice"] = selectedVoice
+          report["voice_prefix_positions"] = selected.voicePrefixes[selectedVoice]
+          report["available_languages"] = selected.languages.map(\.id)
+          report["available_voices"] = selected.availableVoices
+          report["expected_compute_units"] = selected.computeUnits
         }
-      }
-      defer { warmupCheckpoint.cancel() }
-      let warmupBegin = ProcessInfo.processInfo.systemUptime
-      if native {
-        _ = try await synth.synthesize(warmup)
-      } else {
-        _ = try await session.offline([warmup]) { _ in }
-      }
-      report["warmup_seconds"] = ProcessInfo.processInfo.systemUptime - warmupBegin
-      try DeviceBenchmark.write(report, to: output)
-      warmupCheckpoint.cancel()
-      let traceState = Mutex(DeviceBenchmark.SampleState())
-      try await DeviceBenchmark.waitForTrace(state: traceState)
-      var rows: [[String: Any]] = []
-      for index in 0..<repetitions {
-        try await synth.prepare()  // Cached pre-session load is separate; in-session phased reloads stay timed.
-        timings.withLock { $0.removeAll() }
-        await progress("Generating speech · run \(index+1) of \(repetitions)")
-        // Finish the one UI update before the hardware measurement scope.
-        try await Task.sleep(for: .milliseconds(100))
-        phase.withLock { $0 = "Run \(index+1)" }
-        let collector = AudioCollector()
-        let begin = ProcessInfo.processInfo.systemUptime
-        let thermal = ProcessInfo.processInfo.thermalState.rawValue
-        let signpost = DeviceBenchmark.signposter.beginInterval(
-          "TTS recording", id: DeviceBenchmark.signposter.makeSignpostID())
-        let first: Double?
-        let elapsed: Double
-        if native {
-          var inference = 0.0
-          for (i, text) in strings.enumerated() {
-            let before = ProcessInfo.processInfo.systemUptime
-            let audio: TTSAudio
-            switch backend {
-            case .kokoro(let runtime):
-              guard batch == 1 else {
-                throw TTSError.invalidRequest(
-                  "Backend-only Kokoro control requires batch 1; omit --tts-backend-only for batching"
-                )
-              }
-              let result = try await runtime.synthesize(
-                phonemes: text, voice: voice ?? "af_heart", seed: 42 &+ UInt64(i))
-              audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
-            case .paradee(let runtime):
-              let result = try await runtime.synthesize(phonemes: text, seed: 42 &+ UInt64(i))
-              audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
-            case .pocket(let runtime):
-              let result = try await runtime.synthesize(
-                text: text, language: language, voice: voice, seed: 42)
-              audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
-            case .moss, .mossLocal, .mossNano: fatalError("MOSS is always session-based")
-            }
-            inference += ProcessInfo.processInfo.systemUptime - before
-            try await collector.append(audio)
-          }
-          elapsed = inference
-          first = nil
-        } else if streaming {
-          let buffer = try TTSPlaybackBuffer(lowWaterSeconds: 5, highWaterSeconds: 30)
-          let measured = try await session.online(requests, buffer: buffer, execution: execution) {
-            audio in
-            try await collector.append(audio)
-            let collected = await collector.audio()
-            try await buffer.updatePlaybackPosition(seconds: collected.audioSeconds)
-          }
-          elapsed = measured.wallSeconds
-          first = measured.firstAudioSeconds
-        } else {
-          let measured = try await session.offline(requests, execution: execution) { chunk in
-            try await collector.append(chunk.audio)
-          }
-          elapsed = measured.wallSeconds
-          first = measured.firstAudioSeconds
-        }
-        DeviceBenchmark.signposter.endInterval("TTS recording", signpost)
-        let end = ProcessInfo.processInfo.systemUptime
-        phase.withLock { $0 = "Checking output" }
-        let audio = await collector.audio()
-        guard !audio.pcm.isEmpty, audio.pcm.allSatisfy(\.isFinite) else {
-          throw TTSError.invalidRequest("Invalid synthesized output")
-        }
-        let hash = audio.pcm.withUnsafeBytes {
-          SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
-        }
-        var row: [String: Any] = [
-          "seconds": elapsed, "recording_scope_seconds": end - begin,
-          "audio_seconds": audio.audioSeconds, "rtfx": audio.audioSeconds / elapsed,
-          "samples": audio.pcm.count, "sample_rate": audio.sampleRate, "channels": audio.channels,
-          "output_chunks": await collector.chunkCount(),
-          "pcm_sha256": hash, "memory": phases.withLock { $0["Run \(index+1)", default: [:]] },
-          "memory_at_end": DeviceBenchmark.memorySnapshot(),
-          "lifecycle": DeviceBenchmark.lifecycleReport(from: begin, to: end),
-          "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
-          "stage_seconds": timings.withLock { $0.mapValues { $0.reduce(0, +) } },
-          "stage_calls": timings.withLock { $0.mapValues(\.count) },
-        ]
-        if let first { row["first_audio_seconds"] = first }
-        if case .moss(let moss) = backend {
-          let stats = await moss.lastSessionStatistics
-          row["actual_maximum_lanes"] = stats.flatMap(\.batches).map(\.lanes).max() ?? 0
-          row["kv_upper_bound_bytes"] =
-            stats.flatMap(\.batches).map(\.cacheUpperBoundBytes).max() ?? 0
-          row["decode"] = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(stats.flatMap(\.decode)))
-          row["phases"] = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(stats.flatMap(\.phases)))
-          row["mlx_memory"] = [
+        if case .moss = backend {
+          report["mlx_after_preparation"] = [
             "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
             "peak_bytes": Memory.peakMemory,
           ]
-          row["mapped_weight_file_bytes"] = try mappedWeights.resourceValues(forKeys: [.fileSizeKey]
-          ).fileSize
-          row["mapped_file_cached_bytes_at_end"] = try? fileResidentBytes(mappedWeights)
         }
-        if case .mossLocal(let local) = backend {
-          row["actual_maximum_lanes"] = await local.lastMaximumBatchSize
-          row["kv_upper_bound_bytes"] = await local.lastMaximumKVCacheBytes
-          row["stage_seconds"] = await local.lastStageSeconds
-          row["mlx_memory"] = [
-            "active_bytes": Memory.activeMemory,
-            "cache_bytes": Memory.cacheMemory, "peak_bytes": Memory.peakMemory,
+        report["complete"] = args.contains("--prepare-only")
+        try DeviceBenchmark.write(report, to: output)
+        if args.contains("--prepare-only") {
+          try await synth.unload()
+          report["prepare_only"] = true
+          try DeviceBenchmark.write(report, to: output)
+          return "TTS preparation complete."
+        }
+        if let settle = Double(DeviceBenchmark.option("--settle") ?? "0"), settle > 0 {
+          phase.withLock { $0 = "Cooling before measurement" }
+          await progress("Cooling before measurement…")
+          try await Task.sleep(for: .seconds(settle))
+        }
+        let session = TTSSynthesisSession(synth)
+        let requests = strings.map { text in
+          TTSRequest(
+            phonemes ? .phonemes(text) : .text(text), voice: family == "mingTiny" ? nil : voice,
+            language: family == "mingTiny" ? nil : language, seed: seed)
+        }
+        phase.withLock { $0 = "Warmup" }
+        await progress("Warming synthesis model…")
+        // Use a bounded native-language excerpt for Pocket qualification.
+        // Other long-form controls keep a short warmup.
+        let warmupText =
+          strings[0].count <= 512
+          ? strings[0]
+          : family == "pocket" && language != nil ? String(strings[0].prefix(160)) : "Hello world."
+        let warmup = TTSRequest(
+          phonemes ? .phonemes(strings[0]) : .text(warmupText),
+          voice: family == "mingTiny" ? nil : voice,
+          language: family == "mingTiny" ? nil : language,
+          seed: seed
+        )
+        let warmupCheckpoint = Task.detached {
+          while !Task.isCancelled {
+            try? DeviceBenchmark.write(
+              [
+                "phase": "Warmup", "memory": DeviceBenchmark.memorySnapshot(),
+                "mlx": [
+                  "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
+                  "peak_bytes": Memory.peakMemory,
+                ],
+              ],
+              to: output.appendingPathExtension("warmup.json"))
+            try? await Task.sleep(for: .milliseconds(250))
+          }
+        }
+        defer { warmupCheckpoint.cancel() }
+        let warmupBegin = ProcessInfo.processInfo.systemUptime
+        if native {
+          _ = try await synth.synthesize(warmup)
+        } else {
+          _ = try await session.offline(
+            family == "mingTTS" ? requests : [warmup], execution: execution
+          ) { _ in }
+        }
+        report["warmup_seconds"] = ProcessInfo.processInfo.systemUptime - warmupBegin
+        try DeviceBenchmark.write(report, to: output)
+        warmupCheckpoint.cancel()
+        let traceState = Mutex(DeviceBenchmark.SampleState())
+        try await DeviceBenchmark.waitForTrace(state: traceState)
+        var rows: [[String: Any]] = []
+        for index in 0..<repetitions {
+          try await synth.prepare()  // Cached pre-session load is separate; in-session phased reloads stay timed.
+          Memory.peakMemory = 0
+          timings.withLock { $0.removeAll() }
+          await progress("Generating speech · run \(index+1) of \(repetitions)")
+          // Finish the one UI update before the hardware measurement scope.
+          try await Task.sleep(for: .milliseconds(100))
+          phase.withLock { $0 = "Run \(index+1)" }
+          let collector = AudioCollector()
+          let begin = ProcessInfo.processInfo.systemUptime
+          let thermal = ProcessInfo.processInfo.thermalState.rawValue
+          let signpost = DeviceBenchmark.signposter.beginInterval(
+            "TTS recording", id: DeviceBenchmark.signposter.makeSignpostID())
+          let first: Double?
+          let elapsed: Double
+          if native {
+            var inference = 0.0
+            for (i, text) in strings.enumerated() {
+              let before = ProcessInfo.processInfo.systemUptime
+              let audio: TTSAudio
+              switch backend {
+              case .kokoro(let runtime):
+                guard batch == 1 else {
+                  throw TTSError.invalidRequest(
+                    "Backend-only Kokoro control requires batch 1; omit --tts-backend-only for batching"
+                  )
+                }
+                let result = try await runtime.synthesize(
+                  phonemes: text, voice: voice ?? "af_heart", seed: seed &+ UInt64(i))
+                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+              case .paradee(let runtime):
+                let result = try await runtime.synthesize(phonemes: text, seed: seed &+ UInt64(i))
+                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+              case .pocket(let runtime):
+                let result = try await runtime.synthesize(
+                  text: text, language: language, voice: voice, seed: seed)
+                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+              case .moss, .mossLocal, .mossNano, .ming, .mingTiny:
+                throw TTSError.invalidRequest("This model requires the common synthesis session")
+              }
+              inference += ProcessInfo.processInfo.systemUptime - before
+              try await collector.append(audio)
+            }
+            elapsed = inference
+            first = nil
+          } else if streaming {
+            let buffer = try TTSPlaybackBuffer(lowWaterSeconds: 5, highWaterSeconds: 30)
+            let measured = try await session.online(requests, buffer: buffer, execution: execution)
+            {
+              audio in
+              try await collector.append(audio)
+              let collected = await collector.audio()
+              try await buffer.updatePlaybackPosition(seconds: collected.audioSeconds)
+            }
+            elapsed = measured.wallSeconds
+            first = measured.firstAudioSeconds
+          } else {
+            let measured = try await session.offline(requests, execution: execution) { chunk in
+              try await collector.append(chunk.audio)
+            }
+            elapsed = measured.wallSeconds
+            first = measured.firstAudioSeconds
+          }
+          DeviceBenchmark.signposter.endInterval("TTS recording", signpost)
+          let end = ProcessInfo.processInfo.systemUptime
+          phase.withLock { $0 = "Checking output" }
+          let audio = await collector.audio()
+          guard !audio.pcm.isEmpty, audio.pcm.allSatisfy(\.isFinite) else {
+            throw TTSError.invalidRequest("Invalid synthesized output")
+          }
+          let hash = audio.pcm.withUnsafeBytes {
+            SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
+          }
+          var row: [String: Any] = [
+            "seconds": elapsed, "recording_scope_seconds": end - begin,
+            "audio_seconds": audio.audioSeconds, "rtfx": audio.audioSeconds / elapsed,
+            "source_words": sourceWords as Any? ?? NSNull(),
+            "word_count_method":
+              "Whitespace-delimited English source tokens containing letters or digits",
+            "wpm": sourceWords.map { Double($0) * 60 / elapsed } as Any? ?? NSNull(),
+            "samples": audio.pcm.count, "sample_rate": audio.sampleRate, "channels": audio.channels,
+            "output_chunks": await collector.chunkCount(),
+            "pcm_sha256": hash, "memory": phases.withLock { $0["Run \(index+1)", default: [:]] },
+            "memory_at_end": DeviceBenchmark.memorySnapshot(),
+            "lifecycle": DeviceBenchmark.lifecycleReport(from: begin, to: end),
+            "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
+            "stage_seconds": timings.withLock { $0.mapValues { $0.reduce(0, +) } },
+            "stage_calls": timings.withLock { $0.mapValues(\.count) },
           ]
+          if let first { row["first_audio_seconds"] = first }
+          if case .moss(let moss) = backend {
+            let stats = await moss.lastSessionStatistics
+            row["actual_maximum_lanes"] = stats.flatMap(\.batches).map(\.lanes).max() ?? 0
+            row["kv_upper_bound_bytes"] =
+              stats.flatMap(\.batches).map(\.cacheUpperBoundBytes).max() ?? 0
+            row["decode"] = try JSONSerialization.jsonObject(
+              with: JSONEncoder().encode(stats.flatMap(\.decode)))
+            row["phases"] = try JSONSerialization.jsonObject(
+              with: JSONEncoder().encode(stats.flatMap(\.phases)))
+            row["mlx_memory"] = [
+              "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
+              "peak_bytes": Memory.peakMemory,
+            ]
+            row["mapped_weight_file_bytes"] = try mappedWeights.resourceValues(forKeys: [
+              .fileSizeKey
+            ]
+            ).fileSize
+            row["mapped_file_cached_bytes_at_end"] = try? fileResidentBytes(mappedWeights)
+          }
+          if case .mossLocal(let local) = backend {
+            row["actual_maximum_lanes"] = await local.lastMaximumBatchSize
+            row["kv_upper_bound_bytes"] = await local.lastMaximumKVCacheBytes
+            row["stage_seconds"] = await local.lastStageSeconds
+            row["mlx_memory"] = [
+              "active_bytes": Memory.activeMemory,
+              "cache_bytes": Memory.cacheMemory, "peak_bytes": Memory.peakMemory,
+            ]
+          }
+          if index == 0 { try writeWAV(audio, to: output.appendingPathExtension("wav")) }
+          rows.append(row)
+          report["runs"] = rows
+          try DeviceBenchmark.write(report, to: output)
+          print(
+            "TTS run", index + 1, "complete:", audio.audioSeconds, "seconds audio in", elapsed,
+            "seconds;", audio.audioSeconds / elapsed, "RTFx")
         }
-        if index == 0 { try writeWAV(audio, to: output.appendingPathExtension("wav")) }
-        rows.append(row)
+        try await synth.unload()
+        report["complete"] = true
+        report["memory_after_unload"] = DeviceBenchmark.memorySnapshot()
         report["runs"] = rows
         try DeviceBenchmark.write(report, to: output)
-        print(
-          "TTS run", index + 1, "complete:", audio.audioSeconds, "seconds audio in", elapsed,
-          "seconds;", audio.audioSeconds / elapsed, "RTFx")
+        return "TTS benchmark complete."
+      } catch {
+        try? await synth.unload()
+        throw error
       }
-      try await synth.unload()
-      report["complete"] = true
-      report["memory_after_unload"] = DeviceBenchmark.memorySnapshot()
-      report["runs"] = rows
-      try DeviceBenchmark.write(report, to: output)
-      return "TTS benchmark complete."
     }
     /// File-cache residency is separate from task footprint; do not add logical
     /// MLX size or this count to the footprint as if all pages were independent.

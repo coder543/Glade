@@ -33,7 +33,7 @@ public struct MOSSLocalModelBundle: Sendable {
 /// Native Swift GPU generation and Core AI stereo waveform decoding.
 /// The encoded reference belongs to this model's v2 codec, not the older MOSS codec.
 public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
-  TTSIncrementalUnitBackend, TTSAlignmentValidating
+  TTSIncrementalUnitBackend, TTSAlignmentValidating, TTSGenerationReporting
 {
   public let bundle: MOSSLocalModelBundle
   public let maximumBatchSize: Int
@@ -50,6 +50,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   public internal(set) var lastMaximumBatchSize = 0
   public internal(set) var lastMaximumKVCacheBytes = 0
   public internal(set) var lastStageSeconds: [String: Double] = [:]
+  public private(set) var generationStatistics = TTSGenerationStatistics()
   private var model: MOSSLocalLanguage?
   var busy = false
   var sessionActive = false
@@ -249,7 +250,9 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
       lastStageSeconds["global", default: 0] += ProcessInfo.processInfo.systemUptime - globalStart
     }
     return requests.indices.map {
-      Generated(codes: codes[$0], completed: completed[$0], positions: positions[$0])
+      TTSGenerationLog.attempt(
+        completed: completed[$0], model: "mossLocalTTS", statistics: &generationStatistics)
+      return Generated(codes: codes[$0], completed: completed[$0], positions: positions[$0])
     }
   }
   package func renderBatch(_ units: [TTSWorkUnit]) async throws -> [TTSOutputChunk] {
@@ -332,6 +335,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
             "Local Transformer repeatedly exhausted an indivisible input")
         }
         pending.replaceSubrange(0...0, with: parts.map { ($0, 0) })
+        TTSGenerationLog.retrySplit(model: "mossLocalTTS", statistics: &generationStatistics)
       }
     }
     return pcm
@@ -368,6 +372,10 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
       for position in 0..<limit {
         try Task.checkCancellation()
         let frame = try model!.frame(hidden, random: [random])
+        if frame.ended[0] || position + 1 == limit {
+          TTSGenerationLog.attempt(
+            completed: frame.ended[0], model: "mossLocalTTS", statistics: &generationStatistics)
+        }
         if !frame.ended[0] {
           pending += frame.codes[0]
           generatedFrames += 1

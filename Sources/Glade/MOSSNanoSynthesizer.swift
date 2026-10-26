@@ -6,7 +6,8 @@ import Foundation
   import os
 
   /// Native Nano global/local autoregression with a causal stereo codec.
-  public actor MOSSNanoSynthesizer: TTSSynthesizing {
+  public actor MOSSNanoSynthesizer: TTSSynthesizing, TTSGenerationReporting {
+    public private(set) var generationStatistics = TTSGenerationStatistics()
     private struct Cache {
       var keys, values: NDArray
       var position = 0
@@ -210,6 +211,8 @@ import Foundation
                   pcm: try await codec.append(codes: pending, to: stream), sampleRate: 48000,
                   channels: 2))
             }
+            TTSGenerationLog.attempt(
+              completed: true, model: "mossNanoTTS", statistics: &generationStatistics)
             try await codec.endStream(stream)
             return
           }
@@ -239,6 +242,8 @@ import Foundation
               "global", entry: "decode", input: embed([9] + codes, positions: 1), count: 1,
               state: &global), position: 0)
         }
+        TTSGenerationLog.attempt(
+          completed: false, model: "mossNanoTTS", statistics: &generationStatistics)
         throw TTSError.invalidRequest(
           "Nano reached its generation limit without completing the text")
       } catch {

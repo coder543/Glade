@@ -99,6 +99,35 @@ def parakeet_expected_calls(metadata, segments):
     return expected
 
 
+def qwen_expected_call_groups(metadata, timings):
+    """Shared block graphs use one physical entry for prefill and one-lane decode.
+
+    The runtime records logical phase timings; validate their combined count
+    against the declared context entries, including a possible cache expansion.
+    """
+    groups = {}
+    contexts = metadata.get('decoder_context_buckets') or [metadata['context_capacity']]
+    for stage, times in timings.items():
+        if '/' not in stage:
+            continue
+        asset, operation = stage.split('/', 1)
+        if metadata.get('text_block_size') and asset.startswith('text_') and operation in ('prefill', 'decode'):
+            entries = tuple(f'{asset} context_{context}' for context in contexts)
+        else:
+            entries = (stage.replace('/', ' '),)
+        groups[entries] = groups.get(entries, 0) + len(times)
+    return groups
+
+
+def validate_qwen_calls(metadata, timings, observed):
+    groups = qwen_expected_call_groups(metadata, timings)
+    allowed = {entry for entries in groups for entry in entries}
+    assert set(observed) <= allowed, f'unexpected Qwen graph calls: {set(observed) - allowed}'
+    for entries, count in groups.items():
+        actual = sum(observed.get(entry, {}).get('calls', 0) for entry in entries)
+        assert actual == count, f'trace lost Qwen graph calls for {entries}: expected {count}, got {actual}'
+
+
 def segment_reference(source):
     """Normalize benchmark runs and checkpoint chunk oracles for comparison."""
     reference = dict(source['runs'][0] if 'runs' in source else source)
@@ -157,6 +186,8 @@ def main():
     shapes.add_argument('--active-shapes', action='store_true', help='Retain only the selected shape per network stage (current iOS default)')
     shapes.add_argument('--all-shapes', action='store_true', help='Diagnostic control retaining every shape')
     p.add_argument('--verify-bundle', action='store_true')
+    p.add_argument('--qwen-decoder', choices=['ane','gpu'], help='Diagnostic Qwen decoder placement')
+    p.add_argument('--verification-manifest', help='Relative Documents manifest for read-only shared models')
     p.add_argument('--invalidate-asset-cache', help='Explicit diagnostic: invalidate only this .aimodel basename before preparation')
     p.add_argument('--reference', type=Path, help='Mac/source JSON with segment tokens, streaming tokens or diarization hashes')
     p.add_argument('--reference-probabilities', type=Path,
@@ -214,6 +245,11 @@ def main():
         command += ['--native']
     if args.verify_bundle:
         command += ['--verify-bundle']
+    if args.qwen_decoder:
+        command += ['--qwen-decoder',args.qwen_decoder]
+    if args.verification_manifest:
+        if not args.verify_bundle: p.error('--verification-manifest requires --verify-bundle')
+        command += ['--verification-manifest',args.verification_manifest]
     if args.invalidate_asset_cache:
         command += ['--invalidate-asset-cache', args.invalidate_asset_cache]
     if args.settle:
@@ -232,7 +268,7 @@ def main():
         # hardware trace. The traced relaunch loads the same model cache.
         preflight = [sys.executable, str(Path(__file__).resolve()), '--prepare-only',
                      '--output', str(args.output/'preflight')]
-        for name in ['device','platform','app_identifier','model','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency','coreml_strategy']:
+        for name in ['device','platform','app_identifier','model','verification_manifest','qwen_decoder','decoding','audio','warmup','vad','text','segments','language','preparation_timeout','coreml_hybrid','coreml_concurrency','coreml_strategy']:
             value = getattr(args,name)
             if value is not None: preflight += ['--'+name.replace('_','-'),str(value)]
         for name in ['dual_preview','native','verify_bundle','active_shapes','all_shapes','cpu_only','group_model']:
@@ -433,8 +469,7 @@ def main():
             from compare_alignment import expected_graph_calls
             expected = expected_graph_calls(report['bundle_metadata'], timed)
         elif format_name == 'qwen3-asr-coreai-v1':
-            expected = {stage.replace('/', ' '):len(times)
-                for stage,times in timed['stage_timings'].items() if '/' in stage}
+            validate_qwen_calls(report['bundle_metadata'], timed['stage_timings'], placement['per_stage'])
         for stage, count in expected.items():
             assert placement['per_stage'].get(stage, {}).get('calls') == count, f'trace lost {stage} calls (expected {count})'
         print('Validated complete recording scope; ANE predictions:', placement['ane_predictions'],

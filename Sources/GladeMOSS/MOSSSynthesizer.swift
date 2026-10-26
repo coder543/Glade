@@ -97,7 +97,7 @@ public struct MOSSSynthesis: Sendable {
 
 /// Experimental native MOSS runtime: GPU language generation and ANE Core AI
 /// waveform decoding. Python is used only to export/qualify the bundle.
-public actor MOSSSynthesizer: TTSSynthesizing {
+public actor MOSSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
   package static var gpuMemory: [String: UInt64] {
     [
       "mlx_active_bytes": UInt64(Memory.activeMemory),
@@ -113,6 +113,7 @@ public actor MOSSSynthesizer: TTSSynthesizing {
   /// Measurements for the most recent common-interface session, separated by
   /// its compatible request groups. Resets before the next session starts.
   public internal(set) var lastSessionStatistics: [MOSSSynthesisStatistics] = []
+  public internal(set) var generationStatistics = TTSGenerationStatistics()
   let processor: MOSSTextProcessor
   let decoder: MOSSAudioDecoder
   let voice: MOSSVoiceConditioning?

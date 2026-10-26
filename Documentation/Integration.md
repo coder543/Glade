@@ -155,6 +155,14 @@ its native text/phoneme conventions, batching and codec state. See
 [the common synthesis contract](../Models/TTS.md) for source ordering, playback
 buffer updates, cancellation, execution policies and optional MFA word timings.
 
+`TTSRunMetrics.generationStatistics` reports decoder attempts, capped attempts
+and recovery splits for that run, excluding preparation warmups and earlier
+requests. Failed-generation time is `nil` when concurrent work prevents separate
+attribution. Ordinary text planning does not count as a failed generation.
+Cap and recovery events also append to `TTSGenerationLog.fileURL`, without text
+or voice data. Short-lived tools can await `GladeDiagnostics.flushLogs()` before
+exiting; synthesis itself does not wait for log writes.
+
 MOSS uses the optional `GladeMOSS` product. Its GPU language model can batch
 independent units continuously, removing completed lanes and admitting new ones.
 The planner targets five-minute units with a 5,000-position generation limit;

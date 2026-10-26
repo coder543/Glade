@@ -66,12 +66,6 @@ public enum ToolText {
     guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16),
       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw ToolError.invalid("Choose a nonempty UTF-8 or UTF-16 text file") }
-    return text
-  }
-  /// Explicit submissions make batching visible without splitting sentences
-  /// arbitrarily; model-native planners still handle long paragraphs.
-  public static func paragraphs(_ text: String) -> [String] {
-    text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-      .filter { !$0.isEmpty }
+    return text.replacingOccurrences(of: "\r\n", with: "\n")
   }
 }

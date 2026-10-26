@@ -15,7 +15,7 @@ extension DeviceBenchmark {
     onPreparationStage: @escaping @Sendable (String) -> Void,
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
-    guard !ProcessInfo.processInfo.arguments.contains("--two-pass"), option("--vad") == nil else {
+    guard !DeviceBenchmark.arguments.contains("--two-pass"), option("--vad") == nil else {
       throw GraniteError.invalidBundle("stateful models use their published streaming policy")
     }
     guard option("--coreml-concurrency") == nil, option("--coreml-hybrid") == nil else {
@@ -24,7 +24,7 @@ extension DeviceBenchmark {
     let isCoreMLDiarization = metadata["format"] as? String == "nemotron3-diarization-coreml-v1"
     let isCoreMLASR = metadata["format"] as? String == "nemotron-rnnt-streaming-coreml-v1"
     let isCoreML = isCoreMLDiarization || isCoreMLASR
-    let cpuOnly = ProcessInfo.processInfo.arguments.contains("--cpu-only")
+    let cpuOnly = DeviceBenchmark.arguments.contains("--cpu-only")
     guard !cpuOnly || isCoreML else {
       throw GraniteError.invalidBundle(
         "--cpu-only requires an experimental Core ML stateful bundle")
@@ -56,7 +56,7 @@ extension DeviceBenchmark {
     let asr: NemotronStreamingTranscriber?
     let coreMLASR: CoreMLNemotronStreamingBenchmark?
     let dual: NemotronDualPreviewTranscriber?
-    let useDual = ProcessInfo.processInfo.arguments.contains("--dual-preview")
+    let useDual = DeviceBenchmark.arguments.contains("--dual-preview")
     guard !isDiarization || !useDual else {
       throw GraniteError.invalidBundle("--dual-preview requires Nemotron streaming ASR")
     }
@@ -138,7 +138,7 @@ extension DeviceBenchmark {
         "preparation_stages": preparationStages,
       ], to: output.appendingPathExtension("preparation.json"))
     var reloadSeconds: [Double] = []
-    if ProcessInfo.processInfo.arguments.contains("--prepare-reload") {
+    if DeviceBenchmark.arguments.contains("--prepare-reload") {
       guard coreMLDiarizer != nil || coreMLASR != nil else {
         throw GraniteError.invalidBundle("--prepare-reload requires a Core ML streaming bundle")
       }
@@ -150,7 +150,7 @@ extension DeviceBenchmark {
       reloadSeconds.append(ProcessInfo.processInfo.systemUptime - reloadStart)
       print("Prepared model again after unloading in", reloadSeconds[0], "seconds")
     }
-    if ProcessInfo.processInfo.arguments.contains("--prepare-only") {
+    if DeviceBenchmark.arguments.contains("--prepare-only") {
       try write(
         [
           "complete": true, "prepare_only": true, "load_seconds": preparation,
@@ -314,7 +314,7 @@ extension DeviceBenchmark {
       report["coreml_prediction_api"] = "async"
       report["preparation_reload_seconds"] = reloadSeconds
       report["coreml_specialization_strategy"] = option("--coreml-strategy") ?? "fastPrediction"
-      report["coreml_fresh_source_path"] = ProcessInfo.processInfo.arguments.contains(
+      report["coreml_fresh_source_path"] = DeviceBenchmark.arguments.contains(
         "--fresh-coreml-source")
       report["coreml_encoder_concurrency"] = 1
       report["coreml_load_scope"] =

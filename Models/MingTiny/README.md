@@ -48,7 +48,18 @@ time increment and its velocity product round to BF16 before the FP32 state
 addition, matching the original autocast path.
 The default old-shift loop emits at least 13 and at most 250 latents, retaining
 the terminal latent. Prompt and output positions share the 4096-position
-language budget. Complete waveform output retains upstream silence.
+language budget. Glade accepts full prose requests, groups whole clauses into
+utterances internally at a soft target of 24 semantic units, preserves paragraph
+boundaries with 600 ms pauses, and
+folds wrapped-line whitespace before prompt construction. Internal clause splits
+do not add an artificial pause.
+Glade's controller starts each utterance from the original voice conditioning
+and the request's selected seed. The native stop
+classifier and 13–250 bounds are unchanged; capped attempts are discarded and
+retried as smaller pieces, rather than returned as completed speech. The common
+online interface delivers completed utterances in order. Structured Podcast
+scripts retain their native turn protocol and separate frame bounds.
+Complete waveform output retains upstream silence.
 The host waveform reconstruction uses the checkpoint's window, BF16 spectral
 head values and trigonometry, and FP32 exponential, complex FFT and overlap-add.
 

@@ -145,7 +145,7 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
   #expect(store.voiceName(store.ttsVoice) == "Kokoro Adam")
   store.ttsVoice = ""
   store.reconcileModelSelections()
-  #expect(store.ttsVoice == "alba")
+  #expect(store.ttsVoice == "example-kokoro-heart")
   metadata["voices"] = ["../invalid"]
   metadata["voice_prefix_positions"] = ["../invalid": 100]
   try JSONSerialization.data(withJSONObject: metadata).write(to: path)

@@ -16,16 +16,19 @@ public struct MingTinyVoiceReference: Sendable {
 
 public struct MingTinySynthesisResult: Sendable {
   public let audio: TTSAudio
+  /// All delivered utterances finished; discarded capped attempts are reported
+  /// separately by generationStatistics on the runtime/session.
   public let stopped: Bool
+  public let nativeUtterances: Int
   public let latentFrames: Int
   public let stopProbabilities: [Float]
 }
 
 /// Native task/prompt preparation, a GPU language backbone, and Core AI audio
-/// generation. Each request emits the complete upstream utterance. Use the
-/// shared session interface for ordered online/offline delivery across requests.
+/// generation. Full-text requests are planned internally into context-sized
+/// utterances. The shared session interface delivers them in source order.
 public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNativeSessionBackend,
-  TTSSourceAlignmentResolving
+  TTSSourceAlignmentResolving, TTSGenerationReporting
 {
   public let bundle: MingTinyModelBundle
   private let task: MingTinyTask
@@ -36,6 +39,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   private var model: MingTinyLanguage?
   private var preparedReference: PreparedReference?
   private var busy = false
+  public private(set) var generationStatistics = TTSGenerationStatistics()
   private let timing: (@Sendable (String, Double) -> Void)?
   private let signposter = OSSignposter(subsystem: "Glade", category: "MingTinyLanguage")
 
@@ -88,8 +92,8 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     try await audio.unload()
   }
 
-  /// The native result exposes runout explicitly. The common TTS interface
-  /// refuses to present a capped, unfinished utterance as completed speech.
+  /// Accepts the complete text, including paragraphs. Chunk planning and capped
+  /// utterance recovery are internal; callers do not need to size requests.
   public func synthesize(text: String, language: String? = nil, seed: UInt64? = nil)
     async throws -> MingTinySynthesisResult
   {
@@ -97,16 +101,86 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     busy = true
     defer { busy = false }
     let resolved = try resolve(text: text, language: language)
-    return try await generate(
-      resolved, seed: seed ?? resolved.defaultSeed, phased: executionPolicy.isPhased)
+    var pcm: [Float] = []
+    var probabilities: [Float] = []
+    var frames = 0
+    var utterances = 0
+    try await render(resolved, seed: seed ?? resolved.defaultSeed, phased: executionPolicy.isPhased)
+    {
+      _, result in
+      pcm += result.audio.pcm
+      frames += result.latentFrames
+      utterances += result.nativeUtterances
+      probabilities += result.stopProbabilities
+    }
+    return MingTinySynthesisResult(
+      audio: TTSAudio(pcm: pcm, sampleRate: 44100), stopped: true, nativeUtterances: utterances,
+      latentFrames: frames, stopProbabilities: probabilities)
   }
 
   public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
     guard !busy else { throw TTSError.busy }
     busy = true
     defer { busy = false }
-    return try complete(
-      await generate(resolve(request), seed: request.seed, phased: executionPolicy.isPhased))
+    var pcm: [Float] = []
+    try await render(resolve(request), seed: request.seed, phased: executionPolicy.isPhased) {
+      _, result in pcm += result.audio.pcm
+    }
+    return TTSAudio(pcm: pcm, sampleRate: 44100)
+  }
+
+  private func render(
+    _ request: MingTinyResolvedTask, seed: UInt64, phased: Bool,
+    beforeUnit: () async throws -> Void = {},
+    receive: (MingTinyTextPlan.Unit, MingTinySynthesisResult) async throws -> Void
+  ) async throws {
+    try await prepareReference()
+    let planner = try MingTinyTextPlan(
+      prompt: prompt, referenceFrames: preparedReference?.posterior?.frames ?? 0,
+      capacity: bundle.metadata.context_capacity)
+    let units = try planner.units(for: request)
+    for unit in units {
+      try await render(
+        unit, planner: planner, seed: seed, phased: phased,
+        beforeUnit: beforeUnit, receive: receive)
+    }
+  }
+
+  private func render(
+    _ unit: MingTinyTextPlan.Unit, planner: MingTinyTextPlan, seed: UInt64, phased: Bool,
+    beforeUnit: () async throws -> Void,
+    depth: Int = 0,
+    receive: (MingTinyTextPlan.Unit, MingTinySynthesisResult) async throws -> Void
+  ) async throws {
+    try Task.checkCancellation()
+    try await beforeUnit()
+    // Glade's independent-utterance controller reuses the selected seed. Dense
+    // Ming has a separate cumulative RNG continuation contract.
+    let result = try await generate(unit.request, seed: seed, phased: phased)
+    if result.stopped {
+      if unit.pauseBeforeSeconds > 0 {
+        let silence = [Float](repeating: 0, count: Int((unit.pauseBeforeSeconds * 44100).rounded()))
+        try await receive(
+          unit,
+          MingTinySynthesisResult(
+            audio: TTSAudio(pcm: silence + result.audio.pcm, sampleRate: 44100), stopped: true,
+            nativeUtterances: result.nativeUtterances,
+            latentFrames: result.latentFrames, stopProbabilities: result.stopProbabilities))
+      } else {
+        try await receive(unit, result)
+      }
+    } else {
+      guard depth < 12 else {
+        throw TTSError.invalidRequest("Ming Tiny repeatedly exhausted its output window")
+      }
+      let parts = try planner.subdivide(unit)
+      TTSGenerationLog.retrySplit(model: "mingTinyTTS", statistics: &generationStatistics)
+      for smaller in parts {
+        try await render(
+          smaller, planner: planner, seed: seed, phased: phased,
+          beforeUnit: beforeUnit, depth: depth + 1, receive: receive)
+      }
+    }
   }
 
   private func resolve(_ request: TTSRequest) throws -> MingTinyResolvedTask {
@@ -117,9 +191,22 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     return try resolve(text: text, language: request.language)
   }
 
+  /// Explicit diagnostic tooling can inspect the exact prompt contract after
+  /// preparation, without replacing any sampling or execution operation.
+  package func describePrompt(text: String, language: String?) throws -> (
+    request: MingTinyResolvedTask, input: MingTinyPrompt.Input
+  ) {
+    guard let preparedReference else { throw TTSError.invalidRequest("Prepare Tiny first") }
+    let request = try resolve(text: text, language: language)
+    return (
+      request,
+      try prompt.input(request, referenceFrames: preparedReference.posterior?.frames ?? 0)
+    )
+  }
+
   private func resolve(text: String, language: String?) throws -> MingTinyResolvedTask {
     try MingTinyResolvedTask.resolve(
-      task: task, text: text,
+      task: task, text: text.replacingOccurrences(of: "\r\n", with: "\n"),
       targetLanguage: language ?? ((task == .speech || task == .paralinguistic) ? "English" : nil),
       referenceCount: references.count,
       referenceTranscripts: Self.needsAcoustic(task) ? references.map { $0.transcript ?? "" } : nil)
@@ -211,6 +298,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
       throw TTSError.invalidRequest(
         "Ming Tiny's text and reference leave insufficient context for the requested speech")
     }
+    let attemptStarted = ProcessInfo.processInfo.systemUptime
     try await audio.prepare(includeCodec: !phased)
     let acousticRows = latent.isEmpty ? [] : try await audio.aggregate(latent)
     var speakers: [[Float]] = []
@@ -291,19 +379,16 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
       model.unload()
       self.model = nil
     }
-    let pcm = try await audio.decode(generated, releaseGenerationNetworks: phased)
+    TTSGenerationLog.attempt(
+      completed: stopped, model: "mingTinyTTS", statistics: &generationStatistics,
+      seconds: ProcessInfo.processInfo.systemUptime - attemptStarted)
+    // A capped attempt will be regenerated; waveform decoding would add more
+    // discarded work and can fail before the runout is reported.
+    let pcm = stopped ? try await audio.decode(generated, releaseGenerationNetworks: phased) : []
     return MingTinySynthesisResult(
       audio: TTSAudio(pcm: pcm, sampleRate: 44100),
-      stopped: stopped, latentFrames: generated.count / 64, stopProbabilities: probabilities)
-  }
-
-  private func complete(_ result: MingTinySynthesisResult) throws -> TTSAudio {
-    guard result.stopped else {
-      throw TTSError.invalidRequest(
-        "Ming Tiny reached its speech-generation limit before finishing. Submit a shorter utterance."
-      )
-    }
-    return result.audio
+      stopped: stopped, nativeUtterances: 1,
+      latentFrames: generated.count / 64, stopProbabilities: probabilities)
   }
 
   package func resolvedLanguage(for request: TTSRequest) throws -> String {
@@ -326,7 +411,9 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     default: nil
     }
   }
-  package var synthesisCapabilities: TTSSynthesisCapabilities { TTSSynthesisCapabilities() }
+  package var synthesisCapabilities: TTSSynthesisCapabilities {
+    TTSSynthesisCapabilities(incrementalAudio: true)
+  }
   package func runOffline(
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
     receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void
@@ -335,10 +422,13 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     busy = true
     defer { busy = false }
     for (index, request) in requests.enumerated() {
-      let result = try await generate(
-        resolve(request), seed: request.seed, phased: execution.isPhased)
-      try await receive(
-        TTSOutputChunk(order: [index], input: request.input, audio: complete(result)))
+      var chunk = 0
+      try await render(resolve(request), seed: request.seed, phased: execution.isPhased) {
+        unit, result in
+        try await receive(
+          TTSOutputChunk(order: [index, chunk], input: .text(unit.source), audio: result.audio))
+        chunk += 1
+      }
     }
   }
   package func runOnline(
@@ -353,12 +443,23 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     try await audio.prepare(includeCodec: !execution.isPhased)
     try loadLanguage()
     for (index, request) in requests.enumerated() {
-      if !(await buffer.canAdmit) { try await buffer.waitForDemand() }
-      if await buffer.usesAdaptivePolicy { await buffer.productionStarted() }
-      let result = try await generate(
-        resolve(request), seed: request.seed, phased: execution.isPhased)
-      try await receive(TTSStreamPacket(requestIndex: index, audio: complete(result)))
-      await buffer.completedUnit()
+      var observing = false
+      try await render(
+        resolve(request), seed: request.seed, phased: execution.isPhased,
+        beforeUnit: {
+          if !(await buffer.canAdmit) { try await buffer.waitForDemand() }
+          // Retain failed-attempt cost until the first successful retry. The
+          // buffer separately excludes intentional waits for playback demand.
+          if !observing, await buffer.usesAdaptivePolicy {
+            await buffer.productionStarted()
+            observing = true
+          }
+        },
+        receive: { _, result in
+          try await receive(TTSStreamPacket(requestIndex: index, audio: result.audio))
+          await buffer.completedUnit()
+          observing = false
+        })
     }
   }
 

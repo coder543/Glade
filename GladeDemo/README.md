@@ -41,7 +41,9 @@ replace the native-voice selection rather than combining conflicting controls.
 The language selector remains available when a language has no native preset.
 Ming Tiny offers the documented Chinese and English presets, seven language
 choices for reference-conditioned speech, and the four example recordings.
-Reader B is its default reference across languages; the other recordings remain selectable.
+Kokoro Heart is the default for models that support voice cloning; the other
+recordings and native presets remain selectable. Both Ming models use a
+six-second Heart reference generated from original text.
 Standard mode requires a preset or reference. Speaking Instruction also offers
 Unconditioned; emotion, delivery and dialect use a reference speaker.
 Switching modes preserves each voice selection. Voice Design uses its native
@@ -55,7 +57,11 @@ Queued streaming audio drains through the same player after generation finishes;
 it is not interrupted to reopen the saved WAV. The player supports pause/resume
 and seeking once generation completes. Audio and input text can be copied/shared. Phased/resident
 execution, speed where supported, and English MFA timings are selectable. Glade
-automatically batches native text fragments and submitted jobs.
+automatically batches independent work while preserving each model's dependencies.
+English word following is enabled by default and downloads MFA when needed.
+The input area highlights the currently spoken word and follows playback and
+seeking. Its pencil button returns to editing. Word following can be disabled
+in Synthesis options and is currently limited to English.
 
 Settings manages independent demo downloads through SwiftModelHub, resolving
 latest Hugging Face main once per transfer and verifying file hashes. Updates

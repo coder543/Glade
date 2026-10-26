@@ -19,7 +19,7 @@ import Synchronization
   }
   static func main() async {
     await run()
-    await ModelPreparationLog.flush()
+    await GladeDiagnostics.flushLogs()
   }
   static func run() async {
     do {
@@ -437,7 +437,7 @@ import Synchronization
       )
       try await runtime.unload()
     } catch {
-      await ModelPreparationLog.flush()
+      await GladeDiagnostics.flushLogs()
       FileHandle.standardError.write(Data("\(error)\n".utf8))
       exit(1)
     }

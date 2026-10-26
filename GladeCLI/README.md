@@ -88,10 +88,10 @@ Glade chooses batching automatically from the work submitted to it.
 All synthesis models accept ordinary text. Kokoro and Paradee use Glade's native
 Misaki pipeline bundled with each model; Pocket, Ming and MOSS tokenize text internally. Explicit
 `--phonemes` remains available for research controls. Text files accept UTF-8 or
-UTF-16; JSON input is an ordered array of strings. Separate paragraphs in direct
-text/file input become ordered submissions, except Ming Tiny, which preserves
-the complete source including Podcast speaker labels and paragraph breaks.
-Long submissions use the selected model's native planner. A model with a fixed
+UTF-16; JSON input is an ordered array of independent requests. Direct text and
+text files are submitted intact as one request, including paragraph breaks and
+structured speaker labels. Long requests use the selected model's native planner.
+A model with a fixed
 utterance budget reports runout instead of presenting truncated speech as complete.
 
 `--stream` writes PCM as it becomes available. File output consumes packets
@@ -143,12 +143,18 @@ of 192 finite values from a compatible speaker extractor. Neither option is
 required for ordinary acoustic voice conditioning. Those two embedding options
 apply to the dense 0.5B checkpoint; Tiny runs its native CAMP+ speaker encoder.
 
-The dense Ming checkpoint streams completed native text fragments in order. Its current phased policy
+The dense Ming checkpoint preserves source numerals and punctuation and streams
+completed clause groups in order. Each submitted job retains its random stream
+across fragments; independent jobs can share decoder lanes. Its current phased policy
 releases executable models between fragments; language, flow and waveform models
 remain resident together while a fragment is generated.
 
-Tiny returns complete native utterances, without dense Ming's fragment splitter
-or silence trimming. Its standard speech task uses a recording and transcript;
+Tiny accepts full prose input and internally groups clauses into native
+utterances, retaining its original stop rule and generation limit. Capped
+utterances retry as smaller pieces; completed pieces stream in source order.
+Both Ming models preserve literal text. Tiny uses its own native stop rules and
+does not use dense Ming's silence trimming.
+Its standard speech task uses a recording and transcript;
 without an explicit voice, the CLI selects the included Reader B example.
 Emotion, dialect and delivery controls use the recording's speaker identity
 without acoustic continuation. Voice design and native IP voices use a masked
@@ -184,8 +190,9 @@ Each configuration warms up before measured passes and saves the median pass
 with its matching audio duration and first-audio latency. Preparation is reported
 separately. Phased reloads remain inside runtime measurements. Streaming benchmark
 demand consumes PCM immediately. Batch comparisons use identical text, voice,
-seed, and submission count; supply at least as many submissions as the largest
-requested batch. MOSS also reports observed peak lane count and its KV allocation
+seed, and request count. Use long text that produces enough native chunks, or
+`--texts-json` for explicitly independent requests, to exercise larger batches.
+MOSS also reports observed peak lane count and its KV allocation
 bound, since memory limits can reduce requested concurrency.
 
 Run the library, `GladeTools`, and demo tests sequentially as described in the

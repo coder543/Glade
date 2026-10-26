@@ -169,6 +169,9 @@ extension MOSSSynthesizer {
                   retainedPositions: min(
                     result.positions, Int(ceil(prefix.audio.audioSeconds * 12.5)) + 34))
                 retained = true
+                if prefix.sourceEndUTF16 < (state.unit.text as NSString).length {
+                  TTSGenerationLog.retrySplit(model: "mossTTS", statistics: &generationStatistics)
+                }
               }
             }
             if result.completed || retained {
@@ -186,8 +189,12 @@ extension MOSSSynthesizer {
               throw MOSSError.streamingRecoveryUnavailable
             }
             if !retained {
+              let before = plan.pending.count
               try plan.record(
                 state.unit, generatedPositions: result.positions, finished: result.completed)
+              if !result.completed, plan.pending.count > before {
+                TTSGenerationLog.retrySplit(model: "mossTTS", statistics: &generationStatistics)
+              }
             }
             if let stream = state.stream { try await decoder.endStream(stream) }
             states.removeValue(forKey: head.key)
@@ -342,6 +349,8 @@ extension MOSSSynthesizer {
           states[update.id]!.codes.append(contentsOf: update.codes)
         }
         for (id, result) in finished {
+          TTSGenerationLog.attempt(
+            completed: result.completed, model: "mossTTS", statistics: &generationStatistics)
           let state = states[id]!
           guard state.codes == result.codes else { throw MOSSError.numericalFailure }
           state.generated = result

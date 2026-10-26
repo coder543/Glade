@@ -39,7 +39,11 @@
       "mossLocal": "kokoro-heart.local.codes.json",
       "mossNano": "kokoro-heart.nano.codes.json"
     },
-    "transcript": "A quiet path leads through the trees. The air is fresh, and the morning light rests on the leaves. We pause for a moment to listen."
+    "transcript": "A quiet path leads through the trees. The air is fresh, and the morning light rests on the leaves. We pause for a moment to listen.",
+    "mingReference": {
+      "audioFile": "kokoro-heart-ming.wav",
+      "transcript": "A quiet path leads through the trees. The air is fresh, and the morning light rests on the leaves."
+    }
   },
   {
     "id": "example-kokoro-adam",

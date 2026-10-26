@@ -12,13 +12,15 @@
 - Decoder defaults must follow the model authors' recommended sampling settings.
   Publish those defaults and their upstream provenance in the bundle metadata.
 - Keep model weights, user audio and compiled artifacts out of Git.
-- Store retained checkpoints and export experiments on `/Volumes/aiscratch`.
-  If the share is unavailable, do not silently substitute persistent local
-  storage. Use local staging only when needed for
-  an active task, then remove it when that task finishes.
+- Keep retained checkpoints, exports and measurement evidence outside the
+  repository in the designated artifact storage.
+- Always stage a complete model bundle on the internal SSD before inference.
+  Never infer directly from a network filesystem. Free disposable build
+  artifacts first if staging needs more space, and remove local staging when
+  the active task ends.
 - After publication and verification against Hugging Face's recorded hashes,
   delete redundant staging bundles. Retain unpublished candidates and useful
-  measurement evidence on aiscratch; published bundles can be downloaded again.
+  measurement evidence outside the checkout; published bundles can be downloaded again.
 - Routine tests are model-free. Real model benchmarks are explicitly invoked.
 - Format Swift sources with `swift format`, including new files. Use
   `python3 Scripts/check-swift-format.py` to validate formatting before committing.

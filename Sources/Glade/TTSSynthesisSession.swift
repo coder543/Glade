@@ -81,10 +81,14 @@ public struct TTSRunMetrics: Sendable {
   public let generationSeconds: Double
   /// Initial preparation reported by a host that prepares before the session.
   public let preparationSeconds: Double
+  /// Nil for a backend without decoder-attempt reporting. Values belong to this
+  /// run, even when the same synthesizer is reused across benchmark passes.
+  public let generationStatistics: TTSGenerationStatistics?
   public init(
     audioSeconds: Double, wallSeconds: Double, firstAudioSeconds: Double?,
     wordAlignmentSeconds: Double,
-    generationSeconds: Double? = nil, preparationSeconds: Double = 0
+    generationSeconds: Double? = nil, preparationSeconds: Double = 0,
+    generationStatistics: TTSGenerationStatistics? = nil
   ) {
     self.audioSeconds = audioSeconds
     self.wallSeconds = wallSeconds
@@ -92,6 +96,7 @@ public struct TTSRunMetrics: Sendable {
     self.wordAlignmentSeconds = wordAlignmentSeconds
     self.generationSeconds = generationSeconds ?? wallSeconds
     self.preparationSeconds = preparationSeconds
+    self.generationStatistics = generationStatistics
   }
 }
 
@@ -133,6 +138,7 @@ public actor TTSSynthesisSession {
     try begin(requests, execution: execution)
     let start = now()
     defer { busy = false }
+    let baseline = await (backend as? any TTSGenerationReporting)?.generationStatistics
     let requests = try await resolveLanguages(
       requests, checkSourceMapping: wordAlignment != nil && delivery == .sourceOrder)
     if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
@@ -154,7 +160,7 @@ public actor TTSSynthesisSession {
       try await sink.validateCompletion()
       try await sink.finishWordTimings()
       if execution.isPhased { try await backend.unload() }
-      return await sink.finish()
+      return await sink.finish(generationStatistics: generationStatistics(since: baseline))
     } catch {
       _ = await sink.finish()
       try? await backend.unload()
@@ -175,6 +181,7 @@ public actor TTSSynthesisSession {
     try begin(requests, execution: execution)
     let start = now()
     defer { busy = false }
+    let baseline = await (backend as? any TTSGenerationReporting)?.generationStatistics
     let requests = try await resolveLanguages(requests, checkSourceMapping: wordAlignment != nil)
     if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
       try await validator.validateAlignmentRequests(requests)
@@ -203,7 +210,7 @@ public actor TTSSynthesisSession {
       }
       if execution.isPhased { try await backend.unload() }
       await buffer.finish()
-      return await sink.finish()
+      return await sink.finish(generationStatistics: generationStatistics(since: baseline))
     } catch {
       _ = await sink.finish()
       try? await backend.unload()
@@ -231,6 +238,13 @@ public actor TTSSynthesisSession {
       }
     }
     busy = true
+  }
+
+  private func generationStatistics(since baseline: TTSGenerationStatistics?) async
+    -> TTSGenerationStatistics?
+  {
+    guard let baseline, let reporter = backend as? any TTSGenerationReporting else { return nil }
+    return await reporter.generationStatistics.since(baseline)
   }
 
   private func resolveLanguages(
@@ -488,14 +502,15 @@ private actor TTSDeliverySink {
     }
     try Task.checkCancellation()
   }
-  func finish() async -> TTSRunMetrics {
+  func finish(generationStatistics: TTSGenerationStatistics? = nil) async -> TTSRunMetrics {
     open = false
     await timing?.close()
     let wall = now() - begin
     return TTSRunMetrics(
       audioSeconds: seconds, wallSeconds: wall,
       firstAudioSeconds: first, wordAlignmentSeconds: await timing?.inferenceSeconds ?? 0,
-      generationSeconds: await buffer?.activeGenerationSeconds)
+      generationSeconds: await buffer?.activeGenerationSeconds,
+      generationStatistics: generationStatistics)
   }
   func finishWordTimings() async throws { try await timing?.endScope() }
   func validateCompletion() throws {

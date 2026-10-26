@@ -96,6 +96,9 @@ extension MOSSSynthesizer {
         )
         savedPCM = prefix.audio.pcm
         retained = true
+        if prefix.sourceEndUTF16 < (unit.text as NSString).length {
+          TTSGenerationLog.retrySplit(model: "mossTTS", statistics: &generationStatistics)
+        }
       }
       if let savedPCM, result.completed || retained {
         units.append(
@@ -117,7 +120,11 @@ extension MOSSSynthesizer {
         }
       }
       if !retained {
+        let before = plan.pending.count
         try plan.record(unit, generatedPositions: result.positions, finished: result.completed)
+        if !result.completed, plan.pending.count > before {
+          TTSGenerationLog.retrySplit(model: "mossTTS", statistics: &generationStatistics)
+        }
       }
       if delivery == .sourceOrder {
         let remaining = (plan.pending + plan.completed).filter { !emitted.contains($0.order) }
@@ -242,6 +249,8 @@ extension MOSSSynthesizer {
               activeLanes: session!.activeCount, generatedPositions: steps))
         }
         for (id, result) in finished {
+          TTSGenerationLog.attempt(
+            completed: result.completed, model: "mossTTS", statistics: &generationStatistics)
           let unit = active.removeValue(forKey: id)!
           try generationCapture?(id, unit, result.codes, result.positions, result.completed)
           waiting.append((unit, result))

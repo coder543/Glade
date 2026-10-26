@@ -11,6 +11,8 @@ import json
 import re
 from pathlib import Path
 import subprocess
+import tempfile
+import shutil
 import sys
 import time
 import uuid
@@ -55,8 +57,10 @@ def analyze(root, report):
             raise RuntimeError('Trace recording scope disagrees with benchmark timing')
         def within(e): return scope['start'] <= e['start'] and e['start']+e['duration'] <= scope['end']
         stages = {}
-        for call in [e for e in intervals if e['category'] in ('Kokoro','Paradee','Pocket','MOSSCodec','MOSSNano') and scope['start'] <= e['start'] and e['end'] <= scope['end']]:
+        for call in [e for e in intervals if e['category'] in ('Kokoro','Paradee','Pocket','MOSSCodec','MOSSNano','MingTTS') and scope['start'] <= e['start'] and e['end'] <= scope['end']]:
             name = call['stage']
+            if call['category'] == 'MingTTS':
+                name = {'Flow sampler':'flow/','Audio aggregator':'aggregator/'}.get(call['name'],'') + name
             counter = stages.setdefault(name,dict(calls=0,ane_predictions=0,gpu_intervals=0,ane_seconds=0,gpu_seconds=0))
             ns = [e for e in ane if call['start'] <= e['start'] and e['start']+e['duration'] <= call['end']]
             gs = [e for e in gpu if call['start'] <= e['start'] and e['start']+e['duration'] <= call['end']]
@@ -90,6 +94,12 @@ def analyze(root, report):
         elif report['family'] == 'mossLocal':
             if len(stages) != 23 or any(not name.startswith('codec-') for name in stages):
                 raise RuntimeError('Trace did not cover all twenty-three Local codec groups')
+        elif report['family'] == 'mingTTS':
+            expected_calls = {k:v for k,v in report['runs'][i].get('stage_calls',{}).items()
+                              if k.startswith(('language-','codec-','flow/','aggregator/'))}
+            observed = {k:v['calls'] for k,v in stages.items()}
+            if not expected_calls or observed != expected_calls:
+                raise RuntimeError('Trace missed expected Ming synthesis calls or included unexpected calls')
         ns,gs = [e for e in ane if within(e)],[e for e in gpu if within(e)]
         results.append(dict(recording_seconds=duration,ane_predictions=len(ns),target_gpu_intervals=len(gs),
             ane_seconds=sum(e['duration'] for e in ns)/1e9,stages=stages))
@@ -101,7 +111,7 @@ def analyze(root, report):
 def argument_parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--device',required=True);p.add_argument('--app-identifier',default=APP)
-    p.add_argument('--family',choices=['kokoro','paradee','pocket','moss','mossLocal','mossNano'],required=True)
+    p.add_argument('--family',choices=['kokoro','paradee','pocket','moss','mossLocal','mossNano','mingTTS'],required=True)
     p.add_argument('--model',required=True);p.add_argument('--input',required=True)
     p.add_argument('--phonemes',action='store_true',help='Explicit phoneme input; not a full text-to-speech measurement')
     p.add_argument('--backend-only',action='store_true',help='Native backend calls only; excludes common planning and callbacks')
@@ -109,6 +119,8 @@ def argument_parser():
     p.add_argument('--batch',type=int,default=1);p.add_argument('--kv-mib',type=int,default=256);p.add_argument('--prefill',type=int,choices=range(1,129),default=128)
     p.add_argument('--language',help='Canonical language profile ID from the model metadata')
     p.add_argument('--voice');p.add_argument('--voice-audio');p.add_argument('--voice-codes')
+    p.add_argument('--seed',type=int,default=42)
+    p.add_argument('--verification-manifest',help='Frozen local file manifest inside Documents')
     p.add_argument('--runs',type=int,default=3);p.add_argument('--settle',type=float,default=0)
     p.add_argument('--transfer-ready',help='Unique marker inside Documents; wait before preparation');p.add_argument('--prepare-only',action='store_true');p.add_argument('--output',type=Path,required=True)
     p.add_argument('--trace',action='store_true');p.add_argument('--trace-template',default='Logging')
@@ -118,7 +130,8 @@ def argument_parser():
 def validate_arguments(p,a):
     if not 1<=a.runs<=20 or not 1<=a.batch<=64: p.error('Invalid repetitions/batch')
     if a.phonemes and a.family not in ('kokoro','paradee'): p.error('Only Kokoro and Paradee accept phonemes')
-    if a.backend_only and (a.streaming or a.family in ('moss','mossLocal','mossNano')): p.error('Backend-only requires a non-streaming native backend')
+    if a.backend_only and (a.streaming or a.family in ('moss','mossLocal','mossNano','mingTTS')): p.error('Backend-only requires a non-streaming native backend')
+    if not 0 <= a.seed < 2**64: p.error('Seed must fit UInt64')
     if a.backend_only and a.family in ('kokoro','paradee') and not a.phonemes: p.error('Backend-only controls require --phonemes')
     if a.backend_only and a.family == 'kokoro' and a.batch != 1: p.error('Backend-only Kokoro requires batch 1')
     if a.trace and a.prepare_only: p.error('Placement requires inference')
@@ -128,6 +141,9 @@ def app_arguments(a,remote):
     appargs=['--run-benchmark','--tts-family',a.family,'--model',a.model,'--tts-input',a.input,
         '--tts-memory',a.memory,'--tts-batch',str(a.batch),'--tts-kv-mib',str(a.kv_mib),'--tts-prefill',str(a.prefill),'--runs',str(a.runs),
         '--settle',str(a.settle),'--output',remote,'--exit-after-run']
+    appargs += ['--tts-seed',str(a.seed)]
+    if a.verification_manifest:
+        appargs += ['--verify-bundle','--verification-manifest',a.verification_manifest]
     for attr,flag in [('phonemes','--tts-phonemes'),('backend_only','--tts-backend-only'),('streaming','--tts-streaming'),('prepare_only','--prepare-only')]:
         if getattr(a,attr): appargs.append(flag)
     for attr,flag in [('language','--tts-language'),('voice','--tts-voice'),('voice_audio','--tts-voice-audio'),('voice_codes','--tts-voice-codes'),('transfer_ready','--tts-transfer-ready')]:
@@ -167,24 +183,29 @@ def main():
     appargs=app_arguments(a,remote)
     notification=None
     trace_marker=None
-    if a.trace:
-        # Build a concrete preparation command with the same model/options.
-        preparation=list(sys.argv[1:]);preparation.remove('--trace')
-        i=preparation.index('--output');preparation[i+1]=str(a.output/'preflight')
-        subprocess.run([sys.executable,str(Path(__file__).resolve()),*preparation,'--prepare-only'],check=True)
-        opts=a.output/'trace-options.json';opts.write_text(json.dumps({'os_signpost':{'dynamicTracingEnabledSubsystems':['Glade'],'recordAllProcessesInSingleProcessMode':False}}))
-        trace_marker='tts-trace-ready-'+uuid.uuid4().hex+'.txt'
-        appargs += ['--trace-ready-file',trace_marker]
-        notification=RecordingStarted()
-        command=device_trace_command(a.device,a.trace_template,opts,a.output/'placement.trace',notification.name,appargs,a.app_identifier)
-        # MOSS generation may take more than the generic STT capture limit.
-        command[command.index('--time-limit')+1]='600s'
-    else:
-        command=['xcrun','devicectl','device','process','launch','--device',a.device,'--terminate-existing','--console',
-            '--environment-variables','{"STTCOREAI_BENCHMARK":"1"}',a.app_identifier,'--',*appargs]
-    (a.output/'invocation.json').write_text(json.dumps(dict(command=command,remote_report=remote,benchmark_scope=benchmark_scope(a)),indent=2)+'\n')
+    local_capture=None
+    archived=False
+    trace_path=a.output/'placement.trace'
     proc=None
     try:
+        if a.trace:
+            # Build a concrete preparation command with the same model/options.
+            preparation=list(sys.argv[1:]);preparation.remove('--trace')
+            i=preparation.index('--output');preparation[i+1]=str(a.output/'preflight')
+            subprocess.run([sys.executable,str(Path(__file__).resolve()),*preparation,'--prepare-only'],check=True)
+            local_capture=Path(tempfile.mkdtemp(prefix='glade-tts-phone-trace-'))
+            trace_path=local_capture/'placement.trace'
+            opts=a.output/'trace-options.json';opts.write_text(json.dumps({'os_signpost':{'dynamicTracingEnabledSubsystems':['Glade'],'recordAllProcessesInSingleProcessMode':False}}))
+            trace_marker='tts-trace-ready-'+uuid.uuid4().hex+'.txt'
+            appargs += ['--trace-ready-file',trace_marker]
+            notification=RecordingStarted()
+            command=device_trace_command(a.device,a.trace_template,opts,trace_path,notification.name,appargs,a.app_identifier)
+            # MOSS generation may take more than the generic STT capture limit.
+            command[command.index('--time-limit')+1]='600s'
+        else:
+            command=['xcrun','devicectl','device','process','launch','--device',a.device,'--terminate-existing','--console',
+                '--environment-variables','{"STTCOREAI_BENCHMARK":"1"}',a.app_identifier,'--',*appargs]
+        (a.output/'invocation.json').write_text(json.dumps(dict(command=command,remote_report=remote,benchmark_scope=benchmark_scope(a)),indent=2)+'\n')
         with (a.output/'console.log').open('w') as log:
             proc=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,text=True)
             if notification:
@@ -214,10 +235,12 @@ def main():
         if any(not r['lifecycle']['uninterrupted_foreground'] for r in report['runs']): raise RuntimeError('Foreground interrupted; do not publish clean timing')
         if a.trace:
             if 'Device got disconnected' in (a.output/'console.log').read_text(): raise RuntimeError('Instruments disconnected; trace is invalid')
-            subprocess.run(['xcrun','xctrace','export','--input',str(a.output/'placement.trace'),'--toc','--output',str(a.output/'toc.xml')],check=True,stdout=subprocess.DEVNULL)
+            subprocess.run(['xcrun','xctrace','export','--input',str(trace_path),'--toc','--output',str(a.output/'toc.xml')],check=True,stdout=subprocess.DEVNULL)
             for name,schema in [('signposts','os-signpost'),('ane','ane-hw-intervals'),('gpu','metal-gpu-intervals')]:
-                subprocess.run(['xcrun','xctrace','export','--input',str(a.output/'placement.trace'),'--xpath',f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]','--output',str(a.output/(name+'.xml'))],check=True,stdout=subprocess.DEVNULL)
+                subprocess.run(['xcrun','xctrace','export','--input',str(trace_path),'--xpath',f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]','--output',str(a.output/(name+'.xml'))],check=True,stdout=subprocess.DEVNULL)
             print(json.dumps(analyze(a.output,report),indent=2),flush=True)
+            subprocess.run(['rsync','-a','--',str(trace_path),str(a.output)+'/'],check=True)
+            archived=True
         runs=sorted(report['runs'],key=lambda r:r['seconds']);median=runs[len(runs)//2]
         print(benchmark_scope(a),'median:',round(median['seconds'],4),'seconds,',round(median['rtfx'],2),'RTFx',flush=True)
     finally:
@@ -226,5 +249,8 @@ def main():
             try: proc.wait(timeout=5)
             except subprocess.TimeoutExpired: proc.kill();proc.wait()
         if notification:notification.close()
+        if local_capture is not None:
+            if archived:shutil.rmtree(local_capture)
+            else:print('Unfinished local trace retained at',trace_path,file=sys.stderr)
 
 if __name__=='__main__':main()

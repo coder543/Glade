@@ -126,15 +126,25 @@ enum MingDemoMode: String, CaseIterable {
   private var tinyInstructionVoice: String?
   var streaming = true
   var memory: SynthesisMemory = .phased
-  var alignTTS = false
+  var alignTTS = true
   var ttsFile: URL?
   var ttsMetrics: TTSRunMetrics?
   var ttsWords: [TTSWordTimingUpdate] = []
+  var playbackText = PlaybackText()
+  var hasPlaybackText: Bool {
+    playbackText.source == ttsText && !playbackText.timings.isEmpty && !voicePreviewPlayer.isPlaying
+  }
+  var supportsTTSWordTimings: Bool {
+    let language = [.moss, .mossLocal].contains(ttsModel.family) ? ttsLanguage : synthesisLanguage
+    let base = language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? ""
+    return base == "en" || base == "english"
+  }
   var bufferStatus: TTSBufferStatus?
   var benchmarks: [BenchmarkMeasurement] = []
   var recorder = MicrophoneRecorder()
   var asrPlayer = AudioPlayer()
   var ttsPlayer = AudioPlayer()
+  var voicePreviewPlayer = AudioPlayer()
   let models: GladeModelStore
   @ObservationIgnored private let files: HuggingFaceModelAssetManager
   let outputs: URL
@@ -255,7 +265,6 @@ enum MingDemoMode: String, CaseIterable {
     } else if let voice = synthesisLanguages.first(where: { $0.id == identifier })?.voices.first {
       ttsVoice = voice
     }
-    if !identifier.hasPrefix("en") { alignTTS = false }
   }
   func changeMingMode() {
     if ttsModel.family == .mingTiny {
@@ -292,7 +301,6 @@ enum MingDemoMode: String, CaseIterable {
       }
       previousTinyMode = mingMode
     }
-    if !synthesisLanguage.hasPrefix("en") { alignTTS = false }
     if mingMode == .standard { reconcileModelSelections() }
   }
   func refresh() async {
@@ -303,7 +311,6 @@ enum MingDemoMode: String, CaseIterable {
     guard !busy else { return }
     if !installed.contains("silero") { useVAD = false }
     if !installed.contains("diarizer-quality") { useDiarization = false }
-    if !installed.contains("mfa") { alignTTS = false }
     if !installed.contains(asrModelID), let first = availableASR.first {
       asrModelID = first.id
       changeASRModel()
@@ -343,12 +350,8 @@ enum MingDemoMode: String, CaseIterable {
     }
   }
   private func defaultSynthesisVoice(in voices: [String], family: ModelFamily? = nil) -> String {
-    if (family ?? ttsModel.family) == .mingTiny {
-      return voices.contains("example-reader-b") ? "example-reader-b" : voices.first ?? ""
-    }
-    if (family ?? ttsModel.family) == .mingTTS {
-      let references = Set(ExampleVoices.all.map(\.id))
-      return voices.first(where: { !references.contains($0) }) ?? ""
+    if (family ?? ttsModel.family).acceptsReferenceAudio, voices.contains("example-kokoro-heart") {
+      return "example-kokoro-heart"
     }
     return voices.contains("af_heart") ? "af_heart" : voices.first ?? ""
   }
@@ -369,6 +372,10 @@ enum MingDemoMode: String, CaseIterable {
     case "af_heart": return "Heart"
     default: return id
     }
+  }
+  func playVoiceExample(_ url: URL) throws {
+    if ttsPlayer.isPlaying { ttsPlayer.toggle() }
+    try voicePreviewPlayer.load(url, autoplay: true)
   }
   func download(_ model: ToolModel, languages: Set<String>? = nil) {
     guard downloadTasks[model.id] == nil else { return }
@@ -766,7 +773,7 @@ enum MingDemoMode: String, CaseIterable {
       }
       if mingMode != .standard { options.language = nil }
     }
-    if alignTTS, installed.contains("mfa") {
+    if alignTTS, supportsTTSWordTimings, installed.contains("mfa") {
       options.mfaDirectory = models.directory(
         for: GladeModelCatalog.models.first { $0.id == "mfa" }!)
     }
@@ -778,15 +785,37 @@ enum MingDemoMode: String, CaseIterable {
       download(model)
       return
     }
-    let texts = ToolText.paragraphs(ttsText)
+    ttsText = ttsText.replacingOccurrences(of: "\r\n", with: "\n")
+    let texts = [ttsText]
     let configuration = synthesisOptions()
+    let followWords = alignTTS && supportsTTSWordTimings
     let streaming = streaming
     run("Preparing synthesis") {
+      self.voicePreviewPlayer.stop()
       self.ttsPlayer.stop()
       self.ttsFile = nil
       self.ttsMetrics = nil
       self.ttsWords = []
+      self.playbackText = PlaybackText(texts[0])
       self.bufferStatus = nil
+      var configuration = configuration
+      if followWords {
+        let aligner = try GladeModelCatalog.model("mfa")
+        if !self.installed.contains(aligner.id) {
+          self.progress("Downloading English word timings")
+          let owned = self.downloadTasks[aligner.id] == nil
+          self.download(aligner)
+          if let pending = self.downloadTasks[aligner.id] {
+            try await SharedDownload.wait(for: pending, owned: owned)
+          }
+          try Task.checkCancellation()
+          guard self.installed.contains(aligner.id) else {
+            throw ToolError.invalid(
+              self.modelErrors[aligner.id] ?? "English word timings could not be downloaded")
+          }
+        }
+        configuration.mfaDirectory = self.models.directory(for: aligner)
+      }
       let file = self.outputs.appending(path: "speech-\(UUID().uuidString).wav")
       let writer = try AudioOutput(url: file)
       let buffer = streaming ? TTSPlaybackBuffer(adaptive: .standard) : nil
@@ -832,7 +861,17 @@ enum MingDemoMode: String, CaseIterable {
     }
   }
   private func playPacket(_ audio: TTSAudio) throws { try ttsPlayer.enqueue(audio) }
-  private func appendWords(_ update: TTSWordTimingUpdate) { ttsWords.append(update) }
+  func appendWords(_ update: TTSWordTimingUpdate) {
+    ttsWords.append(update)
+    guard update.order == [0], update.sourceText == playbackText.source,
+      let offset = update.audioOffsetSeconds
+    else { return }
+    for word in update.words {
+      playbackText.append(
+        range: word.sourceRangeUTF16,
+        start: offset + word.startSeconds, end: offset + word.endSeconds)
+    }
+  }
   func runASRBenchmark(model: ToolModel, file: URL, decoding: ParakeetDecodingMode = .tdt) {
     var options = ASROptions()
     options.decoding = decoding
@@ -870,7 +909,7 @@ enum MingDemoMode: String, CaseIterable {
     run("TTS benchmark") {
       _ = try await GladeBenchmarks.tts(
         model: model.name, directory: self.models.directory(for: model),
-        texts: ToolText.paragraphs(text), options: options,
+        texts: [text], options: options,
         batches: batches, policies: policies, modes: modes,
         progress: { [self] label in await self.progress(label) },
         receive: { [self] result in await self.saveBenchmark(result) })
@@ -878,6 +917,7 @@ enum MingDemoMode: String, CaseIterable {
   }
   func benchmarkSynthesisOptions(for model: ToolModel) -> SynthesisOptions {
     var options = synthesisOptions()
+    options.mfaDirectory = nil
     guard model.id != ttsModelID else { return options }
     let directory = models.directory(for: model)
     let languages = (try? ttsModels.languages(directory)) ?? []

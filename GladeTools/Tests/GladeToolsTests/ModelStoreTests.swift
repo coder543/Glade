@@ -175,7 +175,9 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
     #expect(family.supportsUnconditionedVoice)
     #expect(family.acceptsReferenceAudio)
   }
-  for family in [ModelFamily.kokoro, .paradee, .pocket] {
+  #expect(ExampleVoices.forModel(.pocket).map(\.id) == ExampleVoices.all.map(\.id))
+  #expect(!ModelFamily.pocket.supportsUnconditionedVoice)
+  for family in [ModelFamily.kokoro, .paradee] {
     #expect(!family.supportsUnconditionedVoice)
     #expect(ExampleVoices.forModel(family).isEmpty)
   }

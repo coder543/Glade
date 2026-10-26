@@ -79,7 +79,8 @@ def main():
         audio_token_id=model.config.audio_token_id,asr_text_token_id=processor.tokenizer.convert_tokens_to_ids('<asr_text>'),
         head_partition_size=2048,head_partitions=75,
         decoder_cache_layout='layer_channels_lane_time',minimum_audio_samples=8000)
-    metadata.update(split_cache_attention=a.split_cache_attention,batch_decoder_qk_norm=a.batch_decoder_qk_norm)
+    metadata.update(split_cache_attention=a.split_cache_attention or a.text_block_size is not None,
+                    batch_decoder_qk_norm=a.batch_decoder_qk_norm or a.text_block_size is not None)
     metadata.update(decoder_context_buckets=contexts,compact_cache=a.compact_cache)
     metadata['gpu_sdpa_decoder']=a.gpu_decoder
     if a.decoder_only: metadata['text_decoder_assets']=[f'decoder_{i}' for i in range(len(boundaries)-1)]

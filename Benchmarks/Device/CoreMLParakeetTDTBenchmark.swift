@@ -404,7 +404,11 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
 
 /// Explicit experiment override; shipping runtimes read runtime.json instead.
 func coreMLBenchmarkConfiguration(cpuOnly: Bool) throws -> MLModelConfiguration {
-  let arguments = ProcessInfo.processInfo.arguments
+  #if os(iOS) || os(watchOS)
+    let arguments = DeviceBenchmark.arguments
+  #else
+    let arguments = ProcessInfo.processInfo.arguments
+  #endif
   let strategy =
     arguments.firstIndex(of: "--coreml-strategy").flatMap {
       arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil

@@ -72,7 +72,22 @@ private func arguments(_ values: [String]) throws -> CommandArguments {
 
 @Test func mingTinyCLIPreservesPodcastParagraphBoundariesWithinOneRequest() throws {
   let text = "speaker_1: Hello.\n\nspeaker_2: Welcome."
-  #expect(try GladeCLI.texts(arguments(["--text", text]), family: .mingTiny) == [text])
+  #expect(try GladeCLI.texts(arguments(["--text", text])) == [text])
+}
+
+@Test func cliTextInputIsOneRequestAndOnlyExplicitJobListsCreateMultipleSubmissions() throws {
+  let text = "A first paragraph.\n\nThe second paragraph continues its context.\nOne last line."
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let file = root.appending(path: "input.txt")
+  try Data(text.utf8).write(to: file)
+  #expect(try GladeCLI.texts(arguments(["--text", text])) == [text])
+  #expect(try GladeCLI.texts(arguments(["--text-file", file.path])) == [text])
+  let jobs = [text, "An intentionally independent request."]
+  let list = root.appending(path: "jobs.json")
+  try JSONEncoder().encode(jobs).write(to: list)
+  #expect(try GladeCLI.texts(arguments(["--texts-json", list.path])) == jobs)
 }
 
 @Test func mingCLIDeliveryAttributesFormOneTask() throws {

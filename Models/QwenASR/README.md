@@ -18,9 +18,13 @@ unused audio weights; equality checks use bounded blocks.
 
 Create an FP32 fixture with `fixture.py`, then use `export.py` to author the
 independent CNN/audio encoder, text stages and vocabulary head. Default text
-stages contain seven of the model's 28 layers. Each asset shares weights across
-prefill and decoder entrypoints. Weight-only INT8 quantization uses FP16
-activations. The gated MLP shifts scale into its down-projection weights to
+stages contain seven of the model's 28 layers unless overridden. The selected
+distribution uses `--layers-per-stage 2 --text-block-size 64`: fourteen smaller
+assets share projection weights across prefill and decoder entrypoints. The
+64-position projection tile does not truncate attention history. This layout
+uses ANE preference and does not support the explicit GPU decoder override.
+Weight-only INT8 quantization uses FP16 activations. The gated MLP shifts scale
+into its down-projection weights to
 avoid FP16 intermediate overflow without changing the mathematical product.
 
 The host stores one embedding table and transfers only the winning vocabulary
@@ -35,13 +39,15 @@ frontend/audio/prefill captures. Full recordings and multilingual samples are
 separate source/native checks; numerical authoring parity alone does not
 qualify quantized accuracy.
 
-The sanitized 30-second distribution passed the complete Moon-speech regression
-with identical tokens in every chunk: 38.354 seconds in the final Mac pass and
-4.51 GB combined peak memory. The short warmed median was 1.645 seconds. See
-the [distribution card](../Distribution/qwen3-asr-card.md) for phone measurements,
-first/cached preparation, trace coverage and the optional alignment cost.
+The selected two-layer, 30-second distribution passed the complete Moon-speech
+regression: 42.844 seconds at the three-run median on M3, with 3.42 GB combined
+peak memory. All repetitions have stable token sequences; Whisper-normalized
+text matches the prior qualified reference. A short Mac hardware trace covers
+all 722 expected calls, each with ANE predictions and no target GPU intervals.
+See the [distribution card](../Distribution/qwen3-asr-card.md) for current phone
+measurements, first/cached preparation and the optional alignment cost.
 
-## Runtime experiments
+## Earlier runtime experiments
 
 ANE graphs use channels-first projections and independent spatial lanes for
 batched decoding. Each call returns only newly computed KV entries. Compact

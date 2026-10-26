@@ -256,9 +256,88 @@ struct ASRView: View {
   }
 }
 
+private struct SpokenTextView: View {
+  let text: PlaybackText
+  let player: AudioPlayer
+  @ScaledMetric(relativeTo: .body) private var wordSpacing: CGFloat = 4
+  var body: some View {
+    let active = text.activeToken(at: player.position)
+    ScrollViewReader { reader in
+      ScrollView(.vertical) {
+        SpokenWordLayout(spacing: wordSpacing) {
+          ForEach(text.tokens) { token in
+            SpokenWord(text: token.text, active: token.id == active).equatable()
+              .layoutValue(key: SpokenLineBreaks.self, value: token.lineBreaks)
+              .id(token.id)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
+      }.defaultScrollAnchor(.top)
+        .onAppear { if let active { reader.scrollTo(active, anchor: .center) } }
+        .onChange(of: active) { _, word in
+          if let word { reader.scrollTo(word, anchor: .center) }
+        }
+    }.accessibilityLabel("Text following speech")
+  }
+}
+
+private struct SpokenWord: View, Equatable {
+  let text: String
+  let active: Bool
+  var body: some View {
+    Text(text).font(.body)
+      .background(
+        active ? Color.accentColor.opacity(0.22) : .clear,
+        in: RoundedRectangle(cornerRadius: 3))
+  }
+}
+
+private struct SpokenLineBreaks: LayoutValueKey { static let defaultValue = 0 }
+
+/// Measure words with the system font so wrapping follows the available width
+/// and Dynamic Type. Scroll anchors belong to words, never the whole document.
+private struct SpokenWordLayout: Layout {
+  let spacing: CGFloat
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = max(1, proposal.width ?? 300)
+    let entries = arranged(width: width, subviews: subviews)
+    return CGSize(width: width, height: entries.map { $0.0.y + $0.1.height }.max() ?? 0)
+  }
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    for (view, entry) in zip(subviews, arranged(width: max(1, bounds.width), subviews: subviews)) {
+      view.place(
+        at: CGPoint(x: bounds.minX + entry.0.x, y: bounds.minY + entry.0.y),
+        anchor: .topLeading, proposal: ProposedViewSize(entry.1))
+    }
+  }
+  private func arranged(width: CGFloat, subviews: Subviews) -> [(CGPoint, CGSize)] {
+    var result: [(CGPoint, CGSize)] = []
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    var height: CGFloat = 0
+    for view in subviews {
+      let natural = view.sizeThatFits(.unspecified)
+      let size = view.sizeThatFits(ProposedViewSize(width: min(width, natural.width), height: nil))
+      let breaks = view[SpokenLineBreaks.self]
+      if x > 0 && (breaks > 0 || x + size.width > width) {
+        y += height + 3
+        x = 0
+        height = 0
+      }
+      if breaks > 1 { y += CGFloat(breaks - 1) * 8 }
+      result.append((CGPoint(x: x, y: y), size))
+      x += size.width + spacing
+      height = max(height, size.height)
+    }
+    return result
+  }
+}
+
 struct TTSView: View {
   @Bindable var store: PlaygroundStore
   @State private var importing = false
+  @State private var editingPlaybackText = false
   @FocusState private var focusedField: DemoTextField?
   var body: some View {
     DemoPage(title: "Text to speech", symbol: "speaker.wave.2") {
@@ -294,27 +373,59 @@ struct TTSView: View {
                 }
                 ForEach(store.languageVoices, id: \.self) { Text(store.voiceName($0)).tag($0) }
               }.pickerStyle(.menu).disabled(store.busy)
-              if let sample = ExampleVoices.all.first(where: { $0.id == store.ttsVoice }),
+              if let sample = ExampleVoices.forModel(store.ttsModel.family).first(where: {
+                $0.id == store.ttsVoice
+              }),
                 let url = sample.audioURL
               {
                 Button {
-                  do { try store.ttsPlayer.load(url, autoplay: true) } catch {
-                    store.error = PlaygroundStore.detail(error)
+                  if store.voicePreviewPlayer.isPlaying {
+                    store.voicePreviewPlayer.stop()
+                  } else {
+                    do { try store.playVoiceExample(url) } catch {
+                      store.error = PlaygroundStore.detail(error)
+                    }
                   }
                 } label: {
-                  Image(systemName: "play.circle")
-                }.accessibilityLabel("Play voice example").disabled(store.busy)
+                  Image(
+                    systemName: store.voicePreviewPlayer.isPlaying ? "stop.circle" : "play.circle")
+                }.accessibilityLabel(
+                  store.voicePreviewPlayer.isPlaying ? "Stop voice example" : "Play voice example"
+                )
+                .disabled(store.busy)
               }
             }
           }
-          TextEditor(text: $store.ttsText).font(.body).frame(height: 180).padding(8).background(
+          Group {
+            if store.alignTTS && store.hasPlaybackText && !editingPlaybackText {
+              HStack(alignment: .top, spacing: 6) {
+                SpokenTextView(text: store.playbackText, player: store.ttsPlayer)
+                Button {
+                  if store.ttsPlayer.isPlaying { store.ttsPlayer.toggle() }
+                  editingPlaybackText = true
+                  focusedField = .synthesisText
+                } label: {
+                  Image(systemName: "pencil")
+                }
+                .buttonStyle(.bordered).disabled(store.busy)
+                .accessibilityLabel("Edit input text")
+              }
+            } else {
+              TextEditor(text: $store.ttsText).font(.body).disabled(store.busy)
+                .focused($focusedField, equals: .synthesisText)
+                .accessibilityLabel("Text to synthesize")
+            }
+          }.frame(height: 180).padding(8).background(
             Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12)
-          ).disabled(store.busy)
-            .focused($focusedField, equals: .synthesisText)
-            .accessibilityLabel("Text to synthesize")
+          )
+          .onChange(of: store.ttsPlayer.isPlaying) { _, playing in
+            if playing {
+              store.voicePreviewPlayer.stop()
+              editingPlaybackText = false
+              focusedField = nil
+            }
+          }
           HStack {
-            Text("Separate paragraphs become ordered submissions.").font(.caption).foregroundStyle(
-              .secondary)
             Spacer()
             Button("Open text file…") { importing = true }.buttonStyle(.bordered).disabled(
               store.busy)
@@ -342,10 +453,12 @@ struct TTSView: View {
                   .submitLabel(.done).onSubmit { focusedField = nil }
               }
               if store.showsMingControls { mingOptions }
-              Toggle("English word timings · MFA", isOn: $store.alignTTS).disabled(
-                !store.installed.contains("mfa")
-                  || (!store.synthesisLanguages.isEmpty && !store.synthesisLanguage.hasPrefix("en"))
-              )
+              Toggle("Follow spoken words · English", isOn: $store.alignTTS)
+                .disabled(!store.supportsTTSWordTimings)
+              if !store.supportsTTSWordTimings {
+                Text("Word following currently supports English.").font(.caption).foregroundStyle(
+                  .secondary)
+              }
               Text(
                 "Phased execution releases weights between supported stages. Streaming generates ahead of playback and pauses when its buffer is full."
               ).font(.caption).foregroundStyle(.secondary)
@@ -475,21 +588,12 @@ struct TTSView: View {
           }
         }.pickerStyle(.menu)
       case .delivery:
-        Picker("Pace", selection: $store.mingSpeed) {
-          ForEach(MingTTSTask.Speed.allCases, id: \.self) {
-            Text(String(describing: $0).capitalized).tag($0)
-          }
-        }.pickerStyle(.menu)
-        Picker("Pitch", selection: $store.mingPitch) {
-          ForEach(MingTTSTask.Level.allCases, id: \.self) {
-            Text(String(describing: $0).capitalized).tag($0)
-          }
-        }.pickerStyle(.menu)
-        Picker("Volume", selection: $store.mingVolume) {
-          ForEach(MingTTSTask.Level.allCases, id: \.self) {
-            Text(String(describing: $0).capitalized).tag($0)
-          }
-        }.pickerStyle(.menu)
+        MingDeliveryPicker(
+          "Pace", selection: $store.mingSpeed, values: MingTTSTask.Speed.allCases)
+        MingDeliveryPicker(
+          "Pitch", selection: $store.mingPitch, values: MingTTSTask.Level.allCases)
+        MingDeliveryPicker(
+          "Volume", selection: $store.mingVolume, values: MingTTSTask.Level.allCases)
       case .dialect:
         Picker("Dialect", selection: $store.mingDialect) {
           Text("Sichuanese").tag(MingTTSTask.Dialect.sichuanese)
@@ -502,6 +606,28 @@ struct TTSView: View {
         ).textFieldStyle(.roundedBorder).lineLimit(2...5)
           .focused($focusedField, equals: .speakingInstruction)
       }
+    }
+  }
+}
+
+private struct MingDeliveryPicker<Value: Hashable>: View {
+  let title: String
+  @Binding var selection: Value
+  let values: [Value]
+
+  init(_ title: String, selection: Binding<Value>, values: [Value]) {
+    self.title = title
+    self._selection = selection
+    self.values = values
+  }
+
+  var body: some View {
+    LabeledContent(title) {
+      Picker(title, selection: $selection) {
+        ForEach(values, id: \.self) { value in
+          Text(String(describing: value).capitalized).tag(value)
+        }
+      }.pickerStyle(.menu).labelsHidden().accessibilityLabel(title)
     }
   }
 }
