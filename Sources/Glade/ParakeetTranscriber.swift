@@ -13,6 +13,7 @@
     private let encoderConcurrency: Int
     private var graphDecoder: ParakeetGraphDecoder?
     private var functions: [String: InferenceFunction] = [:]
+    private var executionLanes: [String: ParakeetExecutionLane] = [:]
     private var encoderWeights: [String: [String: NDArray]] = [:]
     private var busy = false
     private var lengthsAreFloat32 = false
@@ -70,6 +71,7 @@
 
     public func unload() {
       functions.removeAll()
+      executionLanes.removeAll()
       encoderWeights.removeAll()
       graphDecoder = nil
     }
@@ -126,6 +128,7 @@
                 "prepare_\(name)_frames_\(frames)",
                 ProcessInfo.processInfo.systemUptime - functionStart)
             }
+            executionLanes[name] = ParakeetExecutionLane()
             break
           } catch let error as GraniteError { throw error } catch {
             guard attempt == 0 else { throw error }
@@ -445,17 +448,22 @@
       -> NDArray
     {
       try Task.checkCancellation()
-      guard let function = functions["\(name)/\(capacity)"] else {
+      guard let function = functions["\(name)/\(capacity)"], let lane = executionLanes[name] else {
         throw GraniteError.missingOutput(name)
       }
-      let start = ProcessInfo.processInfo.systemUptime
-      let interval = signposter.beginInterval(
-        "Parakeet encoder", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
-      defer { signposter.endInterval("Parakeet encoder", interval) }
-      var result = try await function.run(inputs: inputs)
-      timing?(name, ProcessInfo.processInfo.systemUptime - start)
-      guard let output = result.remove("hidden")?.ndArray, output.scalarType == .float16 else {
-        throw GraniteError.missingOutput(name)
+      let signposter = self.signposter
+      let timing = self.timing
+      let output = try await lane.perform {
+        let start = ProcessInfo.processInfo.systemUptime
+        let interval = signposter.beginInterval(
+          "Parakeet encoder", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
+        defer { signposter.endInterval("Parakeet encoder", interval) }
+        var result = try await function.run(inputs: inputs)
+        timing?(name, ProcessInfo.processInfo.systemUptime - start)
+        guard let output = result.remove("hidden")?.ndArray, output.scalarType == .float16 else {
+          throw GraniteError.missingOutput(name)
+        }
+        return output
       }
       return output
     }
