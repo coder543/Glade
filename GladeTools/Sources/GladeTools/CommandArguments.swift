@@ -1,4 +1,5 @@
 import Foundation
+import Glade
 
 public struct CommandArguments: Sendable {
   public let positionals: [String]

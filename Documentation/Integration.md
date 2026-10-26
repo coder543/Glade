@@ -5,6 +5,9 @@ provides a complete bundle, constructs its typed bundle object, and owns the use
 interface and audio capture/playback. Bundle metadata is validated before loading;
 do not hardcode frame buckets, scaling factors, or scheduling in the app.
 
+
+Glade exposes `GladeModelCatalog` from the base library, including distribution IDs, names, repositories, profiles, and speech language metadata. Clients can discover Core AI speech entries dynamically, use the catalog’s bundle validation and runtime factory, and apply their own primary-model allowlists. Catalog metadata does not require loading weights or linking optional MLX backends.
+
 ## Offline transcription
 
 | Bundle | Constructor |
