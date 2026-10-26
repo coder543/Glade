@@ -44,6 +44,17 @@ public struct STTModelPlacement: Codable, Sendable, Equatable {
     return entry
   }
 
+  /// The portable asset's small hash sidecar lets inspection reject stale load
+  /// evidence after replacement without importing another model or its weights.
+  static func sourceMatches(bookmark: Data, asset: URL) -> Bool {
+    guard let entry = entry(from: bookmark) else { return false }
+    let source = asset.appending(path: "main.hash")
+    guard let size = try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+      size == 32, let data = try? Data(contentsOf: source), data.count == 32
+    else { return false }
+    return data.map { String(format: "%02x", $0) }.joined() == entry.modelHash.lowercased()
+  }
+
   /// Parse only the compiler format qualified against hardware traces. A lack
   /// of fully-ANE flags alone is NOT sufficient evidence of fallback.
   static func parse(_ data: Data, artifact: URL? = nil) -> Self {

@@ -95,3 +95,23 @@ private func placementManifest(flags: [Any], regionHash: String?, version: Strin
   session.complete("encoder", generation: second, bookmark: Data([2]))
   #expect(session.keys.isEmpty)
 }
+
+@Test func placementReadsOnlyTheSmallHashSidecarAndRejectsReplacedOrMissingAssets() throws {
+  let asset = URL.temporaryDirectory.appending(path: UUID().uuidString + ".aimodel")
+  try FileManager.default.createDirectory(at: asset, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: asset) }
+  let hash = Data(repeating: 0xab, count: 32)
+  let bookmark = try JSONSerialization.data(withJSONObject: [
+    "entryIdentifier": [
+      "modelHash": String(repeating: "AB", count: 32),
+      "optionsHash": String(repeating: "B", count: 64),
+    ]
+  ])
+  #expect(!STTModelPlacement.sourceMatches(bookmark: bookmark, asset: asset))
+  try hash.write(to: asset.appending(path: "main.hash"))
+  #expect(STTModelPlacement.sourceMatches(bookmark: bookmark, asset: asset))
+  try Data(repeating: 0xcd, count: 32).write(to: asset.appending(path: "main.hash"))
+  #expect(!STTModelPlacement.sourceMatches(bookmark: bookmark, asset: asset))
+  try (hash + Data([0])).write(to: asset.appending(path: "main.hash"))
+  #expect(!STTModelPlacement.sourceMatches(bookmark: bookmark, asset: asset))
+}

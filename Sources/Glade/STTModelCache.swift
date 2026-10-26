@@ -76,21 +76,16 @@
     public static func placement(
       for url: URL, options: SpecializationOptions = .init(preferredComputeUnitKind: .neuralEngine)
     ) -> STTModelPlacement {
-      do {
-        let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
-        guard let bookmark = evidence.withLock({ $0.bookmark(for: key) }) else {
-          return .unknown("No successful load in the current process")
-        }
-        guard let model = try shared().model(for: key.url, options: options),
-          model.bookmarkData == bookmark
-        else {
-          return .unknown("No cached specialization")
-        }
-        return STTModelPlacement.inspect(model)
-      } catch {
-        return .unknown(
-          "Cached specialization could not be inspected: \(error.localizedDescription)")
+      let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
+      guard let bookmark = evidence.withLock({ $0.bookmark(for: key) }) else {
+        return .unknown("No successful load in the current process")
       }
+      guard STTModelPlacement.sourceMatches(bookmark: bookmark, asset: key.url) else {
+        return .unknown("The source asset changed since its successful load")
+      }
+      // A status refresh must never instantiate another AIModel. Inspect its
+      // exact recorded artifact directly; a purged artifact returns unknown.
+      return STTModelPlacement.inspect(bookmark: bookmark)
     }
 
     /// Assets loaded in this process, not all entries left behind on disk.
