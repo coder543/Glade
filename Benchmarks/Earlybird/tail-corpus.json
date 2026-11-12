@@ -1,0 +1,2442 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 16000,
+  "scoredTailSeconds": 5,
+  "sourceAudioSha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+  "referenceTranscriptSha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+  "referenceLocatorSha256": "4bcb7b51c773f8b5e97761873ed86fcfd28e54fc845d1659404ded9cdca84622",
+  "selection": "Sentence endpoints nearest preselected 2/5/8/11/14/17 minute anchors; published transcript, independent Nemotron locator and MFA refinement. Frozen before Earlybird runs.",
+  "boundaryPolicy": "Score complete reference words with starts at or after the common final-5s boundary. Context includes intersecting earlier words for full-transcript edit alignment; their edits are excluded.",
+  "cases": [
+    {
+      "id": "ordinary-120",
+      "label": "JFK ordinary speech near 2:00",
+      "sourceEndSample": 1877920,
+      "referenceWords": [
+        {
+          "text": "that",
+          "startSample": 1336960,
+          "endSample": 1338880
+        },
+        {
+          "text": "most",
+          "startSample": 1338880,
+          "endSample": 1345600
+        },
+        {
+          "text": "of",
+          "startSample": 1345600,
+          "endSample": 1346880
+        },
+        {
+          "text": "the",
+          "startSample": 1346880,
+          "endSample": 1348000
+        },
+        {
+          "text": "scientists",
+          "startSample": 1348000,
+          "endSample": 1358560
+        },
+        {
+          "text": "that",
+          "startSample": 1358560,
+          "endSample": 1361760
+        },
+        {
+          "text": "the",
+          "startSample": 1361760,
+          "endSample": 1362880
+        },
+        {
+          "text": "world",
+          "startSample": 1362880,
+          "endSample": 1370400
+        },
+        {
+          "text": "has",
+          "startSample": 1370400,
+          "endSample": 1373760
+        },
+        {
+          "text": "ever",
+          "startSample": 1373760,
+          "endSample": 1376480
+        },
+        {
+          "text": "known",
+          "startSample": 1376480,
+          "endSample": 1383040
+        },
+        {
+          "text": "are",
+          "startSample": 1394560,
+          "endSample": 1396800
+        },
+        {
+          "text": "alive",
+          "startSample": 1396800,
+          "endSample": 1405920
+        },
+        {
+          "text": "and",
+          "startSample": 1415840,
+          "endSample": 1418400
+        },
+        {
+          "text": "working",
+          "startSample": 1418400,
+          "endSample": 1423840
+        },
+        {
+          "text": "today,",
+          "startSample": 1423840,
+          "endSample": 1430240
+        },
+        {
+          "text": "despite",
+          "startSample": 1447680,
+          "endSample": 1455200
+        },
+        {
+          "text": "the",
+          "startSample": 1455200,
+          "endSample": 1456480
+        },
+        {
+          "text": "fact",
+          "startSample": 1456480,
+          "endSample": 1463520
+        },
+        {
+          "text": "that",
+          "startSample": 1463520,
+          "endSample": 1466560
+        },
+        {
+          "text": "this",
+          "startSample": 1466560,
+          "endSample": 1470400
+        },
+        {
+          "text": "Nation's",
+          "startSample": 1470400,
+          "endSample": 1479360
+        },
+        {
+          "text": "own",
+          "startSample": 1481120,
+          "endSample": 1487840
+        },
+        {
+          "text": "scientific",
+          "startSample": 1487840,
+          "endSample": 1500320
+        },
+        {
+          "text": "manpower",
+          "startSample": 1500320,
+          "endSample": 1511040
+        },
+        {
+          "text": "is",
+          "startSample": 1523360,
+          "endSample": 1526880
+        },
+        {
+          "text": "doubling",
+          "startSample": 1526880,
+          "endSample": 1535680
+        },
+        {
+          "text": "every",
+          "startSample": 1535680,
+          "endSample": 1540160
+        },
+        {
+          "text": "12",
+          "startSample": 1540160,
+          "endSample": 1546560
+        },
+        {
+          "text": "years",
+          "startSample": 1546560,
+          "endSample": 1554080
+        },
+        {
+          "text": "in",
+          "startSample": 1568320,
+          "endSample": 1570560
+        },
+        {
+          "text": "a",
+          "startSample": 1570560,
+          "endSample": 1572960
+        },
+        {
+          "text": "rate",
+          "startSample": 1572960,
+          "endSample": 1576800
+        },
+        {
+          "text": "of",
+          "startSample": 1576800,
+          "endSample": 1578880
+        },
+        {
+          "text": "growth",
+          "startSample": 1578880,
+          "endSample": 1586400
+        },
+        {
+          "text": "more",
+          "startSample": 1601120,
+          "endSample": 1604640
+        },
+        {
+          "text": "than",
+          "startSample": 1604640,
+          "endSample": 1606720
+        },
+        {
+          "text": "three",
+          "startSample": 1606720,
+          "endSample": 1611040
+        },
+        {
+          "text": "times",
+          "startSample": 1611040,
+          "endSample": 1618560
+        },
+        {
+          "text": "that",
+          "startSample": 1618560,
+          "endSample": 1623680
+        },
+        {
+          "text": "of",
+          "startSample": 1633600,
+          "endSample": 1635200
+        },
+        {
+          "text": "our",
+          "startSample": 1635200,
+          "endSample": 1637440
+        },
+        {
+          "text": "population",
+          "startSample": 1637440,
+          "endSample": 1648480
+        },
+        {
+          "text": "as",
+          "startSample": 1648480,
+          "endSample": 1650240
+        },
+        {
+          "text": "a",
+          "startSample": 1650240,
+          "endSample": 1651200
+        },
+        {
+          "text": "whole,",
+          "startSample": 1651200,
+          "endSample": 1656480
+        },
+        {
+          "text": "despite",
+          "startSample": 1670400,
+          "endSample": 1680640
+        },
+        {
+          "text": "that,",
+          "startSample": 1680640,
+          "endSample": 1687040
+        },
+        {
+          "text": "the",
+          "startSample": 1705440,
+          "endSample": 1707520
+        },
+        {
+          "text": "vast",
+          "startSample": 1707520,
+          "endSample": 1717120
+        },
+        {
+          "text": "stretches",
+          "startSample": 1719360,
+          "endSample": 1730880
+        },
+        {
+          "text": "of",
+          "startSample": 1730880,
+          "endSample": 1733280
+        },
+        {
+          "text": "the",
+          "startSample": 1733280,
+          "endSample": 1735840
+        },
+        {
+          "text": "unknown",
+          "startSample": 1735840,
+          "endSample": 1747040
+        },
+        {
+          "text": "and",
+          "startSample": 1756640,
+          "endSample": 1761920
+        },
+        {
+          "text": "the",
+          "startSample": 1761920,
+          "endSample": 1764000
+        },
+        {
+          "text": "unanswered",
+          "startSample": 1764000,
+          "endSample": 1773120
+        },
+        {
+          "text": "and",
+          "startSample": 1787680,
+          "endSample": 1792480
+        },
+        {
+          "text": "the",
+          "startSample": 1792480,
+          "endSample": 1794560
+        },
+        {
+          "text": "unfinished",
+          "startSample": 1794560,
+          "endSample": 1806080
+        },
+        {
+          "text": "still",
+          "startSample": 1820000,
+          "endSample": 1827040
+        },
+        {
+          "text": "far",
+          "startSample": 1827040,
+          "endSample": 1833440
+        },
+        {
+          "text": "outstrip",
+          "startSample": 1833440,
+          "endSample": 1841280
+        },
+        {
+          "text": "our",
+          "startSample": 1856480,
+          "endSample": 1858720
+        },
+        {
+          "text": "collective",
+          "startSample": 1858720,
+          "endSample": 1866080
+        },
+        {
+          "text": "comprehension.",
+          "startSample": 1867200,
+          "endSample": 1877120
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-120-5s.wav",
+          "sourceStartSample": 1797920,
+          "sourceEndSample": 1877920,
+          "sha256": "1f5e664f27b7d47663b8be7320df85a179af8e6e4c2535a612f2160e45e34ddf"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-120-15s.wav",
+          "sourceStartSample": 1637920,
+          "sourceEndSample": 1877920,
+          "sha256": "6b235f885e0ed15254425b4ee865474ad25c0e32b6280c1d50b175ae5f7e7476"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-120-30s.wav",
+          "sourceStartSample": 1397920,
+          "sourceEndSample": 1877920,
+          "sha256": "fa611b0eecb3e0419e3d143f6302054eb211b7868f3da2ac05c0ff50a00924b4"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-300",
+      "label": "JFK ordinary speech near 5:00",
+      "sourceEndSample": 4829920,
+      "referenceWords": [
+        {
+          "text": "moved",
+          "startSample": 4281760,
+          "endSample": 4285920
+        },
+        {
+          "text": "forward--and",
+          "startSample": 4285920,
+          "endSample": 4308960
+        },
+        {
+          "text": "so",
+          "startSample": 4308960,
+          "endSample": 4312000
+        },
+        {
+          "text": "will",
+          "startSample": 4312000,
+          "endSample": 4314560
+        },
+        {
+          "text": "space.",
+          "startSample": 4314560,
+          "endSample": 4323360
+        },
+        {
+          "text": "William",
+          "startSample": 4343040,
+          "endSample": 4348480
+        },
+        {
+          "text": "Bradford,",
+          "startSample": 4348480,
+          "endSample": 4356320
+        },
+        {
+          "text": "speaking",
+          "startSample": 4375520,
+          "endSample": 4383520
+        },
+        {
+          "text": "in",
+          "startSample": 4383520,
+          "endSample": 4384960
+        },
+        {
+          "text": "1630",
+          "startSample": 4384960,
+          "endSample": 4400160
+        },
+        {
+          "text": "of",
+          "startSample": 4417600,
+          "endSample": 4419680
+        },
+        {
+          "text": "the",
+          "startSample": 4419680,
+          "endSample": 4421120
+        },
+        {
+          "text": "founding",
+          "startSample": 4421120,
+          "endSample": 4429760
+        },
+        {
+          "text": "of",
+          "startSample": 4429760,
+          "endSample": 4431360
+        },
+        {
+          "text": "the",
+          "startSample": 4431360,
+          "endSample": 4432480
+        },
+        {
+          "text": "Plymouth",
+          "startSample": 4432480,
+          "endSample": 4438880
+        },
+        {
+          "text": "Bay",
+          "startSample": 4438880,
+          "endSample": 4441920
+        },
+        {
+          "text": "Colony,",
+          "startSample": 4441920,
+          "endSample": 4450400
+        },
+        {
+          "text": "said",
+          "startSample": 4467840,
+          "endSample": 4473280
+        },
+        {
+          "text": "that",
+          "startSample": 4473280,
+          "endSample": 4474720
+        },
+        {
+          "text": "all",
+          "startSample": 4474720,
+          "endSample": 4479840
+        },
+        {
+          "text": "great",
+          "startSample": 4479840,
+          "endSample": 4486080
+        },
+        {
+          "text": "and",
+          "startSample": 4488000,
+          "endSample": 4490240
+        },
+        {
+          "text": "honorable",
+          "startSample": 4490240,
+          "endSample": 4496000
+        },
+        {
+          "text": "actions",
+          "startSample": 4496000,
+          "endSample": 4503680
+        },
+        {
+          "text": "are",
+          "startSample": 4516800,
+          "endSample": 4519840
+        },
+        {
+          "text": "accompanied",
+          "startSample": 4519840,
+          "endSample": 4528320
+        },
+        {
+          "text": "with",
+          "startSample": 4534080,
+          "endSample": 4536800
+        },
+        {
+          "text": "great",
+          "startSample": 4536800,
+          "endSample": 4540000
+        },
+        {
+          "text": "difficulties,",
+          "startSample": 4540000,
+          "endSample": 4547360
+        },
+        {
+          "text": "and",
+          "startSample": 4565120,
+          "endSample": 4568960
+        },
+        {
+          "text": "both",
+          "startSample": 4568960,
+          "endSample": 4576000
+        },
+        {
+          "text": "must",
+          "startSample": 4578880,
+          "endSample": 4582880
+        },
+        {
+          "text": "be",
+          "startSample": 4582880,
+          "endSample": 4585600
+        },
+        {
+          "text": "enterprised",
+          "startSample": 4585600,
+          "endSample": 4597760
+        },
+        {
+          "text": "and",
+          "startSample": 4613280,
+          "endSample": 4615520
+        },
+        {
+          "text": "overcome",
+          "startSample": 4615520,
+          "endSample": 4624960
+        },
+        {
+          "text": "with",
+          "startSample": 4637440,
+          "endSample": 4639680
+        },
+        {
+          "text": "answerable",
+          "startSample": 4639680,
+          "endSample": 4647840
+        },
+        {
+          "text": "courage.",
+          "startSample": 4647840,
+          "endSample": 4655360
+        },
+        {
+          "text": "If",
+          "startSample": 4670240,
+          "endSample": 4674240
+        },
+        {
+          "text": "this",
+          "startSample": 4674240,
+          "endSample": 4679040
+        },
+        {
+          "text": "capsule",
+          "startSample": 4679840,
+          "endSample": 4688000
+        },
+        {
+          "text": "history",
+          "startSample": 4688000,
+          "endSample": 4695680
+        },
+        {
+          "text": "of",
+          "startSample": 4695680,
+          "endSample": 4697280
+        },
+        {
+          "text": "our",
+          "startSample": 4697280,
+          "endSample": 4699840
+        },
+        {
+          "text": "progress",
+          "startSample": 4699840,
+          "endSample": 4708320
+        },
+        {
+          "text": "teaches",
+          "startSample": 4708320,
+          "endSample": 4714720
+        },
+        {
+          "text": "us",
+          "startSample": 4714720,
+          "endSample": 4717760
+        },
+        {
+          "text": "anything,",
+          "startSample": 4717760,
+          "endSample": 4725280
+        },
+        {
+          "text": "it",
+          "startSample": 4738560,
+          "endSample": 4740800
+        },
+        {
+          "text": "is",
+          "startSample": 4740800,
+          "endSample": 4747040
+        },
+        {
+          "text": "that",
+          "startSample": 4747040,
+          "endSample": 4751040
+        },
+        {
+          "text": "man,",
+          "startSample": 4751040,
+          "endSample": 4757760
+        },
+        {
+          "text": "in",
+          "startSample": 4757760,
+          "endSample": 4759200
+        },
+        {
+          "text": "his",
+          "startSample": 4759200,
+          "endSample": 4762720
+        },
+        {
+          "text": "quest",
+          "startSample": 4763520,
+          "endSample": 4768960
+        },
+        {
+          "text": "for",
+          "startSample": 4768960,
+          "endSample": 4770400
+        },
+        {
+          "text": "knowledge",
+          "startSample": 4770400,
+          "endSample": 4778880
+        },
+        {
+          "text": "and",
+          "startSample": 4778880,
+          "endSample": 4781920
+        },
+        {
+          "text": "progress,",
+          "startSample": 4781920,
+          "endSample": 4790400
+        },
+        {
+          "text": "is",
+          "startSample": 4791040,
+          "endSample": 4793120
+        },
+        {
+          "text": "determined",
+          "startSample": 4793120,
+          "endSample": 4805760
+        },
+        {
+          "text": "and",
+          "startSample": 4809120,
+          "endSample": 4812800
+        },
+        {
+          "text": "cannot",
+          "startSample": 4812800,
+          "endSample": 4818720
+        },
+        {
+          "text": "be",
+          "startSample": 4818720,
+          "endSample": 4820800
+        },
+        {
+          "text": "deterred.",
+          "startSample": 4820800,
+          "endSample": 4829120
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-300-5s.wav",
+          "sourceStartSample": 4749920,
+          "sourceEndSample": 4829920,
+          "sha256": "f2deb442296dc04404ab9c7bd27bcb1100dd1bfa2103357f849a9416537d6c76"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-300-15s.wav",
+          "sourceStartSample": 4589920,
+          "sourceEndSample": 4829920,
+          "sha256": "aa740d6ebf53fad06e01074882ff91a881fc43f27938a2ede23424b9054e5062"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-300-30s.wav",
+          "sourceStartSample": 4349920,
+          "sourceEndSample": 4829920,
+          "sha256": "2346a407cb55020fa107e00eb9270e194010d4998583e1e26aa48e3075d1b724"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-480",
+      "label": "JFK ordinary speech near 8:00",
+      "sourceEndSample": 7617920,
+      "referenceWords": [
+        {
+          "text": "and",
+          "startSample": 7069280,
+          "endSample": 7073120
+        },
+        {
+          "text": "they",
+          "startSample": 7073120,
+          "endSample": 7075840
+        },
+        {
+          "text": "must",
+          "startSample": 7075840,
+          "endSample": 7081280
+        },
+        {
+          "text": "be",
+          "startSample": 7081280,
+          "endSample": 7083520
+        },
+        {
+          "text": "won",
+          "startSample": 7083520,
+          "endSample": 7091680
+        },
+        {
+          "text": "and",
+          "startSample": 7092800,
+          "endSample": 7096160
+        },
+        {
+          "text": "used",
+          "startSample": 7096160,
+          "endSample": 7104160
+        },
+        {
+          "text": "for",
+          "startSample": 7114560,
+          "endSample": 7116480
+        },
+        {
+          "text": "the",
+          "startSample": 7116480,
+          "endSample": 7117760
+        },
+        {
+          "text": "progress",
+          "startSample": 7117760,
+          "endSample": 7126080
+        },
+        {
+          "text": "of",
+          "startSample": 7128480,
+          "endSample": 7130240
+        },
+        {
+          "text": "all",
+          "startSample": 7130240,
+          "endSample": 7134080
+        },
+        {
+          "text": "people.",
+          "startSample": 7134080,
+          "endSample": 7138880
+        },
+        {
+          "text": "For",
+          "startSample": 7156160,
+          "endSample": 7158880
+        },
+        {
+          "text": "space",
+          "startSample": 7158880,
+          "endSample": 7165280
+        },
+        {
+          "text": "science,",
+          "startSample": 7165280,
+          "endSample": 7174880
+        },
+        {
+          "text": "like",
+          "startSample": 7186560,
+          "endSample": 7190880
+        },
+        {
+          "text": "nuclear",
+          "startSample": 7190880,
+          "endSample": 7197440
+        },
+        {
+          "text": "science",
+          "startSample": 7197440,
+          "endSample": 7206240
+        },
+        {
+          "text": "and",
+          "startSample": 7206240,
+          "endSample": 7207680
+        },
+        {
+          "text": "all",
+          "startSample": 7207680,
+          "endSample": 7211200
+        },
+        {
+          "text": "technology,",
+          "startSample": 7211200,
+          "endSample": 7221760
+        },
+        {
+          "text": "has",
+          "startSample": 7233280,
+          "endSample": 7237760
+        },
+        {
+          "text": "no",
+          "startSample": 7237760,
+          "endSample": 7240800
+        },
+        {
+          "text": "conscience",
+          "startSample": 7240800,
+          "endSample": 7250080
+        },
+        {
+          "text": "of",
+          "startSample": 7250080,
+          "endSample": 7251840
+        },
+        {
+          "text": "its",
+          "startSample": 7251840,
+          "endSample": 7254240
+        },
+        {
+          "text": "own.",
+          "startSample": 7254240,
+          "endSample": 7260480
+        },
+        {
+          "text": "Whether",
+          "startSample": 7277440,
+          "endSample": 7281440
+        },
+        {
+          "text": "it",
+          "startSample": 7281440,
+          "endSample": 7286880
+        },
+        {
+          "text": "will",
+          "startSample": 7286880,
+          "endSample": 7289920
+        },
+        {
+          "text": "become",
+          "startSample": 7289920,
+          "endSample": 7298560
+        },
+        {
+          "text": "a",
+          "startSample": 7298560,
+          "endSample": 7300480
+        },
+        {
+          "text": "force",
+          "startSample": 7300480,
+          "endSample": 7308640
+        },
+        {
+          "text": "for",
+          "startSample": 7309280,
+          "endSample": 7312000
+        },
+        {
+          "text": "good",
+          "startSample": 7312000,
+          "endSample": 7317760
+        },
+        {
+          "text": "or",
+          "startSample": 7318720,
+          "endSample": 7322400
+        },
+        {
+          "text": "ill",
+          "startSample": 7322400,
+          "endSample": 7327840
+        },
+        {
+          "text": "depends",
+          "startSample": 7328960,
+          "endSample": 7335680
+        },
+        {
+          "text": "on",
+          "startSample": 7335680,
+          "endSample": 7337920
+        },
+        {
+          "text": "man,",
+          "startSample": 7337920,
+          "endSample": 7344480
+        },
+        {
+          "text": "and",
+          "startSample": 7360480,
+          "endSample": 7363520
+        },
+        {
+          "text": "only",
+          "startSample": 7363520,
+          "endSample": 7370560
+        },
+        {
+          "text": "if",
+          "startSample": 7370560,
+          "endSample": 7373280
+        },
+        {
+          "text": "the",
+          "startSample": 7373280,
+          "endSample": 7374400
+        },
+        {
+          "text": "United",
+          "startSample": 7374400,
+          "endSample": 7380800
+        },
+        {
+          "text": "States",
+          "startSample": 7380800,
+          "endSample": 7387360
+        },
+        {
+          "text": "occupies",
+          "startSample": 7404320,
+          "endSample": 7418400
+        },
+        {
+          "text": "a",
+          "startSample": 7418400,
+          "endSample": 7420480
+        },
+        {
+          "text": "position",
+          "startSample": 7420480,
+          "endSample": 7431040
+        },
+        {
+          "text": "of",
+          "startSample": 7431040,
+          "endSample": 7434880
+        },
+        {
+          "text": "pre-eminence",
+          "startSample": 7434880,
+          "endSample": 7446240
+        },
+        {
+          "text": "can",
+          "startSample": 7463840,
+          "endSample": 7470400
+        },
+        {
+          "text": "we",
+          "startSample": 7470400,
+          "endSample": 7473760
+        },
+        {
+          "text": "help",
+          "startSample": 7473760,
+          "endSample": 7478880
+        },
+        {
+          "text": "decide",
+          "startSample": 7478880,
+          "endSample": 7488320
+        },
+        {
+          "text": "whether",
+          "startSample": 7506240,
+          "endSample": 7510880
+        },
+        {
+          "text": "this",
+          "startSample": 7510880,
+          "endSample": 7515200
+        },
+        {
+          "text": "new",
+          "startSample": 7515200,
+          "endSample": 7518400
+        },
+        {
+          "text": "ocean",
+          "startSample": 7518400,
+          "endSample": 7523840
+        },
+        {
+          "text": "will",
+          "startSample": 7540640,
+          "endSample": 7543040
+        },
+        {
+          "text": "be",
+          "startSample": 7543040,
+          "endSample": 7546240
+        },
+        {
+          "text": "a",
+          "startSample": 7546240,
+          "endSample": 7547040
+        },
+        {
+          "text": "sea",
+          "startSample": 7547040,
+          "endSample": 7552960
+        },
+        {
+          "text": "of",
+          "startSample": 7552960,
+          "endSample": 7555360
+        },
+        {
+          "text": "peace",
+          "startSample": 7555360,
+          "endSample": 7562240
+        },
+        {
+          "text": "or",
+          "startSample": 7574560,
+          "endSample": 7578240
+        },
+        {
+          "text": "a",
+          "startSample": 7578240,
+          "endSample": 7578880
+        },
+        {
+          "text": "new",
+          "startSample": 7578880,
+          "endSample": 7588000
+        },
+        {
+          "text": "terrifying",
+          "startSample": 7588480,
+          "endSample": 7601120
+        },
+        {
+          "text": "theater",
+          "startSample": 7602880,
+          "endSample": 7608640
+        },
+        {
+          "text": "of",
+          "startSample": 7608640,
+          "endSample": 7611200
+        },
+        {
+          "text": "war.",
+          "startSample": 7611200,
+          "endSample": 7617120
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-480-5s.wav",
+          "sourceStartSample": 7537920,
+          "sourceEndSample": 7617920,
+          "sha256": "760cdc2b9cfc36c339912c6274ae653779f53b0777a572f7a2208ba4269c70cc"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-480-15s.wav",
+          "sourceStartSample": 7377920,
+          "sourceEndSample": 7617920,
+          "sha256": "52c87647096e4ed23d7d15623a61dcf38beae4f1a68e143d2965606434673469"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-480-30s.wav",
+          "sourceStartSample": 7137920,
+          "sourceEndSample": 7617920,
+          "sha256": "2b6a9a1c7ed669ae845c93d8d28034e93fa94bcb6cac1b1f6b22de8b4dcad484"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-660",
+      "label": "JFK ordinary speech near 11:00",
+      "sourceEndSample": 10544000,
+      "referenceWords": [
+        {
+          "text": "Glenn,",
+          "startSample": 9954720,
+          "endSample": 9958080
+        },
+        {
+          "text": "generating",
+          "startSample": 9972960,
+          "endSample": 9983200
+        },
+        {
+          "text": "power",
+          "startSample": 9983200,
+          "endSample": 9989120
+        },
+        {
+          "text": "equivalent",
+          "startSample": 9989120,
+          "endSample": 9998400
+        },
+        {
+          "text": "to",
+          "startSample": 9998880,
+          "endSample": 10000960
+        },
+        {
+          "text": "10,000",
+          "startSample": 10000960,
+          "endSample": 10014240
+        },
+        {
+          "text": "automobiles",
+          "startSample": 10014240,
+          "endSample": 10027200
+        },
+        {
+          "text": "with",
+          "startSample": 10027200,
+          "endSample": 10031200
+        },
+        {
+          "text": "their",
+          "startSample": 10031200,
+          "endSample": 10035200
+        },
+        {
+          "text": "accelerators",
+          "startSample": 10040480,
+          "endSample": 10052960
+        },
+        {
+          "text": "on",
+          "startSample": 10052960,
+          "endSample": 10054080
+        },
+        {
+          "text": "the",
+          "startSample": 10054080,
+          "endSample": 10055360
+        },
+        {
+          "text": "floor.",
+          "startSample": 10055360,
+          "endSample": 10061600
+        },
+        {
+          "text": "We",
+          "startSample": 10078240,
+          "endSample": 10080160
+        },
+        {
+          "text": "have",
+          "startSample": 10080160,
+          "endSample": 10082560
+        },
+        {
+          "text": "seen",
+          "startSample": 10082560,
+          "endSample": 10088320
+        },
+        {
+          "text": "the",
+          "startSample": 10088320,
+          "endSample": 10089600
+        },
+        {
+          "text": "site",
+          "startSample": 10089600,
+          "endSample": 10095680
+        },
+        {
+          "text": "where",
+          "startSample": 10108960,
+          "endSample": 10111840
+        },
+        {
+          "text": "five",
+          "startSample": 10111840,
+          "endSample": 10121120
+        },
+        {
+          "text": "F-1",
+          "startSample": 10123680,
+          "endSample": 10132480
+        },
+        {
+          "text": "rocket",
+          "startSample": 10132480,
+          "endSample": 10138560
+        },
+        {
+          "text": "engines,",
+          "startSample": 10138560,
+          "endSample": 10146720
+        },
+        {
+          "text": "each",
+          "startSample": 10159200,
+          "endSample": 10164640
+        },
+        {
+          "text": "one",
+          "startSample": 10164640,
+          "endSample": 10170720
+        },
+        {
+          "text": "as",
+          "startSample": 10170720,
+          "endSample": 10173440
+        },
+        {
+          "text": "powerful",
+          "startSample": 10173440,
+          "endSample": 10182560
+        },
+        {
+          "text": "as",
+          "startSample": 10195520,
+          "endSample": 10198400
+        },
+        {
+          "text": "all",
+          "startSample": 10198400,
+          "endSample": 10205120
+        },
+        {
+          "text": "eight",
+          "startSample": 10206240,
+          "endSample": 10209920
+        },
+        {
+          "text": "engines",
+          "startSample": 10209920,
+          "endSample": 10217280
+        },
+        {
+          "text": "of",
+          "startSample": 10217280,
+          "endSample": 10219360
+        },
+        {
+          "text": "the",
+          "startSample": 10219360,
+          "endSample": 10220960
+        },
+        {
+          "text": "Saturn",
+          "startSample": 10220960,
+          "endSample": 10228800
+        },
+        {
+          "text": "combined,",
+          "startSample": 10228800,
+          "endSample": 10238560
+        },
+        {
+          "text": "will",
+          "startSample": 10251840,
+          "endSample": 10254400
+        },
+        {
+          "text": "be",
+          "startSample": 10254400,
+          "endSample": 10256960
+        },
+        {
+          "text": "clustered",
+          "startSample": 10256960,
+          "endSample": 10266240
+        },
+        {
+          "text": "together",
+          "startSample": 10266240,
+          "endSample": 10272960
+        },
+        {
+          "text": "to",
+          "startSample": 10286080,
+          "endSample": 10287680
+        },
+        {
+          "text": "make",
+          "startSample": 10287680,
+          "endSample": 10292000
+        },
+        {
+          "text": "the",
+          "startSample": 10292000,
+          "endSample": 10294880
+        },
+        {
+          "text": "advanced",
+          "startSample": 10294880,
+          "endSample": 10304960
+        },
+        {
+          "text": "Saturn",
+          "startSample": 10309120,
+          "endSample": 10317120
+        },
+        {
+          "text": "missile,",
+          "startSample": 10317120,
+          "endSample": 10321760
+        },
+        {
+          "text": "assembled",
+          "startSample": 10335680,
+          "endSample": 10344800
+        },
+        {
+          "text": "in",
+          "startSample": 10344800,
+          "endSample": 10346240
+        },
+        {
+          "text": "a",
+          "startSample": 10346240,
+          "endSample": 10347200
+        },
+        {
+          "text": "new",
+          "startSample": 10347200,
+          "endSample": 10349920
+        },
+        {
+          "text": "building",
+          "startSample": 10349920,
+          "endSample": 10356160
+        },
+        {
+          "text": "to",
+          "startSample": 10369600,
+          "endSample": 10371200
+        },
+        {
+          "text": "be",
+          "startSample": 10371200,
+          "endSample": 10373600
+        },
+        {
+          "text": "built",
+          "startSample": 10373600,
+          "endSample": 10378880
+        },
+        {
+          "text": "at",
+          "startSample": 10378880,
+          "endSample": 10381280
+        },
+        {
+          "text": "Cape",
+          "startSample": 10381280,
+          "endSample": 10385440
+        },
+        {
+          "text": "Canaveral",
+          "startSample": 10385440,
+          "endSample": 10393440
+        },
+        {
+          "text": "as",
+          "startSample": 10404640,
+          "endSample": 10408000
+        },
+        {
+          "text": "tall",
+          "startSample": 10408000,
+          "endSample": 10415680
+        },
+        {
+          "text": "as",
+          "startSample": 10415680,
+          "endSample": 10417600
+        },
+        {
+          "text": "a",
+          "startSample": 10417600,
+          "endSample": 10418880
+        },
+        {
+          "text": "48",
+          "startSample": 10418880,
+          "endSample": 10434560
+        },
+        {
+          "text": "story",
+          "startSample": 10434560,
+          "endSample": 10443040
+        },
+        {
+          "text": "structure,",
+          "startSample": 10443040,
+          "endSample": 10450400
+        },
+        {
+          "text": "as",
+          "startSample": 10461760,
+          "endSample": 10464480
+        },
+        {
+          "text": "wide",
+          "startSample": 10464480,
+          "endSample": 10474080
+        },
+        {
+          "text": "as",
+          "startSample": 10475520,
+          "endSample": 10477760
+        },
+        {
+          "text": "a",
+          "startSample": 10477760,
+          "endSample": 10478720
+        },
+        {
+          "text": "city",
+          "startSample": 10478720,
+          "endSample": 10483840
+        },
+        {
+          "text": "block,",
+          "startSample": 10483840,
+          "endSample": 10493600
+        },
+        {
+          "text": "and",
+          "startSample": 10501280,
+          "endSample": 10503680
+        },
+        {
+          "text": "as",
+          "startSample": 10503680,
+          "endSample": 10507040
+        },
+        {
+          "text": "long",
+          "startSample": 10507040,
+          "endSample": 10515840
+        },
+        {
+          "text": "as",
+          "startSample": 10515840,
+          "endSample": 10518720
+        },
+        {
+          "text": "two",
+          "startSample": 10518720,
+          "endSample": 10523680
+        },
+        {
+          "text": "lengths",
+          "startSample": 10523680,
+          "endSample": 10530080
+        },
+        {
+          "text": "of",
+          "startSample": 10537440,
+          "endSample": 10539680
+        },
+        {
+          "text": "this",
+          "startSample": 10539680,
+          "endSample": 10541920
+        },
+        {
+          "text": "field.",
+          "startSample": 10541920,
+          "endSample": 10543200
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-660-5s.wav",
+          "sourceStartSample": 10464000,
+          "sourceEndSample": 10544000,
+          "sha256": "b0b5b6fa46fad6032fc9fb8f1d0dced4359290d42103f5bacd5d319ec537343f"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-660-15s.wav",
+          "sourceStartSample": 10304000,
+          "sourceEndSample": 10544000,
+          "sha256": "ff5fd2f1ec0928984c733abac3e509ad61ac2b93248abb67f5b9b39e2cedfd9d"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-660-30s.wav",
+          "sourceStartSample": 10064000,
+          "sourceEndSample": 10544000,
+          "sha256": "41a8b937d03e354d1404c728fb8dcd273953956f46e33fbd40c37916a42d68cb"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-840",
+      "label": "JFK ordinary speech near 14:00",
+      "sourceEndSample": 13234560,
+      "referenceWords": [
+        {
+          "text": "new",
+          "startSample": 12654240,
+          "endSample": 12664000
+        },
+        {
+          "text": "demands",
+          "startSample": 12664000,
+          "endSample": 12673440
+        },
+        {
+          "text": "in",
+          "startSample": 12679200,
+          "endSample": 12680160
+        },
+        {
+          "text": "investment",
+          "startSample": 12680160,
+          "endSample": 12689440
+        },
+        {
+          "text": "and",
+          "startSample": 12697760,
+          "endSample": 12700000
+        },
+        {
+          "text": "skilled",
+          "startSample": 12700000,
+          "endSample": 12706880
+        },
+        {
+          "text": "personnel,",
+          "startSample": 12706880,
+          "endSample": 12716320
+        },
+        {
+          "text": "and",
+          "startSample": 12726880,
+          "endSample": 12730720
+        },
+        {
+          "text": "this",
+          "startSample": 12730720,
+          "endSample": 12733920
+        },
+        {
+          "text": "city",
+          "startSample": 12733920,
+          "endSample": 12740000
+        },
+        {
+          "text": "and",
+          "startSample": 12748800,
+          "endSample": 12751520
+        },
+        {
+          "text": "this",
+          "startSample": 12751520,
+          "endSample": 12754080
+        },
+        {
+          "text": "State,",
+          "startSample": 12754080,
+          "endSample": 12763840
+        },
+        {
+          "text": "and",
+          "startSample": 12768640,
+          "endSample": 12771840
+        },
+        {
+          "text": "this",
+          "startSample": 12771840,
+          "endSample": 12774720
+        },
+        {
+          "text": "region,",
+          "startSample": 12774720,
+          "endSample": 12784000
+        },
+        {
+          "text": "will",
+          "startSample": 12792000,
+          "endSample": 12794400
+        },
+        {
+          "text": "share",
+          "startSample": 12794400,
+          "endSample": 12800640
+        },
+        {
+          "text": "greatly",
+          "startSample": 12800640,
+          "endSample": 12808640
+        },
+        {
+          "text": "in",
+          "startSample": 12808640,
+          "endSample": 12810720
+        },
+        {
+          "text": "this",
+          "startSample": 12810720,
+          "endSample": 12813440
+        },
+        {
+          "text": "growth.",
+          "startSample": 12813440,
+          "endSample": 12820160
+        },
+        {
+          "text": "What",
+          "startSample": 12834080,
+          "endSample": 12836800
+        },
+        {
+          "text": "was",
+          "startSample": 12836800,
+          "endSample": 12840320
+        },
+        {
+          "text": "once",
+          "startSample": 12840320,
+          "endSample": 12847520
+        },
+        {
+          "text": "the",
+          "startSample": 12848000,
+          "endSample": 12849440
+        },
+        {
+          "text": "furthest",
+          "startSample": 12849440,
+          "endSample": 12858080
+        },
+        {
+          "text": "outpost",
+          "startSample": 12860000,
+          "endSample": 12870880
+        },
+        {
+          "text": "on",
+          "startSample": 12870880,
+          "endSample": 12872960
+        },
+        {
+          "text": "the",
+          "startSample": 12872960,
+          "endSample": 12875040
+        },
+        {
+          "text": "old",
+          "startSample": 12875040,
+          "endSample": 12879840
+        },
+        {
+          "text": "frontier",
+          "startSample": 12879840,
+          "endSample": 12889440
+        },
+        {
+          "text": "of",
+          "startSample": 12889440,
+          "endSample": 12890720
+        },
+        {
+          "text": "the",
+          "startSample": 12890720,
+          "endSample": 12891840
+        },
+        {
+          "text": "West",
+          "startSample": 12891840,
+          "endSample": 12898400
+        },
+        {
+          "text": "will",
+          "startSample": 12909120,
+          "endSample": 12913760
+        },
+        {
+          "text": "be",
+          "startSample": 12913760,
+          "endSample": 12918080
+        },
+        {
+          "text": "the",
+          "startSample": 12918080,
+          "endSample": 12920480
+        },
+        {
+          "text": "furthest",
+          "startSample": 12920480,
+          "endSample": 12928800
+        },
+        {
+          "text": "outpost",
+          "startSample": 12930720,
+          "endSample": 12941440
+        },
+        {
+          "text": "on",
+          "startSample": 12949120,
+          "endSample": 12950880
+        },
+        {
+          "text": "the",
+          "startSample": 12950880,
+          "endSample": 12952000
+        },
+        {
+          "text": "new",
+          "startSample": 12952000,
+          "endSample": 12955200
+        },
+        {
+          "text": "frontier",
+          "startSample": 12955200,
+          "endSample": 12965920
+        },
+        {
+          "text": "of",
+          "startSample": 12965920,
+          "endSample": 12967680
+        },
+        {
+          "text": "science",
+          "startSample": 12967680,
+          "endSample": 12975360
+        },
+        {
+          "text": "and",
+          "startSample": 12975360,
+          "endSample": 12977120
+        },
+        {
+          "text": "space.",
+          "startSample": 12977120,
+          "endSample": 12984320
+        },
+        {
+          "text": "Houston,",
+          "startSample": 12996960,
+          "endSample": 13005440
+        },
+        {
+          "text": "your",
+          "startSample": 13088320,
+          "endSample": 13093440
+        },
+        {
+          "text": "City",
+          "startSample": 13093440,
+          "endSample": 13099840
+        },
+        {
+          "text": "of",
+          "startSample": 13099840,
+          "endSample": 13100960
+        },
+        {
+          "text": "Houston,",
+          "startSample": 13100960,
+          "endSample": 13112960
+        },
+        {
+          "text": "with",
+          "startSample": 13119520,
+          "endSample": 13121440
+        },
+        {
+          "text": "its",
+          "startSample": 13121440,
+          "endSample": 13124480
+        },
+        {
+          "text": "Manned",
+          "startSample": 13124480,
+          "endSample": 13135520
+        },
+        {
+          "text": "Spacecraft",
+          "startSample": 13136320,
+          "endSample": 13145600
+        },
+        {
+          "text": "Center,",
+          "startSample": 13145600,
+          "endSample": 13151360
+        },
+        {
+          "text": "will",
+          "startSample": 13164320,
+          "endSample": 13167840
+        },
+        {
+          "text": "become",
+          "startSample": 13167840,
+          "endSample": 13175840
+        },
+        {
+          "text": "the",
+          "startSample": 13175840,
+          "endSample": 13177280
+        },
+        {
+          "text": "heart",
+          "startSample": 13177280,
+          "endSample": 13183200
+        },
+        {
+          "text": "of",
+          "startSample": 13196000,
+          "endSample": 13198240
+        },
+        {
+          "text": "a",
+          "startSample": 13198240,
+          "endSample": 13200480
+        },
+        {
+          "text": "large",
+          "startSample": 13200480,
+          "endSample": 13208960
+        },
+        {
+          "text": "scientific",
+          "startSample": 13208960,
+          "endSample": 13221920
+        },
+        {
+          "text": "and",
+          "startSample": 13221920,
+          "endSample": 13223520
+        },
+        {
+          "text": "engineering",
+          "startSample": 13223520,
+          "endSample": 13229760
+        },
+        {
+          "text": "community.",
+          "startSample": 13229760,
+          "endSample": 13233760
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-840-5s.wav",
+          "sourceStartSample": 13154560,
+          "sourceEndSample": 13234560,
+          "sha256": "47ad58309ec23a0663e4d0feebe5a0e8d271f140a53068e1463bdb954be13be2"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-840-15s.wav",
+          "sourceStartSample": 12994560,
+          "sourceEndSample": 13234560,
+          "sha256": "25dfa6c72ef8c15f38c7366861bc9dada64b6fa02d75fe83b80b187452c33ee0"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-840-30s.wav",
+          "sourceStartSample": 12754560,
+          "sourceEndSample": 13234560,
+          "sha256": "94486483d2259132fb617ad2d1f3e6a02ad06a6bfb24e8a5f638c461029833ab"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-1020",
+      "label": "JFK ordinary speech near 17:00",
+      "sourceEndSample": 16379040,
+      "referenceWords": [
+        {
+          "text": "before",
+          "startSample": 15820960,
+          "endSample": 15823040
+        },
+        {
+          "text": "this",
+          "startSample": 15823040,
+          "endSample": 15825760
+        },
+        {
+          "text": "decade",
+          "startSample": 15825760,
+          "endSample": 15833280
+        },
+        {
+          "text": "is",
+          "startSample": 15833280,
+          "endSample": 15835200
+        },
+        {
+          "text": "out--then",
+          "startSample": 15835200,
+          "endSample": 15852960
+        },
+        {
+          "text": "we",
+          "startSample": 15852960,
+          "endSample": 15854400
+        },
+        {
+          "text": "must",
+          "startSample": 15854400,
+          "endSample": 15859520
+        },
+        {
+          "text": "be",
+          "startSample": 15859520,
+          "endSample": 15860640
+        },
+        {
+          "text": "bold.",
+          "startSample": 15860640,
+          "endSample": 15865760
+        },
+        {
+          "text": "I'm",
+          "startSample": 16031360,
+          "endSample": 16034880
+        },
+        {
+          "text": "the",
+          "startSample": 16034880,
+          "endSample": 16035840
+        },
+        {
+          "text": "one",
+          "startSample": 16035840,
+          "endSample": 16039360
+        },
+        {
+          "text": "who",
+          "startSample": 16039360,
+          "endSample": 16040320
+        },
+        {
+          "text": "is",
+          "startSample": 16040320,
+          "endSample": 16041440
+        },
+        {
+          "text": "doing",
+          "startSample": 16041440,
+          "endSample": 16045760
+        },
+        {
+          "text": "all",
+          "startSample": 16045760,
+          "endSample": 16048000
+        },
+        {
+          "text": "the",
+          "startSample": 16048000,
+          "endSample": 16048960
+        },
+        {
+          "text": "work,",
+          "startSample": 16048960,
+          "endSample": 16054720
+        },
+        {
+          "text": "so",
+          "startSample": 16054720,
+          "endSample": 16064160
+        },
+        {
+          "text": "we",
+          "startSample": 16064800,
+          "endSample": 16065760
+        },
+        {
+          "text": "just",
+          "startSample": 16065760,
+          "endSample": 16067680
+        },
+        {
+          "text": "want",
+          "startSample": 16067680,
+          "endSample": 16070400
+        },
+        {
+          "text": "you",
+          "startSample": 16070400,
+          "endSample": 16071360
+        },
+        {
+          "text": "to",
+          "startSample": 16071360,
+          "endSample": 16072320
+        },
+        {
+          "text": "stay",
+          "startSample": 16072320,
+          "endSample": 16076000
+        },
+        {
+          "text": "cool",
+          "startSample": 16077280,
+          "endSample": 16080320
+        },
+        {
+          "text": "for",
+          "startSample": 16080320,
+          "endSample": 16082080
+        },
+        {
+          "text": "a",
+          "startSample": 16082080,
+          "endSample": 16082560
+        },
+        {
+          "text": "minute.",
+          "startSample": 16082560,
+          "endSample": 16086560
+        },
+        {
+          "text": "[laughter]",
+          "startSample": 16117280,
+          "endSample": 16119680
+        },
+        {
+          "text": "However,",
+          "startSample": 16123680,
+          "endSample": 16128960
+        },
+        {
+          "text": "I",
+          "startSample": 16128960,
+          "endSample": 16130720
+        },
+        {
+          "text": "think",
+          "startSample": 16130720,
+          "endSample": 16134240
+        },
+        {
+          "text": "we're",
+          "startSample": 16134240,
+          "endSample": 16135200
+        },
+        {
+          "text": "going",
+          "startSample": 16135200,
+          "endSample": 16138400
+        },
+        {
+          "text": "to",
+          "startSample": 16138400,
+          "endSample": 16139360
+        },
+        {
+          "text": "do",
+          "startSample": 16139360,
+          "endSample": 16142720
+        },
+        {
+          "text": "it,",
+          "startSample": 16142720,
+          "endSample": 16143840
+        },
+        {
+          "text": "and",
+          "startSample": 16143840,
+          "endSample": 16159520
+        },
+        {
+          "text": "I",
+          "startSample": 16160800,
+          "endSample": 16163520
+        },
+        {
+          "text": "think",
+          "startSample": 16163520,
+          "endSample": 16168320
+        },
+        {
+          "text": "that",
+          "startSample": 16168320,
+          "endSample": 16174080
+        },
+        {
+          "text": "we",
+          "startSample": 16177280,
+          "endSample": 16178720
+        },
+        {
+          "text": "must",
+          "startSample": 16178720,
+          "endSample": 16182720
+        },
+        {
+          "text": "pay",
+          "startSample": 16182720,
+          "endSample": 16185600
+        },
+        {
+          "text": "what",
+          "startSample": 16185600,
+          "endSample": 16187680
+        },
+        {
+          "text": "needs",
+          "startSample": 16187680,
+          "endSample": 16191520
+        },
+        {
+          "text": "to",
+          "startSample": 16191520,
+          "endSample": 16192800
+        },
+        {
+          "text": "be",
+          "startSample": 16192800,
+          "endSample": 16194560
+        },
+        {
+          "text": "paid.",
+          "startSample": 16194560,
+          "endSample": 16201440
+        },
+        {
+          "text": "I",
+          "startSample": 16212960,
+          "endSample": 16213760
+        },
+        {
+          "text": "don't",
+          "startSample": 16213760,
+          "endSample": 16215520
+        },
+        {
+          "text": "think",
+          "startSample": 16215520,
+          "endSample": 16217600
+        },
+        {
+          "text": "we",
+          "startSample": 16217600,
+          "endSample": 16219360
+        },
+        {
+          "text": "ought",
+          "startSample": 16219360,
+          "endSample": 16220800
+        },
+        {
+          "text": "to",
+          "startSample": 16220800,
+          "endSample": 16221920
+        },
+        {
+          "text": "waste",
+          "startSample": 16221920,
+          "endSample": 16226560
+        },
+        {
+          "text": "any",
+          "startSample": 16226560,
+          "endSample": 16228480
+        },
+        {
+          "text": "money,",
+          "startSample": 16228480,
+          "endSample": 16233120
+        },
+        {
+          "text": "but",
+          "startSample": 16233120,
+          "endSample": 16239040
+        },
+        {
+          "text": "I",
+          "startSample": 16239040,
+          "endSample": 16240160
+        },
+        {
+          "text": "think",
+          "startSample": 16240160,
+          "endSample": 16243040
+        },
+        {
+          "text": "we",
+          "startSample": 16243040,
+          "endSample": 16244640
+        },
+        {
+          "text": "ought",
+          "startSample": 16244640,
+          "endSample": 16246080
+        },
+        {
+          "text": "to",
+          "startSample": 16246080,
+          "endSample": 16247200
+        },
+        {
+          "text": "do",
+          "startSample": 16247200,
+          "endSample": 16249440
+        },
+        {
+          "text": "the",
+          "startSample": 16249440,
+          "endSample": 16250720
+        },
+        {
+          "text": "job.",
+          "startSample": 16250720,
+          "endSample": 16257600
+        },
+        {
+          "text": "And",
+          "startSample": 16268480,
+          "endSample": 16270720
+        },
+        {
+          "text": "this",
+          "startSample": 16270720,
+          "endSample": 16273280
+        },
+        {
+          "text": "will",
+          "startSample": 16273280,
+          "endSample": 16277120
+        },
+        {
+          "text": "be",
+          "startSample": 16277120,
+          "endSample": 16279200
+        },
+        {
+          "text": "done",
+          "startSample": 16279200,
+          "endSample": 16284800
+        },
+        {
+          "text": "in",
+          "startSample": 16284800,
+          "endSample": 16286560
+        },
+        {
+          "text": "the",
+          "startSample": 16286560,
+          "endSample": 16287840
+        },
+        {
+          "text": "decade",
+          "startSample": 16287840,
+          "endSample": 16294880
+        },
+        {
+          "text": "of",
+          "startSample": 16294880,
+          "endSample": 16296320
+        },
+        {
+          "text": "the",
+          "startSample": 16296320,
+          "endSample": 16297280
+        },
+        {
+          "text": "sixties.",
+          "startSample": 16297280,
+          "endSample": 16303040
+        },
+        {
+          "text": "It",
+          "startSample": 16314400,
+          "endSample": 16316480
+        },
+        {
+          "text": "may",
+          "startSample": 16316480,
+          "endSample": 16319360
+        },
+        {
+          "text": "be",
+          "startSample": 16319360,
+          "endSample": 16321440
+        },
+        {
+          "text": "done",
+          "startSample": 16321440,
+          "endSample": 16328320
+        },
+        {
+          "text": "while",
+          "startSample": 16328320,
+          "endSample": 16330720
+        },
+        {
+          "text": "some",
+          "startSample": 16330720,
+          "endSample": 16334080
+        },
+        {
+          "text": "of",
+          "startSample": 16334080,
+          "endSample": 16335680
+        },
+        {
+          "text": "you",
+          "startSample": 16335680,
+          "endSample": 16338560
+        },
+        {
+          "text": "are",
+          "startSample": 16338560,
+          "endSample": 16339200
+        },
+        {
+          "text": "still",
+          "startSample": 16339200,
+          "endSample": 16344160
+        },
+        {
+          "text": "here",
+          "startSample": 16344160,
+          "endSample": 16347840
+        },
+        {
+          "text": "at",
+          "startSample": 16347840,
+          "endSample": 16349120
+        },
+        {
+          "text": "school",
+          "startSample": 16349120,
+          "endSample": 16356480
+        },
+        {
+          "text": "at",
+          "startSample": 16358720,
+          "endSample": 16360960
+        },
+        {
+          "text": "this",
+          "startSample": 16360960,
+          "endSample": 16363520
+        },
+        {
+          "text": "college",
+          "startSample": 16364160,
+          "endSample": 16369440
+        },
+        {
+          "text": "and",
+          "startSample": 16369440,
+          "endSample": 16371360
+        },
+        {
+          "text": "university.",
+          "startSample": 16371360,
+          "endSample": 16378240
+        }
+      ],
+      "windows": [
+        {
+          "contextSeconds": 5,
+          "audio": "ordinary-1020-5s.wav",
+          "sourceStartSample": 16299040,
+          "sourceEndSample": 16379040,
+          "sha256": "7f18f2ef7596b0260d989d9b5181c508263b15627bbc224967435560d2312f06"
+        },
+        {
+          "contextSeconds": 15,
+          "audio": "ordinary-1020-15s.wav",
+          "sourceStartSample": 16139040,
+          "sourceEndSample": 16379040,
+          "sha256": "badd70bc4d182e3fd68bdc3e094f507035c93492135202c180c336b59b141502"
+        },
+        {
+          "contextSeconds": 30,
+          "audio": "ordinary-1020-30s.wav",
+          "sourceStartSample": 15899040,
+          "sourceEndSample": 16379040,
+          "sha256": "4959e244145a450a3d2efa13f8fed693c2f5ad00211dcfe1894c252283a73152"
+        }
+      ]
+    }
+  ]
+}

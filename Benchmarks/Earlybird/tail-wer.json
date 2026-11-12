@@ -1,0 +1,1950 @@
+{
+  "corpusSha256": "fc8a2f8f79ae8b7aa65c82024424c3e846e9989de522a575e5e1b82dc879f364",
+  "aggregate": [
+    {
+      "contextSeconds": 5,
+      "errors": 7,
+      "referenceWords": 76,
+      "wer": 0.09210526315789473
+    },
+    {
+      "contextSeconds": 15,
+      "errors": 8,
+      "referenceWords": 76,
+      "wer": 0.10526315789473684
+    },
+    {
+      "contextSeconds": 30,
+      "errors": 6,
+      "referenceWords": 76,
+      "wer": 0.07894736842105263
+    }
+  ],
+  "rows": [
+    {
+      "case": "ordinary-120",
+      "contextSeconds": 5,
+      "sourceEndSample": 1877920,
+      "scoredTailStartSample": 1797920,
+      "tailReference": "still far outstrip our collective comprehension",
+      "normalizedHypothesis": "finished still far on strip a collective comprehension",
+      "report": "ordinary-120-5s.json",
+      "reportSha256": "f84258825ea5e4b0ee4aad8b3cafad335e0a915f1740ee70b092d83430d98195",
+      "referenceWords": 6,
+      "errors": 3,
+      "wer": 0.5,
+      "counts": {
+        "hit": 4,
+        "substitution": 2,
+        "deletion": 0,
+        "insertion": 1
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 2,
+          "reference": "far",
+          "hypothesis": "far"
+        },
+        {
+          "kind": "insertion",
+          "referenceIndex": 3,
+          "reference": null,
+          "hypothesis": "on"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 3,
+          "reference": "outstrip",
+          "hypothesis": "strip"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 4,
+          "reference": "our",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "collective",
+          "hypothesis": "collective"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "comprehension",
+          "hypothesis": "comprehension"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-120",
+      "contextSeconds": 15,
+      "sourceEndSample": 1877920,
+      "scoredTailStartSample": 1797920,
+      "tailReference": "still far outstrip our collective comprehension",
+      "normalizedHypothesis": "population as a whole despite that the vast stretches of the unknown and the unanswered and the unfinished still far on strip a collective comprehension",
+      "report": "ordinary-120-15s.json",
+      "reportSha256": "a1397b83922a9af5a3c021534281b8db3b47db9b81f6c454c56743f60edcb698",
+      "referenceWords": 6,
+      "errors": 3,
+      "wer": 0.5,
+      "counts": {
+        "hit": 4,
+        "substitution": 2,
+        "deletion": 0,
+        "insertion": 1
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 18,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 19,
+          "reference": "far",
+          "hypothesis": "far"
+        },
+        {
+          "kind": "insertion",
+          "referenceIndex": 20,
+          "reference": null,
+          "hypothesis": "on"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 20,
+          "reference": "outstrip",
+          "hypothesis": "strip"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 21,
+          "reference": "our",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 22,
+          "reference": "collective",
+          "hypothesis": "collective"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 23,
+          "reference": "comprehension",
+          "hypothesis": "comprehension"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-120",
+      "contextSeconds": 30,
+      "sourceEndSample": 1877920,
+      "scoredTailStartSample": 1797920,
+      "tailReference": "still far outstrip our collective comprehension",
+      "normalizedHypothesis": "live and working today despite the fact that this nation is own scientific manpower is doubling every 12 years in a rate of growth more than 3 times that of our population as a whole despite that the vast stretches of the unknown and the unanswered and the unfinished still far outstripped our collective comprehension",
+      "report": "ordinary-120-30s.json",
+      "reportSha256": "d0dede4a883ef70b6bc5d79529631acdefa5cbe6d8ff53fa179087f42e2374bf",
+      "referenceWords": 6,
+      "errors": 1,
+      "wer": 0.16666666666666666,
+      "counts": {
+        "hit": 5,
+        "substitution": 1,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 49,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 50,
+          "reference": "far",
+          "hypothesis": "far"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 51,
+          "reference": "outstrip",
+          "hypothesis": "outstripped"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "our",
+          "hypothesis": "our"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "collective",
+          "hypothesis": "collective"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "comprehension",
+          "hypothesis": "comprehension"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-300",
+      "contextSeconds": 5,
+      "sourceEndSample": 4829920,
+      "scoredTailStartSample": 4749920,
+      "tailReference": "man in his quest for knowledge and progress is determined and cannot be deterred",
+      "normalizedHypothesis": "man and his quest for knowledge and progress is determined and cannot be deterred",
+      "report": "ordinary-300-5s.json",
+      "reportSha256": "04cdff148acd56c296e5b45dc115855f125c2dfd1d06928dbdb0fd9e97957e03",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 1,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "man",
+          "hypothesis": "man"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 2,
+          "reference": "in",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 3,
+          "reference": "his",
+          "hypothesis": "his"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 4,
+          "reference": "quest",
+          "hypothesis": "quest"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "for",
+          "hypothesis": "for"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "knowledge",
+          "hypothesis": "knowledge"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 7,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 8,
+          "reference": "progress",
+          "hypothesis": "progress"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 9,
+          "reference": "is",
+          "hypothesis": "is"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 10,
+          "reference": "determined",
+          "hypothesis": "determined"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 11,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 12,
+          "reference": "cannot",
+          "hypothesis": "cannot"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 13,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 14,
+          "reference": "deterred",
+          "hypothesis": "deterred"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-300",
+      "contextSeconds": 15,
+      "sourceEndSample": 4829920,
+      "scoredTailStartSample": 4749920,
+      "tailReference": "man in his quest for knowledge and progress is determined and cannot be deterred",
+      "normalizedHypothesis": "friest and overcome with the affirmable courage if this capsule history of our progress teaches us anything it is that man and his quest for knowledge and progress is determined and cannot be deterred",
+      "report": "ordinary-300-15s.json",
+      "reportSha256": "c9f5585ea7606ae43fb6787d699407ffce797ca01cda336d4985fb12a147ecfe",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 1,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 19,
+          "reference": "man",
+          "hypothesis": "man"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 20,
+          "reference": "in",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 21,
+          "reference": "his",
+          "hypothesis": "his"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 22,
+          "reference": "quest",
+          "hypothesis": "quest"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 23,
+          "reference": "for",
+          "hypothesis": "for"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 24,
+          "reference": "knowledge",
+          "hypothesis": "knowledge"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 25,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 26,
+          "reference": "progress",
+          "hypothesis": "progress"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 27,
+          "reference": "is",
+          "hypothesis": "is"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 28,
+          "reference": "determined",
+          "hypothesis": "determined"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 29,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 30,
+          "reference": "cannot",
+          "hypothesis": "cannot"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 31,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 32,
+          "reference": "deterred",
+          "hypothesis": "deterred"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-300",
+      "contextSeconds": 30,
+      "sourceEndSample": 4829920,
+      "scoredTailStartSample": 4749920,
+      "tailReference": "man in his quest for knowledge and progress is determined and cannot be deterred",
+      "normalizedHypothesis": "rampant speaking in 1630 of the founding of the plymouth bay colony said that all great and honorable actions are accompanied with great difficulty and both must be enterprised and overcome with the approval courage if this capsule history of our progress teaches us anything it is that man and his quest for knowledge and progress is determined and cannot be deterred",
+      "report": "ordinary-300-30s.json",
+      "reportSha256": "f5a5e22a69a11b3ff33bc20b1ff29e48b6552542715377099d5c5017f4051cd5",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 1,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 47,
+          "reference": "man",
+          "hypothesis": "man"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 48,
+          "reference": "in",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 49,
+          "reference": "his",
+          "hypothesis": "his"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 50,
+          "reference": "quest",
+          "hypothesis": "quest"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 51,
+          "reference": "for",
+          "hypothesis": "for"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "knowledge",
+          "hypothesis": "knowledge"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "progress",
+          "hypothesis": "progress"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 55,
+          "reference": "is",
+          "hypothesis": "is"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 56,
+          "reference": "determined",
+          "hypothesis": "determined"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 57,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 58,
+          "reference": "cannot",
+          "hypothesis": "cannot"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 59,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 60,
+          "reference": "deterred",
+          "hypothesis": "deterred"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-480",
+      "contextSeconds": 5,
+      "sourceEndSample": 7617920,
+      "scoredTailStartSample": 7537920,
+      "tailReference": "will be a sea of peace or a new terrifying theater of war",
+      "normalizedHypothesis": "will be a sea of peace or a new terrifying theater of war",
+      "report": "ordinary-480-5s.json",
+      "reportSha256": "e98de0a7744719fc900a4b4093ff73905ecbec9e5435dba1e5eecde7ff924ce0",
+      "referenceWords": 13,
+      "errors": 0,
+      "wer": 0.0,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 0,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 2,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 3,
+          "reference": "sea",
+          "hypothesis": "sea"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 4,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "peace",
+          "hypothesis": "peace"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "or",
+          "hypothesis": "or"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 7,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 8,
+          "reference": "new",
+          "hypothesis": "new"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 9,
+          "reference": "terrifying",
+          "hypothesis": "terrifying"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 10,
+          "reference": "theater",
+          "hypothesis": "theater"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 11,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 12,
+          "reference": "war",
+          "hypothesis": "war"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-480",
+      "contextSeconds": 15,
+      "sourceEndSample": 7617920,
+      "scoredTailStartSample": 7537920,
+      "tailReference": "will be a sea of peace or a new terrifying theater of war",
+      "normalizedHypothesis": "at its date occupies a position of preeminence can we help decide whether this new ocean will be a sea of peace or a new terrifying theater of war",
+      "report": "ordinary-480-15s.json",
+      "reportSha256": "10f386d974945b2e0723146d79f9bd6b0d68c41f3d1ad90cc7b7b7741022eb96",
+      "referenceWords": 13,
+      "errors": 0,
+      "wer": 0.0,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 16,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 17,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 18,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 19,
+          "reference": "sea",
+          "hypothesis": "sea"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 20,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 21,
+          "reference": "peace",
+          "hypothesis": "peace"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 22,
+          "reference": "or",
+          "hypothesis": "or"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 23,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 24,
+          "reference": "new",
+          "hypothesis": "new"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 25,
+          "reference": "terrifying",
+          "hypothesis": "terrifying"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 26,
+          "reference": "theater",
+          "hypothesis": "theater"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 27,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 28,
+          "reference": "war",
+          "hypothesis": "war"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-480",
+      "contextSeconds": 30,
+      "sourceEndSample": 7617920,
+      "scoredTailStartSample": 7537920,
+      "tailReference": "will be a sea of peace or a new terrifying theater of war",
+      "normalizedHypothesis": "for space science like nuclear science and all technology has no conscience of its own where they it will become a force for good or ill depends on man and only if the united states occupies a position of preeminence can we help decide whether this new ocean will be a sea of peace or a new terrifying theater of war",
+      "report": "ordinary-480-30s.json",
+      "reportSha256": "d7f7f1ec9d9942ef40f92e5c9b94114312f5c31f94659c75868caadfdeefe3e5",
+      "referenceWords": 13,
+      "errors": 0,
+      "wer": 0.0,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 49,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 50,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 51,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "sea",
+          "hypothesis": "sea"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "peace",
+          "hypothesis": "peace"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 55,
+          "reference": "or",
+          "hypothesis": "or"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 56,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 57,
+          "reference": "new",
+          "hypothesis": "new"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 58,
+          "reference": "terrifying",
+          "hypothesis": "terrifying"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 59,
+          "reference": "theater",
+          "hypothesis": "theater"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 60,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 61,
+          "reference": "war",
+          "hypothesis": "war"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-660",
+      "contextSeconds": 5,
+      "sourceEndSample": 10544000,
+      "scoredTailStartSample": 10464000,
+      "tailReference": "wide as a city block and as long as 2 lengths of this field",
+      "normalizedHypothesis": "wide as a city block and as long as 2 lengths of this",
+      "report": "ordinary-660-5s.json",
+      "reportSha256": "d8a9abfda8145f808f0b3a6de64c70b165b8313edf6e8e373c2ddd5ee7366063",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "wide",
+          "hypothesis": "wide"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 2,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 3,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 4,
+          "reference": "city",
+          "hypothesis": "city"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "block",
+          "hypothesis": "block"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 7,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 8,
+          "reference": "long",
+          "hypothesis": "long"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 9,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 10,
+          "reference": "2",
+          "hypothesis": "2"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 11,
+          "reference": "lengths",
+          "hypothesis": "lengths"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 12,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 13,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 14,
+          "reference": "field",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-660",
+      "contextSeconds": 15,
+      "sourceEndSample": 10544000,
+      "scoredTailStartSample": 10464000,
+      "tailReference": "wide as a city block and as long as 2 lengths of this field",
+      "normalizedHypothesis": "saturn missile assembled in a new building to be built at cape canaveral as tall as a 48 story structure as wide as a city block and as long as 2 lengths of this",
+      "report": "ordinary-660-15s.json",
+      "reportSha256": "0eebd41d6324abea737b3f6f80a10b6c85761220e3ea01f24f68bd619ff8b4a5",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 22,
+          "reference": "wide",
+          "hypothesis": "wide"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 23,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 24,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 25,
+          "reference": "city",
+          "hypothesis": "city"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 26,
+          "reference": "block",
+          "hypothesis": "block"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 27,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 28,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 29,
+          "reference": "long",
+          "hypothesis": "long"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 30,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 31,
+          "reference": "2",
+          "hypothesis": "2"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 32,
+          "reference": "lengths",
+          "hypothesis": "lengths"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 33,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 34,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 35,
+          "reference": "field",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-660",
+      "contextSeconds": 30,
+      "sourceEndSample": 10544000,
+      "scoredTailStartSample": 10464000,
+      "tailReference": "wide as a city block and as long as 2 lengths of this field",
+      "normalizedHypothesis": "we have seen the site where 5 f one rocket engines each one as powerful as all 8 engines of the saturn combined will be clustered together to make the advanced satin missile assembled in a new building to be built at cape canaveral as tall as a 48 story structure as wide as a city block and as long as 2 lengths of this",
+      "report": "ordinary-660-30s.json",
+      "reportSha256": "509a5656c8e840c03a5366b3d641c2499d82c314813b67279a2a94800a40b876",
+      "referenceWords": 14,
+      "errors": 1,
+      "wer": 0.07142857142857142,
+      "counts": {
+        "hit": 13,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "wide",
+          "hypothesis": "wide"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 55,
+          "reference": "city",
+          "hypothesis": "city"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 56,
+          "reference": "block",
+          "hypothesis": "block"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 57,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 58,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 59,
+          "reference": "long",
+          "hypothesis": "long"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 60,
+          "reference": "as",
+          "hypothesis": "as"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 61,
+          "reference": "2",
+          "hypothesis": "2"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 62,
+          "reference": "lengths",
+          "hypothesis": "lengths"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 63,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 64,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 65,
+          "reference": "field",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-840",
+      "contextSeconds": 5,
+      "sourceEndSample": 13234560,
+      "scoredTailStartSample": 13154560,
+      "tailReference": "will become the heart of a large scientific and engineering community",
+      "normalizedHypothesis": "will become the heart of a large scientific and engineering",
+      "report": "ordinary-840-5s.json",
+      "reportSha256": "f7f9b5f5f92782a671609279c6720bbe008e1ae3f7cfd3f0b1bf6a40d1c0c94d",
+      "referenceWords": 11,
+      "errors": 1,
+      "wer": 0.09090909090909091,
+      "counts": {
+        "hit": 10,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 0,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "become",
+          "hypothesis": "become"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 2,
+          "reference": "the",
+          "hypothesis": "the"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 3,
+          "reference": "heart",
+          "hypothesis": "heart"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 4,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "large",
+          "hypothesis": "large"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 7,
+          "reference": "scientific",
+          "hypothesis": "scientific"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 8,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 9,
+          "reference": "engineering",
+          "hypothesis": "engineering"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 10,
+          "reference": "community",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-840",
+      "contextSeconds": 15,
+      "sourceEndSample": 13234560,
+      "scoredTailStartSample": 13154560,
+      "tailReference": "will become the heart of a large scientific and engineering community",
+      "normalizedHypothesis": "houston your city of houston with its manned spacecraft center will become the heart of a large scientific and engineering",
+      "report": "ordinary-840-15s.json",
+      "reportSha256": "1434dc49ff2ada4f8c35dd78d96d68cabcba1e5711c959d5bb256dee117a185e",
+      "referenceWords": 11,
+      "errors": 1,
+      "wer": 0.09090909090909091,
+      "counts": {
+        "hit": 10,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 10,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 11,
+          "reference": "become",
+          "hypothesis": "become"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 12,
+          "reference": "the",
+          "hypothesis": "the"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 13,
+          "reference": "heart",
+          "hypothesis": "heart"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 14,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 15,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 16,
+          "reference": "large",
+          "hypothesis": "large"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 17,
+          "reference": "scientific",
+          "hypothesis": "scientific"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 18,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 19,
+          "reference": "engineering",
+          "hypothesis": "engineering"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 20,
+          "reference": "community",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-840",
+      "contextSeconds": 30,
+      "sourceEndSample": 13234560,
+      "scoredTailStartSample": 13154560,
+      "tailReference": "will become the heart of a large scientific and engineering community",
+      "normalizedHypothesis": "state and this region will share greatly in this growth what was once the furthest outpost on the old frontier of the west will be the furthest outpost on the new frontier of science and space houston your city of houston with its manned spacecraft center will become the heart of a large scientific and engineering",
+      "report": "ordinary-840-30s.json",
+      "reportSha256": "cb501ef7def59a76ddcf2ea19a9ac2f9bf6c9cd9751d180766a22ead59f0d7e2",
+      "referenceWords": 11,
+      "errors": 1,
+      "wer": 0.09090909090909091,
+      "counts": {
+        "hit": 10,
+        "substitution": 0,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 46,
+          "reference": "will",
+          "hypothesis": "will"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 47,
+          "reference": "become",
+          "hypothesis": "become"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 48,
+          "reference": "the",
+          "hypothesis": "the"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 49,
+          "reference": "heart",
+          "hypothesis": "heart"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 50,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 51,
+          "reference": "a",
+          "hypothesis": "a"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "large",
+          "hypothesis": "large"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "scientific",
+          "hypothesis": "scientific"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "and",
+          "hypothesis": "and"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 55,
+          "reference": "engineering",
+          "hypothesis": "engineering"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 56,
+          "reference": "community",
+          "hypothesis": null
+        }
+      ]
+    },
+    {
+      "case": "ordinary-1020",
+      "contextSeconds": 5,
+      "sourceEndSample": 16379040,
+      "scoredTailStartSample": 16299040,
+      "tailReference": "it may be done while some of you are still here at school at this college and university",
+      "normalizedHypothesis": "6 it may be done while some of you are still here at school at this college in university",
+      "report": "ordinary-1020-5s.json",
+      "reportSha256": "92d76464d60e7bf0e518d7ef7743e87860456ddae4dda54e32e70a06edb64465",
+      "referenceWords": 18,
+      "errors": 1,
+      "wer": 0.05555555555555555,
+      "counts": {
+        "hit": 17,
+        "substitution": 1,
+        "deletion": 0,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 1,
+          "reference": "it",
+          "hypothesis": "it"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 2,
+          "reference": "may",
+          "hypothesis": "may"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 3,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 4,
+          "reference": "done",
+          "hypothesis": "done"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 5,
+          "reference": "while",
+          "hypothesis": "while"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 6,
+          "reference": "some",
+          "hypothesis": "some"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 7,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 8,
+          "reference": "you",
+          "hypothesis": "you"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 9,
+          "reference": "are",
+          "hypothesis": "are"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 10,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 11,
+          "reference": "here",
+          "hypothesis": "here"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 12,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 13,
+          "reference": "school",
+          "hypothesis": "school"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 14,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 15,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 16,
+          "reference": "college",
+          "hypothesis": "college"
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 17,
+          "reference": "and",
+          "hypothesis": "in"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 18,
+          "reference": "university",
+          "hypothesis": "university"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-1020",
+      "contextSeconds": 15,
+      "sourceEndSample": 16379040,
+      "scoredTailStartSample": 16299040,
+      "tailReference": "it may be done while some of you are still here at school at this college and university",
+      "normalizedHypothesis": "to do it and i think that we must pay what needs to be paid i do not think we ought to waste any money but i think we ought to do the job and this will be done in the decade of the 6th it may be done while some of you are still here at school at this college in",
+      "report": "ordinary-1020-15s.json",
+      "reportSha256": "973b8707aa9f8b78ac5fe757793629adf592a91018644714fb78daf6337804bd",
+      "referenceWords": 18,
+      "errors": 2,
+      "wer": 0.1111111111111111,
+      "counts": {
+        "hit": 16,
+        "substitution": 1,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 45,
+          "reference": "it",
+          "hypothesis": "it"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 46,
+          "reference": "may",
+          "hypothesis": "may"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 47,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 48,
+          "reference": "done",
+          "hypothesis": "done"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 49,
+          "reference": "while",
+          "hypothesis": "while"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 50,
+          "reference": "some",
+          "hypothesis": "some"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 51,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 52,
+          "reference": "you",
+          "hypothesis": "you"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 53,
+          "reference": "are",
+          "hypothesis": "are"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 54,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 55,
+          "reference": "here",
+          "hypothesis": "here"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 56,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 57,
+          "reference": "school",
+          "hypothesis": "school"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 58,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 59,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 60,
+          "reference": "college",
+          "hypothesis": "college"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 61,
+          "reference": "and",
+          "hypothesis": null
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 62,
+          "reference": "university",
+          "hypothesis": "in"
+        }
+      ]
+    },
+    {
+      "case": "ordinary-1020",
+      "contextSeconds": 30,
+      "sourceEndSample": 16379040,
+      "scoredTailStartSample": 16299040,
+      "tailReference": "it may be done while some of you are still here at school at this college and university",
+      "normalizedHypothesis": "i am the one who is doing all the work so we will get voices taken for a minute however i think we are going to do it and i think that we must pay what needs to be paid i do not think we ought to waste any money but i think we ought to do the job and this will be done in the decade of the 6th it may be done while some of you are still here at school at this college in",
+      "report": "ordinary-1020-30s.json",
+      "reportSha256": "51278af7a6611f33385a155c0fde231ced95149216f43b56c27b65169577ede2",
+      "referenceWords": 18,
+      "errors": 2,
+      "wer": 0.1111111111111111,
+      "counts": {
+        "hit": 16,
+        "substitution": 1,
+        "deletion": 1,
+        "insertion": 0
+      },
+      "operations": [
+        {
+          "kind": "hit",
+          "referenceIndex": 72,
+          "reference": "it",
+          "hypothesis": "it"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 73,
+          "reference": "may",
+          "hypothesis": "may"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 74,
+          "reference": "be",
+          "hypothesis": "be"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 75,
+          "reference": "done",
+          "hypothesis": "done"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 76,
+          "reference": "while",
+          "hypothesis": "while"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 77,
+          "reference": "some",
+          "hypothesis": "some"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 78,
+          "reference": "of",
+          "hypothesis": "of"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 79,
+          "reference": "you",
+          "hypothesis": "you"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 80,
+          "reference": "are",
+          "hypothesis": "are"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 81,
+          "reference": "still",
+          "hypothesis": "still"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 82,
+          "reference": "here",
+          "hypothesis": "here"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 83,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 84,
+          "reference": "school",
+          "hypothesis": "school"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 85,
+          "reference": "at",
+          "hypothesis": "at"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 86,
+          "reference": "this",
+          "hypothesis": "this"
+        },
+        {
+          "kind": "hit",
+          "referenceIndex": 87,
+          "reference": "college",
+          "hypothesis": "college"
+        },
+        {
+          "kind": "deletion",
+          "referenceIndex": 88,
+          "reference": "and",
+          "hypothesis": null
+        },
+        {
+          "kind": "substitution",
+          "referenceIndex": 89,
+          "reference": "university",
+          "hypothesis": "in"
+        }
+      ]
+    }
+  ],
+  "method": {
+    "model": "Earlybird, ANE encoder + MLX GPU frontend/decoder",
+    "hardware": "M5 Max, 64GiB, High Power",
+    "sampleRate": 16000,
+    "sourceAudioSha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+    "referenceTranscriptSha256": "e7d657e9ae6e02f19ac22b077ec3af205139aa4f81ae44afec173bf21ee4062b",
+    "scoredTailSeconds": 5,
+    "referenceBoundaryPolicy": "Score complete reference words with starts at or after the common final-5s boundary. Context includes intersecting earlier words for full-transcript edit alignment; their edits are excluded.",
+    "selection": "Sentence endpoints nearest preselected 2/5/8/11/14/17 minute anchors; published transcript, independent Nemotron locator and MFA refinement. Frozen before Earlybird runs.",
+    "normalizer": "whisper-normalizer0.1.15 EnglishTextNormalizer",
+    "sampler": "greedy",
+    "guesses": 0,
+    "aggregation": "sum(S+D+I)/sum(reference words), not mean of percentages",
+    "timing": "Accuracy uses final streaming output at each shared endpoint. No following source audio is supplied.",
+    "limitation": "Six windows from one speaker/recording; context handoff and word-emission latency are not measured."
+  },
+  "aitracker": {
+    "resultCount": 18,
+    "evaluationId": "6640a59b-6af2-4523-9336-1e3df6f0ef68",
+    "datasetId": "8b4051fc-9912-4547-a34d-50cf779b94f3",
+    "results": [
+      {
+        "id": "f3e9f8ef-5a79-459a-99f8-5a5aeb862680",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-120-5",
+        "title": "Earlybird preview \u00b7 1:57 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "855a3508-7d46-4c4c-8fd2-b2c696bfae21",
+        "metricCount": 2
+      },
+      {
+        "id": "8756e1be-f194-469b-80dd-f8189e50802b",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-120-15",
+        "title": "Earlybird preview \u00b7 1:57 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "858956f9-5c51-4b12-b10b-3e16b39b1367",
+        "metricCount": 2
+      },
+      {
+        "id": "ddc4745c-b02f-43d0-b5e3-b669ce1485a1",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-120-30",
+        "title": "Earlybird preview \u00b7 1:57 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "a47af673-a88f-482a-80b0-4856d111d02e",
+        "metricCount": 2
+      },
+      {
+        "id": "06994e92-03b9-4912-86b0-1faf6232eb20",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-300-5",
+        "title": "Earlybird preview \u00b7 5:01 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "76d7ec53-2120-43b9-a599-6aaa735e8eba",
+        "metricCount": 2
+      },
+      {
+        "id": "a64fb2bf-9fbc-435e-bbea-ce14098b08f3",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-300-15",
+        "title": "Earlybird preview \u00b7 5:01 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "8600d3b9-4781-40d7-85a4-caf9c89e807b",
+        "metricCount": 2
+      },
+      {
+        "id": "0897447e-aed7-4d7d-a324-2d00905429af",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-300-30",
+        "title": "Earlybird preview \u00b7 5:01 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "6ea3c486-fda6-4701-b7f6-058acfaab852",
+        "metricCount": 2
+      },
+      {
+        "id": "cd63f65c-6722-4ed9-8032-c176fbec409b",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-480-5",
+        "title": "Earlybird preview \u00b7 7:56 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "4e4e5d75-44e9-4f3f-9161-e431b836af5e",
+        "metricCount": 2
+      },
+      {
+        "id": "9d178043-20b3-4005-afd7-4c72de559c0e",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-480-15",
+        "title": "Earlybird preview \u00b7 7:56 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "a9ffbc47-e320-41ec-824c-26a74c3ea193",
+        "metricCount": 2
+      },
+      {
+        "id": "24a6d747-b72a-4d8c-b2cf-b9f6bed0897c",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-480-30",
+        "title": "Earlybird preview \u00b7 7:56 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "9843d05e-b614-4985-90b9-5b5e8ec888db",
+        "metricCount": 2
+      },
+      {
+        "id": "975f8806-66e3-4f25-82f5-eb36b157794f",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-660-5",
+        "title": "Earlybird preview \u00b7 10:59 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "3053d25c-e410-4410-a0d5-844a588d7fd7",
+        "metricCount": 2
+      },
+      {
+        "id": "39dff1ad-0c7a-4736-9cd8-a1b79a37e9cb",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-660-15",
+        "title": "Earlybird preview \u00b7 10:59 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "26290d19-0b85-43ee-b0a7-702509ca8d17",
+        "metricCount": 2
+      },
+      {
+        "id": "1b6a5ddb-5475-4282-a910-b655bbc567ab",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-660-30",
+        "title": "Earlybird preview \u00b7 10:59 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "dcbb7365-5826-41a0-b75a-f098792b6c56",
+        "metricCount": 2
+      },
+      {
+        "id": "0c8691b3-99eb-4603-915c-a74e37625f2c",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-840-5",
+        "title": "Earlybird preview \u00b7 13:47 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "604c7607-2c07-4a4f-830b-f706ba1f39a1",
+        "metricCount": 2
+      },
+      {
+        "id": "f5c18557-7bd5-4cd1-a47d-ef1fc88a5be6",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-840-15",
+        "title": "Earlybird preview \u00b7 13:47 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "35af3615-12be-4b7f-abe7-d50846a12511",
+        "metricCount": 2
+      },
+      {
+        "id": "f64269db-1a92-4345-bc43-74f32d81af0f",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-840-30",
+        "title": "Earlybird preview \u00b7 13:47 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "91b07560-fbb3-4d0e-8e93-40e63548b616",
+        "metricCount": 2
+      },
+      {
+        "id": "f65fc85f-3459-478e-8e1e-43b0bcec5c9e",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-1020-5",
+        "title": "Earlybird preview \u00b7 17:03 \u00b7 5s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "a6b60ea6-9284-4466-aff1-bafb799a9dd1",
+        "metricCount": 2
+      },
+      {
+        "id": "a3d849fd-9e6f-498f-a30f-fe21257e168d",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-1020-15",
+        "title": "Earlybird preview \u00b7 17:03 \u00b7 15s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "7d48c58b-acfb-4041-8c29-9fab7a19df92",
+        "metricCount": 2
+      },
+      {
+        "id": "fa592657-5dfb-4507-99fc-a89d20540529",
+        "idempotencyKey": "earlybird-tail-wer-20261111-ordinary-1020-30",
+        "title": "Earlybird preview \u00b7 17:03 \u00b7 30s context \u00b7 final5s WER",
+        "kind": "stt",
+        "inputId": "9064ea00-1dd5-4130-bfc4-82da50534dc9",
+        "metricCount": 2
+      }
+    ]
+  }
+}

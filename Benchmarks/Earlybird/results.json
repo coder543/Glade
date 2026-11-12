@@ -1,0 +1,1564 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-11",
+  "hardware": {
+    "system": "MacBook Pro",
+    "soc": "Apple M5 Max",
+    "cpuCores": 18,
+    "gpuCores": 40,
+    "aneCores": 16,
+    "memoryGiB": 64,
+    "powerMode": "High Power"
+  },
+  "software": {
+    "os": "macOS 27.2.1 (26B8132)",
+    "xcode": "27.2 (27B52)",
+    "mlxSwift": "0.32.3",
+    "sourceRevision": "b24d6bd6b92ab2a0ef31e438b775662d495c0860",
+    "nativeSourceDigest": "3dd7e246095bbe14807d42c94d7265b709f321001692b33167cedf8116aa50f4"
+  },
+  "method": {
+    "input": "Active JFK speech beginning at 17 seconds of jfk_rice_16k.wav",
+    "sampleRateHz": 16000,
+    "channels": 1,
+    "deliverySamples": 1280,
+    "guesses": 0,
+    "runs": 3,
+    "warmup": "one complete pass per duration",
+    "timing": "Preloaded PCM through final flush, including frontend, decoding and word confidence. Reset, preparation and JSON writing excluded.",
+    "memory": "Process physical footprint sampled after updates and final flush. No claim of unsampled peaks or total accelerator service residency."
+  },
+  "rows": [
+    {
+      "configuration": "reference-final",
+      "audioSeconds": 5.0,
+      "medianRTFx": 16.349488871243565,
+      "medianSeconds": 0.3058199580045766,
+      "allRTFx": [
+        16.349488871243565,
+        16.25678785099246,
+        16.396659217435232
+      ],
+      "allSeconds": [
+        0.3058199580045766,
+        0.3075638340014848,
+        0.3049401669995859
+      ],
+      "reportSha256": "37a0c8bfdff1cf1ea8fcd59362bcf0d5ca3f6df56b768cee84e2b04667777f19",
+      "finalText": "President Kipsit, Mr. Vice President",
+      "preparationSeconds": 1.3886979169983533
+    },
+    {
+      "configuration": "reference-final",
+      "audioSeconds": 15.0,
+      "medianRTFx": 10.938820634692297,
+      "medianSeconds": 1.3712630000009085,
+      "allRTFx": [
+        10.915053505141726,
+        10.938820634692297,
+        10.94743712211758
+      ],
+      "allSeconds": [
+        1.3742488749994664,
+        1.3712630000009085,
+        1.3701837089975015
+      ],
+      "reportSha256": "37a0c8bfdff1cf1ea8fcd59362bcf0d5ca3f6df56b768cee84e2b04667777f19",
+      "finalText": "President Kids, Mr. Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr. Webb Bell",
+      "preparationSeconds": 1.3886979169983533
+    },
+    {
+      "configuration": "reference-final",
+      "audioSeconds": 30.0,
+      "medianRTFx": 3.963032284778138,
+      "medianSeconds": 7.569961041001079,
+      "allRTFx": [
+        3.973746209041547,
+        3.9310124568338876,
+        3.963032284778138
+      ],
+      "allSeconds": [
+        7.549551083997358,
+        7.631621708002058,
+        7.569961041001079
+      ],
+      "reportSha256": "37a0c8bfdff1cf1ea8fcd59362bcf0d5ca3f6df56b768cee84e2b04667777f19",
+      "finalText": "President Kipsit, Mr. Vice President, Governor Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Bell, scientists, distinguished guests and ladies and gentlemen, I appreciate your president having made me an honorary visiting professor, and I will assure you that my first lecture will be a very brief.",
+      "preparationSeconds": 1.3886979169983533
+    },
+    {
+      "configuration": "gpu-qualified",
+      "audioSeconds": 5,
+      "medianRTFx": 15.22598019154182,
+      "medianSeconds": 0.3283860833325889,
+      "allRTFx": [
+        15.22598019154182,
+        15.203342809905921,
+        15.771840351390312
+      ],
+      "allSeconds": [
+        0.3283860833325889,
+        0.3288750416613766,
+        0.31702070833853213
+      ],
+      "reportSha256": "ca2870eb081f5099412bcda60d99e9137cf61065701ee321f2eefc4abb43a919",
+      "finalText": "President Kipsit, Mr. Vice President",
+      "preparationSeconds": 0.14480987500428455,
+      "sampledProcessFootprintBytes": 507462616
+    },
+    {
+      "configuration": "gpu-qualified",
+      "audioSeconds": 15,
+      "medianRTFx": 12.626006669747763,
+      "medianSeconds": 1.1880240833343123,
+      "allRTFx": [
+        12.471971409514705,
+        12.626006669747763,
+        13.047409974938528
+      ],
+      "allSeconds": [
+        1.2026967916681315,
+        1.1880240833343123,
+        1.1496534583347966
+      ],
+      "reportSha256": "ca2870eb081f5099412bcda60d99e9137cf61065701ee321f2eefc4abb43a919",
+      "finalText": "President Kids, Mr. Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr. Webb Bell",
+      "preparationSeconds": 0.14480987500428455,
+      "sampledProcessFootprintBytes": 1261224944
+    },
+    {
+      "configuration": "gpu-qualified",
+      "audioSeconds": 30,
+      "medianRTFx": 4.569682372484884,
+      "medianSeconds": 6.565007708333724,
+      "allRTFx": [
+        4.625893934728738,
+        4.542442739592462,
+        4.569682372484884
+      ],
+      "allSeconds": [
+        6.485232999999425,
+        6.604376041665091,
+        6.565007708333724
+      ],
+      "reportSha256": "ca2870eb081f5099412bcda60d99e9137cf61065701ee321f2eefc4abb43a919",
+      "finalText": "President Kipsit, Mr. Vice President, Governor Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Bell, scientists, distinguished guests and ladies and gentlemen, I appreciate your president having made me an honorary visiting professor, and I will assure you that my first lecture will be a very brief.",
+      "preparationSeconds": 0.14480987500428455,
+      "sampledProcessFootprintBytes": 4912301088
+    },
+    {
+      "configuration": "ane-qualified",
+      "audioSeconds": 5,
+      "medianRTFx": 15.418843239865218,
+      "medianSeconds": 0.3242785416659899,
+      "allRTFx": [
+        15.38014725474499,
+        15.448298022207586,
+        15.418843239865218
+      ],
+      "allSeconds": [
+        0.3250944166647969,
+        0.32366025000374066,
+        0.3242785416659899
+      ],
+      "reportSha256": "5dc90087c84f820686b8d4745312dbb79777d9be8b023a68c601e56bf81f4dd4",
+      "finalText": "President Kipsit, Mr. Vice President",
+      "preparationSeconds": 0.14919116666715126,
+      "sampledProcessFootprintBytes": 539395080
+    },
+    {
+      "configuration": "ane-qualified",
+      "audioSeconds": 15,
+      "medianRTFx": 12.276244974904687,
+      "medianSeconds": 1.2218720000018948,
+      "allRTFx": [
+        12.276244974904687,
+        12.277192822598792,
+        12.211671413455951
+      ],
+      "allSeconds": [
+        1.2218720000018948,
+        1.22177766666573,
+        1.2283330833379296
+      ],
+      "reportSha256": "5dc90087c84f820686b8d4745312dbb79777d9be8b023a68c601e56bf81f4dd4",
+      "finalText": "President Kids, Mr. Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr. Webb Bell",
+      "preparationSeconds": 0.14919116666715126,
+      "sampledProcessFootprintBytes": 1150256160
+    },
+    {
+      "configuration": "ane-qualified",
+      "audioSeconds": 30,
+      "medianRTFx": 5.030509797379479,
+      "medianSeconds": 5.963610291670193,
+      "allRTFx": [
+        5.030509797379479,
+        5.026481108159225,
+        5.052820643090579
+      ],
+      "allSeconds": [
+        5.963610291670193,
+        5.968390083333361,
+        5.937277833327244
+      ],
+      "reportSha256": "5dc90087c84f820686b8d4745312dbb79777d9be8b023a68c601e56bf81f4dd4",
+      "finalText": "President Kipsit, Mr. Vice President, Governor Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Bell, scientists, distinguished guests and ladies and gentlemen, I appreciate your president having made me an honorary visiting professor, and I will assure you that my first lecture will be a very brief.",
+      "preparationSeconds": 0.14919116666715126,
+      "sampledProcessFootprintBytes": 4172219472
+    },
+    {
+      "configuration": "gpu-bounded",
+      "audioSeconds": 5,
+      "medianRTFx": 15.915720952273244,
+      "medianSeconds": 0.3141547916675336,
+      "allRTFx": [
+        15.866320957252245,
+        15.915720952273244,
+        16.11427816344944
+      ],
+      "allSeconds": [
+        0.3151329166648793,
+        0.3141547916675336,
+        0.3102838333361433
+      ],
+      "reportSha256": "e7aec92b914170e31f6013e5a4f125bf35655697c654176f28d8a98c157b9b67",
+      "finalText": "President Kipsit, Mr. Vice President",
+      "preparationSeconds": 0.13880095833155792,
+      "sampledProcessFootprintBytes": 457147352,
+      "postRunMLXMemory": {
+        "activeBytes": 122809104,
+        "cachedBytes": 134183156,
+        "peakActiveBytes": 166300118
+      },
+      "visibleTokensEmittedOrRevised": 51,
+      "updatesRevisingFirstFiveTokens": 9,
+      "finalTokenCount": 9,
+      "maximumStepSeconds": 0.014601583330659196,
+      "p95StepSeconds": 0.012180708326923195
+    },
+    {
+      "configuration": "gpu-bounded",
+      "audioSeconds": 15,
+      "medianRTFx": 11.28870898306552,
+      "medianSeconds": 1.3287613333377521,
+      "allRTFx": [
+        11.28870898306552,
+        11.003368773060886,
+        12.668565379628081
+      ],
+      "allSeconds": [
+        1.3287613333377521,
+        1.3632188749979832,
+        1.184033041667135
+      ],
+      "reportSha256": "e7aec92b914170e31f6013e5a4f125bf35655697c654176f28d8a98c157b9b67",
+      "finalText": "President Kids, Mr. Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr. Webb Bell",
+      "preparationSeconds": 0.13880095833155792,
+      "sampledProcessFootprintBytes": 487752664,
+      "postRunMLXMemory": {
+        "activeBytes": 137671948,
+        "cachedBytes": 134303989,
+        "peakActiveBytes": 178000652
+      },
+      "visibleTokensEmittedOrRevised": 294,
+      "updatesRevisingFirstFiveTokens": 19,
+      "finalTokenCount": 24,
+      "maximumStepSeconds": 0.04245908332813997,
+      "p95StepSeconds": 0.024601874996733386
+    },
+    {
+      "configuration": "gpu-bounded",
+      "audioSeconds": 30,
+      "medianRTFx": 4.35647495248662,
+      "medianSeconds": 6.88630149999517,
+      "allRTFx": [
+        4.417509037578182,
+        4.304054759723469,
+        4.35647495248662
+      ],
+      "allSeconds": [
+        6.791157583335007,
+        6.970171541666787,
+        6.88630149999517
+      ],
+      "reportSha256": "e7aec92b914170e31f6013e5a4f125bf35655697c654176f28d8a98c157b9b67",
+      "finalText": "President Kipsit, Mr. Vice President, Governor Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Bell, scientists, distinguished guests and ladies and gentlemen, I appreciate your president having made me an honorary visiting professor, and I will assure you that my first lecture will be a very brief.",
+      "preparationSeconds": 0.13880095833155792,
+      "sampledProcessFootprintBytes": 522322904,
+      "postRunMLXMemory": {
+        "activeBytes": 153300752,
+        "cachedBytes": 134335920,
+        "peakActiveBytes": 286848968
+      },
+      "visibleTokensEmittedOrRevised": 3594,
+      "updatesRevisingFirstFiveTokens": 55,
+      "finalTokenCount": 70,
+      "maximumStepSeconds": 0.21238337500108173,
+      "p95StepSeconds": 0.0882372083287919
+    },
+    {
+      "configuration": "ane-bounded",
+      "audioSeconds": 5,
+      "medianRTFx": 15.35661908651268,
+      "medianSeconds": 0.3255925000048592,
+      "allRTFx": [
+        15.525740383867834,
+        15.280210408651497,
+        15.35661908651268
+      ],
+      "allSeconds": [
+        0.3220458333307761,
+        0.32722062499669846,
+        0.3255925000048592
+      ],
+      "reportSha256": "a6be2fedf1c7588f17eac4922ef47b741a0c03c5418a6418491e68b804475ca1",
+      "finalText": "President Kipsit, Mr. Vice President",
+      "preparationSeconds": 0.14396216667228146,
+      "sampledProcessFootprintBytes": 515097560,
+      "postRunMLXMemory": {
+        "activeBytes": 123014276,
+        "cachedBytes": 130445195,
+        "peakActiveBytes": 171832673
+      },
+      "visibleTokensEmittedOrRevised": 51,
+      "updatesRevisingFirstFiveTokens": 9,
+      "finalTokenCount": 9,
+      "maximumStepSeconds": 0.014486291671346407,
+      "p95StepSeconds": 0.012099416664568707
+    },
+    {
+      "configuration": "ane-bounded",
+      "audioSeconds": 15,
+      "medianRTFx": 11.438274353312718,
+      "medianSeconds": 1.311386624998704,
+      "allRTFx": [
+        11.416963457552718,
+        11.540115621718073,
+        11.438274353312718
+      ],
+      "allSeconds": [
+        1.3138344583276194,
+        1.2998136666647042,
+        1.311386624998704
+      ],
+      "reportSha256": "a6be2fedf1c7588f17eac4922ef47b741a0c03c5418a6418491e68b804475ca1",
+      "finalText": "President Kids, Mr. Vice President Governor Congressman Thomas Senator Wiley and Congressman Miller Mr. Webb Bell",
+      "preparationSeconds": 0.14396216667228146,
+      "sampledProcessFootprintBytes": 521126920,
+      "postRunMLXMemory": {
+        "activeBytes": 135039236,
+        "cachedBytes": 134450182,
+        "peakActiveBytes": 171832673
+      },
+      "visibleTokensEmittedOrRevised": 294,
+      "updatesRevisingFirstFiveTokens": 19,
+      "finalTokenCount": 24,
+      "maximumStepSeconds": 0.03817308333236724,
+      "p95StepSeconds": 0.022281541670963634
+    },
+    {
+      "configuration": "ane-bounded",
+      "audioSeconds": 30,
+      "medianRTFx": 4.8439079589147855,
+      "medianSeconds": 6.193346416665008,
+      "allRTFx": [
+        4.85918867584819,
+        4.8439079589147855,
+        4.8320619551924295
+      ],
+      "allSeconds": [
+        6.1738701666618,
+        6.193346416665008,
+        6.208529666670074
+      ],
+      "reportSha256": "a6be2fedf1c7588f17eac4922ef47b741a0c03c5418a6418491e68b804475ca1",
+      "finalText": "President Kipsit, Mr. Vice President, Governor Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Bell, scientists, distinguished guests and ladies and gentlemen, I appreciate your president having made me an honorary visiting professor, and I will assure you that my first lecture will be a very brief.",
+      "preparationSeconds": 0.14396216667228146,
+      "sampledProcessFootprintBytes": 534758384,
+      "postRunMLXMemory": {
+        "activeBytes": 153357572,
+        "cachedBytes": 134706178,
+        "peakActiveBytes": 270749496
+      },
+      "visibleTokensEmittedOrRevised": 3059,
+      "updatesRevisingFirstFiveTokens": 47,
+      "finalTokenCount": 70,
+      "maximumStepSeconds": 0.212282916661934,
+      "p95StepSeconds": 0.07793612499517621
+    },
+    {
+      "configuration": "mixed-bounded",
+      "audioSeconds": 15,
+      "medianRTFx": 10.24719303765187,
+      "medianSeconds": 1.4638154999993276,
+      "allRTFx": [
+        10.515491904592551,
+        10.24719303765187,
+        10.243785593251905
+      ],
+      "allSeconds": [
+        1.4264667916722829,
+        1.4638154999993276,
+        1.464302416665305
+      ],
+      "reportSha256": "18ca3df2b1f42369ae6cc1d001b20fc767ebecc1e6346f9b7c52ebea0b3fdc76",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell",
+      "preparationSeconds": 0.17431879166542785,
+      "sampledProcessFootprintBytes": 560333880,
+      "postRunMLXMemory": {
+        "activeBytes": 135031556,
+        "cachedBytes": 134409527,
+        "peakActiveBytes": 168595548
+      }
+    },
+    {
+      "configuration": "mixed-bounded",
+      "audioSeconds": 30,
+      "medianRTFx": 4.398170881360424,
+      "medianSeconds": 6.821017375004885,
+      "allRTFx": [
+        4.388464513875055,
+        4.505630658471717,
+        4.398170881360424
+      ],
+      "allSeconds": [
+        6.83610404166393,
+        6.658335375002935,
+        6.821017375004885
+      ],
+      "reportSha256": "18ca3df2b1f42369ae6cc1d001b20fc767ebecc1e6346f9b7c52ebea0b3fdc76",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell, scientists, distinguished guests, ladies and gentlemen, I appreciate your President having made me an honorary visiting professor, and I will assure you that my first lecture will be very brief",
+      "preparationSeconds": 0.17431879166542785,
+      "sampledProcessFootprintBytes": 561677392,
+      "postRunMLXMemory": {
+        "activeBytes": 153349892,
+        "cachedBytes": 134508358,
+        "peakActiveBytes": 270741816
+      }
+    },
+    {
+      "configuration": "quality-qualified",
+      "audioSeconds": 15,
+      "medianRTFx": 116.46143573846568,
+      "medianSeconds": 0.1287979999979143,
+      "allRTFx": [
+        116.51416796510689,
+        116.46143573846568,
+        115.75491982904975
+      ],
+      "allSeconds": [
+        0.12873970832879422,
+        0.1287979999979143,
+        0.1295841249957448
+      ],
+      "reportSha256": "fc92b92cc387a42d08bf45396d8872212fe3f2bdbefe324659303675822000dc",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell",
+      "preparationSeconds": 0.0484112083358923,
+      "sampledProcessFootprintBytes": 99468032
+    },
+    {
+      "configuration": "quality-qualified",
+      "audioSeconds": 30,
+      "medianRTFx": 114.96324928217373,
+      "medianSeconds": 0.26095295833511045,
+      "allRTFx": [
+        114.99079035297672,
+        114.96324928217373,
+        113.7598728151097
+      ],
+      "allSeconds": [
+        0.2608904583394178,
+        0.26095295833511045,
+        0.2637133750031353
+      ],
+      "reportSha256": "fc92b92cc387a42d08bf45396d8872212fe3f2bdbefe324659303675822000dc",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell, scientists, distinguished guests, ladies and gentlemen, I appreciate your President having made me an honorary visiting professor, and I will assure you that my first lecture will be very brief",
+      "preparationSeconds": 0.0484112083358923,
+      "sampledProcessFootprintBytes": 172212992
+    },
+    {
+      "configuration": "dual-qualified",
+      "audioSeconds": 15,
+      "medianRTFx": 21.46856685743173,
+      "medianSeconds": 0.6986959166679299,
+      "allRTFx": [
+        21.48715333842662,
+        21.46856685743173,
+        21.465100429855728
+      ],
+      "allSeconds": [
+        0.6980915416643256,
+        0.6986959166679299,
+        0.6988087499994435
+      ],
+      "reportSha256": "cd0af01998b1bd5e73dd798ec3a62ea8bdb0cbe7f346ea10d91c066b01f0b84f",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell",
+      "preparationSeconds": 0.08666620833537308,
+      "sampledProcessFootprintBytes": 162906928
+    },
+    {
+      "configuration": "dual-qualified",
+      "audioSeconds": 30,
+      "medianRTFx": 21.47943870279671,
+      "medianSeconds": 1.3966845416725846,
+      "allRTFx": [
+        21.397465499955867,
+        21.504997373110015,
+        21.47943870279671
+      ],
+      "allSeconds": [
+        1.4020352083316538,
+        1.3950245833329973,
+        1.3966845416725846
+      ],
+      "reportSha256": "cd0af01998b1bd5e73dd798ec3a62ea8bdb0cbe7f346ea10d91c066b01f0b84f",
+      "finalText": "President Kitza, Mister Vice President, Governor, Congressman Thomas, Senator Wiley, and Congressman Miller, Mister Webb, Mister Bell, scientists, distinguished guests, ladies and gentlemen, I appreciate your President having made me an honorary visiting professor, and I will assure you that my first lecture will be very brief",
+      "preparationSeconds": 0.08666620833537308,
+      "sampledProcessFootprintBytes": 165872432
+    }
+  ],
+  "validation": {
+    "cpu20sPartialTokenParity": "250/250 updates exactly match official PyTorch source; timing excluded",
+    "gpuAndANEFinalParity": "All three 5/15/30s passes match official final token text",
+    "arbitraryDelivery": "347-sample delivery matches all 250 ANE update token arrays from 1280-sample delivery",
+    "guesses2": "All 63 hypothesis token arrays match source on a 5s control",
+    "positionCapacitySeconds": 81.86,
+    "longWindow": "At 60s both official APIs and native port omit a substantial tail. Kept as a diagnostic; no full-coverage throughput claim.",
+    "numerics": {
+      "gpu": {
+        "conv0": {
+          "shape": [
+            1,
+            4,
+            320
+          ],
+          "rms": 0.0003433131411775873,
+          "relativeRms": 0.0008096238667705955,
+          "maxAbs": 0.0022957324981689453
+        },
+        "conv1": {
+          "shape": [
+            1,
+            4,
+            640
+          ],
+          "rms": 0.0002652212189872688,
+          "relativeRms": 0.0011610382031314156,
+          "maxAbs": 0.002860546112060547
+        },
+        "cross_k_0": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009032129728469623,
+          "relativeRms": 0.003777647757934477,
+          "maxAbs": 0.24263525009155273
+        },
+        "cross_k_1": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.010187718886144908,
+          "relativeRms": 0.0035814059577034896,
+          "maxAbs": 0.23882150650024414
+        },
+        "cross_k_2": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.00902444283445435,
+          "relativeRms": 0.0030956295882441642,
+          "maxAbs": 0.387570858001709
+        },
+        "cross_k_3": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009958256008601084,
+          "relativeRms": 0.003054590935663165,
+          "maxAbs": 0.2644203305244446
+        },
+        "cross_k_4": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009472020683616673,
+          "relativeRms": 0.0030503322323816766,
+          "maxAbs": 0.20854687690734863
+        },
+        "cross_k_5": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009839969320749457,
+          "relativeRms": 0.0031102834644568655,
+          "maxAbs": 0.22970765829086304
+        },
+        "cross_v_0": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.0069155112734194035,
+          "relativeRms": 0.006155206260451162,
+          "maxAbs": 0.14096105098724365
+        },
+        "cross_v_1": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.007531534288386054,
+          "relativeRms": 0.005451171679921475,
+          "maxAbs": 0.14908981323242188
+        },
+        "cross_v_2": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.008028414912645773,
+          "relativeRms": 0.005306769902708596,
+          "maxAbs": 0.16036754846572876
+        },
+        "cross_v_3": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009822003938302274,
+          "relativeRms": 0.005275608314621598,
+          "maxAbs": 0.19572186470031738
+        },
+        "cross_v_4": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.012781877706127258,
+          "relativeRms": 0.005639170751191616,
+          "maxAbs": 0.30686140060424805
+        },
+        "cross_v_5": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.014093591798674986,
+          "relativeRms": 0.005238857475839705,
+          "maxAbs": 0.29553985595703125
+        },
+        "decoder_logits": {
+          "shape": [
+            104,
+            19007
+          ],
+          "rms": 0.026312690793111188,
+          "relativeRms": 0.002700603928526743,
+          "maxAbs": 0.28435707092285156
+        },
+        "fin_0": {
+          "shape": [
+            1,
+            3000,
+            320
+          ],
+          "rms": 0.0005324155389307313,
+          "relativeRms": 0.0014132736064744892,
+          "maxAbs": 0.005797386169433594
+        },
+        "fin_1": {
+          "shape": [
+            1,
+            2997,
+            320
+          ],
+          "rms": 0.004235354106844146,
+          "relativeRms": 0.003606008828173091,
+          "maxAbs": 0.213836669921875
+        },
+        "fin_2": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.008151679022382032,
+          "relativeRms": 0.004068851472859113,
+          "maxAbs": 0.2225341796875
+        },
+        "fin_3": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.012311788949206098,
+          "relativeRms": 0.004426519949986067,
+          "maxAbs": 0.2957749366760254
+        },
+        "fin_4": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.02124441075538452,
+          "relativeRms": 0.0049364670670222835,
+          "maxAbs": 0.6259057521820068
+        },
+        "fin_5": {
+          "shape": [
+            1,
+            2991,
+            320
+          ],
+          "rms": 0.03655676336781569,
+          "relativeRms": 0.004923807560452499,
+          "maxAbs": 1.0497779846191406
+        },
+        "fin_6": {
+          "shape": [
+            1,
+            2988,
+            320
+          ],
+          "rms": 0.07797073531134371,
+          "relativeRms": 0.004403767207722719,
+          "maxAbs": 2.861328125
+        }
+      },
+      "ane": {
+        "conv0": {
+          "shape": [
+            1,
+            4,
+            320
+          ],
+          "rms": 0.0003433131411775873,
+          "relativeRms": 0.0008096238667705955,
+          "maxAbs": 0.0022957324981689453
+        },
+        "conv1": {
+          "shape": [
+            1,
+            4,
+            640
+          ],
+          "rms": 0.0002652212189872688,
+          "relativeRms": 0.0011610382031314156,
+          "maxAbs": 0.002860546112060547
+        },
+        "cross_k_0": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.010837283273360086,
+          "relativeRms": 0.004532645133590901,
+          "maxAbs": 0.3882979154586792
+        },
+        "cross_k_1": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.01207754842888182,
+          "relativeRms": 0.004245759465985576,
+          "maxAbs": 0.5187619924545288
+        },
+        "cross_k_2": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.010921997128389233,
+          "relativeRms": 0.003746542373150708,
+          "maxAbs": 0.9337201118469238
+        },
+        "cross_k_3": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.011891140013860442,
+          "relativeRms": 0.0036474828995827543,
+          "maxAbs": 0.5042628049850464
+        },
+        "cross_k_4": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.011262039367399385,
+          "relativeRms": 0.0036267827987483663,
+          "maxAbs": 0.47436702251434326
+        },
+        "cross_k_5": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.01190494185797723,
+          "relativeRms": 0.0037629938264245287,
+          "maxAbs": 0.5306985378265381
+        },
+        "cross_v_0": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.008332415761993844,
+          "relativeRms": 0.00741633346185654,
+          "maxAbs": 0.30855250358581543
+        },
+        "cross_v_1": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009109848275079904,
+          "relativeRms": 0.0065935233146417315,
+          "maxAbs": 0.33643150329589844
+        },
+        "cross_v_2": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.009765095714734402,
+          "relativeRms": 0.006454713240392741,
+          "maxAbs": 0.38272929191589355
+        },
+        "cross_v_3": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.011702891105438797,
+          "relativeRms": 0.0062858730263995145,
+          "maxAbs": 0.3697218894958496
+        },
+        "cross_v_4": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.015705431640354928,
+          "relativeRms": 0.006928998444310972,
+          "maxAbs": 0.405329167842865
+        },
+        "cross_v_5": {
+          "shape": [
+            1,
+            8,
+            3003,
+            40
+          ],
+          "rms": 0.017501162043598462,
+          "relativeRms": 0.006505516472855968,
+          "maxAbs": 0.5557428002357483
+        },
+        "decoder_logits": {
+          "shape": [
+            104,
+            19007
+          ],
+          "rms": 0.021262739064297622,
+          "relativeRms": 0.002182301958388637,
+          "maxAbs": 0.21094131469726562
+        },
+        "fin_0": {
+          "shape": [
+            1,
+            3000,
+            320
+          ],
+          "rms": 0.0005324155389307313,
+          "relativeRms": 0.0014132736064744892,
+          "maxAbs": 0.005797386169433594
+        },
+        "fin_1": {
+          "shape": [
+            1,
+            2997,
+            320
+          ],
+          "rms": 0.005135838355091455,
+          "relativeRms": 0.004372687142877249,
+          "maxAbs": 0.141082763671875
+        },
+        "fin_2": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.009876821079269541,
+          "relativeRms": 0.004929943620842976,
+          "maxAbs": 0.23588848114013672
+        },
+        "fin_3": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.015447118315129465,
+          "relativeRms": 0.005553780825338538,
+          "maxAbs": 0.34316015243530273
+        },
+        "fin_4": {
+          "shape": [
+            1,
+            2994,
+            320
+          ],
+          "rms": 0.025805970782046175,
+          "relativeRms": 0.0059964160157194475,
+          "maxAbs": 0.753814697265625
+        },
+        "fin_5": {
+          "shape": [
+            1,
+            2991,
+            320
+          ],
+          "rms": 0.04341905104292424,
+          "relativeRms": 0.005848084789175837,
+          "maxAbs": 1.2879371643066406
+        },
+        "fin_6": {
+          "shape": [
+            1,
+            2988,
+            320
+          ],
+          "rms": 0.09115128947547133,
+          "relativeRms": 0.0051482015390884985,
+          "maxAbs": 5.222999572753906
+        }
+      }
+    },
+    "placement": {
+      "encoderSteps": 126,
+      "anePredictions": 126,
+      "stepsWithOneContainedANEPrediction": 126,
+      "predictionsPerStep": {
+        "1": 126
+      },
+      "targetGPUIntervals": 2906,
+      "targetGPUIntervalsWhollyInsideEncoderScopes": 0,
+      "totalANEMilliseconds": 12.317705
+    }
+  },
+  "aitracker": {
+    "resultCount": 69,
+    "results": [
+      {
+        "id": "fe2f5b81-ba58-43fa-b69c-9c954196c764",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-5-r1",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "4792d1b9-e283-4842-affb-023146a887a0",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-5-r2",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "d6b5c8b9-6dc4-43c7-8203-eb998deca735",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-5-r3",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "df42334f-53ce-4d87-9d15-b0e812d08501",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-15-r1",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "25b588f0-99e2-426b-b249-f4958297fe4b",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-15-r2",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "a9f5b204-4a08-4574-8856-2fb35f7373c5",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-15-r3",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "7a8f4b1c-02d3-4181-972c-9d0d3605dd1c",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-30-r1",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "c604e805-0413-4bd5-a38d-5ab1a9fe29f3",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-30-r2",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "273cdb49-cfbb-4e19-a04c-70ce6bafdcb0",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-bounded-30-r3",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "60d72294-ce0a-4fd4-8ca3-546f9191d1bb",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-5-r1",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "ef24a6bf-a3b3-4661-8c1c-f475a5443df7",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-5-r2",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "143a395f-1faa-4539-88d7-3be189fc82d0",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-5-r3",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "7277bef0-a495-4d8f-a526-b8cafe551283",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-15-r1",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "445ee0d5-c9ba-4fa6-8e26-3b1aab9b7cda",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-15-r2",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "04df745a-5014-4a59-b0a9-75c5bd06566f",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-15-r3",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "07b8c925-0ac3-4476-a1d5-1862ea204c15",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-30-r1",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "5e929ffb-6504-4655-ad7a-a3c93488187e",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-30-r2",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "4abbe977-4b49-46a8-ac8d-5769c8974e12",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-bounded-30-r3",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "75654bef-3228-40cb-9f96-b022390e8bc3",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-15-r1",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "e503ccc4-b172-4074-8f2a-eb23e21ce1eb",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-15-r2",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "53749513-1158-4909-9a1f-cebf3a24163f",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-15-r3",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "b090bec1-43c7-4020-835b-71477373ffa4",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-30-r1",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "1e10b56b-35f5-425a-a9d5-6a4bfd360783",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-30-r2",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "009ffa89-3a1b-4842-a278-ac255e660fc0",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-bounded-30-r3",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 128 MiB MLX cache \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "24f8a98e-753e-44a1-9e10-cf7d38a3257b",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-15-r1",
+        "title": "nemotron-quality \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "4a9bf854-d6c4-4cc4-8d2b-c48338434f8e",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-15-r2",
+        "title": "nemotron-quality \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "b0c5b8f0-a827-4200-b88e-c16e5a3959ce",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-15-r3",
+        "title": "nemotron-quality \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "041415af-83df-41cc-8972-3011ebe669bc",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-30-r1",
+        "title": "nemotron-quality \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "1081532e-87e4-4a1b-83af-c26dfe24dcd3",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-30-r2",
+        "title": "nemotron-quality \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "8b596a05-2769-4e52-a391-c2467eb4d3a6",
+        "idempotencyKey": "earlybird-m5max-20261111-quality-qualified-30-r3",
+        "title": "nemotron-quality \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "7b098a40-7c07-4146-9d1c-a28959c8931c",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-15-r1",
+        "title": "nemotron-dual \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "d8d7b18d-6fb5-4d2a-827b-4fb1ca2c2639",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-15-r2",
+        "title": "nemotron-dual \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "23c7d0b3-1683-4d11-b8b0-82415d1948ee",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-15-r3",
+        "title": "nemotron-dual \u00b7 15s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "c425f031-ff19-4257-8342-47a80432ebd2",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-30-r1",
+        "title": "nemotron-dual \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "5c4ce80a-4e9b-48cf-9a0f-09b21fc3a960",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-30-r2",
+        "title": "nemotron-dual \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "d73c43b9-1bce-473c-bd8d-316cc88d519e",
+        "idempotencyKey": "earlybird-m5max-20261111-dual-qualified-30-r3",
+        "title": "nemotron-dual \u00b7 30s \u00b7 nemo \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "7aba29aa-72b1-425a-8399-59d4cd1297c3",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-5-r1",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "b218f93f-2332-44fc-80cf-8acd58351b22",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-5-r2",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "11846059-229f-4f27-828e-13dd00c34cb3",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-5-r3",
+        "title": "earlybird \u00b7 5s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "8b404e04-03d9-4006-96e9-177c4e5e053e",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-15-r1",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "b7d8140f-c650-47e6-9966-ad890870e9dd",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-15-r2",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "fe2aeff6-a850-415d-b242-099423d51eb9",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-15-r3",
+        "title": "earlybird \u00b7 15s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "f63b371f-72b0-495f-b441-1e954900b6a8",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-30-r1",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "e76680d8-7c5e-4d81-8ded-a51512404065",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-30-r2",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "e6f52ce9-faf7-44d1-8208-2f568f5e3364",
+        "idempotencyKey": "earlybird-m5max-20261111-gpu-qualified-30-r3",
+        "title": "earlybird \u00b7 30s \u00b7 mlx \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "8661ac73-735f-4e9d-853c-657ce63b4b20",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-5-r1",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "0b07dcce-9701-4257-8b20-bde27e42b757",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-5-r2",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "89a904ed-aa61-4909-9fad-117c4df38e8d",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-5-r3",
+        "title": "earlybird \u00b7 5s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "b1541b14-4d7c-4f25-99d9-ceb985cbb79b",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-15-r1",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "9e44cb48-789b-422f-a467-928d04910bc3",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-15-r2",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "b0d8ebcf-9fe6-4037-9457-a6aa2924d6f5",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-15-r3",
+        "title": "earlybird \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "0ba15daf-a47c-4a3b-91ca-5ae974eb5ec1",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-30-r1",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "8fb33d4a-fe84-4e26-aea1-f9956c8ad200",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-30-r2",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "c400cdd8-3858-4908-b6d4-de25c55bdb86",
+        "idempotencyKey": "earlybird-m5max-20261111-ane-qualified-30-r3",
+        "title": "earlybird \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "d0fcb17f-7963-4a35-b421-1f3b56c9823f",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-15-r1",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "be79830d-6f28-485e-afce-21f7043b3c54",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-15-r2",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "b01803eb-6a5a-4b29-a445-488b197ea62b",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-15-r3",
+        "title": "earlybird-quality \u00b7 15s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "a42f91fb-38bd-45f9-99ab-90b1a58ed6a0",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-30-r1",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "c4de68a3-0dd9-4c81-931e-8dda0db9a04c",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-30-r2",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "081c0fb4-d57d-49df-a3bc-6a1225b89a42",
+        "idempotencyKey": "earlybird-m5max-20261111-mixed-qualified-30-r3",
+        "title": "earlybird-quality \u00b7 30s \u00b7 ane \u00b7 default buffer policy \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "481f6abc-b5fb-4575-b9be-cf1701533ace",
+        "idempotencyKey": "earlybird-m5max-20261111-official-5-r1",
+        "title": "Earlybird official streaming \u00b7 5s \u00b7 CPU one thread \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "149a9381-293c-4d5f-9d45-e0ac65f6e0e2",
+        "idempotencyKey": "earlybird-m5max-20261111-official-5-r2",
+        "title": "Earlybird official streaming \u00b7 5s \u00b7 CPU one thread \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "922bef46-503f-497e-817b-14a8875023ca",
+        "idempotencyKey": "earlybird-m5max-20261111-official-5-r3",
+        "title": "Earlybird official streaming \u00b7 5s \u00b7 CPU one thread \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "9847ae9d-c71e-4fa1-883b-bebdf08a3f15",
+        "metricCount": 2
+      },
+      {
+        "id": "a38626fd-ebf9-4d97-9d3c-1695501e7c98",
+        "idempotencyKey": "earlybird-m5max-20261111-official-15-r1",
+        "title": "Earlybird official streaming \u00b7 15s \u00b7 CPU one thread \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "a0b9295d-e01c-4ebe-aa38-ddebe5f354a8",
+        "idempotencyKey": "earlybird-m5max-20261111-official-15-r2",
+        "title": "Earlybird official streaming \u00b7 15s \u00b7 CPU one thread \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "e9cac25b-c7ad-4653-8470-813bbb65239e",
+        "idempotencyKey": "earlybird-m5max-20261111-official-15-r3",
+        "title": "Earlybird official streaming \u00b7 15s \u00b7 CPU one thread \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "67356a9d-5290-45a6-89c0-641dd97a2c65",
+        "metricCount": 2
+      },
+      {
+        "id": "1d535b60-55cb-49ca-8892-d9eb1f91162e",
+        "idempotencyKey": "earlybird-m5max-20261111-official-30-r1",
+        "title": "Earlybird official streaming \u00b7 30s \u00b7 CPU one thread \u00b7 pass 1",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "60a7642b-e4a1-4e73-82c1-a6069db4d769",
+        "idempotencyKey": "earlybird-m5max-20261111-official-30-r2",
+        "title": "Earlybird official streaming \u00b7 30s \u00b7 CPU one thread \u00b7 pass 2",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      },
+      {
+        "id": "a2b58dd0-5cba-4134-87c0-32ef597320b6",
+        "idempotencyKey": "earlybird-m5max-20261111-official-30-r3",
+        "title": "Earlybird official streaming \u00b7 30s \u00b7 CPU one thread \u00b7 pass 3",
+        "kind": "stt",
+        "inputId": "86fa272b-37c4-4ef2-bbe6-1187d6baee42",
+        "metricCount": 2
+      }
+    ]
+  }
+}

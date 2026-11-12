@@ -23,6 +23,8 @@ let package = Package(
     .executable(name: "ming-tiny-bench", targets: ["MingTinyBench"]),
     .library(name: "GladeMOSS", targets: ["GladeMOSS"]),
     .library(name: "GladeMingTiny", targets: ["GladeMingTiny"]),
+    .library(name: "GladeEarlybird", targets: ["GladeEarlybird"]),
+    .executable(name: "earlybird-bench", targets: ["EarlybirdBench"]),
     .executable(name: "moss-tts-bench", targets: ["MOSSTTSBench"]),
     .executable(name: "moss-local-bench", targets: ["MOSSLocalBench"]),
     .executable(name: "moss-nano-bench", targets: ["MOSSNanoBench"]),
@@ -85,6 +87,16 @@ let package = Package(
         .product(name: "MLXFast", package: "mlx-swift"),
         .product(name: "MLXNN", package: "mlx-swift"),
       ]),
+    .target(
+      name: "GladeEarlybird",
+      dependencies: [
+        "Glade", .product(name: "MLX", package: "mlx-swift"),
+        .product(name: "MLXNN", package: "mlx-swift"),
+      ]),
+    .executableTarget(
+      name: "EarlybirdBench",
+      dependencies: ["Glade", "GladeEarlybird", .product(name: "MLX", package: "mlx-swift")]),
+    .testTarget(name: "GladeEarlybirdTests", dependencies: ["Glade", "GladeEarlybird"]),
     .executableTarget(
       name: "MOSSTTSBench",
       dependencies: ["Glade", "GladeMOSS", .product(name: "MLX", package: "mlx-swift")]),
