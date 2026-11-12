@@ -59,14 +59,22 @@ preparation. Measurements were made September 30, 2026.
 | iPhone 15 Pro Max | 20 seconds | 0.218 s | 91.6× |
 | iPhone 15 Pro Max | 18 min 15 s | 3.447 s | 317.7× |
 
-The Mac timing includes frontend, encoder and decoding; file reading and
+On a MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+measured November 9, 2026, the full
+recording took **2.313 s (473.6×)**, the median of three warm Release Glade CLI
+passes in Automatic power mode. This CLI measurement includes audio reading and native VAD/chunk planning
+as well as transcription; preparation is excluded. Its timing boundary is
+broader than the M3 inference-only rows above. The Core AI runtime requested
+Neural Engine execution; this measurement did not include a hardware trace.
+
+The M3 Mac timing includes frontend, encoder and decoding; file reading and
 chunk planning are excluded. Native VAD analysis took another **0.325 s** for
 the full recording, yielding about **2.79 s / 393×** including that analysis.
 Phone timing includes bounded file reading, VAD, inference and text delivery.
 Phone runs stayed in nominal thermal state and foreground throughout. This is
 one recording, not a general speed or accuracy ranking.
 
-Peak measured full-recording memory was **1.27 GB** on Mac (combined client and
+Peak measured full-recording memory was **1.27 GB** on the M3 Mac (combined client and
 separately attributed ANE allocations) and **1.14 GB** on iPhone (client
 footprint, which already includes its ANE allocation).
 
@@ -82,7 +90,7 @@ fully observable, and OS updates or eviction can cause recompilation.
 
 ## Qualification
 
-- The packaged Mac bundle and all three phone runs returned identical tokens
+- The packaged M3 Mac bundle and all three phone runs returned identical tokens
   and native-VAD boundaries for the complete recording, consuming every sample.
 - A separate complete phone trace recorded **278 ANE prediction intervals**
   and **zero app GPU intervals**. All 39 encoder and 39 transcription

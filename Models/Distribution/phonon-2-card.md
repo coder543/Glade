@@ -163,3 +163,21 @@ Source revision: `9c7fef3584499a88fe8d394427f45851bbb8b446`.
 Tokenizer/configuration revision: `541d1f99c6b0c3cd0b11a95167540bb8edefd82b`.
 These identify conversion provenance; consumers should resolve a consistent
 current repository snapshot and honor its runtime metadata.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. Three-pass warm medians on the full
+18-minute 15-second JFK recording using the Release Glade CLI benchmark:
+
+| Variant | Processing | RTFx |
+| --- | ---: | ---: |
+| LUT6 | 1.897 s | 577.4× |
+| LUT4 | 4.061 s | 269.7× |
+| Size-focused | 3.368 s | 325.3× |
+
+The timer includes bounded audio reading, chunk planning, the frontend,
+transcription and cleanup; preparation and warmup are excluded. This is broader
+than the M3 inference timing above. Each bundle uses its declared scheduling.
+ANE was requested; no new placement trace, peak memory measurement or
+transcript-quality qualification was collected for these timing runs.

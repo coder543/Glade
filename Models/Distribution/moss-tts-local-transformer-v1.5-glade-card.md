@@ -115,6 +115,22 @@ First observed complete preparation takes **86 seconds** without a cache purge;
 reopening the same assets takes **2.56 seconds**. These are separate from
 inference and are not a pristine-cache startup guarantee.
 
+## Measured iPhone performance
+
+On an iPhone 15 Pro Max running iOS 27.0.1, the Release Glade runtime completed
+one-lane phased synthesis with a 256 MiB KV budget. Three warm full-pipeline passes
+produced 8.56 seconds of stereo audio in a median **15.46 seconds: 0.55× RTFx**.
+Preparation and WAV writing were excluded; first observed preparation took **64.17 seconds**.
+The sampled task footprint peaked at **3.03 GB**. Clean mapped pages and compiler/service
+allocations are not included in a complete resident-memory measure.
+
+Instruments confirmed **all 161 codec calls on ANE**, across all 23 groups and seven
+codec blocks, with no GPU activity inside codec intervals. Language generation used
+GPU through MLX as intended. The capture was gated until recording was ready;
+traced timing was kept separate from the warm performance median. Cohere recovered
+the intended short English text exactly from the phone output. This is an
+intelligibility control, not a broad quality evaluation.
+
 ## Numerical and functional checks
 
 The codec splits input-channel projections into reductions of 256 channels and
@@ -147,3 +163,44 @@ Codec and voice-encoder source revision: `f6e20e543b33d2c252a7ef71bdf8aa71e5ff91
 Original weights and source use Apache-2.0; see `LICENSE`, `NOTICE` and the upstream cards.
 Core AI assets omit authoring source locations while retaining their graph signatures
 and operation statistics. No compiled device specialization cache is distributed.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. Three warm measured passes after
+one complete warmup, using the Release Glade CLI benchmark.
+
+The single-lane control uses the 15-word Sunlight passage and the Kokoro Adam
+encoded reference voice, seed 42. Language generation uses MLX on GPU and
+requests ANE for the codec. Both delivery modes keep the models resident.
+
+> Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.
+
+| Delivery | Generated audio | Generation | RTFx | WPM |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 5.68 s | 1.634 s | 3.48× | 551 |
+| Streaming | 5.68 s | 1.680 s | 3.38× | 536 |
+
+A separate throughput sweep submits eight independent English requests, 201
+source words total, using the same voice and seed. Complete resident generation,
+1 GiB KV allowance; the table shows requested lane caps and actual peak lanes.
+
+| Lane cap | Peak lanes | Generated audio | Generation | Aggregate RTFx | WPM |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 65.28 s | 18.336 s | 3.56× | 658 |
+| 2 | 2 | 65.36 s | 14.798 s | 4.42× | 815 |
+| 4 | 4 | 65.28 s | 12.346 s | 5.29× | 977 |
+| 8 | 7 | 67.92 s | 12.844 s | 5.29× | 939 |
+
+Four lanes give the best word throughput in this sweep. The eight-lane cap
+admits at most seven lanes under the KV allowance. Output durations vary with
+batch-dependent numerical rounding and sampling, so WPM provides a second view
+using the same source text. These are aggregate processing rates, not the rate
+of the sequence currently playing.
+
+Timing includes text processing, language generation, codec and host work;
+preparation, reference encoding, warmup and WAV writing are excluded. Streaming
+consumes generated PCM immediately without playback waits. WPM is source words
+multiplied by 60 and divided by generation seconds. The earlier M3 controls use
+different text/request structures and are not a direct hardware speedup test.
+No new M5 placement trace or independent transcript-quality score is claimed.

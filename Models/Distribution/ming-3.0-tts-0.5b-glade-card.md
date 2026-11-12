@@ -44,17 +44,21 @@ encode it once and reuse the resulting conditioning. No voice recording is
 included in this repository.
 
 The common TTS session interface supports ordered offline and online requests.
-Online output arrives after each complete normalized fragment; it is not
-incremental playback of unfinished latent frames. The language graph supports
-512 prompt/output positions, with 32-position prefill blocks. AudioVAE preserves
-its native 64-position causal window. The default text fragment target is 50
-characters, as recorded in the runtime metadata.
+Online output arrives after each complete prose unit; it does not stream
+unfinished latent frames. The language graph supports 512 prompt/output
+positions, with 32-position prefill blocks. AudioVAE preserves its native
+64-position causal window.
 
-Glade automatically batches independent native fragments and application jobs,
-using up to four occupied lanes. Native fragment boundaries are unchanged:
-upstream starts each fragment with a fresh language cache and the original
-voice conditioning. Autoregressive steps within each fragment remain
-sequential. Completed lanes are removed; outputs retain their source order.
+The host groups literal prose at clause and paragraph boundaries, preserving
+numerals, punctuation and controls while folding whitespace in spoken prompts.
+Further splitting fits the prompt budget; a soft grouping target does not cut
+an otherwise long clause. Paragraph boundaries retain their pause.
+
+Glade batches independent application jobs using up to four occupied lanes.
+Fragments within each job remain sequential so their random-number stream
+continues correctly. Ordinary reference-conditioned speech resets its language
+cache per fragment and reuses the fixed reference conditioning. Completed lanes
+are removed and outputs retain their source order.
 
 ## Representation and sampler
 
@@ -144,3 +148,22 @@ Weights and upstream implementation use MIT. `LICENSE`, `NOTICE` and
 `CODE-LICENSE` retain the source, WeTextProcessing and OpenFst notices.
 Core AI assets omit authoring debug locations; their graph signatures and
 operation statistics are preserved. Device specialization caches are not included.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. Four independent ordered requests
+each contain the three-sentence Sunlight passage above, for 60 source words in
+total. Unconditioned voice, seed 1895, complete resident rendering, one full
+warmup and three measured passes at each real lane cap:
+
+| Lane cap / observed lanes | Generated audio | Generation | RTFx | WPM |
+| --- | ---: | ---: | ---: | ---: |
+| 1 / 1 | 24.40 s | 10.589 s | 2.30× | 340 |
+| 4 / 4 | 24.40 s | 3.715 s | 6.57× | 969 |
+
+The timer includes the full native text, language, flow and waveform pipeline;
+preparation, warmup and WAV writing are excluded. WPM uses all 60 source words.
+These requests are distinct from the earlier one-request/four-paragraph workload,
+so the figures do not isolate hardware scaling. ANE was requested; no new
+placement trace or transcript-quality qualification was collected for this run.

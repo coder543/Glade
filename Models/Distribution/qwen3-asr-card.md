@@ -71,15 +71,21 @@ lanes, one warmup and the median of three warmed measurements. The M3 is a
 | iPhone 15 Pro Max | 60.109 s | **18.2×** | 59.71–66.04 s |
 | iPhone Duo | 27.655 s | **39.6×** | 27.48–35.19 s |
 
-Measured October 24–25, 2026. Mac timing includes CPU features, encoder,
+On a MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+the full recording took **24.697 s (44.3×)**, the median of three warm Release
+Glade CLI passes in Automatic power mode measured November 9, 2026. This measurement includes bounded
+audio reading and chunk planning as well as transcription; preparation is
+excluded. A new hardware placement trace was not collected for this run.
+
+The table was measured October 24–25, 2026. M3 timing includes CPU features, encoder,
 prefill, generation and text decoding, and excludes file I/O and preparation.
 Phone timing additionally includes bounded audio reading, chunking and output
-delivery; preparation is excluded. Mac and Duo runs remained in the nominal
+delivery; preparation is excluded. M3 and Duo runs remained in the nominal
 thermal state. The 15 Pro Max remained in the serious thermal state after initial
 compilation, including after a two-minute idle cooldown. Its result reflects
 that condition.
 
-Peak full-recording memory was **3.42 GB** on Mac, combining simultaneous
+Peak full-recording memory was **3.42 GB** on M3, combining simultaneous
 client and separately attributed ANE allocations, and **5.12 GB** client
 footprint on Duo, which already includes its ANE allocation. The 15 Pro Max client footprint peaked at **3.27 GB**.
 These are task-attributed memory measurements, not physical residency or an
@@ -92,7 +98,7 @@ observed preparations; the unchanged audio and head assets were already
 cached. The complete observed load was **357.9 seconds**, and a subsequent
 cached load took **0.95 seconds**. The same two-layer layout required
 **270.4 seconds** for all 17 assets on the 15 Pro Max; its subsequent
-cached load took **0.43 seconds**. A cached Mac load took **0.16 seconds**.
+cached load took **0.43 seconds**. A cached M3 load took **0.16 seconds**.
 
 In the Duo comparison, four seven-layer text assets took **532.2 seconds**
 across their first observed preparations. Splitting to two layers reduced
@@ -102,7 +108,7 @@ history, quantization and chunking policy remain the same.
 
 These are observed preparation intervals rather than guaranteed clean-device
 compile times. Core AI can reuse related backend caches and the OS can evict
-them. The Mac's 73.85-second observed preparation reused related caches and
+them. The M3's 73.85-second observed preparation reused related caches and
 must not be read as a cold compilation result.
 
 ## Qualification
@@ -111,7 +117,7 @@ must not be read as a cold compilation result.
   reference, including the tied embedding/head values. Layer checks compared
   hidden states, KV updates and vocabulary decisions, including the compact
   512-to-1,024-position cache transition.
-- Full-recording repetitions returned stable token sequences on each device.
+- The earlier M3 and phone full-recording repetitions returned stable token sequences.
   Whisper-normalized transcripts matched the previously qualified reference
   using the same cuts. Case and punctuation can differ across layouts or
   devices without changing that normalized text.

@@ -1,0 +1,1769 @@
+{
+  "measuredDate": "2026-11-09",
+  "hardware": "M5 Max, 18-core CPU, 40-core GPU, 64 GB",
+  "runtimeRevision": "0b55cd6817371c0609530c208b436c97822b48f4",
+  "results": [
+    {
+      "label": "Bark Pro (published)",
+      "kind": "stt",
+      "powerMode": "Automatic",
+      "processingSeconds": 3.333723166667369,
+      "audioSeconds": 1095.320125,
+      "rtfx": 328.557612687127,
+      "samples": [
+        {
+          "seconds": 3.328107000000273,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.333723166667369,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.335757041666511,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "5a89e15d91131409939f9a88372f125e1427a1b080902026692d295af4a2241f",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Bark Plus",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 3.1213982500003112,
+      "audioSeconds": 1095.320125,
+      "rtfx": 350.90688123500126,
+      "samples": [
+        {
+          "seconds": 3.1031239583335264,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.1437337500001377,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.1213982500003112,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "500bc0608ec3eb51d69fc5a1341595abc96cca31e5cd11d83ebba23c9324ea6a",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet Ultra",
+      "kind": "stt",
+      "powerMode": "Automatic",
+      "processingSeconds": 2.3127645833328643,
+      "audioSeconds": 1095.320125,
+      "rtfx": 473.59775953571676,
+      "samples": [
+        {
+          "seconds": 2.3127645833328643,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.315709041666196,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.309649416666616,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "54af42a536c089e0565c9a748c3f142ac121b9cbf4b8093afd92e894773bac98",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Cohere Transcribe",
+      "kind": "stt",
+      "powerMode": "Automatic",
+      "processingSeconds": 8.873703833332911,
+      "audioSeconds": 1095.320125,
+      "rtfx": 123.43437932710496,
+      "samples": [
+        {
+          "seconds": 8.873703833332911,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 8.873899000000165,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 8.804069374999926,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "1abf9789e85500411fd92d5df26fc5adb37c2eeab584fc26f4b5920dc0a07843",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Qwen3-ASR 1.7B",
+      "kind": "stt",
+      "powerMode": "Automatic",
+      "processingSeconds": 24.69733883333356,
+      "audioSeconds": 1095.320125,
+      "rtfx": 44.34972255074161,
+      "samples": [
+        {
+          "seconds": 24.514540416666932,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 24.69733883333356,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 24.720503624999765,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "23a6ea98fed307d96719d69d420dbe8b8a03f944b2bf0a406b1e67b154354274",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet V2 Fast",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 1.7196687499999825,
+      "audioSeconds": 1095.320125,
+      "rtfx": 636.936692022816,
+      "samples": [
+        {
+          "seconds": 1.7196687499999825,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.7178017083333543,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.7203472083328961,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "1c778b555cefdacf3091f6102a50409959df27cf209e5cd82f7c4d070992ec2e",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet V2 Quality",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 4.621006625000518,
+      "audioSeconds": 1095.320125,
+      "rtfx": 237.0306329088799,
+      "samples": [
+        {
+          "seconds": 4.569082874999367,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 4.621006625000518,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 4.872800458333586,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "b404aa411b3f64476ae3b8c55cc498035c83da2251917948973f72d3663f5922",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet V3 Fast",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 1.8468106666668973,
+      "audioSeconds": 1095.320125,
+      "rtfx": 593.0873937266244,
+      "samples": [
+        {
+          "seconds": 1.8468106666668973,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.8387522916673333,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.8496939583337735,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "137d2707693f7f877b86d09a1890fc1ac6607258790f48e14eb7dc916b4e3c8f",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet V3 Quality",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 6.144569083333408,
+      "audioSeconds": 1095.320125,
+      "rtfx": 178.25824889347527,
+      "samples": [
+        {
+          "seconds": 6.041877666666551,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 6.144569083333408,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 6.158246583333494,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "f906e0d040544c1fb4233898faae80e76cc17e07782771eeb2a4bc4dfbbd58c8",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Granite 5 TurboCTC",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 2.349738249999973,
+      "audioSeconds": 1095.320125,
+      "rtfx": 466.1455908972042,
+      "samples": [
+        {
+          "seconds": 2.3417849166662563,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.349738249999973,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.349879958333986,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "60d2884de308547361ba2236392fe030169a590b495ddc596316e38c0c0e0715",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Granite 4.1 NAR",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 12.82532316666584,
+      "audioSeconds": 1095.320125,
+      "rtfx": 85.40292597435945,
+      "samples": [
+        {
+          "seconds": 13.086199458333795,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 12.82532316666584,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 12.757665958333746,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "ce471d95bdf3d7189e412451924a8434806d8db3ec0624f5c90a729ac6ac12fc",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Fast TDT",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 0.6065142083334649,
+      "audioSeconds": 1095.320125,
+      "rtfx": 1805.9265717939898,
+      "samples": [
+        {
+          "seconds": 0.606680333334225,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.6065142083334649,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5997565833331464,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "789edc4cd10309b0321375201212c9f5d21957b734a566e6abff436d6f5a0055",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Quality TDT",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 2.107583375000104,
+      "audioSeconds": 1095.320125,
+      "rtfx": 519.7042916510698,
+      "samples": [
+        {
+          "seconds": 2.107583375000104,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.1054431250013295,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 2.111935708333476,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "b57d8664d279e02d9d1f76f356bd2da9cab0cfbb39c73e568f9b358b8ffd8b25",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Core ML TDT",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 0.5853848333335918,
+      "audioSeconds": 1095.320125,
+      "rtfx": 1871.1112120252226,
+      "samples": [
+        {
+          "seconds": 0.5853848333335918,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5845266249998531,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5858623333333526,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "f1726899c90ee5c760ea8d70c84febc6a804809242cd00127b442e200dc87e65",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Phonon-2 LUT4",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 4.0605479583337,
+      "audioSeconds": 1095.320125,
+      "rtfx": 269.74687560382347,
+      "samples": [
+        {
+          "seconds": 4.03385737499957,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 4.0605479583337,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 4.064279083333531,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "a72ad19dd17649bcfdf7217caf3dfc4f20953f03a17ca536a269fc4024d33491",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Phonon-2 LUT6",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 1.8970308749994729,
+      "audioSeconds": 1095.320125,
+      "rtfx": 577.3865567687739,
+      "samples": [
+        {
+          "seconds": 1.8970397083339776,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.8970308749994729,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 1.8966900416671706,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "d3436d2363d732aef6da0eafab4fba622187a6ed22bda4d311127760f53fb662",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Phonon-2 size-focused",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 3.367517416665578,
+      "audioSeconds": 1095.320125,
+      "rtfx": 325.26041872251267,
+      "samples": [
+        {
+          "seconds": 3.3681584166661196,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.367517416665578,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 3.362074083333937,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "107530a6885a0f486d1fa2965472f2ccbe1ba597d9e5320f809d0eab95b5ec01",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Nemotron English 1.12 s",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 9.333639708333067,
+      "audioSeconds": 1095.320125,
+      "rtfx": 117.35187549848308,
+      "samples": [
+        {
+          "seconds": 9.333639708333067,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 9.30071449999923,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 9.376217458333485,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "d62dea68370fa3d887005cf5f4a35e725c453f1fc7cc9fe8ed23dbca49912ca3",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Nemotron multilingual 1.12 s",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 10.620587333332878,
+      "audioSeconds": 1095.320125,
+      "rtfx": 103.13178458241389,
+      "samples": [
+        {
+          "seconds": 10.62737987500077,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 10.614864458333614,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 10.620587333332878,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "1377a7c394d4ce5eb14c1957bdb48ecb6304da5f64d19439c504888a2187b742",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Fast CTC",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 0.5438315416668047,
+      "audioSeconds": 1095.320125,
+      "rtfx": 2014.0798042771155,
+      "samples": [
+        {
+          "seconds": 0.5438315416668047,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5534226666677569,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5379033333338157,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "31dcbabc9d4a70a7238215a180cb8a95ef2c3e9d03f5a7eb788c032d91b7e928",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Quality CTC",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 0.9875547916672076,
+      "audioSeconds": 1095.320125,
+      "rtfx": 1109.1233967391936,
+      "samples": [
+        {
+          "seconds": 0.9879433750011231,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.9863152500001888,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.9875547916672076,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "e2a26c245425c0ce2b94335dbb2fff4a9e635608694f14dbbaa1e54b675ee3bf",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Parakeet 110M Core ML CTC",
+      "kind": "stt",
+      "powerMode": "High Power",
+      "processingSeconds": 0.5406354999995528,
+      "audioSeconds": 1095.320125,
+      "rtfx": 2025.9863161055941,
+      "samples": [
+        {
+          "seconds": 0.5413442083336122,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5406354999995528,
+          "audioSeconds": 1095.320125
+        },
+        {
+          "seconds": 0.5388872500006983,
+          "audioSeconds": 1095.320125
+        }
+      ],
+      "reportSha256": "cb13650f6f669ec2385908832effe2819068641d8b1a7e99ee2415de71e3bc73",
+      "batchSize": 1,
+      "mode": "ASR"
+    },
+    {
+      "label": "Kokoro",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.09383795833309705,
+      "audioSeconds": 6.125,
+      "rtfx": 65.27209360478686,
+      "samples": [
+        {
+          "seconds": 0.09397399999943445,
+          "audioSeconds": 6.125,
+          "firstAudioSeconds": 0.09397079166592448
+        },
+        {
+          "seconds": 0.09383795833309705,
+          "audioSeconds": 6.125,
+          "firstAudioSeconds": 0.09383404166510445
+        },
+        {
+          "seconds": 0.09310641666706942,
+          "audioSeconds": 6.125,
+          "firstAudioSeconds": 0.09310345833364408
+        }
+      ],
+      "reportSha256": "04869e3a9325d471d84dcdce4a6619bb2a43221473f0e30fc89a95db59884607",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 9591.001509274804,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.0",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.09315199999946344,
+      "audioSeconds": 6.9,
+      "rtfx": 74.07248368300996,
+      "samples": [
+        {
+          "seconds": 0.09363350000057835,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.031728625001051114
+        },
+        {
+          "seconds": 0.09315199999946344,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.03134324999882665
+        },
+        {
+          "seconds": 0.09276829166628886,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.031242083332472248
+        }
+      ],
+      "reportSha256": "380b7a771d9ccecebf1af0c5d7b781736a5f77ea4f12a74b9af486fd99e78ebe",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 9661.62830647956,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.1",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.07317358333239099,
+      "audioSeconds": 6.9,
+      "rtfx": 94.2963250638793,
+      "samples": [
+        {
+          "seconds": 0.07317358333239099,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.023945291666677804
+        },
+        {
+          "seconds": 0.07392079166675103,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.021169624998947256
+        },
+        {
+          "seconds": 0.0693689166673721,
+          "audioSeconds": 6.9,
+          "firstAudioSeconds": 0.020491791667154757
+        }
+      ],
+      "reportSha256": "bebb31981e410b7930c0462631ced83687b29a102ce7ca6159c823ea86fe0a98",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 12299.520660505994,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket original",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.17707191666704603,
+      "audioSeconds": 5.12,
+      "rtfx": 28.91480533091704,
+      "samples": [
+        {
+          "seconds": 0.17487658333448053,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.17486941666720668
+        },
+        {
+          "seconds": 0.17707191666704603,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.17706437500055472
+        },
+        {
+          "seconds": 0.1780325833333336,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.178026833333206
+        }
+      ],
+      "reportSha256": "a4d733b821d734b82b1e944d4127e4359be573a02391ef855073d459e139985c",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 5082.6806245752605,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 18.2M",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.18329350000021805,
+      "audioSeconds": 5.36,
+      "rtfx": 29.242717281265424,
+      "samples": [
+        {
+          "seconds": 0.19245274999957473,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.19244487499963725
+        },
+        {
+          "seconds": 0.17670299999917916,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.17669504166588013
+        },
+        {
+          "seconds": 0.18329350000021805,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.18328700000165554
+        }
+      ],
+      "reportSha256": "b197338044bd8a56506f4a56aeca0ebcc669f10e01802d46f3c16650dde5b672",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 4910.157752451284,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 18.2M REFL",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.18379520833332208,
+      "audioSeconds": 5.36,
+      "rtfx": 29.162893029721232,
+      "samples": [
+        {
+          "seconds": 0.1917752916651807,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.19176779166627966
+        },
+        {
+          "seconds": 0.17895091666650842,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.17894366666587302
+        },
+        {
+          "seconds": 0.18379520833332208,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.18378833333372313
+        }
+      ],
+      "reportSha256": "3bffee419ef03dfd3671632409b1d084f09bcaf069e9e0707857a01dd0592ad1",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 4896.754426632297,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 6.9M",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.10964149999927031,
+      "audioSeconds": 5.44,
+      "rtfx": 49.616249321983055,
+      "samples": [
+        {
+          "seconds": 0.10682829166762531,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.1068204583334591
+        },
+        {
+          "seconds": 0.10964149999927031,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.10963491666552727
+        },
+        {
+          "seconds": 0.11669358333165292,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.11668741666653659
+        }
+      ],
+      "reportSha256": "3c080801c55971783faa6eba97271afea71aecf7bfbca81de71cb2961b3baf35",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 8208.570659886902,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 6.9M REFL",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.11240466666640714,
+      "audioSeconds": 5.52,
+      "rtfx": 49.108281388193355,
+      "samples": [
+        {
+          "seconds": 0.11109745833164197,
+          "audioSeconds": 5.52,
+          "firstAudioSeconds": 0.11108958333170449
+        },
+        {
+          "seconds": 0.11240466666640714,
+          "audioSeconds": 5.52,
+          "firstAudioSeconds": 0.1123980833326641
+        },
+        {
+          "seconds": 0.11860070833245118,
+          "audioSeconds": 5.52,
+          "firstAudioSeconds": 0.1185947916656005
+        }
+      ],
+      "reportSha256": "08846f5fb9f0258da3136a4d230883e63896d280b682d4a48a184a3caf0289c6",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 8006.785008944569,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 1.9M",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.0743705000004411,
+      "audioSeconds": 5.12,
+      "rtfx": 68.8445015156498,
+      "samples": [
+        {
+          "seconds": 0.06707224999991013,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.06706149999990885
+        },
+        {
+          "seconds": 0.07547270833310904,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.0754640000013751
+        },
+        {
+          "seconds": 0.0743705000004411,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.07436558333210996
+        }
+      ],
+      "reportSha256": "dbe396e3773163760106e54b64a5f21c06259b9110a693c3c9e845c4f43bd440",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 12101.572532047814,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 1.9M REFL",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.07266704166795535,
+      "audioSeconds": 5.12,
+      "rtfx": 70.45835199120008,
+      "samples": [
+        {
+          "seconds": 0.06997912499900849,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.06996879166581493
+        },
+        {
+          "seconds": 0.07266704166795535,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.07266129166782775
+        },
+        {
+          "seconds": 0.07721112499893934,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.07720366666580958
+        }
+      ],
+      "reportSha256": "640ad5734f0980f22f5db49f9391c1def2823c1b24dd718d88ec68db5026ce9c",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 12385.257185953138,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Ming 0.5B",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 2.586188791667155,
+      "audioSeconds": 6.1,
+      "rtfx": 2.3586831787588523,
+      "samples": [
+        {
+          "seconds": 2.5839485000014975,
+          "audioSeconds": 6.1,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.583877000000939
+        },
+        {
+          "seconds": 2.5878432916670135,
+          "audioSeconds": 6.1,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.5877707916679356
+        },
+        {
+          "seconds": 2.586188791667155,
+          "audioSeconds": 6.1,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.5861202083324315
+        }
+      ],
+      "reportSha256": "1d14bfacf4643752d0584f653b8276d8ffd7d1b5e3a4f1d0eadac23f3277ec93",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 348.00243621032246,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Ming Tiny",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 6.746461958333384,
+      "audioSeconds": 6.56,
+      "rtfx": 0.9723615193437706,
+      "samples": [
+        {
+          "seconds": 6.663150624999616,
+          "audioSeconds": 6.56,
+          "firstAudioSeconds": 6.661814416665948
+        },
+        {
+          "seconds": 6.7543525000000955,
+          "audioSeconds": 6.56,
+          "firstAudioSeconds": 6.752978750000693
+        },
+        {
+          "seconds": 6.746461958333384,
+          "audioSeconds": 6.56,
+          "firstAudioSeconds": 6.745087458333728
+        }
+      ],
+      "reportSha256": "2cac8336710afc9e6714ed462d1775e4f05dd65a99ef4f504d8c0ed399f1f064",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 133.4032572270417,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 phased"
+    },
+    {
+      "label": "MOSS Nano",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 1.962716874999387,
+      "audioSeconds": 5.76,
+      "rtfx": 2.9347075339135698,
+      "samples": [
+        {
+          "seconds": 1.960501416666375,
+          "audioSeconds": 5.76,
+          "firstAudioSeconds": 1.9604947916668607
+        },
+        {
+          "seconds": 1.9656626249998226,
+          "audioSeconds": 5.76,
+          "firstAudioSeconds": 1.9656554166667775
+        },
+        {
+          "seconds": 1.962716874999387,
+          "audioSeconds": 5.76,
+          "firstAudioSeconds": 1.9627097916672938
+        }
+      ],
+      "reportSha256": "999b68fbc89e0bdf586991f573c5791ef0a7cf97368ff63be1946792ab3c87a7",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 458.5480521739953,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "MOSS Local 4B",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 1.6342306249989633,
+      "audioSeconds": 5.68,
+      "rtfx": 3.475641634119788,
+      "samples": [
+        {
+          "seconds": 1.6611936666668043,
+          "audioSeconds": 5.68,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.6611822083323204
+        },
+        {
+          "seconds": 1.6342306249989633,
+          "audioSeconds": 5.68,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.6342236666660028
+        },
+        {
+          "seconds": 1.6313682500003779,
+          "audioSeconds": 5.68,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.6313612083340558
+        }
+      ],
+      "reportSha256": "d11cf218928e838c551ee7530be0790c118ac8ff86d3abc8f1bae9b2c77ea86b",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 550.717864561234,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 113246208
+    },
+    {
+      "label": "MOSS v1.5 8B",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 1.4482794583345822,
+      "audioSeconds": 6.4,
+      "rtfx": 4.419036645979598,
+      "samples": [
+        {
+          "seconds": 1.4470739999997022,
+          "audioSeconds": 6.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.4470475416674162
+        },
+        {
+          "seconds": 1.4482794583345822,
+          "audioSeconds": 6.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.448252500000308
+        },
+        {
+          "seconds": 1.4526695416680013,
+          "audioSeconds": 6.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.4526414583342557
+        }
+      ],
+      "reportSha256": "877660acdd522ac6633f4c0cfc4a6da7ec925f02fca8f1228230bea2305b14c1",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 621.4270283408808,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 113246208
+    },
+    {
+      "label": "Pocket 18.2M CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.07625037499929022,
+      "audioSeconds": 5.36,
+      "rtfx": 70.29473625604982,
+      "samples": [
+        {
+          "seconds": 0.07654366666611168,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.07653491666678747
+        },
+        {
+          "seconds": 0.07625037499929022,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.07624316666624509
+        },
+        {
+          "seconds": 0.07441675000154646,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.0744102083335747
+        }
+      ],
+      "reportSha256": "c5c19790e734aa58a3d8ad816ccba5ed7afcd4dca43c16c89fe7ab9318e54a49",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 11803.220640008363,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 18.2M REFL CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.0768797499986249,
+      "audioSeconds": 5.36,
+      "rtfx": 69.71926937972445,
+      "samples": [
+        {
+          "seconds": 0.07700379166817584,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.0769976666670118
+        },
+        {
+          "seconds": 0.0768797499986249,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.0768712916651566
+        },
+        {
+          "seconds": 0.07630570833316597,
+          "audioSeconds": 5.36,
+          "firstAudioSeconds": 0.07629762499891513
+        }
+      ],
+      "reportSha256": "06051c717aa63ff94e9241eb22650bca2ca40f16bd5b36691a5c2130b78f950b",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 11706.593739132837,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 6.9M CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.11271291666707839,
+      "audioSeconds": 5.44,
+      "rtfx": 48.264211067026146,
+      "samples": [
+        {
+          "seconds": 0.11271291666707839,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.11270612500084098
+        },
+        {
+          "seconds": 0.11246483333343349,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.11245658333427855
+        },
+        {
+          "seconds": 0.11311483333338401,
+          "audioSeconds": 5.44,
+          "firstAudioSeconds": 0.11310945833247388
+        }
+      ],
+      "reportSha256": "fc9dbeb180d408c132f19add101044c2238503643743a699e4b14eddcc77e88d",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 7984.8878603535895,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 6.9M REFL CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.11706991666687827,
+      "audioSeconds": 5.68,
+      "rtfx": 48.51801523155095,
+      "samples": [
+        {
+          "seconds": 0.11706991666687827,
+          "audioSeconds": 5.68,
+          "firstAudioSeconds": 0.11706341666649678
+        },
+        {
+          "seconds": 0.1169394166663551,
+          "audioSeconds": 5.68,
+          "firstAudioSeconds": 0.11693229166667152
+        },
+        {
+          "seconds": 0.11740304166596616,
+          "audioSeconds": 5.68,
+          "firstAudioSeconds": 0.11739579166714975
+        }
+      ],
+      "reportSha256": "9e34d23087ce8e04b1c9765ad74bc13d549ff0a8b127413a67679c947123cf6f",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 7687.713681055608,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 1.9M CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.0516299999999319,
+      "audioSeconds": 5.12,
+      "rtfx": 99.16715088140138,
+      "samples": [
+        {
+          "seconds": 0.0516299999999319,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.051623499999550404
+        },
+        {
+          "seconds": 0.05172683333330497,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.0517214999999851
+        },
+        {
+          "seconds": 0.0514845833331492,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.05147695833329635
+        }
+      ],
+      "reportSha256": "f95dfdc22b14ca98e8bf5982fd5846695257d6b724fde0f0fa4f143544e1a103",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 17431.725740871338,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Pocket 1.9M REFL CPU",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 0.05146729166517616,
+      "audioSeconds": 5.12,
+      "rtfx": 99.48065721640252,
+      "samples": [
+        {
+          "seconds": 0.05174662500030536,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.051741375000347034
+        },
+        {
+          "seconds": 0.051244583333755145,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.05123750000166183
+        },
+        {
+          "seconds": 0.05146729166517616,
+          "audioSeconds": 5.12,
+          "firstAudioSeconds": 0.051461958331856295
+        }
+      ],
+      "reportSha256": "62376896124ac4ebb65e7e6708dcd47308c25d9a2ca05286604ae14effe890ec",
+      "sourceWords": 15,
+      "sourceWordsPerMinute": 17486.834276320755,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Kokoro long JFK",
+      "kind": "tts",
+      "powerMode": "Automatic",
+      "processingSeconds": 5.755510375000085,
+      "audioSeconds": 732.6249999999998,
+      "rtfx": 127.29105713756773,
+      "samples": [
+        {
+          "seconds": 5.736623166667414,
+          "audioSeconds": 732.6249999999998,
+          "firstAudioSeconds": 0.17375008333328879
+        },
+        {
+          "seconds": 5.755510375000085,
+          "audioSeconds": 732.6249999999998,
+          "firstAudioSeconds": 0.17034804166723916
+        },
+        {
+          "seconds": 5.904990999999427,
+          "audioSeconds": 732.6249999999998,
+          "firstAudioSeconds": 0.17287729166582722
+        }
+      ],
+      "reportSha256": "e1ad83e7053a614d61513e39a8bcbb7eeb33c89b3460653cf721046c29756d1c",
+      "sourceWords": 2201,
+      "sourceWordsPerMinute": 22944.96776056946,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.0 long JFK",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 4.350785624999844,
+      "audioSeconds": 748.6750000000002,
+      "rtfx": 172.0781175009116,
+      "samples": [
+        {
+          "seconds": 4.337312000000566,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07148345833320491
+        },
+        {
+          "seconds": 4.350785624999844,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07217354166641599
+        },
+        {
+          "seconds": 4.376884166666969,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07232137499977398
+        }
+      ],
+      "reportSha256": "572b7cc4171a3ecc9d0a24a15a29ab0c525c331dc23bf9c8a5188c83bf7a883c",
+      "sourceWords": 2201,
+      "sourceWordsPerMinute": 30353.13880812152,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.0 long JFK",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 4.37798920833302,
+      "audioSeconds": 748.6750000000002,
+      "rtfx": 171.00887288049498,
+      "samples": [
+        {
+          "seconds": 4.392720916665894,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07208620833262103
+        },
+        {
+          "seconds": 4.37711654166651,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07169679166690912
+        },
+        {
+          "seconds": 4.37798920833302,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.07317120833249646
+        }
+      ],
+      "reportSha256": "110604b0fc06a23796d182eddd721a6fb26994a6e045f8fb57625988c858f249",
+      "sourceWords": 2201,
+      "sourceWordsPerMinute": 30164.533011785035,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.1 long JFK",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 5.262063000000126,
+      "audioSeconds": 748.6750000000002,
+      "rtfx": 142.2778480607287,
+      "samples": [
+        {
+          "seconds": 5.248785208334084,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.06267191666756844
+        },
+        {
+          "seconds": 5.280666666667457,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.06708945833361213
+        },
+        {
+          "seconds": 5.262063000000126,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.06754174999969109
+        }
+      ],
+      "reportSha256": "370329c1655d1adcc99e86b608deebdc65a856e0f0ab06a638bb980017a91a3c",
+      "sourceWords": 2201,
+      "sourceWordsPerMinute": 25096.620850034833,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Paradee v1.1 long JFK",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 5.331463958333188,
+      "audioSeconds": 748.6750000000002,
+      "rtfx": 140.42578283396358,
+      "samples": [
+        {
+          "seconds": 5.326154958333063,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.0689041666664707
+        },
+        {
+          "seconds": 5.335068833333935,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.06943795833376498
+        },
+        {
+          "seconds": 5.331463958333188,
+          "audioSeconds": 748.6750000000002,
+          "firstAudioSeconds": 0.06900237499939976
+        }
+      ],
+      "reportSha256": "eea69f609f30267f7429dc1898ddc08db2eebea8402b11439f892c6df34c2789",
+      "sourceWords": 2201,
+      "sourceWordsPerMinute": 24769.93205470094,
+      "batchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Ming 0.5B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 10.588997625000047,
+      "audioSeconds": 24.4,
+      "rtfx": 2.304278541190049,
+      "samples": [
+        {
+          "seconds": 10.441286958333876,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.6195676250008546
+        },
+        {
+          "seconds": 10.588997625000047,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.638780625000436
+        },
+        {
+          "seconds": 10.760232666667434,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.6620652500005235
+        }
+      ],
+      "reportSha256": "8c41a0dd93769d58020ac0f131c6bd03cf1a95b3cae3b4ce3b376997c01aac5c",
+      "sourceWords": 60,
+      "sourceWordsPerMinute": 339.97552247066295,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "Ming 0.5B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 3.714963999998872,
+      "audioSeconds": 24.4,
+      "rtfx": 6.568031345662409,
+      "samples": [
+        {
+          "seconds": 3.714963999998872,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 3.712824999998702
+        },
+        {
+          "seconds": 3.705426124999576,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 3.7033621249993303
+        },
+        {
+          "seconds": 3.8066154583339085,
+          "audioSeconds": 24.4,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 3.8045851250008127
+        }
+      ],
+      "reportSha256": "8c41a0dd93769d58020ac0f131c6bd03cf1a95b3cae3b4ce3b376997c01aac5c",
+      "sourceWords": 60,
+      "sourceWordsPerMinute": 969.0538050977326,
+      "batchSize": 4,
+      "actualBatchSize": 4,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped"
+    },
+    {
+      "label": "MOSS Local 4B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 18.336038208333775,
+      "audioSeconds": 65.28,
+      "rtfx": 3.5602020053781342,
+      "samples": [
+        {
+          "seconds": 18.508987749999505,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.0939334999984567
+        },
+        {
+          "seconds": 18.336038208333775,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.103250083333478
+        },
+        {
+          "seconds": 18.313183250000293,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.0999654166662367
+        }
+      ],
+      "reportSha256": "a02720b4529860cfbd6d561d90fd0c900f57d9b499cf810ac443a4842fd63200",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 657.7211425376884,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 150994944
+    },
+    {
+      "label": "MOSS Local 4B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 14.797605333333195,
+      "audioSeconds": 65.36,
+      "rtfx": 4.4169308835916565,
+      "samples": [
+        {
+          "seconds": 14.979927374999534,
+          "audioSeconds": 65.36,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 3.6936837499997637
+        },
+        {
+          "seconds": 14.797605333333195,
+          "audioSeconds": 65.36,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 3.65763595833414
+        },
+        {
+          "seconds": 14.766205791665925,
+          "audioSeconds": 65.36,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 3.630487374999575
+        }
+      ],
+      "reportSha256": "a02720b4529860cfbd6d561d90fd0c900f57d9b499cf810ac443a4842fd63200",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 814.9967328047029,
+      "batchSize": 2,
+      "actualBatchSize": 2,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 301989888
+    },
+    {
+      "label": "MOSS Local 4B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 12.34603904166579,
+      "audioSeconds": 65.28,
+      "rtfx": 5.28752580319008,
+      "samples": [
+        {
+          "seconds": 12.34603904166579,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 6.034273125000254
+        },
+        {
+          "seconds": 12.269533000000592,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 5.994958625000436
+        },
+        {
+          "seconds": 12.361214541666413,
+          "audioSeconds": 65.28,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 5.97318075000112
+        }
+      ],
+      "reportSha256": "a02720b4529860cfbd6d561d90fd0c900f57d9b499cf810ac443a4842fd63200",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 976.8315132731675,
+      "batchSize": 4,
+      "actualBatchSize": 4,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 603979776
+    },
+    {
+      "label": "MOSS Local 4B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 12.84415700000136,
+      "audioSeconds": 67.92,
+      "rtfx": 5.28800761311099,
+      "samples": [
+        {
+          "seconds": 12.84415700000136,
+          "audioSeconds": 67.92,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 9.861071750001429
+        },
+        {
+          "seconds": 12.85193475000051,
+          "audioSeconds": 67.92,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 9.843285625000135
+        },
+        {
+          "seconds": 12.815359166666894,
+          "audioSeconds": 67.92,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 9.80307670833281
+        }
+      ],
+      "reportSha256": "a02720b4529860cfbd6d561d90fd0c900f57d9b499cf810ac443a4842fd63200",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 938.9483482644072,
+      "batchSize": 8,
+      "actualBatchSize": 7,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 1056964608
+    },
+    {
+      "label": "MOSS v1.5 8B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 12.474120541666707,
+      "audioSeconds": 66.16,
+      "rtfx": 5.303780717767551,
+      "samples": [
+        {
+          "seconds": 12.498684874999526,
+          "audioSeconds": 66.16,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.0440710833336198
+        },
+        {
+          "seconds": 12.474120541666707,
+          "audioSeconds": 66.16,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 2.0548298333342245
+        },
+        {
+          "seconds": 12.235844083334086,
+          "audioSeconds": 66.16,
+          "actualBatchSize": 1,
+          "firstAudioSeconds": 1.995319166666377
+        }
+      ],
+      "reportSha256": "42711f77388c4aa9272f67178c8e4cc69232a642c717706043bbe94016f4b63b",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 966.8016241879786,
+      "batchSize": 1,
+      "actualBatchSize": 1,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 150994944
+    },
+    {
+      "label": "MOSS v1.5 8B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 8.251050666665833,
+      "audioSeconds": 67.2,
+      "rtfx": 8.14441732511562,
+      "samples": [
+        {
+          "seconds": 8.046256208333944,
+          "audioSeconds": 67.2,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 2.2636500416665513
+        },
+        {
+          "seconds": 8.400809666665737,
+          "audioSeconds": 67.2,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 2.3016720416671888
+        },
+        {
+          "seconds": 8.251050666665833,
+          "audioSeconds": 67.2,
+          "actualBatchSize": 2,
+          "firstAudioSeconds": 2.2976567083333066
+        }
+      ],
+      "reportSha256": "42711f77388c4aa9272f67178c8e4cc69232a642c717706043bbe94016f4b63b",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 1461.6320378109283,
+      "batchSize": 2,
+      "actualBatchSize": 2,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 301989888
+    },
+    {
+      "label": "MOSS v1.5 8B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 5.949579333333531,
+      "audioSeconds": 65.03999999999999,
+      "rtfx": 10.931865322914902,
+      "samples": [
+        {
+          "seconds": 5.877146583332433,
+          "audioSeconds": 65.03999999999999,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 2.853443583331682
+        },
+        {
+          "seconds": 5.949579333333531,
+          "audioSeconds": 65.03999999999999,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 2.900122791666945
+        },
+        {
+          "seconds": 5.975837208334269,
+          "audioSeconds": 65.03999999999999,
+          "actualBatchSize": 4,
+          "firstAudioSeconds": 2.906789666667464
+        }
+      ],
+      "reportSha256": "42711f77388c4aa9272f67178c8e4cc69232a642c717706043bbe94016f4b63b",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 2027.0340681788705,
+      "batchSize": 4,
+      "actualBatchSize": 4,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 603979776
+    },
+    {
+      "label": "MOSS v1.5 8B batch",
+      "kind": "tts",
+      "powerMode": "High Power",
+      "processingSeconds": 6.151049083333419,
+      "audioSeconds": 62.959999999999994,
+      "rtfx": 10.235652349221748,
+      "samples": [
+        {
+          "seconds": 6.228541666667297,
+          "audioSeconds": 62.959999999999994,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 4.724697166666374
+        },
+        {
+          "seconds": 6.151049083333419,
+          "audioSeconds": 62.959999999999994,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 4.658657250000033
+        },
+        {
+          "seconds": 6.142603375001272,
+          "audioSeconds": 62.959999999999994,
+          "actualBatchSize": 7,
+          "firstAudioSeconds": 4.63358591666838
+        }
+      ],
+      "reportSha256": "42711f77388c4aa9272f67178c8e4cc69232a642c717706043bbe94016f4b63b",
+      "sourceWords": 201,
+      "sourceWordsPerMinute": 1960.641158380151,
+      "batchSize": 8,
+      "actualBatchSize": 7,
+      "mode": "text-to-audio \u00b7 complete \u00b7 overlapped",
+      "cacheUpperBoundBytes": 1056964608
+    },
+    {
+      "label": "MFA English",
+      "kind": "stt",
+      "audioTask": "align",
+      "processingSeconds": 0.024455583332382957,
+      "audioSeconds": 20,
+      "rtfx": 817.8091574498213,
+      "sampleSeconds": [
+        0.025234125001588836,
+        0.024455583332382957,
+        0.024019041667997953
+      ],
+      "reportSha256": "128de9cdcc55082ca2379d02b9866e123454a6cee6e01c940e549c5ff7582881"
+    },
+    {
+      "label": "Qwen3 ForcedAligner",
+      "kind": "stt",
+      "audioTask": "align",
+      "processingSeconds": 0.08547416666624486,
+      "audioSeconds": 20,
+      "rtfx": 233.98882703466387,
+      "sampleSeconds": [
+        0.08360879166684754,
+        0.08779266666715557,
+        0.08547416666624486
+      ],
+      "reportSha256": "7e190a77850034d794e200731abb2c911c6a8ff753f9108045be8fd8c92cd2a4"
+    },
+    {
+      "label": "Nemotron Diarization fast32",
+      "kind": "stt",
+      "audioTask": "diarize",
+      "processingSeconds": 4.474117583333282,
+      "audioSeconds": 1095.320125,
+      "rtfx": 244.81254785976608,
+      "sampleSeconds": [
+        4.467988541666273,
+        4.474117583333282,
+        4.521739958334365
+      ],
+      "reportSha256": "07afb71fc6d1ff050a595970c802be0ed84b811be727075001bb6a6e980c9ceb"
+    },
+    {
+      "label": "Nemotron Diarization fast128",
+      "kind": "stt",
+      "audioTask": "diarize",
+      "processingSeconds": 1.639030874999662,
+      "audioSeconds": 1095.320125,
+      "rtfx": 668.2730274987808,
+      "sampleSeconds": [
+        1.639030874999662,
+        1.6421517083344952,
+        1.6371256666661793
+      ],
+      "reportSha256": "7a346811833e67d9d5761bd5c2940fb24ffe480cb8602abfd6865c8989e39142"
+    },
+    {
+      "label": "Silero VAD, CPU",
+      "kind": "stt",
+      "audioTask": "vad",
+      "processingSeconds": 0.6176648333330377,
+      "audioSeconds": 1095.320125,
+      "rtfx": 1773.3244081412938,
+      "sampleSeconds": [
+        0.6176648333330377,
+        0.6158134583347419,
+        0.6207323333328532
+      ],
+      "reportSha256": "4c32ecb1031df721f0924bd564128735ffee1b4772d9b6ee30b72d1195e121c4"
+    }
+  ]
+}

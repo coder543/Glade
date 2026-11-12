@@ -138,3 +138,31 @@ Weights, tokenizers and official preset states: Kyutai,
 Original implementation: Kyutai, `da629e60b68fc141a790daa05630735966b68720`, MIT. Licenses and preset
 attribution are included. Conversion and quantization change inference
 representation, not authorship or ownership.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. Complete text-to-audio synthesis,
+Alba, seed 42, temperature 0.3, one lane and three warm passes after one full
+warmup, using the same three-sentence Sunlight text above.
+
+The original English profile reached **28.9× RTFx / 5,083 WPM** with ANE preferred.
+
+| Small English model | CPU RTFx | CPU WPM | ANE-preferred RTFx | ANE-preferred WPM |
+| --- | ---: | ---: | ---: | ---: |
+| 18.2M | 70.3× | 11,803 | 29.2× | 4,910 |
+| 18.2M REFL | 69.7× | 11,707 | 29.2× | 4,897 |
+| 6.9M | 48.3× | 7,985 | 49.6× | 8,209 |
+| 6.9M REFL | 48.5× | 7,688 | 49.1× | 8,007 |
+| 1.9M | 99.2× | 17,432 | 68.8× | 12,102 |
+| 1.9M REFL | 99.5× | 17,487 | 70.5× | 12,385 |
+
+The clock includes the native text frontend, language generation, waveform
+codec and host work; preparation, warmup and WAV writing are excluded. WPM is
+15 source words divided by generation time, multiplied by 60; it measures text
+throughput rather than speaking rate. Generated audio lasts 5.12–5.68 seconds:
+FP16 rounding and stochastic EOS can change duration across backends, so these
+are complete-synthesis rates, not isolated kernel speedups. ANE preference is
+a request; no new placement trace or transcript-quality qualification was
+collected for these timings. CPU remains clearly faster for the 1.9M and
+18.2M models here; the 6.9M policies are close.

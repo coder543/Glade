@@ -30,6 +30,8 @@ def main(default_codec_batch=None):
     parser.add_argument('--audio', type=Path, help='ASR benchmark input recording')
     parser.add_argument('--batch', type=int, help='Internal synthesis/decoder lane limit')
     parser.add_argument('--requests', type=int, help='Repeated complete TTS inputs')
+    parser.add_argument('--allow-decoder-rounding', action='store_true',
+        help='Forward the ASR harness allowance for single-versus-batched FP16 decoding')
     parser.add_argument('--encoder-concurrency', type=int, choices=[1,2,3,4],
         help='Optional ASR encoder request limit; one isolates placement scopes')
     args = parser.parse_args()
@@ -67,6 +69,7 @@ def main(default_codec_batch=None):
             if args.audio is not None: command += ['--audio', str(args.audio)]
             if args.batch is not None: command += ['--batch', str(args.batch)]
             if args.requests is not None: command += ['--requests', str(args.requests)]
+            if args.allow_decoder_rounding: command += ['--allow-decoder-rounding']
             if args.encoder_concurrency is not None:
                 command += ['--encoder-concurrency', str(args.encoder_concurrency)]
             with Path(command[0]).open('rb') as executable:

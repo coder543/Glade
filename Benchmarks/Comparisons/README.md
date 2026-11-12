@@ -10,6 +10,9 @@ Results describe the named hardware, model revisions and runtime settings.
   September and October 2026 are identified separately.
 - [Cohere and transcribe.cpp](../Cohere/README.md): matched complete audio
   and chunk plans, cached decoder experiments, source agreement and memory.
+- [M5 Max qualification](../M5Max/README.md): catalog-wide ASR and TTS
+  throughput, batching, supporting models, power-mode and placement controls,
+  and scaling against earlier M3 measurements.
 
 For a publishable comparison, retain exact checkpoint and converted-asset
 identities, reproduction commands, individual runs and output checks. Report

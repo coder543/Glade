@@ -39,10 +39,10 @@ speech and ordered multi-speaker scripts retain their separate upstream task
 contracts. Seven language controls are supported: Chinese, English, German,
 Spanish, French, Korean and Japanese. No voice recording is bundled here.
 
-Each request produces a complete upstream utterance, preserving its silence.
-Online delivery orders completed requests; it does not stream unfinished latent
-frames. The default phased policy releases language weights before waveform
-rendering. Resident execution is also available. Memory mapping lets the OS
+Full prose requests are divided into complete native utterances, preserving
+their silence. Online delivery returns those completed units in source order;
+it does not stream unfinished latent frames. The default phased policy releases
+language weights before waveform rendering. Resident execution is also available. Memory mapping lets the OS
 manage file-backed pages; it does not remove the language model's working set.
 
 ## Representation and runtime contract
@@ -128,3 +128,21 @@ Weights and source use MIT. `LICENSE`, `NOTICE` and `CODE-LICENSE` retain the
 Ming, FLA, CAMP+/3D-Speaker, TorchAudio and Kaldi credits and license texts.
 Core AI assets omit authoring debug locations while preserving graph signatures
 and operation statistics. Device specialization caches are not distributed.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. The same three-sentence Sunlight
+text, `US_James`, seed 1234, one lane, complete phased execution and a three-pass
+warm median after one full warmup:
+
+| Generated audio | Generation | RTFx | WPM |
+| ---: | ---: | ---: | ---: |
+| 6.56 s | 6.746 s | 0.972× | 133 |
+
+This includes native text processing, GPU language generation, flow sampling,
+audio reconstruction and recurring phase loads; preparation, warmup and WAV
+writing are excluded. WPM is 15 source words divided by generation time and
+multiplied by 60. Audio networks request ANE; no new hardware trace or
+transcript-quality qualification was collected for this timing run. This is a
+phased measurement, not a resident-memory comparison.

@@ -63,21 +63,28 @@ Three-run warm medians using the Glade Parakeet benchmark:
 | 20 seconds | 0.352 s | 56.8× |
 | 18 min 15 s | 3.937 s | 278.2× |
 
-Timing includes feature extraction, encoder, decoding, tokenization and native
+On a MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+the full recording took **3.121 s (350.9×)**, the median of three warm Release
+Glade CLI passes in High Power mode on November 9, 2026. This measurement includes
+audio reading and chunk planning as well as transcription; preparation is
+excluded. It has a broader timing boundary than the M3 table above. ANE was
+requested; this measurement did not include a hardware placement trace.
+
+The M3 timing includes feature extraction, encoder, decoding, tokenization and native
 word timing; excludes file reading, chunk planning, initialization, model
 preparation and warmup. Instruments separately observed ANE predictions in all
 21 calls to each encoder/subsampling stage and in batched decoding, with no GPU
 intervals. Captures use encoder concurrency one for unambiguous stage attribution;
 throughput runs use two with the same graph functions.
 
-On the full [JFK benchmark recording](https://github.com/coder543/stt-bench-matrix/tree/main/samples),
+In the earlier M3 qualification on the full [JFK benchmark recording](https://github.com/coder543/stt-bench-matrix/tree/main/samples),
 Whisper-normalized WER is **2.34%** (52/2220 errors).
 All source token IDs match on all 21 identical chunk cuts, each with its own
 leading silence; the 20-second check also matches stock Transformers generation.
 This is a limited conversion check on one English recording, not a broad accuracy
 ranking or independent verification of the publisher's leaderboard claims.
 
-First observed `prepare()` took **103.7 seconds**; subsequent cached preparation
+The M3's first observed `prepare()` took **103.7 seconds**; subsequent cached preparation
 in the full-speech report took **0.113 seconds**. The cache was
 not cleared to establish a clean-device compilation estimate. Retained assets
 were read from network storage; preparation is separate from warm inference.

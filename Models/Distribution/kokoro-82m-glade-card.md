@@ -49,18 +49,23 @@ These are warmed Release **text-to-audio** medians of three measured passes.
 Phonemization, planning and all synthesis work are included; initial preparation,
 warmup and WAV writing are separate.
 
-| Device | Generated audio | Text-to-audio | RTFx |
-| --- | ---: | ---: | ---: |
-| M3 MacBook Air, 16 GB, macOS 27.0.1 | 12 min 13 s | 38.24 s | **19.2×** |
-| iPhone 15 Pro Max, A17 Pro, 8 GB, iOS 27.0.1 | 12 min 13 s | 96.34 s | **7.6×** |
+| Device | Generated audio | Text-to-audio | RTFx | Source WPM |
+| --- | ---: | ---: | ---: | ---: |
+| M3 MacBook Air, 16 GB, macOS 27.0.1 | 12 min 13 s | 38.24 s | **19.2×** | 3,453 |
+| iPhone 15 Pro Max, A17 Pro, 8 GB, iOS 27.0.1 | 12 min 13 s | 96.34 s | **7.6×** | 1,371 |
+| M5 Max MacBook Pro, 64 GB, macOS 27.2.1 | 12 min 13 s | 5.756 s | **127.3×** | 22,945 |
+
+The M5 result was measured November 9, 2026, with the complete-mode Glade CLI
+benchmark in Automatic power mode. WPM is input words divided by generation time, multiplied by 60.
 
 RTFx is generated audio seconds divided by generation seconds. The phone's first
 pass took 66.46 s (**11.0×**); later passes reached fair thermal state. Its sampled
 client peak was **1,159 MiB**, including benchmark PCM. Compiler/service memory is
-excluded. Repeated phone outputs were byte-identical. Separate traces confirm
-ANE text and GPU prosody/acoustic/waveform execution.
+excluded. Repeated phone outputs were byte-identical. Earlier M3 and phone traces
+confirm ANE text and GPU prosody/acoustic/waveform execution; no M5 placement trace
+was collected for this measurement.
 
-Observed cached preparation was **0.62 s** on each device, including native frontend
+Observed cached preparation was **0.62 s** on the M3 and phone, including native frontend
 initialization. Compiler caches were not purged; this is **not a cold specialization
 measurement**. Source assets require device specialization on first use.
 

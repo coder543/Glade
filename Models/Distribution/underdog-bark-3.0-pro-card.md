@@ -63,21 +63,29 @@ Three-run warm medians using the Glade Parakeet benchmark:
 | 20 seconds | 0.342 s | 58.4× |
 | 18 min 15 s | 4.157 s | 263.5× |
 
-Timing includes feature extraction, encoder, decoding, tokenization and native
+On a MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+measured November 9, 2026, the full
+recording took **3.334 s (328.6×)**, the median of three warm Release Glade CLI
+passes in Automatic power mode. This CLI measurement includes audio reading and chunk planning as well
+as transcription; preparation is excluded. It therefore has a broader timing
+boundary than the M3 table above. The Core AI runtime requested Neural Engine
+execution; this measurement did not include a hardware placement trace.
+
+The M3 timing includes feature extraction, encoder, decoding, tokenization and native
 word timing; excludes file reading, chunk planning, initialization, model
 preparation and warmup. Instruments separately observed ANE predictions in all
 21 calls to each encoder/subsampling stage and in batched decoding, with no GPU
 intervals. Captures use encoder concurrency one for unambiguous stage attribution;
 throughput runs use two with the same graph functions.
 
-On the full [JFK benchmark recording](https://github.com/coder543/stt-bench-matrix/tree/main/samples),
+In the M3 qualification on the full [JFK benchmark recording](https://github.com/coder543/stt-bench-matrix/tree/main/samples),
 Whisper-normalized WER is **2.25%** (50/2220 errors).
 All source token IDs match on all 21 identical chunk cuts, each with its own
 leading silence; the 20-second check also matches stock Transformers generation.
 This is a limited conversion check on one English recording, not a broad accuracy
 ranking or independent verification of the publisher's leaderboard claims.
 
-First observed `prepare()` took **84.5 seconds**; subsequent cached preparation
+The M3's first observed `prepare()` took **84.5 seconds**; subsequent cached preparation
 in the full-speech report took **0.131 seconds**. The cache was
 not cleared to establish a clean-device compilation estimate. Retained assets
 were read from network storage; preparation is separate from warm inference.

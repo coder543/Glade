@@ -52,7 +52,7 @@ separate frontend download or Python runtime.
 
 Four Core AI assets implement the text network, pitch/noise prediction, acoustic
 trunk and frame-rate waveform head. Their INT8 weights use FP16 activations, with
-ANE text/head and GPU prosody/acoustic in the default 512-token/2,048-frame profile.
+requests for ANE text/head and GPU prosody/acoustic in the default 512-token/2,048-frame profile.
 CPU parameters use FP16 storage and FP32 recurrence. This hybrid configuration
 avoids failed ANE specialization attempts for the larger prosody/acoustic assets
 observed on the M3 Mac.
@@ -90,7 +90,23 @@ speed 1 and seed 42, with one synthesis lane and complete delivery.
 | v1.0 | Complete JFK reference transcript | 748.750 s | 13.794 s | 54.28× |
 | v1.1 | Complete JFK reference transcript | 748.750 s | 8.276 s | 90.47× |
 
-RTFx uses actual generated audio duration. Both releases generate 12 min 28.75 s
+On an M5 Max MacBook Pro (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+the same full text and voice produced the following six-pass warm medians in
+High Power mode on November 9, 2026. These are complete-mode Glade CLI runs;
+preparation and WAV writing are excluded. WPM counts source words per minute.
+
+| Release | Generated audio | Median synthesis | RTFx | Source WPM |
+| --- | ---: | ---: | ---: | ---: |
+| v1.0 | 748.675 s | 4.377 s | 171.0× | 30,171 |
+| v1.1 | 748.675 s | 5.303 s | 141.2× | 24,901 |
+
+For v1.0, an additional three-pass Automatic power-mode run reached 170.5×.
+In separate short M5 traces, both versions' text graphs ran on GPU with ANE
+preferred; v1.1's waveform head ran on ANE. Clearing v1.1's public cache
+and reloading did not change the observed placement. The reload does not prove
+that all underlying compiler caches were rebuilt.
+
+RTFx uses actual generated audio duration. Both M3 releases generate 12 min 28.75 s
 for the complete JFK text. These matched planning and capacity measurements do
 not establish a perceptual quality ranking.
 
@@ -110,7 +126,7 @@ neural stage:
 
 These intervals verify execution placement, not arithmetic utilization.
 
-New complete JFK waveforms from these exact packages were transcribed by Cohere
+In the earlier M3 qualification, complete JFK waveforms from these exact packages were transcribed by Cohere
 Transcribe revision `76b8b23e8607f35f0265a23d481b338fb0e26aea`, with Whisper
 English normalization:
 

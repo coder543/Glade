@@ -101,3 +101,44 @@ Original weights/source use Apache-2.0; see `LICENSE` and the two upstream cards
 Authoring source locations are stripped from Core AI assets while graph signatures
 and operation statistics are checked unchanged. No compiled specialization cache
 is distributed.
+
+## M5 Max performance
+
+MacBook Pro with M5 Max (18-core CPU, 40-core GPU, 64 GB), macOS 27.2.1,
+High Power mode; measured November 9, 2026. Three warm measured passes after
+one complete warmup, using the Release Glade CLI benchmark.
+
+The single-lane control uses the 15-word Sunlight passage and the Kokoro Adam
+encoded reference voice, seed 42. Language generation uses MLX on GPU and
+requests ANE for the codec. Both delivery modes keep the models resident.
+
+> Sunlight pours through the trees. A gentle breeze moves across the clearing. Welcome to Glade.
+
+| Delivery | Generated audio | Generation | RTFx | WPM |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 6.40 s | 1.448 s | 4.42× | 621 |
+| Streaming | 6.40 s | 1.339 s | 4.78× | 672 |
+
+A separate throughput sweep submits eight independent English requests, 201
+source words total, using the same voice and seed. Complete resident generation,
+1 GiB KV allowance; the table shows requested lane caps and actual peak lanes.
+
+| Lane cap | Peak lanes | Generated audio | Generation | Aggregate RTFx | WPM |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 66.16 s | 12.474 s | 5.30× | 967 |
+| 2 | 2 | 67.20 s | 8.251 s | 8.14× | 1,462 |
+| 4 | 4 | 65.04 s | 5.950 s | 10.93× | 2,027 |
+| 8 | 7 | 62.96 s | 6.151 s | 10.24× | 1,961 |
+
+Four lanes give the best word throughput in this sweep. The eight-lane cap
+admits at most seven lanes under the KV allowance. Output durations vary with
+batch-dependent numerical rounding and sampling, so WPM provides a second view
+using the same source text. These are aggregate processing rates, not the rate
+of the sequence currently playing.
+
+Timing includes text processing, language generation, codec and host work;
+preparation, reference encoding, warmup and WAV writing are excluded. Streaming
+consumes generated PCM immediately without playback waits. WPM is source words
+multiplied by 60 and divided by generation seconds. The earlier M3 controls use
+different text/request structures and are not a direct hardware speedup test.
+No new M5 placement trace or independent transcript-quality score is claimed.
