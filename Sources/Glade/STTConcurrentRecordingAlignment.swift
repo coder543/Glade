@@ -70,11 +70,11 @@ enum STTConcurrentRecordingAlignment {
           await state.begin()
           for (index, job) in inputs.enumerated() {
             try Task.checkCancellation()
-            let words = try await aligner.recordingPrimary(
+            let primary = try await aligner.recordingPrimary(
               pcm: reader.read(job.samples),
               transcript: job.text, native: job.native, language: language)
-            await state.primary(index, words: words)
-            if words == nil { pending.continuation.yield(index) }
+            await state.primary(index, words: primary.words, uncertainty: primary.uncertainty)
+            if primary.words == nil { pending.continuation.yield(index) }
           }
         }
         group.addTask {
@@ -116,6 +116,13 @@ enum STTConcurrentRecordingAlignment {
                     "Fallback alignment failed: \(error.localizedDescription)")
                 }
               }
+              if let uncertain = await state.uncertainty(index) {
+                let resolved = uncertain.merging(words, duration: Double(job.samples.count) / 16000)
+                words =
+                  resolved.isEmpty
+                  ? uncertain.resolving(job.native, duration: Double(job.samples.count) / 16000)
+                  : resolved
+              }
               await state.backup(index, words: words)
             }
             try Task.checkCancellation()
@@ -152,7 +159,8 @@ enum STTConcurrentRecordingAlignment {
       let offset = Double(job.samples.lowerBound - segments[job.segment].startSample) / 16000
       bySegment[job.segment, default: []] += (results[index] ?? job.native ?? []).map {
         .init(
-          text: $0.text, startSeconds: offset + $0.startSeconds, endSeconds: offset + $0.endSeconds)
+          text: $0.text, startSeconds: offset + $0.startSeconds, endSeconds: offset + $0.endSeconds,
+          isEstimated: $0.isEstimated)
       }
     }
     for (index, segment) in segments.enumerated() {
@@ -185,6 +193,7 @@ enum STTConcurrentRecordingAlignment {
     let count: Int
     let updates: AsyncStream<STTRecordingProgress>.Continuation
     var results: [Int: [STTWordTiming]] = [:]
+    var uncertainties: [Int: STTUncertainWordAlignment] = [:]
     var primaryDone = 0
     var failures = 0
     var backupDone = 0
@@ -194,8 +203,10 @@ enum STTConcurrentRecordingAlignment {
       self.updates = updates
     }
     func begin() { publish() }
-    func primary(_ index: Int, words: [STTWordTiming]?) {
+    func uncertainty(_ index: Int) -> STTUncertainWordAlignment? { uncertainties[index] }
+    func primary(_ index: Int, words: [STTWordTiming]?, uncertainty: STTUncertainWordAlignment?) {
       primaryDone += 1
+      uncertainties[index] = uncertainty
       if let words { results[index] = words } else { failures += 1 }
       publish()
     }

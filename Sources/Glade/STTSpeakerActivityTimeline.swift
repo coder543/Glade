@@ -3,27 +3,23 @@ import Foundation
 /// Converts 10 ms Nemotron activity frames into turns without retaining a
 /// recording-sized probability tensor. Active frames keep one confidence byte
 /// each so overlapping voices do not become arbitrary binary ties.
-/// Open turns span inference boundaries.
+/// Open turns span inference boundaries. Every active span is retained, including
+/// a single frame; minimum-duration filtering can discard valid short words.
 public struct STTSpeakerActivityTimeline: Sendable {
   public static let frameSeconds = 0.01
   private let speakerCount: Int
   private let frameDuration: Double
-  private let minimumFrames: Int
   private let activationThreshold: Float
 
   public init(
     speakerCount: Int = 8, frameSeconds: Double = Self.frameSeconds,
-    minimumTurnDuration: Double = 0.2, activationThreshold: Float = 0.5
+    activationThreshold: Float = 0.5
   ) {
     precondition(
       speakerCount > 0 && frameSeconds.isFinite && frameSeconds > 0
-        && minimumTurnDuration.isFinite && minimumTurnDuration >= 0
         && activationThreshold.isFinite && (0...1).contains(activationThreshold))
-    let frames = ceil(minimumTurnDuration / frameSeconds)
-    precondition(frames.isFinite && frames < Double(Int.max))
     self.speakerCount = speakerCount
     self.frameDuration = frameSeconds
-    self.minimumFrames = max(1, Int(frames))
     self.activationThreshold = activationThreshold
     self.openStarts = Array(repeating: nil, count: speakerCount)
     self.openScores = Array(repeating: [], count: speakerCount)
@@ -75,9 +71,7 @@ public struct STTSpeakerActivityTimeline: Sendable {
           openScores[slot].append(
             UInt8((min(1, probabilities[frame * speakers + slot]) * 255).rounded()))
         } else if let start = openStarts[slot] {
-          if time - start >= minimumFrames {
-            completed.append(turn(slot: slot, start: start, end: time))
-          }
+          completed.append(turn(slot: slot, start: start, end: time))
           openStarts[slot] = nil
           openScores[slot].removeAll(keepingCapacity: true)
         }
@@ -88,7 +82,7 @@ public struct STTSpeakerActivityTimeline: Sendable {
 
   public var turns: [STTSpeakerTurn] {
     let active = openStarts.enumerated().compactMap { slot, start -> STTSpeakerTurn? in
-      guard let start, frameCount - start >= minimumFrames else { return nil }
+      guard let start else { return nil }
       return turn(slot: slot, start: start, end: frameCount)
     }
     return (completed + active).sorted {

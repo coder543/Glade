@@ -8,10 +8,19 @@ public struct STTWordTiming: Sendable, Codable, Equatable {
   public let text: String
   public let startSeconds: Double
   public let endSeconds: Double
-  public init(text: String, startSeconds: Double, endSeconds: Double) {
+  /// True when acoustic search could not establish a reliable boundary.
+  /// Clients should avoid projecting these estimates onto speaker activity.
+  public let isEstimated: Bool?
+  public init(text: String, startSeconds: Double, endSeconds: Double, isEstimated: Bool? = nil) {
     self.text = text
     self.startSeconds = startSeconds
     self.endSeconds = endSeconds
+    self.isEstimated = isEstimated
+  }
+  public func shifted(by offset: Double) -> Self {
+    Self(
+      text: text, startSeconds: startSeconds + offset, endSeconds: endSeconds + offset,
+      isEstimated: isEstimated)
   }
 }
 

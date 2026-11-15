@@ -134,6 +134,12 @@ Word timing policy is explicit: `.notRequested` avoids a second pass, `.requeste
 uses native timings when available, and `.highQuality` prefers a supplied forced
 aligner. MFA requires no neural specialization. Qwen uses Core AI and has its own
 preparation cost. See [alignment and timing semantics](Documentation/Integration.md#word-timings).
+MFA compares ordinary and wider acoustic searches to detect unstable boundaries.
+The fallback aligner preserves stable MFA words while resolving disputed words
+with its backup or native timings. Unresolved words retain their text and carry
+`isEstimated: true`; avoid using these estimates for direct speaker attribution.
+See the [word-alignment evaluation](Documentation/WordAlignmentBroadEvaluation.md)
+for reviewed-reference agreement and partial-transcript stress comparisons.
 
 Selected repositories also include `coreml-watch/` bundles for Apple Watch.
 These use separate `CoreML…` runtime types and retain the model-specific frontend

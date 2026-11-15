@@ -47,7 +47,7 @@ import Testing
 }
 
 @Test func segmentJSONRetainsRelativeTimingAndAbsenceOfAlignment() throws {
-  let word = STTWordTiming(text: "moon", startSeconds: 1.2, endSeconds: 1.52)
+  let word = STTWordTiming(text: "moon", startSeconds: 1.2, endSeconds: 1.52, isEstimated: true)
   let token = STTTokenTiming(tokenID: 7, startSeconds: 1.2, endSeconds: 1.52)
   let segment = STTTranscriptSegment(
     text: "moon", startSample: 300 * 16000, sampleCount: 30 * 16000,
@@ -55,6 +55,7 @@ import Testing
   let copy = try JSONDecoder().decode(
     STTTranscriptSegment.self, from: JSONEncoder().encode(segment))
   #expect(copy.wordTimings == [word])
+  #expect(word.shifted(by: 300).isEstimated == true)
   #expect(copy.tokenTimings == [token])
   #expect(copy.startSeconds + copy.wordTimings![0].startSeconds == 301.2)
   #expect(GraniteTranscript(text: "no alignment", audioSeconds: 3).wordTimings == nil)

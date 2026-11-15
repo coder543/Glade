@@ -262,7 +262,7 @@ extension STTForcedAligning {
         result += words.map {
           .init(
             text: $0.text, startSeconds: offset + $0.startSeconds,
-            endSeconds: offset + $0.endSeconds)
+            endSeconds: offset + $0.endSeconds, isEstimated: $0.isEstimated)
         }
         // Adjacent bounded windows can overlap by their context padding.
         let nextStart =
@@ -301,7 +301,7 @@ extension STTForcedAligning {
       result += words.map {
         STTWordTiming(
           text: $0.text, startSeconds: offset + $0.startSeconds,
-          endSeconds: offset + $0.endSeconds)
+          endSeconds: offset + $0.endSeconds, isEstimated: $0.isEstimated)
       }
     }
     return result
@@ -346,7 +346,7 @@ struct STTAlignmentWindow {
           words: words[first..<last].map {
             .init(
               text: $0.text, startSeconds: $0.startSeconds - offset,
-              endSeconds: $0.endSeconds - offset)
+              endSeconds: $0.endSeconds - offset, isEstimated: $0.isEstimated)
           }))
       first = last
     }

@@ -142,7 +142,14 @@ public actor MFAForcedAligner: STTForcedAligning {
         "Recovered incomplete MFA path: estimated \(estimated) of \(words.count) words in a \(duration) second window"
       )
     }
-    return words
+    let (_, wideRanges, wideCode, _) = try await align(
+      pcm: pcm, transcript: transcript, language: language, prefix: false, wide: true)
+    let wideWords = try text.wordTimings(
+      spans: wideRanges, duration: duration, allowsPartial: wideCode == 3)
+    if let uncertain = try STTUncertainWordAlignment(narrow: words, wide: wideWords) {
+      throw uncertain
+    }
+    return wideWords
   }
   /// The supplied transcript may continue beyond the end of this audio.
   /// Returns only complete words on the best acoustic path; no tail interpolation.
@@ -156,7 +163,9 @@ public actor MFAForcedAligner: STTForcedAligning {
     return MFAAlignedPrefix(
       words: words, sourceEndUTF16: words.isEmpty ? 0 : text.words[words.count - 1].sourceEndUTF16)
   }
-  private func align(pcm: [Float], transcript: String, language: String, prefix: Bool) async throws
+  private func align(
+    pcm: [Float], transcript: String, language: String, prefix: Bool, wide: Bool = false
+  ) async throws
     -> (MFAAlignmentText, [Range<Int>?], Int32, Double)
   {
     guard await isLanguageQualified(language) else {
@@ -182,7 +191,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     let code = try await withTaskCancellationHandler {
       try Task.checkCancellation()
       return pcm.withUnsafeBufferPointer { samples in
-        let align = prefix ? stt_mfa_align_prefix : stt_mfa_align
+        let align = prefix ? stt_mfa_align_prefix : (wide ? stt_mfa_align_wide : stt_mfa_align)
         return align(
           engine.handle, samples.baseAddress, Int32(samples.count),
           text.units.joined(separator: " "),
@@ -245,7 +254,8 @@ struct MFAAlignmentText {
       result.append(
         .init(
           text: words[result.count].text, startSeconds: start + Double(index) * step,
-          endSeconds: index == missing - 1 ? duration : start + Double(index + 1) * step))
+          endSeconds: index == missing - 1 ? duration : start + Double(index + 1) * step,
+          isEstimated: true))
     }
     return result
   }

@@ -76,9 +76,7 @@ public actor STTLiveWordAligner {
       guard cursor < native.count else { break }
       // Refine the small overlap now that the following words are known.
       if cursor >= first {
-        result[cursor] = .init(
-          text: word.text, startSeconds: offset + word.startSeconds,
-          endSeconds: offset + word.endSeconds)
+        result[cursor] = word.shifted(by: offset)
       }
       cursor += 1
     }

@@ -41,6 +41,62 @@ struct STTSpeakerAttributionTests {
     }
   }
 
+  @Test(arguments: [1, 6, 19])
+  func shortTurnsRemainVisibleWhileOpenAndAfterTheyClose(activeFrames: Int) throws {
+    var timeline = STTSpeakerActivityTimeline()
+    try timeline.append(startFrame: 0, probabilities: Array(repeating: 0.1, count: 2 * 8))
+    #expect(timeline.takeChangedTurns() == nil)
+    let probabilities = (0..<(activeFrames * 8)).map { index -> Float in
+      index % 8 == 7 ? 0.9 : 0.1
+    }
+    try timeline.append(startFrame: 2, probabilities: probabilities)
+    let expected = STTSpeakerTurn(
+      slot: 7, startTime: 0.02, endTime: Double(2 + activeFrames) * 0.01,
+      activityScores: Array(repeating: 230, count: activeFrames), scoreStartTime: 0.02)
+    #expect(timeline.takeChangedTurns() == [expected])
+    #expect(timeline.takeChangedTurns() == nil)
+    #expect(
+      STTSpeakerAttribution(turns: timeline.turns).slot(start: 0.02, end: expected.endTime) == 7)
+    try timeline.append(
+      startFrame: 2 + activeFrames, probabilities: Array(repeating: 0.1, count: 8))
+    #expect(timeline.turns == [expected])
+    #expect(timeline.takeChangedTurns() == nil)
+  }
+
+  @Test func shortTurnsAcrossInferenceBoundariesKeepTheirConfidenceAndSpeaker() throws {
+    let probabilities = (0..<12).flatMap { frame in
+      (0..<8).map { slot -> Float in
+        slot == 3 && (3..<9).contains(frame) ? 0.9 : 0.1
+      }
+    }
+    var whole = STTSpeakerActivityTimeline()
+    try whole.append(startFrame: 0, probabilities: probabilities)
+    let turn = try #require(whole.turns.first)
+    #expect(whole.turns.count == 1)
+    #expect(turn.startTime == 0.03)
+    #expect(turn.endTime == 0.09)
+    #expect(turn.activityScores == Array(repeating: 230, count: 6))
+    for size in [1, 2, 4, 8] {
+      var streamed = STTSpeakerActivityTimeline()
+      for start in stride(from: 0, to: 12, by: size) {
+        try streamed.append(
+          startFrame: start,
+          probabilities: Array(probabilities[start * 8..<min(12, start + size) * 8]))
+      }
+      #expect(streamed.turns == whole.turns)
+      #expect(STTSpeakerAttribution(turns: streamed.turns).slot(start: 0.03, end: 0.09) == 3)
+    }
+  }
+
+  @Test func retainingShortTurnsStillRequiresActivityAboveTheThreshold() throws {
+    var timeline = STTSpeakerActivityTimeline(speakerCount: 1)
+    try timeline.append(startFrame: 0, probabilities: [0.49, 0.5, 0.51, 0.5, 0.49])
+    let turn = try #require(timeline.turns.first)
+    #expect(timeline.turns.count == 1)
+    #expect(turn.startTime == 0.02)
+    #expect(turn.endTime == 0.03)
+  }
+
   @Test func invalidUpdatesDoNotChangeTheTimeline() throws {
     var timeline = STTSpeakerActivityTimeline()
     let invalid: [[Float]] = [
@@ -61,8 +117,7 @@ struct STTSpeakerAttributionTests {
   }
 
   @Test func configuredFrameDurationSurvivesClippingAndShifting() throws {
-    var timeline = STTSpeakerActivityTimeline(
-      speakerCount: 2, frameSeconds: 0.02, minimumTurnDuration: 0.04)
+    var timeline = STTSpeakerActivityTimeline(speakerCount: 2, frameSeconds: 0.02)
     try timeline.append(startFrame: 0, probabilities: [0.9, 0.1, 0.9, 0.1, 0.6, 0.1])
     let turn = try #require(timeline.turns.first)
     #expect(timeline.audioTime == 0.06)

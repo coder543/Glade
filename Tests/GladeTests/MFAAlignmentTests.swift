@@ -22,6 +22,8 @@ import Testing
   #expect(recovered[89].endSeconds == 45)
   #expect(recovered[90].startSeconds == 45)
   #expect(recovered.last?.endSeconds == 50)
+  #expect(recovered.last?.isEstimated == true)
+  #expect(recovered[89].isEstimated == nil)
 }
 
 @Test func mfaRecoveryRejectsLargeOrUnanchoredGapsAndIncompleteInteriorWords() {

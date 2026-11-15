@@ -81,11 +81,12 @@ public actor STTFallbackWordAligner: STTForcedAligning {
         result += words.map {
           .init(
             text: $0.text, startSeconds: offset + $0.startSeconds,
-            endSeconds: offset + $0.endSeconds)
+            endSeconds: offset + $0.endSeconds, isEstimated: $0.isEstimated)
         }
       }
       return result
     }
+    var uncertain: STTUncertainWordAlignment?
     do {
       try await prepare()
       if let preparationError { throw preparationError }
@@ -99,6 +100,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       return words
     } catch {
       try checkCancellation(error)
+      uncertain = error as? STTUncertainWordAlignment
       onDiagnostic("Primary alignment failed: \(error.localizedDescription)")
     }
     // Never coexist with the fallback's weights, including failed prepares.
@@ -110,7 +112,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       onDiagnostic(
         "Could not release primary aligner; retaining native timings: \(error.localizedDescription)"
       )
-      return native ?? []
+      return uncertain?.resolving(native, duration: Double(pcm.count) / 16000) ?? native ?? []
     }
     if let makeFallback {
       var fallback: (any STTForcedAligning)?
@@ -124,9 +126,14 @@ public actor STTFallbackWordAligner: STTForcedAligning {
         guard !words.isEmpty else {
           throw GraniteError.invalidBundle("fallback aligner returned no words")
         }
+        let resolved = uncertain?.merging(words, duration: Double(pcm.count) / 16000) ?? words
+        guard !resolved.isEmpty else {
+          throw GraniteError.invalidBundle(
+            "fallback alignment did not preserve the complete transcript")
+        }
         try await loaded.unload()
         onDiagnostic("Using fallback forced-alignment timings")
-        return words
+        return resolved
       } catch {
         try? await fallback?.unload()
         try checkCancellation(error)
@@ -137,14 +144,14 @@ public actor STTFallbackWordAligner: STTForcedAligning {
     onDiagnostic(
       native?.isEmpty == false
         ? "Keeping native word timings" : "Keeping transcript without word timings")
-    return native ?? []
+    return uncertain?.resolving(native, duration: Double(pcm.count) / 16000) ?? native ?? []
   }
 
   // Recording orchestration owns the two independent workers and their audio
   // cursors. No failed window retains PCM while waiting for backup preparation.
   func recordingPrimary(
     pcm: [Float], transcript: String, native: [STTWordTiming]?, language: String
-  ) async throws -> [STTWordTiming]? {
+  ) async throws -> (words: [STTWordTiming]?, uncertainty: STTUncertainWordAlignment?) {
     do {
       try await prepare()
       if let preparationError { throw preparationError }
@@ -155,11 +162,11 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       else {
         throw GraniteError.invalidBundle("aligner returned no words for a nonempty transcript")
       }
-      return words
+      return (words, nil)
     } catch {
       try checkCancellation(error)
       onDiagnostic("Primary alignment failed: \(error.localizedDescription)")
-      return nil
+      return (nil, error as? STTUncertainWordAlignment)
     }
   }
 

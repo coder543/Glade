@@ -173,7 +173,7 @@ struct STTMFAEngine {
         BaseFloat LogLikelihood(int32 frame, int32 index) override { engine.check(); return kaldi::DecodableAmDiagGmmScaled::LogLikelihood(frame,index); }
     };
 
-    bool align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans, bool prefix = false) {
+    bool align(const float *pcm, int32 samples, const std::vector<std::string> &words, STTMFAWordSpan *spans, bool prefix = false, float beam = 10) {
         check();
         std::vector<int32> ids;
         auto lex = lexicon(words, ids);
@@ -187,11 +187,11 @@ struct STTMFAEngine {
         kaldi::AddTransitionProbs(transitions, {}, 1.0, 0.1, &graph);
         auto feats = features(pcm, samples);
         Decodable decodable(*this, feats);
-        kaldi::FasterDecoderOptions decode_options; decode_options.beam = 10;
+        kaldi::FasterDecoderOptions decode_options; decode_options.beam = beam;
         kaldi::FasterDecoder decoder(graph, decode_options);
         decoder.Decode(&decodable);
         if (!prefix && !decoder.ReachedFinal()) {
-            check(); decode_options.beam = 40; decoder.SetOptions(decode_options); decoder.Decode(&decodable);
+            check(); decode_options.beam = beam * 4; decoder.SetOptions(decode_options); decoder.Decode(&decodable);
         }
         const bool complete = !prefix && decoder.ReachedFinal();
         fst::VectorFst<kaldi::LatticeArc> path;
@@ -281,12 +281,12 @@ extern "C" void stt_mfa_destroy(STTMFAEngine *engine) { delete engine; }
 extern "C" void stt_mfa_reset_cancellation(STTMFAEngine *engine) { if (engine) engine->cancelled.store(false); }
 extern "C" void stt_mfa_cancel(STTMFAEngine *engine) { if (engine) engine->cancelled.store(true); }
 static int32_t Align(STTMFAEngine *engine, const float *pcm, int32_t samples,
-        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity, bool prefix) {
+        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity, bool prefix, float beam = 10) {
     try {
         if (!engine || !pcm || samples <= 0 || !text || !spans) throw std::runtime_error("Invalid MFA input");
         auto words = Split(text);
         if (samples <= 0 || samples > 120 * 16000 || !pcm || !engine || words.empty() || words.size() > 4096 || words.size() > static_cast<size_t>(capacity)) throw std::runtime_error("Invalid MFA word output capacity");
-        if (engine->align(pcm, samples, words, spans, prefix)) return 0;
+        if (engine->align(pcm, samples, words, spans, prefix, beam)) return 0;
         Error(error, error_capacity, "MFA returned an incomplete alignment path"); return 3;
     } catch (const Cancelled &) { Error(error, error_capacity, "MFA alignment cancelled"); return 2; }
     catch (const std::exception &e) { Error(error, error_capacity, e.what()); }
@@ -300,4 +300,8 @@ extern "C" int32_t stt_mfa_align(STTMFAEngine *engine, const float *pcm, int32_t
 extern "C" int32_t stt_mfa_align_prefix(STTMFAEngine *engine, const float *pcm, int32_t samples,
         const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity) {
     return Align(engine, pcm, samples, text, spans, capacity, error, error_capacity, true);
+}
+extern "C" int32_t stt_mfa_align_wide(STTMFAEngine *engine, const float *pcm, int32_t samples,
+        const char *text, STTMFAWordSpan *spans, int32_t capacity, char *error, size_t error_capacity) {
+    return Align(engine, pcm, samples, text, spans, capacity, error, error_capacity, false, 40);
 }
