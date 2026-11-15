@@ -28,6 +28,8 @@ public struct ParakeetModelBundle: Sendable {
   public let phononChunking: PhononChunkingConfiguration?
   /// Silence prepended to each independent utterance by the evaluated frontend.
   public let leadingSilenceSamples: Int
+  public let hasFrameCleaner: Bool
+  public let transcriptionStyle: String
   public var maximumAudioSeconds: Double {
     min(
       Double(frameBuckets.last! * 8 - 1) / 100,
@@ -42,6 +44,9 @@ public struct ParakeetModelBundle: Sendable {
 
   public init(directory: URL) throws {
     struct Metadata: Decodable {
+      struct FrameCleaner: Decodable {
+        let width, hidden_size, kernel_size, padded_mel_frames: Int
+      }
       let format: String
       let repository: String
       let revision: String
@@ -63,6 +68,8 @@ public struct ParakeetModelBundle: Sendable {
       let encoder_stage_boundaries: [Int]?
       let phonon_chunking: PhononChunkingConfiguration?
       let leading_silence_samples: Int?
+      let frame_cleaner: FrameCleaner?
+      let transcription_style: String?
     }
     let m = try JSONDecoder().decode(
       Metadata.self,
@@ -73,6 +80,7 @@ public struct ParakeetModelBundle: Sendable {
         "moondream/parakeet-ultra": 8193, "FermionResearch/Phonon-2": 8193,
         "ConwayResearch/Underdog-Bark-3.0-Plus": 8193,
         "ConwayResearch/Underdog-Bark-3.0-Pro": 8193,
+        "FluidVoice-Labs/fluid-speech-pro": 8193,
       ][m.repository] == m.vocabulary_size,
       !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
       m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 4096 && $0 % 32 == 0 }),
@@ -83,6 +91,19 @@ public struct ParakeetModelBundle: Sendable {
       throw GraniteError.invalidBundle("unsupported Parakeet configuration")
     }
     let isBark = Self.barkRepositories.contains(m.repository)
+    let isFluid = m.repository == "FluidVoice-Labs/fluid-speech-pro"
+    if isFluid {
+      guard let cleaner = m.frame_cleaner,
+        cleaner.width == 1024, cleaner.hidden_size == 1024, cleaner.kernel_size == 15,
+        cleaner.padded_mel_frames == 1, m.subsampling_valid_mask == true,
+        m.fused_subsampling != true, (m.encoder_batch_size ?? 1) == 1,
+        ["verbatim", "clean"].contains(m.transcription_style ?? "")
+      else {
+        throw GraniteError.invalidBundle("unsupported Fluid Speech FrameCleaner configuration")
+      }
+    } else if m.frame_cleaner != nil || m.transcription_style != nil {
+      throw GraniteError.invalidBundle("unexpected FrameCleaner or transcription style")
+    }
     let leading = m.leading_silence_samples ?? 0
     guard leading == (isBark ? 4000 : 0),
       !isBark || m.subsampling_valid_mask == true
@@ -192,6 +213,8 @@ public struct ParakeetModelBundle: Sendable {
     nativeVAD = m.vad
     phononChunking = m.phonon_chunking
     leadingSilenceSamples = leading
+    hasFrameCleaner = isFluid
+    transcriptionStyle = m.transcription_style ?? "verbatim"
     if let configuration = phononChunking {
       guard repository == "FermionResearch/Phonon-2", encoderBatchSize == 1 else {
         throw GraniteError.invalidBundle("Phonon pause policy requires Phonon weights")

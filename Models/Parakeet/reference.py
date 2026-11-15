@@ -77,8 +77,29 @@ def load_ultra(directory):
     return model, state
 
 
+
+def nemo_parameter_name(name):
+    name = name.replace('encoder.pre_encode.conv.', 'encoder.subsampling.layers.')
+    name = name.replace('encoder.pre_encode.out.', 'encoder.subsampling.linear.')
+    name = name.replace('.conv.batch_norm.', '.conv.norm.')
+    for old, new in [('linear_q','q_proj'), ('linear_k','k_proj'), ('linear_v','v_proj'),
+                     ('linear_out','o_proj'), ('linear_pos','relative_k_proj'),
+                     ('pos_bias_u','bias_u'), ('pos_bias_v','bias_v')]:
+        name = name.replace('.self_attn.'+old, '.self_attn.'+new)
+    name = name.replace('decoder.prediction.embed.', 'decoder.embedding.')
+    name = name.replace('decoder.prediction.dec_rnn.lstm.', 'decoder.lstm.')
+    name = name.replace('joint.pred.', 'decoder.decoder_projector.')
+    name = name.replace('joint.enc.', 'encoder_projector.')
+    name = name.replace('joint.joint_net.2.', 'joint.head.')
+    return name
+
 def load(directory, *, memory_map=True):
     directory = Path(directory)
+    if (directory/'fluid-source.json').exists():
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from FluidSpeech.reference import load as load_fluid
+        return load_fluid(directory, memory_map=memory_map)
     if (directory/'bark-source.json').exists():
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -125,18 +146,7 @@ def load(directory, *, memory_map=True):
     for name, value in state.items():
         if name.startswith('preprocessor.'):
             continue
-        name = name.replace('encoder.pre_encode.conv.', 'encoder.subsampling.layers.')
-        name = name.replace('encoder.pre_encode.out.', 'encoder.subsampling.linear.')
-        name = name.replace('.conv.batch_norm.', '.conv.norm.')
-        for old, new in [('linear_q','q_proj'), ('linear_k','k_proj'), ('linear_v','v_proj'),
-                         ('linear_out','o_proj'), ('linear_pos','relative_k_proj'),
-                         ('pos_bias_u','bias_u'), ('pos_bias_v','bias_v')]:
-            name = name.replace('.self_attn.'+old, '.self_attn.'+new)
-        name = name.replace('decoder.prediction.embed.', 'decoder.embedding.')
-        name = name.replace('decoder.prediction.dec_rnn.lstm.', 'decoder.lstm.')
-        name = name.replace('joint.pred.', 'decoder.decoder_projector.')
-        name = name.replace('joint.enc.', 'encoder_projector.')
-        name = name.replace('joint.joint_net.2.', 'joint.head.')
+        name = nemo_parameter_name(name)
         assert name not in mapped, name
         mapped[name] = value
     model.load_state_dict(mapped, strict=True, assign=True)
@@ -146,7 +156,7 @@ def load(directory, *, memory_map=True):
     return model, state
 
 
-def encode(model, mel, valid):
+def subsample(model, mel, valid):
     # NeMo's ConvSubsampling does not mask intermediate activations. HF's
     # subsampling helper does, so call its weight-identical layers directly.
     x = mel.unsqueeze(1)
@@ -162,6 +172,13 @@ def encode(model, mel, valid):
             x = x*mask[:, None, :, None]
     x = x.transpose(1, 2).flatten(2)
     x = model.encoder.subsampling.linear(x)
+    if hasattr(model.encoder, 'frame_cleaner'):
+        x = model.encoder.frame_cleaner(x)
+    return x
+
+
+def encode(model, mel, valid):
+    x = subsample(model, mel, valid)
     length = (int(valid.sum())+7)//8
     mask = torch.arange(x.shape[1])[None, :] < length
     full_mask = mask[:, None, :, None] & mask[:, None, None, :]

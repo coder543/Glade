@@ -1,0 +1,661 @@
+{
+  "date": "2026-11-14",
+  "model": "Fluid Speech Pro",
+  "primaryParameterCount": 629125766,
+  "frameCleanerParameterCount": 2117632,
+  "sourceCheckpointSha256": "f3e377b792ae5a52a3c071adb7eba5504306f2f4bdcf933ae9da2cbcab6f0449",
+  "sourceRevision": "46027a3bffc5817ce8f9b29add0a062610134a90",
+  "inputAudioSha256": "4c75c2e9e8beaf7140f5d6dc496f36def3d1084a10f7b363482d0bcbc675ce2b",
+  "inputAudioSeconds": 1095.320125,
+  "method": "One complete warmup then three measured passes; medians. See README for timing boundaries and excluded thermal diagnostics.",
+  "macShort": [
+    {
+      "report": "final-glade-quality-20s.json",
+      "reportSha256": "bd04e65de234e97d4f585f3d903087fe83296d509d212057d28685ae7e623ef3",
+      "seconds": [
+        0.1460651666566264,
+        0.1624257083167322,
+        0.17828437499701977
+      ],
+      "medianSeconds": 0.1624257083167322,
+      "rtfx": 123.13321707053754,
+      "audioSeconds": 20,
+      "chunkCount": 1,
+      "wer": 0.12,
+      "referenceWords": 25,
+      "substitutions": 1,
+      "deletions": 2,
+      "insertions": 0,
+      "preparationSeconds": 0.09710349998204038
+    },
+    {
+      "report": "final-glade-control15-20s.json",
+      "reportSha256": "ee6ba2d980917650e49d3a8ea37f7c784bf9c16d8e335dcf762391868f3938e1",
+      "seconds": [
+        0.11309195833746344,
+        0.11760191665962338,
+        0.12740079165087081
+      ],
+      "medianSeconds": 0.11760191665962338,
+      "rtfx": 170.0652554659142,
+      "audioSeconds": 20,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 0.07330370834097266
+    },
+    {
+      "report": "coreml-20s.json",
+      "reportSha256": "15828526ab3b908d7438200c57409b0234a8acb86d2e41710b32997cc6231361",
+      "seconds": [
+        0.08143604165525176,
+        0.08036562500637956,
+        0.0807663333544042
+      ],
+      "medianSeconds": 0.0807663333544042,
+      "rtfx": 247.62793071513624,
+      "audioSeconds": 20,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 6.456977083318634
+    },
+    {
+      "report": "mlx-default-20s.json",
+      "reportSha256": "e701a948cad366b40b55ab948757bb117b6006dce5b5cb4f66ebc3c2a2516d45",
+      "seconds": [
+        0.1186442089965567,
+        0.11822462501004338,
+        0.1179932499944698
+      ],
+      "medianSeconds": 0.11822462501004338,
+      "rtfx": 169.1694940736836,
+      "audioSeconds": 20.0,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 2.4350342079997063
+    },
+    {
+      "report": "mlx-int8-20s.json",
+      "reportSha256": "91a65d2dbe887a10f4960b048d704ef1cc8b16672b1d7ecc44a837d38bebb0ae",
+      "seconds": [
+        0.10446991698700003,
+        0.10527658299542964,
+        0.10451687499880791
+      ],
+      "medianSeconds": 0.10451687499880791,
+      "rtfx": 191.35665891491794,
+      "audioSeconds": 20.0,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 0.25102024999796413
+    },
+    {
+      "report": "onnx-fp32-20s.json",
+      "reportSha256": "9b26b0d5abc7e133faf3c3737dd8cc78cb5ebb681d323431b9fc136978c8fa4a",
+      "seconds": [
+        0.2970606670132838,
+        0.2902756249823142,
+        0.289138958993135
+      ],
+      "medianSeconds": 0.2902756249823142,
+      "rtfx": 68.90003251640076,
+      "audioSeconds": 20.0,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 1.6201608749979641
+    },
+    {
+      "report": "onnx-int8-20s.json",
+      "reportSha256": "e67f2df26de46967ecf74da875d7203a84ca4798c6797e39598057c0be6ce79d",
+      "seconds": [
+        0.5938782500161324,
+        0.5839135420101229,
+        0.5814272080024239
+      ],
+      "medianSeconds": 0.5839135420101229,
+      "rtfx": 34.25164611039843,
+      "audioSeconds": 20.0,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 0.14792775001842529
+    },
+    {
+      "report": "gguf-metal-20s.json",
+      "reportSha256": "323fad68b7d6e351a1a4f5426547224e19e642ef0951d0838b8c0bcc8554e53a",
+      "seconds": [
+        0.11180900002364069,
+        0.11212091700872406,
+        0.11116645799484104
+      ],
+      "medianSeconds": 0.11180900002364069,
+      "rtfx": 178.87647681109067,
+      "audioSeconds": 20.0,
+      "chunkCount": 2,
+      "wer": 0.04,
+      "referenceWords": 25,
+      "substitutions": 0,
+      "deletions": 1,
+      "insertions": 0,
+      "preparationSeconds": 6.456119041016791
+    }
+  ],
+  "nativeProfiles": {
+    "verbatim": {
+      "chunkSeconds": 30,
+      "frameBucket": 384,
+      "bundleBytes": 806371202,
+      "mac": {
+        "seconds": [
+          2.454502875014441,
+          2.4456850000133272,
+          2.4450334583234508
+        ],
+        "rtfx": 447.8582176339272,
+        "firstPreparationSeconds": 34.45732066666824,
+        "cachedPreparationSeconds": 0.07110791667946614
+      },
+      "iphoneDuo": {
+        "os": "Version 27.3 (Build 24C5037i)",
+        "seconds": [
+          2.1814161249785684,
+          2.273767416656483,
+          2.339728749997448
+        ],
+        "rtfx": 481.7203892430829,
+        "firstPreparationSeconds": 82.45103512500646,
+        "cachedPreparationSeconds": 0.12244070833548903,
+        "thermal": [
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          }
+        ]
+      },
+      "iphone15ProMax": {
+        "os": "Version 27.2 (Build 24B119)",
+        "seconds": [
+          3.583784874999992,
+          3.55736245833333,
+          3.5640950833333704
+        ],
+        "rtfx": 307.32068011372644,
+        "firstPreparationSeconds": 53.18193079166667,
+        "cachedPreparationSeconds": 0.18815804166666794,
+        "thermal": [
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          }
+        ]
+      }
+    },
+    "clean": {
+      "chunkSeconds": 30,
+      "frameBucket": 384,
+      "bundleBytes": 806371191,
+      "mac": {
+        "seconds": [
+          2.4467305416765157,
+          2.4424854583339766,
+          2.454294083348941
+        ],
+        "rtfx": 447.6668379875944,
+        "firstPreparationSeconds": 35.12927133333869,
+        "cachedPreparationSeconds": 0.06913624997832812
+      },
+      "iphoneDuo": {
+        "os": "Version 27.3 (Build 24C5037i)",
+        "seconds": [
+          2.235618541657459,
+          2.32343591665267,
+          2.380695583327906
+        ],
+        "rtfx": 471.42256739235006,
+        "firstPreparationSeconds": 83.92624020835501,
+        "cachedPreparationSeconds": 0.1812481666856911,
+        "thermal": [
+          {
+            "start": 1,
+            "end": 1
+          },
+          {
+            "start": 1,
+            "end": 1
+          },
+          {
+            "start": 1,
+            "end": 1
+          }
+        ]
+      },
+      "iphone15ProMax": {
+        "os": "Version 27.2 (Build 24B119)",
+        "seconds": [
+          3.5618683333333365,
+          3.562517416666651,
+          3.589687374999926
+        ],
+        "rtfx": 307.456777579732,
+        "firstPreparationSeconds": 53.170396708333385,
+        "cachedPreparationSeconds": 0.1722995833333698,
+        "thermal": [
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          },
+          {
+            "start": 0,
+            "end": 0
+          }
+        ]
+      }
+    }
+  },
+  "numerical": {
+    "torch_vs_publisher_mlx_features": {
+      "relativeRMS": 9.207549092864946e-05,
+      "maximumAbsolute": 0.0006234645843505859
+    },
+    "torch_vs_publisher_mlx_subsampling": {
+      "relativeRMS": 0.00039749201227971397,
+      "maximumAbsolute": 2.92626953125
+    },
+    "torch_vs_publisher_mlx_encoder": {
+      "relativeRMS": 0.005431925105576423,
+      "maximumAbsolute": 0.06963793933391571
+    },
+    "glade_w8_vs_publisher_fp32_subsampling": {
+      "relativeRMS": 0.022045930700131732,
+      "maximumAbsolute": 96.95166015625
+    },
+    "glade_w8_vs_publisher_fp32_encoder": {
+      "relativeRMS": 0.05887860821610025,
+      "maximumAbsolute": 1.2755069732666016
+    },
+    "glade_vs_publisher_features": {
+      "relativeRMS": 9.207532530660848e-05,
+      "maximumAbsolute": 0.0006225109100341797
+    },
+    "shortTranscriptMatches": true,
+    "verbatim_fp32_identical_features_subsampling": {
+      "relativeRMS": 0.0003897146430007125,
+      "maximumAbsolute": 2.95654296875
+    },
+    "verbatim_fp32_identical_features_encoder": {
+      "relativeRMS": 0.005428287107490972,
+      "maximumAbsolute": 0.07034514844417572
+    },
+    "clean_fp32_identical_features_subsampling": {
+      "relativeRMS": 0.0003897146430007125,
+      "maximumAbsolute": 2.95654296875
+    },
+    "clean_fp32_identical_features_encoder": {
+      "relativeRMS": 0.008617385174504222,
+      "maximumAbsolute": 0.27523159980773926
+    }
+  },
+  "aiTracker": {
+    "resultCount": 104,
+    "resultIds": [
+      "6a46cfde-9350-4b87-b2bb-b2ecb3bf65b1",
+      "3875668e-0369-43fb-8a49-db21f5c4cf9b",
+      "80da4838-e9b2-4873-adfd-b7878eec1d03",
+      "e26fdd53-3570-4275-a9bf-7edaef1bc2d6",
+      "003f9725-1ec3-46c2-9bf8-8292f39e9e45",
+      "b4a8194e-3373-4a3f-8f6b-cf6233c92c73",
+      "08b38002-91d4-48f1-bda6-81125dbed5fe",
+      "b6867589-a923-4f26-92ad-ddbe908296e7",
+      "40524ead-624f-4d3d-afac-61ebdcbd6e5c",
+      "e78daafb-25ec-4aa0-adf4-62a00f700535",
+      "087ba0d2-e5bc-44f3-b2ea-04d82b9d6932",
+      "a5126b69-c038-42d9-8c29-3f39bc57d5a1",
+      "744c1526-21ef-4b4c-a4fd-9d3f3b9d3d36",
+      "61959560-0b1a-4f50-b8f7-0a1d22d19f77",
+      "3c6a62fb-dc9a-43bc-9935-4a51abfbe538",
+      "f116424b-1500-4a19-a442-9c0dcde4d534",
+      "dfaf76e6-3180-4177-ba87-4ed5ba972379",
+      "34850b6d-983b-4f08-ae23-e364870fa5f5",
+      "daf25ed5-1d75-4d15-a7de-3cf81db79be7",
+      "21d7060a-3bf1-415f-b75f-25ca86f58b20",
+      "e4222294-4351-42c1-a403-431673dd6f84",
+      "26f48804-102b-4dcc-96e7-a1a73c2247d1",
+      "0227d44a-a437-4661-b7d8-46aa11883e6e",
+      "7c63d170-785a-487a-a22f-4b444a03b2ac",
+      "5d26e0c5-0bdf-4e9b-ab33-6ba9d9398ac1",
+      "f0f7cc83-2941-4be9-a520-ab520d1f522a",
+      "b4137141-fc66-4324-8671-d82d5b905657",
+      "cfcc2ccd-5320-44fc-bb02-b1bed4c41e17",
+      "ad55dd3b-b104-433c-98f2-0a0d66dada6b",
+      "7e37790e-bb45-4c15-8f82-7bf4bf35c071",
+      "375b0fc5-e055-44a6-83f8-6820099729b3",
+      "7f969253-8144-4076-a448-c3f550fe30df",
+      "bf53514a-d42a-44f4-887b-671a768dbccb",
+      "267c665e-1106-4baf-bcef-84ea80976c61",
+      "76c286e5-f790-4cf7-93b3-fdd87aa38602",
+      "ab1b5b90-13a6-427f-a626-8e6b2b8358f1",
+      "a39d640f-3150-4d6f-be20-e7283ce84a4f",
+      "3d5f9ed6-2e0f-472b-ba8c-4fa32ab4f5f2",
+      "b172d3db-cb3a-4196-905b-a9ae795526ef",
+      "9f37b1ef-8234-4657-843f-c6bce3ffd765",
+      "c5b98ff9-b94d-44c9-b526-6d121dbcea6c",
+      "3b7baa18-ae67-405e-a08f-f145fd8c977d",
+      "55056840-d29f-4024-a9fd-16eb785ee4cd",
+      "fd6e67b1-7d7a-4b7c-a1c3-61eb2d11ef0b",
+      "209bf0ee-db90-4938-a0a5-fd6d0986d246",
+      "9097244c-e21d-44c6-8919-3e56e886ab22",
+      "cf9ceed7-9a2c-4d2f-a877-a5ca9739b6e0",
+      "241071f9-da29-492b-9442-ecffe47264e4",
+      "337aed65-55c7-44d2-aea3-957eed4bf263",
+      "5d32aed5-6c27-408b-bf4a-494d5d21fc7f",
+      "e820dea4-354f-4334-8eb4-8162738597a4",
+      "2ca6d509-bfd1-46a2-9002-38ffd04d6961",
+      "75271bb8-2522-47a3-85e7-cae7c1bb1420",
+      "be5894fa-95d8-431b-9061-a3553d3fda5d",
+      "39d8f7fc-92ff-40bd-9615-1adefba8789b",
+      "0a314c2c-2f71-4ddc-ab40-1015cffd6637",
+      "b50d17d2-75a8-4402-b150-87795748aed4",
+      "15383df8-99b6-4893-bff3-ced46da9e506",
+      "2860d237-81d9-40d3-85d4-40ac176154f6",
+      "c8117d0e-937b-46cd-9e9d-fcba23ff7e0d",
+      "9ce6298a-fd86-4ddc-9cb2-f6d21c10b3ff",
+      "059558db-bee0-4800-add4-4b2181694fb8",
+      "c8eafead-8077-4604-86d3-44f66fe1e50f",
+      "9308acd9-a429-42d9-9ca3-e7db75ae0f18",
+      "ac938213-0cf2-490c-a4d0-3d9df1feacad",
+      "db06e33b-91ef-49bf-a346-28d911544a21",
+      "23fc6942-eabc-4e52-a49a-3f9e6b931bf8",
+      "43565d7a-0648-46e7-9122-b832ba3b02ea",
+      "f5ba0053-9662-4f06-91d5-b11b9df6749c",
+      "5f26d5b6-efd9-43d8-a0d1-967665b15f40",
+      "2862628a-a864-4b67-b735-e5e548e8000a",
+      "16269973-852d-4bb2-9499-c6a7154a63ce",
+      "74bfdeb7-9633-4cc8-bdaf-f1ee4b275600",
+      "56667d36-17ea-4b02-b083-410877725740",
+      "997d420e-db52-4106-94ce-76f1c839fc50",
+      "f4999071-227c-4d31-a531-8b285e50d5de",
+      "96e15b39-a847-49cd-a7e0-872f9ff19f3d",
+      "1de0a4a6-1d77-4038-a071-260e7c5f5530",
+      "6f9fc7da-107c-4042-9e6b-c95d93b9f563",
+      "8cf1f029-0121-4f81-a405-b93a4065d2d6",
+      "ed30fd1d-12ff-431a-98fb-776566be3667",
+      "e9e10d5f-0eb1-4c1d-b3dc-1bfc3b8757a6",
+      "16924ec5-3f2a-42af-ae8f-93e8e181a14d",
+      "21811b19-f442-4997-b223-1e89570dc6be",
+      "5060f569-08ca-42a0-b82b-e2c541ef6b5e",
+      "f7e95b56-8288-40a9-8717-2704de82093d",
+      "bc41c3da-2d94-4216-896b-0d6003d51fc7",
+      "43c14056-b27e-4b26-9b17-4a3903f2f331",
+      "fcd429ef-fe2b-4a2a-a811-b834a763cecb",
+      "1bc61906-f411-452e-b5fc-45cdd865ec98",
+      "45acd8e8-54cd-47b1-8c06-d1f375a51d2d",
+      "64eb0c19-4b97-4b5b-a3ad-d133b6a80008",
+      "58f4e58e-9819-4c9b-b3b0-3f05457533bf",
+      "6df37921-cb15-4859-b09e-e11801cdc04a",
+      "41512d12-66aa-4b3f-a726-97d3d2afb8da",
+      "d42665ea-a3e7-47d8-b6cc-e2053f53692a",
+      "754ff68d-9450-4cae-b2f3-7d1f9bad9e75",
+      "4c2efb60-7411-4475-b3eb-4df1f8558b32",
+      "45729045-2a13-4771-bac1-381d81c3b011",
+      "921a0f9c-87df-4cd7-97e8-dace550ca9a5",
+      "3245205f-8967-4e8e-89ce-4b112daead0b",
+      "a4211336-b378-457c-81c7-5ae29052ca52",
+      "b1c01442-bf95-4dbf-a72f-5ade518d81c1",
+      "80b66654-e099-419b-8133-3b53542027f9"
+    ],
+    "thermalDiagnosticDatasetId": "f36f14d2-ef90-4b1f-9523-d3e84b5e2e50"
+  },
+  "macFullSpeechCases": [
+    {
+      "report": "final-glade-quality-full.json",
+      "reportSha256": "8ccbd23c3c0469628ac2d9363eb7e173692f922488fb6a0e0be7a4787037cd00",
+      "seconds": [
+        2.454502875014441,
+        2.4456850000133272,
+        2.4450334583234508
+      ],
+      "medianSeconds": 2.4456850000133272,
+      "rtfx": 447.8582176339272,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 43,
+      "wer": 0.024324324324324326,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 9,
+      "insertions": 23,
+      "preparationSeconds": 0.07110791667946614
+    },
+    {
+      "report": "final-glade-control15-full.json",
+      "reportSha256": "4f6ccaf9dc29301a36e691e027fc9243d9dc1ced981041d890a2009ad06ec7bb",
+      "seconds": [
+        2.2444647916709073,
+        2.2442499166645575,
+        2.2415486666723154
+      ],
+      "medianSeconds": 2.2442499166645575,
+      "rtfx": 488.056217298599,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.07087666666484438
+    },
+    {
+      "report": "glade-control15-serial-full.json",
+      "reportSha256": "7e7fd340a6d9f253f3c6c37f6924ef621962d2c3f64fe260303ca1c584edff20",
+      "seconds": [
+        9.530888416687958,
+        9.574451333348406,
+        9.607516333344392
+      ],
+      "medianSeconds": 9.574451333348406,
+      "rtfx": 114.40030210242254,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.0898170416476205
+    },
+    {
+      "report": "coreml-full.json",
+      "reportSha256": "a279b9636927e3c90c40f1b9ce0098b3b304e36860b56c2a774ceabd4bc32015",
+      "seconds": [
+        3.639948750002077,
+        3.6421184166683815,
+        3.6407457500172313
+      ],
+      "medianSeconds": 3.6407457500172313,
+      "rtfx": 300.85048509493305,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.08377654166542925
+    },
+    {
+      "report": "mlx-default-full.json",
+      "reportSha256": "b65067ff05e829f6740f18ce95c89224138e83da11770e8f3ed25e095d660631",
+      "seconds": [
+        5.786212582985172,
+        5.798199292010395,
+        5.792406749998918
+      ],
+      "medianSeconds": 5.792406749998918,
+      "rtfx": 189.09585812498486,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.2180815000028815
+    },
+    {
+      "report": "mlx-int8-full.json",
+      "reportSha256": "006122aca0e33bacb9757fab3a1c340201bed2e7f7c19d205f9e6654b8b1b2bf",
+      "seconds": [
+        5.19051300000865,
+        5.190191333007533,
+        5.191480292007327
+      ],
+      "medianSeconds": 5.19051300000865,
+      "rtfx": 211.02348168633324,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.023423423423423424,
+      "referenceWords": 2220,
+      "substitutions": 23,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.2075274169910699
+    },
+    {
+      "report": "mlx-fp32-control15-full.json",
+      "reportSha256": "b0d8bb1983c5d9b62b89d8c540cc71e14fa6465ef91d1f781cfacf4ece172a7c",
+      "seconds": [
+        4.8903041669982485,
+        4.8553391250025015,
+        4.887509833992226
+      ],
+      "medianSeconds": 4.887509833992226,
+      "rtfx": 224.10596852043943,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.22339591701165773
+    },
+    {
+      "report": "mlx-fp32-quality-full.json",
+      "reportSha256": "f043c538351a3dba49f7066ebe892d9f3e99e7fa8ceb360dbb4c97dba3601bc2",
+      "seconds": [
+        4.587648707994958,
+        4.594975542015163,
+        4.565408833004767
+      ],
+      "medianSeconds": 4.587648707994958,
+      "rtfx": 238.75414067584785,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 43,
+      "wer": 0.024774774774774775,
+      "referenceWords": 2220,
+      "substitutions": 23,
+      "deletions": 9,
+      "insertions": 23,
+      "preparationSeconds": 0.22991041699424386
+    },
+    {
+      "report": "onnx-fp32-full.json",
+      "reportSha256": "3f7d0763a373d0f68fcae0bc7df82702f24bc4b9bf1b0581e99137ab695865d9",
+      "seconds": [
+        16.41508450001129,
+        16.472070374991745,
+        16.48053612501826
+      ],
+      "medianSeconds": 16.472070374991745,
+      "rtfx": 66.49559527519618,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.026126126126126126,
+      "referenceWords": 2220,
+      "substitutions": 27,
+      "deletions": 7,
+      "insertions": 24,
+      "preparationSeconds": 1.26833004198852
+    },
+    {
+      "report": "onnx-int8-full.json",
+      "reportSha256": "7eb506883492fcede8504af3474a31556a37ffc367a413eab023e8b44d4579ad",
+      "seconds": [
+        29.68248641601531,
+        29.188026457995875,
+        28.689250708994223
+      ],
+      "medianSeconds": 29.188026457995875,
+      "rtfx": 37.526350970534494,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.026126126126126126,
+      "referenceWords": 2220,
+      "substitutions": 27,
+      "deletions": 7,
+      "insertions": 24,
+      "preparationSeconds": 0.4205554999934975
+    },
+    {
+      "report": "gguf-metal-full.json",
+      "reportSha256": "4385034579a575f166469b2ffaea5ef54a8c46d04f9a69fe84c9659d611e3e18",
+      "seconds": [
+        5.617528624978149,
+        5.634879999997793,
+        5.624274166999385
+      ],
+      "medianSeconds": 5.624274166999385,
+      "rtfx": 194.74870756244906,
+      "audioSeconds": 1095.320125,
+      "chunkCount": 82,
+      "wer": 0.022972972972972974,
+      "referenceWords": 2220,
+      "substitutions": 22,
+      "deletions": 6,
+      "insertions": 23,
+      "preparationSeconds": 0.17588429199531674
+    }
+  ]
+}

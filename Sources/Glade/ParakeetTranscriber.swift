@@ -123,6 +123,30 @@
               {
                 subsamplingUsesMasks = true
               }
+              if name == "subsampling" {
+                let cleaner = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(
+                  of: "cleaner_mask")
+                if bundle.hasFrameCleaner {
+                  guard case .ndArray(let descriptor) = cleaner,
+                    descriptor.scalarType == .float16, descriptor.shape == [1, 1, 1, frames]
+                  else {
+                    throw GraniteError.invalidBundle(
+                      "FrameCleaner graph is missing its physical mask")
+                  }
+                  for (index, divisor) in [2, 4, 8].enumerated() {
+                    guard
+                      case .ndArray(let mask) = model.functionDescriptor(for: "frames_\(frames)")?
+                        .inputDescriptor(of: "mask\(index+1)"), mask.scalarType == .float16,
+                      mask.shape == [1, 1, frames * 8 / divisor, 1]
+                    else {
+                      throw GraniteError.invalidBundle(
+                        "FrameCleaner graph has an invalid subsampling mask")
+                    }
+                  }
+                } else if case .ndArray = cleaner {
+                  throw GraniteError.invalidBundle("unexpected FrameCleaner graph input")
+                }
+              }
               functions["\(name)/\(frames)"] = function
               timing?(
                 "prepare_\(name)_frames_\(frames)",
@@ -412,6 +436,11 @@
         }
       } else {
         subsamplingInputs["lengths"] = lengths
+      }
+      if bundle.hasFrameCleaner {
+        var physicalMask = [Float16](repeating: 0, count: capacity)
+        for t in 0..<((physicalFrames + 7) / 8) { physicalMask[t] = 1 }
+        subsamplingInputs["cleaner_mask"] = Self.array(physicalMask, shape: [1, 1, 1, capacity])
       }
       let hidden: NDArray
       if bundle.fusedSubsampling {

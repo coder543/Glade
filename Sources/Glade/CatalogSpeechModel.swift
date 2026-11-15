@@ -73,10 +73,13 @@ extension ToolModel {
     default: sidecars = []
     }
     return sidecars + ["LICENSE", "README.md"]
+      + (transcriptionStyle == nil ? [] : ["NOTICE"])
   }
 
   private var speechSourceRepository: String? {
     switch id {
+    case "fluid-speech-pro-clean", "fluid-speech-pro-verbatim":
+      return "FluidVoice-Labs/fluid-speech-pro"
     case "bark-plus": return "ConwayResearch/Underdog-Bark-3.0-Plus"
     case "bark-pro": return "ConwayResearch/Underdog-Bark-3.0-Pro"
     case "parakeet-ultra": return "moondream/parakeet-ultra"
@@ -109,6 +112,7 @@ extension ToolModel {
       let bundle = try ParakeetModelBundle(directory: directory)
       guard bundle.repository == speechSourceRepository,
         profile == nil || bundle.profile == profile,
+        transcriptionStyle == nil || bundle.transcriptionStyle == transcriptionStyle?.rawValue,
         id != "parakeet-ultra"
           || (bundle.nativeVAD != nil && bundle.runtimePolicy?.chunkPolicy == "learned")
       else { throw GraniteError.invalidBundle("Unexpected speech model identity or profile") }

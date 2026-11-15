@@ -10,6 +10,16 @@ public enum ToolError: Error, LocalizedError, Sendable {
 public enum ModelTask: String, Codable, Sendable, CaseIterable {
   case asr, liveASR, tts, alignment, diarization, vad
 }
+public enum SpeechTranscriptionStyle: String, Codable, Sendable {
+  case clean, verbatim
+
+  public var description: String {
+    switch self {
+    case .clean: "Removes fillers and repetitions"
+    case .verbatim: "Keeps fillers and repetitions"
+    }
+  }
+}
 public enum ModelFamily: String, Codable, Sendable {
   case granite, turboCTC, parakeet, hybrid, hybridCoreML, cohere, qwenASR, nemotron, qwenAligner,
     mfa, diarizer, silero
@@ -29,9 +39,11 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
   public let task: ModelTask
   public let family: ModelFamily
   public let languageCodes: Set<String>?
+  public let transcriptionStyle: SpeechTranscriptionStyle?
   public init(
     _ id: String, _ name: String, _ repository: String, prefix: String = "", task: ModelTask,
-    family: ModelFamily, languages: Set<String>? = nil
+    family: ModelFamily, languages: Set<String>? = nil,
+    transcriptionStyle: SpeechTranscriptionStyle? = nil
   ) {
     self.id = id
     self.name = name
@@ -40,6 +52,7 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
     self.task = task
     self.family = family
     self.languageCodes = languages
+    self.transcriptionStyle = transcriptionStyle
   }
   public var sourceURL: URL { URL(string: "https://huggingface.co/" + repository)! }
   public var supportsRecorder: Bool { task == .asr || task == .liveASR }
@@ -84,6 +97,20 @@ public enum GladeModelCatalog {
     #endif
   }
   public static let models: [ToolModel] = [
+    .init(
+      "fluid-speech-pro-clean", "Fluid Speech Pro · Clean", "coder543/fluid-speech-pro-glade",
+      prefix: "clean/", task: .asr, family: .parakeet,
+      languages: [
+        "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt",
+        "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+      ], transcriptionStyle: .clean),
+    .init(
+      "fluid-speech-pro-verbatim", "Fluid Speech Pro · Verbatim", "coder543/fluid-speech-pro-glade",
+      prefix: "verbatim/", task: .asr, family: .parakeet,
+      languages: [
+        "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt",
+        "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+      ], transcriptionStyle: .verbatim),
     .init(
       "cohere", "Cohere Transcribe", "coder543/cohere-transcribe-glade", task: .asr,
       family: .cohere,

@@ -232,8 +232,12 @@ class Subsampling(nn.Module):
         self.layers = copy.deepcopy(model.encoder.subsampling.layers)
         self.project = linear(model.encoder.subsampling.linear)
         self.strides_only = getattr(model, 'mask_subsampling_strides_only', False)
+        self.cleaner = None
+        if hasattr(model.encoder, 'frame_cleaner'):
+            from FluidSpeech.encoder import FrameCleaner
+            self.cleaner = FrameCleaner(model.encoder.frame_cleaner)
 
-    def forward(self, mel, mask1, mask2, mask3):
+    def forward(self, mel, mask1, mask2, mask3, cleaner_mask=None):
         # mel [1,1,128,T], time is the contiguous spatial dimension.
         x = mel.transpose(2, 3)
         masks, index = [mask1, mask2, mask3], -1
@@ -245,7 +249,12 @@ class Subsampling(nn.Module):
                 if not self.strides_only or layer.stride[0] == 2:
                     x = x*masks[index]
         x = x.permute(0, 1, 3, 2).reshape(1, 4096, 1, -1)
-        return self.project(x)
+        x = self.project(x)
+        if self.cleaner is not None:
+            if cleaner_mask is None:
+                raise ValueError('FrameCleaner requires its finite physical frame mask')
+            x = self.cleaner(x, cleaner_mask)
+        return x
 
 
 class SpeechEncoder(nn.Module):

@@ -1,0 +1,10 @@
+torch==2.9.0
+transformers==5.12.1
+coreai-torch==0.4.2
+coreai-opt==0.2.1
+torchao==0.17.0
+safetensors==0.7.0
+numpy==2.4.6
+soundfile==0.14.0
+PyYAML==6.0.3
+sentencepiece==0.2.1

@@ -63,6 +63,9 @@ def main():
     torch.set_num_threads(2)
     a.output.mkdir(parents=True, exist_ok=True)
     model, state = load(a.checkpoint, memory_map=not a.in_memory_checkpoint)
+    cleaner = hasattr(model.encoder, 'frame_cleaner')
+    if cleaner and (a.fuse_subsampling or a.encoder_batch > 1):
+        p.error('FrameCleaner requires separate scalar subsampling')
     if a.precision == 'lut4a16' and identity(model)[0] != 'FermionResearch/Phonon-2':
         p.error('lossless five-value palettization requires the Phonon-2 checkpoint')
     if identity(model)[0] == 'moondream/parakeet-ultra' and (a.fuse_subsampling or a.encoder_batch > 1):
@@ -97,6 +100,10 @@ def main():
         metadata['subsampling_valid_mask'] = True
     if leading:
         metadata['leading_silence_samples'] = leading
+    if cleaner:
+        metadata['frame_cleaner'] = dict(width=1024, hidden_size=1024,
+            kernel_size=15, padded_mel_frames=1)
+        metadata['transcription_style'] = model.transcription_style
     if hasattr(model, 'vad_weights'):
         metadata['vad'] = dict(block_seconds=120,hidden_size=128,context_kernel=5,
             threshold=.5,minimum_speech_seconds=.1,minimum_gap_seconds=.1,
@@ -149,7 +156,11 @@ def main():
             masks = [((torch.arange(capacity*8//divisor) < (mask_frames+divisor-1)//divisor)
                 .float()[None,None,:,None]) for divisor in [2,4,8]]
             subs = Subsampling(model).eval()
-            h = subs(x, *masks)
+            extra = []
+            if cleaner:
+                physical = (mel.shape[1] + 7) // 8
+                extra = [(torch.arange(capacity) < physical).float()[None, None, None, :]]
+            h = subs(x, *masks, *extra)
             valid = torch.zeros(1, 1, 1, capacity)
             valid[..., :expected.shape[1]] = 1
             lane_inputs = [(h, valid)]
@@ -167,6 +178,8 @@ def main():
                 h = torch.cat([value[0] for value in lane_inputs], encoder_batch_axis)
                 valid = torch.cat([value[1] for value in lane_inputs], encoder_batch_axis)
             inputs = dict(mel=x, mask1=masks[0], mask2=masks[1], mask3=masks[2]) if name == 'subsampling' else dict(hidden=h, valid=valid)
+            if name == 'subsampling' and cleaner:
+                inputs['cleaner_mask'] = extra[0]
             module = subs if name == 'subsampling' else Encoder(model, capacity,
                 query_tile=a.query_tile, relative_attention=a.relative_attention,
                 wide_spatial_projections=a.wide_spatial_projections, fused_qkv=a.fused_qkv, split_glu=a.split_glu).eval()

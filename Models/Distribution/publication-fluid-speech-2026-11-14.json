@@ -1,0 +1,13 @@
+{
+  "repository": "coder543/fluid-speech-pro-glade",
+  "revision": "883fd3f39018525f2afbb9f3f09ed05a44b9e976",
+  "verified_at": "2026-11-15T02:41:39.020783+00:00",
+  "payload_file_count": 71,
+  "payload_bytes": 1612769310,
+  "profiles": {
+    "clean/": "Complete FrameCleaner model with original FP32 clean adapter merged before W8 export; 30-second chunks",
+    "verbatim/": "Complete FrameCleaner model without clean adapter; 30-second chunks"
+  },
+  "verification": "Hugging Face LFS SHA-256 and Git blob SHA-1; all file sizes match; no weight redownload.",
+  "qualification_report": "Benchmarks/FluidSpeech/README.md"
+}

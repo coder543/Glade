@@ -95,7 +95,7 @@ and [Glade TTS](https://huggingface.co/collections/coder543/glade-tts-6ac8595f3d
 
 ### Transcription
 
-The model names link to published bundles. Export and qualification details are
+The model names link to published bundles or local conversion instructions. Export and qualification details are
 under [`Models/`](Models) and [`Benchmarks/`](Benchmarks). Language coverage and
 licenses are listed in each model card.
 
@@ -104,6 +104,7 @@ licenses are listed in each model card.
 | [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-glade) | Multilingual, chunks up to 35 seconds | Separate alignment pass |
 | [Qwen3-ASR 1.7B](https://huggingface.co/coder543/qwen3-asr-1.7b-glade) | Multilingual, 30-second chunks | Separate alignment pass |
 | [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-glade) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |
+| [Fluid Speech Pro](https://huggingface.co/coder543/fluid-speech-pro-glade) | Multilingual, Verbatim/Clean, complete FrameCleaner, 30-second chunks | Native TDT |
 | [Underdog Bark 3.0 Plus and Pro](Models/Bark/README.md) | English, quiet-boundary chunks up to 60 seconds | Native TDT |
 | [Parakeet TDT V2](https://huggingface.co/coder543/parakeet-v2-glade) | English, `fast/` and `quality/` | Native TDT |
 | [Parakeet TDT V3](https://huggingface.co/coder543/parakeet-v3-glade) | Multilingual, `fast/` and `quality/` | Native TDT |

@@ -68,6 +68,7 @@ def main():
         if m.get('vad'): names += ['vad.f32','vad.json']
         if m.get('repository') == 'moondream/parakeet-ultra': names += ['LICENSE','NOTICE']
         if m.get('repository') == 'FermionResearch/Phonon-2': names += ['LICENSE','NOTICE']
+        if m.get('repository') == 'FluidVoice-Labs/fluid-speech-pro': names += ['LICENSE','NOTICE']
         if m.get('repository') in ('ConwayResearch/Underdog-Bark-3.0-Plus', 'ConwayResearch/Underdog-Bark-3.0-Pro'):
             names += ['LICENSE', 'NOTICE']
         if a.preserve_runtime:
