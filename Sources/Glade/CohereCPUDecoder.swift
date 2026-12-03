@@ -249,8 +249,7 @@ struct CohereCPUDecoder: Sendable {
         }
         if finished.allSatisfy({ $0 }) { return tokens }
       }
-      throw GraniteError.invalidBundle(
-        "Cohere decoder exceeded its 1024-position context; shorten this chunk")
+      throw GraniteError.decoderCacheExhausted(capacity: 1024)
     }
   }
 }

@@ -24,14 +24,15 @@
     private var functions: [String: InferenceFunction] = [:]
     private var cacheKeys: [NDArray] = [], cacheValues: [NDArray] = []
     private var prefillKeys: [NDArray] = [], prefillValues: [NDArray] = []
-    private var prefillContext = 0
     private var cacheBatch = 0, cacheContext = 0
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "QwenASR")
+    private let logger = Logger(subsystem: "Glade", category: "QwenASR")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
     public var recordingBatchSize: Int { bundle.decoderBatches.last! }
     public var recordingFixedChunks: Bool { true }
+    public var recordingSkipsDigitalSilence: Bool { true }
 
     public init(
       bundle: QwenASRModelBundle, language: String? = nil,
@@ -85,7 +86,6 @@
       cacheValues.removeAll()
       prefillKeys.removeAll()
       prefillValues.removeAll()
-      prefillContext = 0
       cacheBatch = 0
       cacheContext = 0
       memoryCheckpoint?("unloaded_functions")
@@ -182,12 +182,16 @@
       memoryCheckpoint?("batch_start_\(batch)")
       let stages = bundle.stageBoundaries.count - 1
       let prefill = bundle.prefillCapacity
-      var context = bundle.decoderContextBuckets[0]
+      let initialContext = bundle.decoderContextBuckets[0]
+      // Keep the grown cache for another batch of the same size. Recreating
+      // the smaller cache can overlap buffers still held by Core AI functions.
+      var context = cacheBatch == batch ? cacheContext : initialContext
       // Core AI retains each function's previous input backing buffers until
       // its next invocation. Reuse the same cache rather than allocating a
       // second complete batch before those buffers can be released. Prefill
       // overwrites every valid prefix; attention masks exclude old history.
       if cacheBatch != batch || cacheContext != context {
+        logCacheAllocation(batch: batch, context: context)
         cacheKeys.removeAll()
         cacheValues.removeAll()
         for stage in 0..<stages {
@@ -201,23 +205,19 @@
       } else {
         memoryCheckpoint?("cache_reused")
       }
-      if bundle.textBlockSize != nil, batch > 1, prefillContext != context {
+      if bundle.textBlockSize != nil, batch > 1, prefillKeys.isEmpty {
         // Contiguous single-lane inputs avoid Core AI's expensive packing
-        // of strided views into the full batch cache. Reuse this one scratch
-        // history across utterances; copy each valid prefix only once.
-        prefillKeys.removeAll()
-        prefillValues.removeAll()
+        // of strided views into the full batch cache. Prefixes fit in the
+        // smallest context even after the decoder has grown its cache.
         for stage in 0..<stages {
           let channels = (bundle.stageBoundaries[stage + 1] - bundle.stageBoundaries[stage]) * 1024
-          prefillKeys.append(Self.zeros([1, channels, 1, context]))
-          prefillValues.append(Self.zeros([1, channels, 1, context]))
+          prefillKeys.append(Self.zeros([1, channels, 1, initialContext]))
+          prefillValues.append(Self.zeros([1, channels, 1, initialContext]))
         }
-        prefillContext = context
         memoryCheckpoint?("prefill_cache_allocated")
-      } else if batch == 1, prefillContext != 0 {
+      } else if batch == 1, !prefillKeys.isEmpty {
         prefillKeys.removeAll()
         prefillValues.removeAll()
-        prefillContext = 0
       }
       var prefixCounts: [Int] = []
       var last = GraniteTileTensor(2048, batch)
@@ -253,7 +253,8 @@
             let count = min(block, ids.count - first)
             let hidden = try await runTextBlock(
               input.arrayTile(first, block), first: first,
-              count: count, context: context, lane: lane, phase: "prefill")
+              count: count, context: batch == 1 ? context : initialContext, lane: lane,
+              phase: "prefill")
             if first + count == ids.count {
               let final = GraniteTileTensor(hidden)
               for channel in 0..<2048 {
@@ -322,6 +323,7 @@
           else {
             throw GraniteError.inputTooLong
           }
+          logCacheAllocation(batch: batch, context: larger)
           for stage in 0..<stages {
             cacheKeys[stage] = Self.expanded(cacheKeys[stage], context: larger)
             cacheValues[stage] = Self.expanded(cacheValues[stage], context: larger)
@@ -554,6 +556,15 @@
       let result = try await function.run(inputs: inputs)
       timing?(name + "/" + (timingEntry ?? entry), ProcessInfo.processInfo.systemUptime - start)
       return result
+    }
+
+    private func logCacheAllocation(batch: Int, context: Int) {
+      #if os(iOS)
+        let availableMiB = os_proc_available_memory() / (1024 * 1024)
+        logger.notice(
+          "Allocating Qwen cache for batch \(batch, privacy: .public), context \(context, privacy: .public); process headroom \(availableMiB, privacy: .public) MiB"
+        )
+      #endif
     }
 
     private static func zeros(_ shape: [Int]) -> NDArray {

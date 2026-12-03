@@ -189,7 +189,8 @@
           }
         }
       }
-      for step in 0..<config.cacheBuckets.last! {
+      let maximumCache = config.cacheBuckets.last!
+      for step in 0..<maximumCache {
         if step == t {
           let capacity = config.cacheBuckets.first { $0 > t }!
           keys = try Self.growCache(keys, to: capacity)
@@ -247,9 +248,7 @@
         }
         if finished.allSatisfy({ $0 }) { return tokens }
       }
-      // A short cache is an experiment, never permission to silently truncate.
-      throw GraniteError.invalidBundle(
-        "Cohere graph decoder cache exhausted; a larger cache is required")
+      throw GraniteError.decoderCacheExhausted(capacity: maximumCache)
     }
   }
 #endif

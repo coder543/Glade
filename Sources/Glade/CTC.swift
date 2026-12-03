@@ -5,6 +5,7 @@ public enum GraniteError: Error, LocalizedError, Sendable {
   case invalidBundle(String)
   case inputTooLong
   case editorCapacityExceeded(required: Int, capacity: Int)
+  case decoderCacheExhausted(capacity: Int)
   case missingOutput(String)
   case nonfiniteOutput
   case stageFailed(String, String)
@@ -18,6 +19,8 @@ public enum GraniteError: Error, LocalizedError, Sendable {
       "This recording or its draft exceeds the installed model’s supported input capacity."
     case .editorCapacityExceeded(let required, let capacity):
       "The Granite draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."
+    case .decoderCacheExhausted(let capacity):
+      "The speech decoder exhausted its \(capacity)-position token cache."
     case .missingOutput(let name): "The speech model did not produce \(name)."
     case .nonfiniteOutput: "The speech model produced an invalid numerical result."
     case .stageFailed(let stage, let detail): "Speech model \(stage) failed: \(detail)"

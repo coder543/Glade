@@ -8,6 +8,7 @@
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
     public var recordingBatchSize: Int { batchSize }
+    public var recordingSkipsDigitalSilence: Bool { true }
     private let features: CohereFeatures
     private let language: String
     private let batchSize: Int

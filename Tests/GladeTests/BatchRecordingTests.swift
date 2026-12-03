@@ -9,12 +9,20 @@ private actor BatchRuntime: STTBatchTranscribing {
   let maximumChunkSeconds: Double
   let recordingBatchSize: Int
   let recordingFixedChunks: Bool
+  let recordingSkipsDigitalSilence: Bool
+  let exhaustsDecoderCache: @Sendable ([Float]) -> Bool
   let customChunks: Bool
-  init(seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false) {
+  init(
+    seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false,
+    skipsDigitalSilence: Bool = false,
+    exhaustsDecoderCache: @escaping @Sendable ([Float]) -> Bool = { _ in false }
+  ) {
     maximumAudioSeconds = seconds
     maximumChunkSeconds = seconds
     recordingBatchSize = batch
     recordingFixedChunks = fixed
+    recordingSkipsDigitalSilence = skipsDigitalSilence
+    self.exhaustsDecoderCache = exhaustsDecoderCache
     self.customChunks = customChunks
   }
   func makeRecordingChunker(maximumSeconds: Double) -> (any STTModelChunking)? {
@@ -28,8 +36,11 @@ private actor BatchRuntime: STTBatchTranscribing {
   func transcribe(pcm: [Float]) throws -> GraniteTranscript {
     throw GraniteError.invalidBundle("expected batched path")
   }
-  func transcribeBatch(pcm: [[Float]]) -> [GraniteTranscript] {
+  func transcribeBatch(pcm: [[Float]]) throws -> [GraniteTranscript] {
     batchSizes.append(pcm.count)
+    if pcm.contains(where: exhaustsDecoderCache) {
+      throw GraniteError.decoderCacheExhausted(capacity: 1024)
+    }
     return pcm.map {
       sampleCount += $0.count
       return GraniteTranscript(
@@ -83,6 +94,77 @@ private actor TestModelChunker: STTModelChunking {
 private actor BatchSegments {
   var values: [STTTranscriptSegment] = []
   func append(_ value: STTTranscriptSegment) { values.append(value) }
+}
+
+@Test func decoderCacheExhaustionRetriesShorterAudioAndKeepsSampleOffsets() async throws {
+  let url = try batchFixture(seconds: 6, firstValue: 0.25, secondValue: 0.1)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 3, batch: 2, fixed: true) { samples in
+    samples.count == 48_000 && (samples.first ?? 0) > 0.2
+  }
+  let segments = BatchSegments()
+  try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {
+    await segments.append($0)
+  }
+  let result = await segments.values
+  #expect(result.map(\.startSample).first == 0)
+  #expect(result.count == 3)
+  #expect(result.last?.startSample == 48_000)
+  #expect(
+    zip(result, result.dropFirst()).allSatisfy { first, second in
+      first.startSample + Int64(first.sampleCount) == second.startSample
+    })
+  #expect(await runtime.sampleCount == 96_000)
+  #expect(await runtime.batchSizes == [2, 1, 1, 1, 1])
+}
+
+@Test func digitalSilenceSkipsDecodingWithoutShiftingTheFollowingAudio() async throws {
+  let url = try batchFixture(seconds: 6, firstValue: 0, secondValue: 0.0001)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 1, fixed: true, skipsDigitalSilence: true)
+  let segments = BatchSegments()
+  try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {
+    await segments.append($0)
+  }
+  #expect(await segments.values.map(\.startSample) == [48_000, 64_000, 80_000])
+  #expect(await runtime.sampleCount == 48_000)
+  #expect(await runtime.batchSizes == [3])
+}
+
+@Test func cacheRetrySkipsSilentChildAndPreservesSpeech() async throws {
+  let url = try batchFixture(seconds: 8, firstValue: 0, secondValue: 0.25)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 6, batch: 1, fixed: true, skipsDigitalSilence: true) {
+    $0.count == 96_000 || $0.allSatisfy { $0 == 0 }
+  }
+  let segments = BatchSegments()
+  try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {
+    await segments.append($0)
+  }
+  let result = await segments.values
+  #expect(result.count == 2)
+  let first = try #require(result.first)
+  #expect(first.startSample > 0 && first.startSample <= 64_000)
+  #expect(first.startSample + Int64(first.sampleCount) == 96_000)
+  #expect(result.last?.startSample == 96_000)
+  #expect(result.last?.sampleCount == 32_000)
+  #expect(await runtime.batchSizes == [1, 1, 1])
+}
+
+private func batchFixture(seconds: Int, firstValue: Float, secondValue: Float) throws -> URL {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+    UUID().uuidString + ".caf")
+  let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+  let count = 16_000 * seconds
+  let buffer = try #require(
+    AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+  buffer.frameLength = AVAudioFrameCount(count)
+  buffer.floatChannelData![0].initialize(repeating: firstValue, count: count / 2)
+  (buffer.floatChannelData![0] + count / 2).initialize(repeating: secondValue, count: count / 2)
+  let file = try AVAudioFile(forWriting: url, settings: format.settings)
+  try file.write(from: buffer)
+  file.close()
+  return url
 }
 
 @Test func recordingBatchPreservesEverySampleAndFlushesTailInOrder() async throws {

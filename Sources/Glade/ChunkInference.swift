@@ -47,17 +47,20 @@ enum GraniteChunkInference {
   {
     // Splitting shrinks both children even when a dense draft does not
     // scale with duration. A 200-ms chunk can make two 100-ms parts.
-    guard chunk.samples.count >= 3200 else {
+    guard let parts = try bisect(chunk) else {
       throw GraniteError.editorCapacityExceeded(required: required, capacity: capacity)
     }
+    return parts
+  }
+
+  static func bisect(_ chunk: GraniteAudioChunk) throws -> [GraniteAudioChunk]? {
+    guard chunk.samples.count >= 3200 else { return nil }
     var splitter = try GraniteChunker(
       maximumSeconds: min(60, Double(chunk.samples.count) / 32_000),
       startSample: chunk.startSample)
     splitter.append(chunk.samples)
     splitter.appendSpeech(chunk.speech)
-    guard let first = splitter.next(final: true) else {
-      throw GraniteError.editorCapacityExceeded(required: required, capacity: capacity)
-    }
+    guard let first = splitter.next(final: true) else { return nil }
     let remainderStart = first.startSample + Int64(first.samples.count)
     let remainder = GraniteAudioChunk(
       samples: Array(chunk.samples.dropFirst(first.samples.count)), startSample: remainderStart,
