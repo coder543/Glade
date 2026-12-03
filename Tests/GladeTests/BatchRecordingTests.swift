@@ -9,19 +9,16 @@ private actor BatchRuntime: STTBatchTranscribing {
   let maximumChunkSeconds: Double
   let recordingBatchSize: Int
   let recordingFixedChunks: Bool
-  let recordingSkipsDigitalSilence: Bool
   let exhaustsDecoderCache: @Sendable ([Float]) -> Bool
   let customChunks: Bool
   init(
     seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false,
-    skipsDigitalSilence: Bool = false,
     exhaustsDecoderCache: @escaping @Sendable ([Float]) -> Bool = { _ in false }
   ) {
     maximumAudioSeconds = seconds
     maximumChunkSeconds = seconds
     recordingBatchSize = batch
     recordingFixedChunks = fixed
-    recordingSkipsDigitalSilence = skipsDigitalSilence
     self.exhaustsDecoderCache = exhaustsDecoderCache
     self.customChunks = customChunks
   }
@@ -96,6 +93,47 @@ private actor BatchSegments {
   func append(_ value: STTTranscriptSegment) { values.append(value) }
 }
 
+@Test func pauseTrimmingSplitsOneReadIntoOriginalRecordingRanges() async throws {
+  let url = try batchFixture(seconds: 34, firstValue: 0, secondValue: 0.0001)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 35, batch: 2, fixed: true)
+  let segments = BatchSegments()
+  try await STTBatchRecording.transcribe(
+    fileURL: url, runtime: runtime, vad: ScriptedPauseDetector(), trimLongPauses: true,
+    interleaved: false, maximum: 35, onPrepared: {}, onProgress: { _ in }
+  ) { await segments.append($0) }
+  let result = await segments.values
+  #expect(result.map(\.startSample) == [0, 17 * 16_000])
+  #expect(result.map(\.sampleCount) == [16 * 16_000, 17 * 16_000])
+  #expect(await runtime.batchSizes == [2])
+}
+
+private actor ScriptedPauseDetector: VoiceActivityDetecting {
+  private var received: Int64 = 0
+  private var classified: Int64 = 0
+
+  func prepare() {}
+  func reset() {
+    received = 0
+    classified = 0
+  }
+  func unload() { reset() }
+
+  func analyze(_ samples: [Float], final: Bool) -> [SpeechProbability] {
+    received += Int64(samples.count)
+    var frames: [SpeechProbability] = []
+    while received - classified >= 16_000 || (final && classified < received) {
+      let seconds = classified / 16_000
+      let speech = (4..<6).contains(seconds) || (27..<29).contains(seconds)
+      let count = min(16_000, received - classified)
+      frames.append(
+        .init(startSample: classified, sampleCount: Int(count), probability: speech ? 0.9 : 0.1))
+      classified += count
+    }
+    return frames
+  }
+}
+
 @Test func decoderCacheExhaustionRetriesShorterAudioAndKeepsSampleOffsets() async throws {
   let url = try batchFixture(seconds: 6, firstValue: 0.25, secondValue: 0.1)
   defer { try? FileManager.default.removeItem(at: url) }
@@ -118,37 +156,27 @@ private actor BatchSegments {
   #expect(await runtime.batchSizes == [2, 1, 1, 1, 1])
 }
 
-@Test func digitalSilenceSkipsDecodingWithoutShiftingTheFollowingAudio() async throws {
-  let url = try batchFixture(seconds: 6, firstValue: 0, secondValue: 0.0001)
+@Test func cacheRetryDecodesSilentAndQuietAudioWithoutShiftingTimestamps() async throws {
+  let url = try batchFixture(seconds: 8, firstValue: 0, secondValue: 0.0001)
   defer { try? FileManager.default.removeItem(at: url) }
-  let runtime = BatchRuntime(seconds: 1, fixed: true, skipsDigitalSilence: true)
-  let segments = BatchSegments()
-  try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {
-    await segments.append($0)
-  }
-  #expect(await segments.values.map(\.startSample) == [48_000, 64_000, 80_000])
-  #expect(await runtime.sampleCount == 48_000)
-  #expect(await runtime.batchSizes == [3])
-}
-
-@Test func cacheRetrySkipsSilentChildAndPreservesSpeech() async throws {
-  let url = try batchFixture(seconds: 8, firstValue: 0, secondValue: 0.25)
-  defer { try? FileManager.default.removeItem(at: url) }
-  let runtime = BatchRuntime(seconds: 6, batch: 1, fixed: true, skipsDigitalSilence: true) {
-    $0.count == 96_000 || $0.allSatisfy { $0 == 0 }
+  let runtime = BatchRuntime(seconds: 6, batch: 1, fixed: true) {
+    $0.count == 96_000
   }
   let segments = BatchSegments()
   try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {
     await segments.append($0)
   }
   let result = await segments.values
-  #expect(result.count == 2)
+  #expect(result.count == 3)
   let first = try #require(result.first)
-  #expect(first.startSample > 0 && first.startSample <= 64_000)
-  #expect(first.startSample + Int64(first.sampleCount) == 96_000)
-  #expect(result.last?.startSample == 96_000)
-  #expect(result.last?.sampleCount == 32_000)
-  #expect(await runtime.batchSizes == [1, 1, 1])
+  #expect(first.startSample == 0)
+  #expect(first.sampleCount <= 64_000)
+  #expect(
+    zip(result, result.dropFirst()).allSatisfy { first, second in
+      first.startSample + Int64(first.sampleCount) == second.startSample
+    })
+  #expect(await runtime.sampleCount == 128_000)
+  #expect(await runtime.batchSizes == [1, 1, 1, 1])
 }
 
 private func batchFixture(seconds: Int, firstValue: Float, secondValue: Float) throws -> URL {

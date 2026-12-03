@@ -32,7 +32,7 @@
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
     public var recordingBatchSize: Int { bundle.decoderBatches.last! }
     public var recordingFixedChunks: Bool { true }
-    public var recordingSkipsDigitalSilence: Bool { true }
+    public var recordingPauseDetectorDirectory: URL? { bundle.directory }
 
     public init(
       bundle: QwenASRModelBundle, language: String? = nil,

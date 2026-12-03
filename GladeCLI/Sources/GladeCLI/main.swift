@@ -117,6 +117,7 @@ import MLX
       let json = arguments.flags.contains("--json")
       let result = try await ASRRuntime.transcribe(
         directory: directory, file: file, options: try asrOptions(arguments, store: store),
+        modelStore: store,
         progress: { message, _ in diagnostic(message) }
       ) { segment in
         try output.write(

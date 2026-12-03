@@ -54,8 +54,8 @@ public struct STTRecordingProgress: Sendable {
   }
 }
 
-/// A bounded final-transcription session. VAD selects boundaries only; no audio
-/// is discarded and each Granite chunk receives its full bidirectional context.
+/// A bounded final-transcription session. Each runtime sets its audio policy.
+/// Cohere and Qwen use Silero to shorten extended pauses on the original clock.
 public actor STTRecordingTranscriber {
   private let runtime: any GraniteTranscribing
   private let vad: (any VoiceActivityDetecting)?
@@ -143,16 +143,22 @@ public actor STTRecordingTranscriber {
         await vad?.unload()
         return
       }
-      if scheduling == .automatic, let batched = runtime as? any STTBatchTranscribing {
-        try await STTBatchRecording.transcribe(
-          fileURL: fileURL, runtime: batched, vad: vad,
-          maximum: min(maximum, await runtime.maximumChunkSeconds),
-          onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
-        await onProgress(
-          .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-        await runtime.unload()
-        await vad?.unload()
-        return
+      if let batched = runtime as? any STTBatchTranscribing {
+        let modelDirectory = await batched.recordingPauseDetectorDirectory
+        if scheduling == .automatic || modelDirectory != nil {
+          let detector = try recordingDetector(for: modelDirectory)
+          try await STTBatchRecording.transcribe(
+            fileURL: fileURL, runtime: batched, vad: detector,
+            trimLongPauses: modelDirectory != nil,
+            interleaved: scheduling == .interleaved,
+            maximum: min(maximum, await runtime.maximumChunkSeconds),
+            onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+          await onProgress(
+            .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
+          await runtime.unload()
+          if modelDirectory == nil { await vad?.unload() }
+          return
+        }
       }
       let reader = try STTAudioFileReader(url: fileURL)
       var chunker = try GraniteChunker(
@@ -193,6 +199,19 @@ public actor STTRecordingTranscriber {
       await vad?.unload()
       throw error
     }
+  }
+
+  private func recordingDetector(for modelDirectory: URL?) throws -> (any VoiceActivityDetecting)? {
+    if let vad { return vad }
+    guard let modelDirectory else { return nil }
+    #if canImport(CoreAI)
+      guard let directory = SileroVAD.recordingDirectory(for: modelDirectory) else {
+        throw GraniteError.invalidBundle("Install Silero VAD for this speech model")
+      }
+      return try SileroVAD(directory: directory)
+    #else
+      throw GraniteError.unsupportedPlatform
+    #endif
   }
 
   private func emit(

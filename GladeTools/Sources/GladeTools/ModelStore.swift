@@ -20,11 +20,24 @@ public actor GladeModelStore {
   private let downloads: HuggingFaceModelAssetManager
   private let updates = HuggingFaceModelUpdates()
   private var active = Set<String>()
+  private var sileroTransfers: [String: Task<Void, Error>] = [:]
   public init(root: URL) {
     self.root = root
     downloads = HuggingFaceModelAssetManager(applicationSupportDirectory: root)
   }
   public nonisolated func directory(for model: ToolModel) -> URL { root.appending(path: model.id) }
+
+  public func recordingVADDirectory(for modelDirectory: URL) async throws -> URL {
+    #if canImport(CoreAI)
+      if let bundled = SileroVAD.recordingDirectory(for: modelDirectory) { return bundled }
+      let model = try GladeModelCatalog.model("silero")
+      let directory = directory(for: model)
+      if (try? model.validate(at: directory)) == nil { try await download(model) }
+      return directory
+    #else
+      throw GraniteError.unsupportedPlatform
+    #endif
+  }
   public func installed() -> Set<String> {
     Set(
       GladeModelCatalog.models.compactMap { model in
@@ -115,10 +128,34 @@ public actor GladeModelStore {
     _ model: ToolModel, languages: Set<String>? = nil,
     progress: @escaping @MainActor @Sendable (TransferProgress) -> Void = { _ in }
   ) async throws {
+    let sharesTransfer = model.family == .silero && languages == nil
+    if sharesTransfer, let sileroTransfer = sileroTransfers[model.id] {
+      try await sileroTransfer.value
+      try Task.checkCancellation()
+      return
+    }
     guard active.insert(model.id).inserted else {
       throw ToolError.invalid("This model is already downloading")
     }
     defer { active.remove(model.id) }
+    guard sharesTransfer else {
+      try await performDownload(model, languages: languages, progress: progress)
+      return
+    }
+    let transfer = Task { try await performDownload(model, languages: nil, progress: progress) }
+    sileroTransfers[model.id] = transfer
+    defer { sileroTransfers[model.id] = nil }
+    try await withTaskCancellationHandler {
+      try await transfer.value
+    } onCancel: {
+      transfer.cancel()
+    }
+  }
+
+  private func performDownload(
+    _ model: ToolModel, languages: Set<String>?,
+    progress: @escaping @MainActor @Sendable (TransferProgress) -> Void
+  ) async throws {
     let snapshot = try await HuggingFaceSnapshot.resolve(
       repository: model.repository, prefix: model.prefix)
     let manifest = try await languageCatalog(model, snapshot: snapshot)

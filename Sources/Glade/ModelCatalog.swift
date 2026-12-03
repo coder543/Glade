@@ -32,6 +32,8 @@ public enum ModelFamily: String, Codable, Sendable {
   public var supportsUnconditionedVoice: Bool {
     [.moss, .mossLocal, .mossNano, .mingTTS].contains(self)
   }
+
+  public var trimsLongRecordingPauses: Bool { self == .cohere || self == .qwenASR }
 }
 
 public struct ToolModel: Identifiable, Hashable, Codable, Sendable {

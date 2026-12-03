@@ -286,7 +286,7 @@ private actor DemoASRFake {
   var failMFA = false
   var services: DemoASRServices {
     DemoASRServices(
-      transcribe: { directory, file, options, _, receive in
+      transcribe: { directory, file, options, _, _, receive in
         await self.record(directory, file, options)
         let native: [STTWordTiming]? =
           directory.lastPathComponent == "cohere"

@@ -41,7 +41,7 @@ enum InitialModelDownload: Equatable {
 struct DemoASRServices: Sendable {
   var transcribe:
     @Sendable (
-      URL, URL, ASROptions,
+      URL, URL, ASROptions, GladeModelStore,
       @escaping @Sendable (String, Double?) async -> Void,
       @escaping @Sendable (STTTranscriptSegment) async throws -> Void
     ) async throws -> ASRResult
@@ -53,7 +53,7 @@ struct DemoASRServices: Sendable {
   static let live = DemoASRServices(
     transcribe: {
       try await ASRRuntime.transcribe(
-        directory: $0, file: $1, options: $2, progress: $3, receive: $4)
+        directory: $0, file: $1, options: $2, modelStore: $3, progress: $4, receive: $5)
     },
     align: {
       try await AudioAnalysis.align(
@@ -204,7 +204,9 @@ enum MingDemoMode: String, CaseIterable {
     return policy?["chunk_policy"] as? String == "phonon"
       || (metadata?["vad"] is [String: Any] && policy?["chunk_policy"] as? String != "fixed")
   }
-  var canUseSileroPlanning: Bool { asrModel.task != .liveASR && !usesNativeChunking }
+  var canUseSileroPlanning: Bool {
+    asrModel.task != .liveASR && !usesNativeChunking && !asrModel.family.trimsLongRecordingPauses
+  }
   var voices: [String] {
     (try? ttsModels.voices(models.directory(for: ttsModel)))
       ?? ExampleVoices.forModel(ttsModel.family).map(\.id)
@@ -543,7 +545,7 @@ enum MingDemoMode: String, CaseIterable {
     let options = try recognitionOptions()
     clearASRResults()
     asrResult = try await asrServices.transcribe(
-      models.directory(for: model), file, options,
+      models.directory(for: model), file, options, models,
       { [self] label, fraction in await self.progress(label, fraction) },
       { [self] segment in await self.appendTranscript(segment.text) }
     )
@@ -880,9 +882,14 @@ enum MingDemoMode: String, CaseIterable {
       let name =
         [.hybrid, .hybridCoreML].contains(model.family)
         ? "\(model.name) · \(decoding.rawValue.uppercased())" : model.name
+      var options = configuration
+      if model.family.trimsLongRecordingPauses {
+        options.vadDirectory = try await self.models.recordingVADDirectory(
+          for: self.models.directory(for: model))
+      }
       let result = try await GladeBenchmarks.asr(
         model: name, directory: self.models.directory(for: model), file: file,
-        options: configuration,
+        options: options,
         progress: { [self] label in await self.progress(label) })
       self.saveBenchmark(result)
     }

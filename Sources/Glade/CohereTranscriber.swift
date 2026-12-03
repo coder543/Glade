@@ -8,7 +8,7 @@
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
     public var recordingBatchSize: Int { batchSize }
-    public var recordingSkipsDigitalSilence: Bool { true }
+    public var recordingPauseDetectorDirectory: URL? { bundle.directory }
     private let features: CohereFeatures
     private let language: String
     private let batchSize: Int
@@ -176,12 +176,13 @@
 
     private func encodeChunk(_ pcm: [Float]) async throws -> CohereEncodedChunk {
       let start = ProcessInfo.processInfo.systemUptime
-      guard pcm.count >= 320, Double(pcm.count) / 16000 <= maximumAudioSeconds else {
+      guard !pcm.isEmpty, Double(pcm.count) / 16000 <= maximumAudioSeconds else {
         throw GraniteError.invalidBundle(
-          "Cohere chunk must be 20 ms...\(maximumAudioSeconds) seconds")
+          "Cohere chunk must be nonempty and at most \(maximumAudioSeconds) seconds")
       }
-      let mel = try features.extract(pcm)
-      let validMel = pcm.count / 160
+      let inputSamples = pcm.count < 320 ? pcm + [Float](repeating: 0, count: 320 - pcm.count) : pcm
+      let mel = try features.extract(inputSamples)
+      let validMel = inputSamples.count / 160
       let frames = (validMel + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= mel.count / 128 }) else {
         throw GraniteError.invalidBundle("Cohere input exceeds the available shape")

@@ -46,6 +46,18 @@ public protocol VoiceActivityDetecting: Sendable {
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "VAD")
 
+    /// An embedded bundle or the companion bundle in a Glade model store.
+    public static func recordingDirectory(for modelDirectory: URL) -> URL? {
+      [
+        modelDirectory.appendingPathComponent("silero"),
+        modelDirectory.deletingLastPathComponent().appendingPathComponent("silero"),
+      ]
+      .first {
+        FileManager.default.fileExists(atPath: $0.appendingPathComponent("metadata.json").path)
+          && CoreAIModelAsset.existing(in: $0, named: "silero") != nil
+      }
+    }
+
     public init(directory: URL, computePolicy: ComputePolicy = .cpu) throws {
       struct Metadata: Decodable {
         let format_version: Int
@@ -186,18 +198,23 @@ public struct STTSpeechActivity: Sendable {
   public mutating func consume(_ probabilities: [SpeechProbability]) -> Bool {
     var active = false
     for frame in probabilities {
-      if frame.probability >= onset {
-        triggered = true
-        quietSamples = 0
-      } else if triggered && frame.probability < offset {
-        quietSamples += frame.sampleCount
-        if quietSamples >= hangoverSamples { triggered = false }
-      } else {
-        quietSamples = 0
-      }
-      active = active || triggered
+      let frameActive = consume(frame)
+      active = active || frameActive
     }
     return active
+  }
+
+  mutating func consume(_ frame: SpeechProbability) -> Bool {
+    if frame.probability >= onset {
+      triggered = true
+      quietSamples = 0
+    } else if triggered && frame.probability < offset {
+      quietSamples += frame.sampleCount
+      if quietSamples >= hangoverSamples { triggered = false }
+    } else {
+      quietSamples = 0
+    }
+    return triggered
   }
 
   public mutating func reset() {

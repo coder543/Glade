@@ -5,14 +5,14 @@ import OSLog
 public protocol STTBatchTranscribing: GraniteTranscribing {
   var recordingFixedChunks: Bool { get async }
   var recordingBatchSize: Int { get async }
-  var recordingSkipsDigitalSilence: Bool { get async }
+  var recordingPauseDetectorDirectory: URL? { get async }
   func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
 extension STTBatchTranscribing {
   public var recordingFixedChunks: Bool { false }
-  public var recordingSkipsDigitalSilence: Bool { false }
+  public var recordingPauseDetectorDirectory: URL? { nil }
   public func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
     nil
   }
@@ -26,12 +26,8 @@ enum STTBatchRecording {
   private static let logger = Logger(subsystem: "Glade", category: "BatchTranscription")
 
   private static func recognize(
-    _ input: ArraySlice<GraniteAudioChunk>, runtime: any STTBatchTranscribing,
-    skipsDigitalSilence: Bool
+    _ chunks: ArraySlice<GraniteAudioChunk>, runtime: any STTBatchTranscribing
   ) async throws -> [STTTranscriptSegment] {
-    // Keep nonzero samples, including very quiet speech and windows that straddle speech onset.
-    let chunks = skipsDigitalSilence ? input.filter { $0.samples.contains { $0 != 0 } }[...] : input
-    guard !chunks.isEmpty else { return [] }
     try Task.checkCancellation()
     do {
       let results = try await runtime.transcribeBatch(pcm: chunks.map(\.samples))
@@ -52,10 +48,8 @@ enum STTBatchRecording {
         logger.notice(
           "Decoder exhausted \(capacity, privacy: .public) positions in a batch of \(chunks.count, privacy: .public); retrying smaller groups"
         )
-        let first = try await recognize(
-          chunks[..<midpoint], runtime: runtime, skipsDigitalSilence: skipsDigitalSilence)
-        let second = try await recognize(
-          chunks[midpoint...], runtime: runtime, skipsDigitalSilence: skipsDigitalSilence)
+        let first = try await recognize(chunks[..<midpoint], runtime: runtime)
+        let second = try await recognize(chunks[midpoint...], runtime: runtime)
         return first + second
       }
       let chunk = chunks.first!
@@ -68,8 +62,7 @@ enum STTBatchRecording {
       )
       var segments: [STTTranscriptSegment] = []
       for part in parts {
-        segments += try await recognize(
-          [part][...], runtime: runtime, skipsDigitalSilence: skipsDigitalSilence)
+        segments += try await recognize([part][...], runtime: runtime)
       }
       return segments
     }
@@ -77,83 +70,133 @@ enum STTBatchRecording {
 
   static func transcribe(
     fileURL: URL, runtime: any STTBatchTranscribing,
-    vad: (any VoiceActivityDetecting)?, maximum: Double,
+    vad: (any VoiceActivityDetecting)?, trimLongPauses: Bool, interleaved: Bool, maximum: Double,
     onPrepared: @Sendable () async -> Void,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
-    let batchSize = await runtime.recordingBatchSize
+    let batchSize = interleaved ? 1 : await runtime.recordingBatchSize
     guard (1...128).contains(batchSize) else {
       throw GraniteError.invalidBundle("invalid recording batch size")
     }
+    let ranges: [Range<Int64>]?
+    if trimLongPauses, let vad {
+      await onProgress(
+        .init(phase: .planning, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
+      ranges = try await RecordingPausePlan.scan(fileURL: fileURL, vad: vad)
+      if ranges?.isEmpty == true {
+        await onPrepared()
+        await onProgress(
+          .init(phase: .transcribing, completedChunks: 0, totalChunks: 0, fractionCompleted: 1))
+        return
+      }
+      await onProgress(
+        .init(phase: .loading, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
+    } else {
+      ranges = nil
+    }
     let reader = try STTAudioFileReader(url: fileURL)
-    let skipsDigitalSilence = await runtime.recordingSkipsDigitalSilence
+    let fixedLength = await runtime.recordingFixedChunks
     var chunker = try GraniteChunker(
-      maximumSeconds: maximum, fixedLength: await runtime.recordingFixedChunks)
+      maximumSeconds: maximum, fixedLength: fixedLength)
     let modelChunker =
       try await (vad == nil ? runtime.makeRecordingChunker(maximumSeconds: maximum) : nil)
     var pending: [GraniteAudioChunk] = []
     var completed = 0
+    var completedSamples: Int64 = 0
     let duration = max(reader.duration, 0.001)
+    let plannedSamples = ranges?.reduce(Int64(0)) { $0 + ($1.upperBound - $1.lowerBound) }
     try await runtime.prepare()
-    try await vad?.prepare()
-    await vad?.reset()
+    if ranges == nil {
+      try await vad?.prepare()
+      await vad?.reset()
+    }
     await onPrepared()
     func flush() async throws {
-      guard !pending.isEmpty else { return }
+      guard let last = pending.last else { return }
       try Task.checkCancellation()
-      let results = try await recognize(
-        pending[...], runtime: runtime, skipsDigitalSilence: skipsDigitalSilence)
+      let results = try await recognize(pending[...], runtime: runtime)
       for segment in results {
         try Task.checkCancellation()
         try await onSegment(segment)
         completed += 1
-        await reportProgress(through: segment.startSample + Int64(segment.sampleCount))
+        completedSamples += Int64(segment.sampleCount)
       }
-      let last = pending.last!
+      // The runtime finishes these chunks together. Report one throughput
+      // sample for the batch instead of a burst of apparent individual advances.
       let end = last.startSample + Int64(last.samples.count)
-      if results.last.map({ $0.startSample + Int64($0.sampleCount) }) != end {
-        await reportProgress(through: end)
-      }
-      pending.removeAll(keepingCapacity: true)
-    }
-    func reportProgress(through sample: Int64) async {
+      let fraction =
+        plannedSamples.map { Double(completedSamples) / Double($0) }
+        ?? (Double(end) / 16_000 / duration)
       await onProgress(
         .init(
           phase: .transcribing, completedChunks: completed, totalChunks: nil,
-          fractionCompleted: min(1, Double(sample) / 16000 / duration)))
+          fractionCompleted: min(1, fraction)))
+      pending.removeAll(keepingCapacity: true)
     }
-    while let samples = try reader.read() {
-      try Task.checkCancellation()
-      if let modelChunker {
-        for chunk in try await modelChunker.append(samples, final: false) {
-          pending.append(chunk)
-          if pending.count == batchSize { try await flush() }
-        }
-        continue
-      }
-      chunker.append(samples)
-      if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
-      while let chunk = chunker.next() {
-        pending.append(chunk)
-        if pending.count == batchSize { try await flush() }
-      }
-    }
-    if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
-    if let modelChunker {
-      for chunk in try await modelChunker.append([], final: true) {
-        pending.append(chunk)
-        if pending.count == batchSize { try await flush() }
-      }
-    }
-    while let chunk = chunker.next(final: true) {
+    func enqueue(_ chunk: GraniteAudioChunk) async throws {
       pending.append(chunk)
       if pending.count == batchSize { try await flush() }
+    }
+    if let ranges {
+      try await readKeptAudio(reader, ranges: ranges) { samples, start, endsRange in
+        if let start {
+          chunker = try GraniteChunker(
+            maximumSeconds: maximum, startSample: start, fixedLength: fixedLength)
+        }
+        chunker.append(samples)
+        while let chunk = chunker.next(final: endsRange) { try await enqueue(chunk) }
+      }
+    } else {
+      while let samples = try reader.read() {
+        try Task.checkCancellation()
+        if let modelChunker {
+          for chunk in try await modelChunker.append(samples, final: false) {
+            try await enqueue(chunk)
+          }
+        } else {
+          chunker.append(samples)
+          if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
+          while let chunk = chunker.next() { try await enqueue(chunk) }
+        }
+      }
+      if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+      if let modelChunker {
+        for chunk in try await modelChunker.append([], final: true) { try await enqueue(chunk) }
+      }
+      while let chunk = chunker.next(final: true) { try await enqueue(chunk) }
     }
     try await flush()
     await onProgress(
       .init(
         phase: .transcribing, completedChunks: completed, totalChunks: completed,
         fractionCompleted: 1))
+  }
+
+  private static func readKeptAudio(
+    _ reader: STTAudioFileReader, ranges: [Range<Int64>],
+    append: ([Float], Int64?, Bool) async throws -> Void
+  ) async throws {
+    var position: Int64 = 0
+    var nextRange = ranges.startIndex
+    while nextRange < ranges.endIndex, let samples = try reader.read() {
+      try Task.checkCancellation()
+      let end = position + Int64(samples.count)
+      while nextRange < ranges.endIndex, ranges[nextRange].lowerBound < end {
+        let range = ranges[nextRange]
+        let first = max(position, range.lowerBound)
+        let last = min(end, range.upperBound)
+        let startsRange = first == range.lowerBound
+        let endsRange = last == range.upperBound
+        try await append(
+          Array(samples[Int(first - position)..<Int(last - position)]),
+          startsRange ? first : nil, endsRange)
+        if endsRange { nextRange += 1 } else { break }
+      }
+      position = end
+    }
+    guard nextRange == ranges.endIndex else {
+      throw GraniteError.invalidBundle("recording ended before its speech ranges")
+    }
   }
 }

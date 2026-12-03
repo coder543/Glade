@@ -147,6 +147,7 @@ public enum ASRRuntime {
   }
   public static func transcribe(
     directory: URL, file: URL, options: ASROptions = .init(),
+    modelStore: GladeModelStore? = nil,
     progress: @escaping @Sendable (String, Double?) async -> Void = { _, _ in },
     receive: @escaping @Sendable (STTTranscriptSegment) async throws -> Void = { _ in }
   ) async throws -> ASRResult {
@@ -189,7 +190,14 @@ public enum ASRRuntime {
     } else {
       let runtime = try makeRecognizer(directory: directory, options: options)
       #if canImport(CoreAI)
-        let vad = try options.vadDirectory.map { try SileroVAD(directory: $0) }
+        var vadDirectory = options.vadDirectory
+        if vadDirectory == nil, let modelStore, let batched = runtime as? any STTBatchTranscribing,
+          let modelDirectory = await batched.recordingPauseDetectorDirectory
+        {
+          await progress("Preparing speech detection", nil)
+          vadDirectory = try await modelStore.recordingVADDirectory(for: modelDirectory)
+        }
+        let vad = try vadDirectory.map { try SileroVAD(directory: $0) }
       #else
         let vad: (any VoiceActivityDetecting)? = nil
       #endif
