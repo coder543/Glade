@@ -33,6 +33,17 @@ import Testing
   }
 }
 
+@Test func coreAISpeechCatalogSelectsRuntimeFilesAndExcludesUnrelatedSidecars() throws {
+  let granite = try GladeModelCatalog.model("granite-4.1")
+  let nano = try GladeModelCatalog.model("cohere-2-nano")
+  #expect(granite.includes("embeddings.f16"))
+  #expect(nano.includes("word-timestamp.f16"))
+  #expect(nano.includes("word-timestamp-bias.f32"))
+  #expect(!granite.includes("word-timestamp.f16"))
+  #expect(!nano.includes("unrelated.bin"))
+  #expect(!nano.includes("coreml-watch/model.bin"))
+}
+
 @Test(arguments: ["bark-plus", "bark-pro"])
 func barkCatalogAcceptsPublishedPrecisionsAndPackedDecoderWithoutAppAssumptions(id: String) throws {
   let model = try GladeModelCatalog.model(id)

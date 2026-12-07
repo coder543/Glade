@@ -65,7 +65,10 @@ public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
     guard let first = components.first, !first.hasPrefix("."),
       !components.contains(where: { $0 == ".." || $0 == "." })
     else { return false }
-    if isCoreAISpeechModel && speechDownloadFiles.contains(path) { return true }
+    if isCoreAISpeechModel && components.count == 1 {
+      return speechDownloadFiles.contains(path) || path == "NOTICE"
+        || (supportsCohereTranscriptionModes && CohereModelBundle.hostTimestampFiles.contains(path))
+    }
     if family == .mfa {
       return MFAForcedAlignerBundle.requiredFiles.contains(path)
         || ["LICENSE", "NOTICE"].contains(path)
