@@ -65,10 +65,13 @@ public actor STTRecordingTranscriber {
   private let wordTimings: STTWordTimingPolicy
   private let alignment: STTForcedAlignment?
   private let usesModelPauseTrimming: Bool
+  private let retainsRuntime: Bool
   private var busy = false
 
   /// Set `usesModelPauseTrimming` to false to skip the model's Silero pause scan.
   /// A caller-supplied detector can still guide chunk boundaries.
+  /// With `retainsRuntime`, the caller owns unloading, including after errors.
+  /// Staged models use interleaved inference so their weights stay loaded.
   public init(
     runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
     maximumChunkSeconds: Double = 300,
@@ -76,9 +79,13 @@ public actor STTRecordingTranscriber {
     handoffStorage: STTHandoffStorage = .memory,
     wordTimings: STTWordTimingPolicy = .notRequested,
     alignment: STTForcedAlignment? = nil,
-    usesModelPauseTrimming: Bool = true
+    usesModelPauseTrimming: Bool = true,
+    retainsRuntime: Bool = false
   ) throws {
     _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
+    guard !retainsRuntime || scheduling != .twoPass else {
+      throw GraniteError.invalidBundle("two-pass recording inference cannot retain the runtime")
+    }
     self.runtime = runtime
     self.vad = vad
     self.maximum = maximumChunkSeconds
@@ -87,6 +94,7 @@ public actor STTRecordingTranscriber {
     self.wordTimings = wordTimings
     self.alignment = alignment
     self.usesModelPauseTrimming = usesModelPauseTrimming
+    self.retainsRuntime = retainsRuntime
   }
 
   /// Emits segments in recording order. The callback can persist them without
@@ -140,7 +148,7 @@ public actor STTRecordingTranscriber {
         throw GraniteError.invalidBundle(
           "this runtime does not support two-pass recording inference")
       }
-      if scheduling != .interleaved, supported, let staged {
+      if !retainsRuntime, scheduling != .interleaved, supported, let staged {
         try await GraniteTwoPassRecording.transcribe(
           fileURL: fileURL, runtime: staged, vad: vad,
           maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
@@ -165,7 +173,7 @@ public actor STTRecordingTranscriber {
             onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
           await onProgress(
             .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-          await runtime.unload()
+          if !retainsRuntime { await runtime.unload() }
           if pauseTrimmingDirectory == nil { await vad?.unload() }
           return
         }
@@ -202,10 +210,10 @@ public actor STTRecordingTranscriber {
         .init(
           phase: .finalizing, completedChunks: completed, totalChunks: completed,
           fractionCompleted: 1))
-      await runtime.unload()
+      if !retainsRuntime { await runtime.unload() }
       await vad?.unload()
     } catch {
-      await runtime.unload()
+      if !retainsRuntime { await runtime.unload() }
       await vad?.unload()
       throw error
     }

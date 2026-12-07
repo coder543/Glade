@@ -85,8 +85,8 @@ import Testing
   #expect(zip(small, large).allSatisfy { abs($0 - $1) < 0.000001 })
 }
 
-@Test(arguments: [false, true]) func recordingFailureUnloadsBothRuntimes(cancel: Bool) async throws
-{
+@Test(arguments: [false, true], [false, true])
+func recordingFailureRespectsRuntimeOwnership(cancel: Bool, retainsRuntime: Bool) async throws {
   let url = FileManager.default.temporaryDirectory.appendingPathComponent(
     "stt-failure-\(UUID()).wav")
   defer { try? FileManager.default.removeItem(at: url) }
@@ -100,14 +100,15 @@ import Testing
   }
   let runtime = FailingRuntime(cancel: cancel)
   let vad = FakeVAD()
-  let session = try STTRecordingTranscriber(runtime: runtime, vad: vad)
+  let session = try STTRecordingTranscriber(
+    runtime: runtime, vad: vad, retainsRuntime: retainsRuntime)
   do {
     try await session.transcribe(fileURL: url) { _ in }
     Issue.record("Expected recording error")
   } catch {
     if cancel { #expect(error is CancellationError) } else { #expect(error is GraniteError) }
   }
-  #expect(await runtime.unloads == 1)
+  #expect(await runtime.unloads == (retainsRuntime ? 0 : 1))
   #expect(await vad.unloads == 1)
 }
 
