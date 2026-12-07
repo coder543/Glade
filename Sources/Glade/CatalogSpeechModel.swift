@@ -37,16 +37,22 @@ extension ToolModel {
     ["fast/", "quality/"].contains(prefix) ? String(prefix.dropLast()) : nil
   }
 
+  public var supportsCohereTranscriptionModes: Bool {
+    family == .cohere && (id == "cohere-2" || id == "cohere-2-nano")
+  }
+
   public var speechDownloadFiles: [String] {
     let sidecars: [String]
     switch family {
     case .granite: sidecars = ["metadata.json", "embeddings.f16", "tokenizer.json"]
     case .turboCTC: sidecars = ["metadata.json", "tokenizer.json"]
     case .cohere:
-      sidecars = [
-        "metadata.json", "decoder-graph.json", "embeddings.f32", "embeddings.json",
-        "vocabulary.json", "prompts.json", "mel-filter.f32", "window.f32",
-      ]
+      sidecars =
+        [
+          "metadata.json", "decoder-graph.json", "embeddings.f32", "embeddings.json",
+          "vocabulary.json", "prompts.json", "mel-filter.f32", "window.f32",
+        ]
+        + (supportsCohereTranscriptionModes ? ["tokenizer.json", "alignment-tokenizer.json"] : [])
     case .qwenASR:
       sidecars = [
         "metadata.json", "embeddings.f16", "tokenizer.json", "prompts.json", "mel-filter.f32",
@@ -73,13 +79,16 @@ extension ToolModel {
     default: sidecars = []
     }
     return sidecars + ["LICENSE", "README.md"]
-      + (transcriptionStyle == nil ? [] : ["NOTICE"])
+      + (transcriptionStyle != nil || supportsCohereTranscriptionModes ? ["NOTICE"] : [])
   }
 
   private var speechSourceRepository: String? {
     switch id {
     case "fluid-speech-pro-clean", "fluid-speech-pro-verbatim":
       return "FluidVoice-Labs/fluid-speech-pro"
+    case "cohere": return CohereModelBundle.repository
+    case "cohere-2": return "CohereLabs/cohere-transcribe-2.0"
+    case "cohere-2-nano": return "CohereLabs/cohere-transcribe-2.0-nano"
     case "bark-plus": return "ConwayResearch/Underdog-Bark-3.0-Plus"
     case "bark-pro": return "ConwayResearch/Underdog-Bark-3.0-Pro"
     case "parakeet-ultra": return "moondream/parakeet-ultra"
@@ -99,9 +108,10 @@ extension ToolModel {
     case .qwenASR: return try QwenASRModelBundle(directory: directory).modelNames
     case .cohere:
       let bundle = try CohereModelBundle(directory: directory)
-      return ["subsampling"] + (0..<bundle.stageBoundaries.count - 1).map { "encoder_\($0)" } + [
-        "decoder_cross", "decoder_step",
-      ]
+      guard bundle.sourceRepository == speechSourceRepository else {
+        throw GraniteError.invalidBundle("Unexpected Cohere speech model")
+      }
+      return bundle.modelNames
     case .hybrid:
       let bundle = try ParakeetHybridModelBundle(directory: directory)
       guard bundle.profile == profile else {
@@ -137,10 +147,13 @@ extension ToolModel {
       }
   }
 
-  public func makeSpeechTranscriber(at directory: URL, language: String) throws
-    -> any GraniteTranscribing
-  {
-    guard supports(Locale(identifier: language)) else {
+  public func makeSpeechTranscriber(
+    at directory: URL, language: String, style: SpeechTranscriptionStyle? = nil
+  ) throws -> any GraniteTranscribing {
+    guard
+      supports(Locale(identifier: language))
+        || (supportsCohereTranscriptionModes && language == "auto")
+    else {
       throw GraniteError.invalidBundle("Unsupported speech language")
     }
     _ = try speechModelNames(at: directory)
@@ -148,7 +161,8 @@ extension ToolModel {
     case .granite: return try GraniteModelBundle(directory: directory).makeTranscriber()
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).makeTranscriber()
     case .cohere:
-      return try CohereModelBundle(directory: directory).makeTranscriber(language: language)
+      return try CohereModelBundle(directory: directory).makeTranscriber(
+        language: language, style: style ?? .verbatim)
     case .qwenASR:
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
         language: language == "tl" ? "fil" : language)

@@ -81,9 +81,13 @@ def main():
         assert a.profile
         names = ['metadata.json', 'decoder.json', 'decoder.f32', 'vocabulary.json', 'mel-filter.f32', 'window.f32']
         assets = ['subsampling', 'encoder', 'decoder_batch']
-    elif kind == 'cohere-transcribe-coreai-v1':
+    elif kind in ('cohere-transcribe-coreai-v1', 'cohere-transcribe-coreai-v2'):
         names = ['metadata.json', 'decoder-graph.json', 'embeddings.json', 'embeddings.f32', 'vocabulary.json', 'prompts.json', 'mel-filter.f32', 'window.f32', 'LICENSE', 'NOTICE']
         assets = ['subsampling', 'decoder_cross', 'decoder_step']+[f'encoder_{i}' for i in range(len(m['stage_boundaries'])-1)]
+        if kind == 'cohere-transcribe-coreai-v2':
+            names += ['tokenizer.json', 'alignment-tokenizer.json']
+            assets += ['word_timestamp', 'word_boundary']
+
     elif kind == 'granite-turboctc-coreai-v1':
         names = ['metadata.json', 'tokenizer.json', 'LICENSE', 'README.md']
         assets = [f'stage_{i}' for i in range(len(m['stage_boundaries'])-1)]

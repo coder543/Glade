@@ -28,7 +28,7 @@ public enum ModelPreparation {
     case "parakeet-tdt-coreai-v1": return .parakeet
     case "parakeet-hybrid-coreai-v1": return .hybrid
     case "parakeet-hybrid-coreml-v1": return .hybridCoreML
-    case "cohere-transcribe-coreai-v1": return .cohere
+    case "cohere-transcribe-coreai-v1", "cohere-transcribe-coreai-v2": return .cohere
     case "qwen3-asr-coreai-v1": return .qwenASR
     case "nemotron-rnnt-streaming-coreai-v1": return .nemotron
     case "qwen3-forced-aligner-coreai-v1": return .qwenAligner
@@ -113,7 +113,9 @@ public enum ModelPreparation {
         throw GraniteError.unsupportedPlatform
       #endif
     default:
-      let backend = try ASRRuntime.makeRecognizer(directory: directory)
+      var options = ASROptions()
+      options.includeNativeWordTimings = true
+      let backend = try ASRRuntime.makeRecognizer(directory: directory, options: options)
       do {
         try await backend.prepare()
         await backend.unload()

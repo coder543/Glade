@@ -114,6 +114,12 @@ public enum GladeModelCatalog {
         "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
       ], transcriptionStyle: .verbatim),
     .init(
+      "cohere-2", "Cohere Transcribe 2.0", "coder543/cohere-transcribe-2.0-glade",
+      task: .asr, family: .cohere, languages: CohereModelBundle.languages),
+    .init(
+      "cohere-2-nano", "Cohere Transcribe 2.0 Nano", "coder543/cohere-transcribe-2.0-nano-glade",
+      task: .asr, family: .cohere, languages: CohereModelBundle.languages),
+    .init(
       "cohere", "Cohere Transcribe", "coder543/cohere-transcribe-glade", task: .asr,
       family: .cohere,
       languages: [

@@ -149,3 +149,17 @@ import Testing
     for (index, expected) in fixtures { #expect(abs(actual[index] - expected) < 2e-6) }
   }
 }
+
+@Test func cohereCTCSeparatesRepeatedLabelsWithBlank() {
+  let scores: [Float16] = [8, 0, 9, 0, 8, 0]
+  #expect(
+    CohereWordAligner.search(targets: [0, 0], blank: 1, scores: scores, frames: 3, split: 1)
+      == [0..<1, 2..<3])
+}
+
+@Test func cohereCTCCanUseTwoPositionsPerFrame() {
+  let scores: [Float16] = [9, 0, 8, 0, 0, 9, -10, -10]
+  #expect(
+    CohereWordAligner.search(targets: [0, 1, 2], blank: 3, scores: scores, frames: 2, split: 2)
+      == [0..<1, 1..<2, 2..<4])
+}

@@ -26,7 +26,7 @@ import Synchronization
       let output = option("--output")
     else {
       print(
-        "cohere-coreai-bench --model BUNDLE --audio FILE --output JSON [--batch-size 8] [--encoder-concurrency 2] [--runs 3] [--decoder ane|cpu|gpu] [--allocate-decoder-outputs] [--profile] [--respecialize]"
+        "cohere-coreai-bench --model BUNDLE --audio FILE --output JSON [--batch-size 8] [--encoder-concurrency 2] [--runs 3] [--decoder ane|cpu|gpu] [--language en|auto] [--style verbatim|clean] [--no-word-timings] [--align-text FILE] [--allocate-decoder-outputs] [--profile] [--respecialize]"
       )
       return
     }
@@ -34,9 +34,14 @@ import Synchronization
     let bundle = try CohereModelBundle(directory: directory)
     let respecialize = args.contains("--respecialize")
     if respecialize {
+      let alignmentOnly = option("--align-text") != nil
       let names =
-        ["subsampling"] + (0..<(bundle.stageBoundaries.count - 1)).map { "encoder_\($0)" }
-        + (option("--decoder") == "cpu" ? [] : ["decoder_cross", "decoder_step"])
+        alignmentOnly
+        ? bundle.alignmentModelNames
+        : bundle.modelNames.filter {
+          (option("--decoder") != "cpu" || !$0.hasPrefix("decoder_"))
+            && (!args.contains("--no-word-timings") || !$0.hasPrefix("word_"))
+        }
       for name in names {
         let asset = directory.appendingPathComponent("\(name).aimodel").resolvingSymlinksInPath()
         guard FileManager.default.fileExists(atPath: asset.path) else {
@@ -47,6 +52,22 @@ import Synchronization
       }
     }
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
+    if let path = option("--align-text") {
+      guard reader.duration <= bundle.maximumAudioSeconds else {
+        throw GraniteError.invalidBundle(
+          "Cohere forced alignment requires one bounded audio window")
+      }
+      let transcript = try String(contentsOf: URL(fileURLWithPath: path), encoding: .utf8)
+      let aligner = try bundle.makeForcedAligner()
+      let pcm = try reader.read(seconds: bundle.maximumAudioSeconds) ?? []
+      let timings = try await aligner.wordTimings(
+        pcm: pcm, transcript: transcript, language: option("--language") ?? "en")
+      try await aligner.unload()
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+      try encoder.encode(timings).write(to: URL(fileURLWithPath: output))
+      return
+    }
     let chunkSeconds = Double(option("--chunk-seconds") ?? "35") ?? 35
     guard chunkSeconds <= bundle.maximumAudioSeconds else {
       throw GraniteError.invalidBundle("chunk too long")
@@ -67,7 +88,12 @@ import Synchronization
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
       if args.contains("--features-only") { return }
     }
-    let batch = Int(option("--batch-size") ?? "8") ?? 8
+    let defaultBatch = bundle.supportsNativeWordTimings ? 4 : 8
+    let batch = Int(option("--batch-size") ?? String(defaultBatch)) ?? defaultBatch
+    guard (1...32).contains(batch),
+      let style = SpeechTranscriptionStyle(rawValue: option("--style") ?? "verbatim"),
+      !chunks.isEmpty
+    else { throw GraniteError.invalidBundle("invalid benchmark input, batch size, or style") }
     let concurrency = Int(option("--encoder-concurrency") ?? "2") ?? 2
     let profile = Mutex<[String: [Double]]>([:])
     let preparationStages = Mutex<[String: Double]>([:])
@@ -88,7 +114,8 @@ import Synchronization
     }
     defer { sampler.cancel() }
     let runtime = try CohereTranscriber(
-      bundle: bundle, language: option("--language") ?? "en", batchSize: batch,
+      bundle: bundle, language: option("--language") ?? "en", style: style, batchSize: batch,
+      includeWordTimings: !args.contains("--no-word-timings"),
       encoderConcurrency: concurrency,
       decoderPlacement: CohereDecoderPlacement(rawValue: option("--decoder") ?? "ane") ?? .ane,
       reuseDecoderOutputs: !args.contains("--allocate-decoder-outputs"),
@@ -124,6 +151,15 @@ import Synchronization
     try await runtime.prepare()
     let preparation = ProcessInfo.processInfo.systemUptime - begin
     print("Prepared in \(preparation)s")
+    let placement = STTModelCache.loadedPlacements(in: directory).map {
+      [
+        "asset": $0.asset.lastPathComponent, "status": $0.placement.status.rawValue,
+        "detail": $0.placement.detail,
+      ]
+    }
+    for item in placement {
+      print("Placement \(item["asset"]!): \(item["status"]!)")
+    }
     if let path = option("--encoder-output") {
       let encoded = try await runtime.encode(pcm: chunks[0].samples)
       try encoded.values.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
@@ -159,6 +195,8 @@ import Synchronization
         "run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
         "rtfx": duration / seconds,
         "text": text, "token_ids": results.map(\.tokenIDs),
+        "word_timings": try JSONSerialization.jsonObject(
+          with: JSONEncoder().encode(results.map(\.wordTimings))),
         "sampled_peak_bytes": peak.withLock { $0 },
         "thermal_start": thermal, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
         "stage_seconds": profile.withLock { $0 },
@@ -168,15 +206,17 @@ import Synchronization
     }
     await runtime.unload()
     let report: [String: Any] = [
-      "model": model, "audio": audio, "revision": CohereModelBundle.revision,
+      "model": model, "audio": audio, "revision": bundle.sourceRevision,
+      "repository": bundle.sourceRepository, "language": option("--language") ?? "en",
+      "transcription_style": style.rawValue,
       "precision": bundle.precision,
       "decoder_placement": option("--decoder") ?? "ane",
       "reuse_decoder_outputs": !args.contains("--allocate-decoder-outputs"), "batch_size": batch,
       "encoder_concurrency": concurrency, "preparation_seconds": preparation,
-      "preparation_asset_seconds": preparationStages.withLock { $0 },
+      "preparation_asset_seconds": preparationStages.withLock { $0 }, "placement": placement,
       "public_cache_invalidated": respecialize,
       "timing_scope":
-        "Prepared runtime, frontend plus encoder and decoder; excludes file reading and chunk planning",
+        "Prepared runtime, frontend plus encoder, decoder and enabled word timings; excludes file reading and chunk planning",
       "chunks": chunks.map {
         ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)]
       }, "runs": runs,

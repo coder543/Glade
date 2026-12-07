@@ -12,6 +12,10 @@
       let precision: String
       let cache_layout: String
       let cache_buckets: [Int]?
+      let self_cache_channels: Int?
+      let cross_cache_channels: Int?
+      let rope_theta: Double?
+      var selfChannels: Int { self_cache_channels ?? 8192 }
       var cacheBuckets: [Int] { cache_buckets ?? [cache] }
     }
     let reuseOutputs: Bool
@@ -20,11 +24,12 @@
     let steps: [String: InferenceFunction]
 
     init(
-      directory: URL, placement: CohereDecoderPlacement, reuseOutputs: Bool = false,
+      bundle: CohereModelBundle, placement: CohereDecoderPlacement, reuseOutputs: Bool = false,
       completedAssets: Int = 0,
       progress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
     ) async throws {
       self.reuseOutputs = reuseOutputs
+      let directory = bundle.directory
       let config = try JSONDecoder().decode(
         Configuration.self,
         from: Data(contentsOf: directory.appendingPathComponent("decoder-graph.json")))
@@ -32,7 +37,14 @@
       guard config.cache_layout == "time_contiguous", !config.batches.isEmpty,
         config.batches == Array(Set(config.batches)).sorted(),
         config.batches.allSatisfy({ (1...32).contains($0) }),
-        (1...448).contains(config.frames), (16...1024).contains(config.cache),
+        (1...448).contains(config.frames), (16...bundle.decoderMaxPositions).contains(config.cache),
+        config.cacheBuckets.last == config.cache,
+        bundle.isV2
+          ? config.self_cache_channels == bundle.decoderLayers * 512
+            && config.cross_cache_channels == bundle.decoderLayers * 1024
+            && config.rope_theta == 10000
+          : config.self_cache_channels == nil && config.cross_cache_channels == nil
+            && config.rope_theta == nil,
         !config.cacheBuckets.isEmpty,
         config.cacheBuckets == Array(Set(config.cacheBuckets)).sorted(),
         config.cacheBuckets.allSatisfy({ $0 >= 16 && $0 <= 1024 && $0 % 32 == 0 })
@@ -159,16 +171,20 @@
         throw GraniteError.missingOutput("Cohere cross cache")
       }
       let mask = array([1, s, 1, b], crossMask)
-      var keys = array([1, 8192, b, t])
-      var values = array([1, 8192, b, t])
-      var nextKeys = array(reuseOutputs ? [1, 8192, b, t] : [1, 1, 1, 1])
-      var nextValues = array(reuseOutputs ? [1, 8192, b, t] : [1, 1, 1, 1])
+      let channels = config.selfChannels
+      var keys = array([1, channels, b, t])
+      var values = array([1, channels, b, t])
+      var nextKeys = array(reuseOutputs ? [1, channels, b, t] : [1, 1, 1, 1])
+      var nextValues = array(reuseOutputs ? [1, channels, b, t] : [1, 1, 1, 1])
       var decisionBuffer = array([1, 16, 1, b])
       var tokens = [[Int]](repeating: [], count: inputs.count)
       var finished = [Bool](repeating: false, count: inputs.count)
       var previous = [Int](repeating: prompt[0], count: inputs.count)
       let table = weights.layout["embed_tokens.weight"]!.offset
-      let position = weights.layout["pos_emb.weight"]!.offset
+      let position = weights.layout["pos_emb.weight"]?.offset
+      let rotary = config.rope_theta.map { theta in
+        (0..<64).map { pow(theta, -Double($0) / 64) }
+      }
       func choose(_ decisions: NDArray) throws -> [Int] {
         try decisions.view(as: Float16.self).withUnsafePointer { p, _, stride in
           try inputs.indices.map { lane in
@@ -197,8 +213,8 @@
           values = try Self.growCache(values, to: capacity)
           t = capacity
           if reuseOutputs {
-            nextKeys = array([1, 8192, b, t])
-            nextValues = array([1, 8192, b, t])
+            nextKeys = array([1, channels, b, t])
+            nextValues = array([1, channels, b, t])
           }
         }
         try Task.checkCancellation()
@@ -208,18 +224,24 @@
           for channel in 0..<1024 {
             embedding[channel * b + lane] = Float16(
               weights.weights[table + token * 1024 + channel]
-                + weights.weights[position + step * 1024 + channel])
+                + (position.map { weights.weights[$0 + step * 1024 + channel] } ?? 0))
           }
         }
         var write = [Float16](repeating: 0, count: t)
         write[step] = 1
         let selfMask = (0..<t).map { Float16($0 <= step ? 0 : -40000) }
-        let arguments: [String: NDArray] = [
+        var arguments: [String: NDArray] = [
           "embedding": array([1, 1024, 1, b], embedding),
           "keys": keys, "values": values, "cross_keys": crossK, "cross_values": crossV,
           "write": array([1, 1, 1, t], write), "self_mask": array([1, t, 1, 1], selfMask),
           "cross_mask": mask,
         ]
+        if let rotary {
+          arguments["rope_cos"] = array(
+            [1, 64, 1, 1], rotary.map { Float16(cos(Double(step) * $0)) })
+          arguments["rope_sin"] = array(
+            [1, 64, 1, 1], rotary.map { Float16(sin(Double(step) * $0)) })
+        }
         let choices: [Int]
         if reuseOutputs {
           var outputs = InferenceFunction.MutableViews()

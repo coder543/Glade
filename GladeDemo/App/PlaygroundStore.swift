@@ -99,6 +99,7 @@ enum MingDemoMode: String, CaseIterable {
   var asrResult: ASRResult?
   var transcript = ""
   var asrLanguage = "en"
+  var asrTranscriptionStyle: SpeechTranscriptionStyle = .verbatim
   var timingResults: [ASRTimingResult] = []
   var selectedTimingID = ""
   var timingErrors: [String: String] = [:]
@@ -520,6 +521,10 @@ enum MingDemoMode: String, CaseIterable {
   private func recognitionOptions() throws -> ASROptions {
     var options = ASROptions()
     options.language = asrLanguage
+    if asrModel.supportsCohereTranscriptionModes {
+      options.transcriptionStyle = asrTranscriptionStyle
+      options.includeNativeWordTimings = true
+    }
     options.decoding = decoding
     options.wordTimings = asrModel.task == .liveASR ? .requested : .notRequested
     options.lowLatencyPreview = lowLatency

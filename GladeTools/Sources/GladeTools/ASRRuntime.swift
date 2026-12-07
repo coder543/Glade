@@ -3,7 +3,10 @@ import Glade
 
 public struct ASROptions: Sendable {
   public var language = "en"
+  public var transcriptionStyle: SpeechTranscriptionStyle?
   public var wordTimings: STTWordTimingPolicy = .notRequested
+  /// Include optional native times without requiring a second aligner if they are unavailable.
+  public var includeNativeWordTimings = false
   public var alignerDirectory: URL?
   public var vadDirectory: URL?
   public var decoding: ParakeetDecodingMode = .tdt
@@ -77,9 +80,14 @@ public enum ASRRuntime {
     let format = metadata?["format"] as? String ?? ""
     let fixedFormats = [
       "granite-turboctc-coreai-v1", "parakeet-tdt-coreai-v1", "parakeet-hybrid-coreai-v1",
-      "cohere-transcribe-coreai-v1", "qwen3-asr-coreai-v1", "parakeet-hybrid-coreml-v1",
+      "cohere-transcribe-coreai-v1", "cohere-transcribe-coreai-v2", "qwen3-asr-coreai-v1",
+      "parakeet-hybrid-coreml-v1",
       "parakeet-tdt-coreml-v1",
     ]
+    if options.transcriptionStyle != nil && format != "cohere-transcribe-coreai-v2" {
+      throw ToolError.invalid(
+        "Runtime transcription style selection requires a Cohere Transcribe 2 bundle")
+    }
     if options.cpuOnly && !format.hasSuffix("coreml-v1") {
       throw ToolError.invalid("CPU-only scheduling is available here for Core ML bundles")
     }
@@ -121,8 +129,11 @@ public enum ASRRuntime {
     case "parakeet-tdt-coreml-v1":
       return try CoreMLParakeetTDTTranscriber(
         directory: directory, cpuOnly: options.cpuOnly, concurrency: options.coreMLConcurrency ?? 1)
-    case "cohere-transcribe-coreai-v1":
-      return try CohereModelBundle(directory: directory).makeTranscriber(language: options.language)
+    case "cohere-transcribe-coreai-v1", "cohere-transcribe-coreai-v2":
+      return try CohereModelBundle(directory: directory).makeTranscriber(
+        language: options.language, style: options.transcriptionStyle ?? .verbatim,
+        includeWordTimings: options.includeNativeWordTimings || options.wordTimings != .notRequested
+      )
     case "qwen3-asr-coreai-v1":
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
         language: options.language == "auto" ? nil : options.language,
@@ -136,6 +147,9 @@ public enum ASRRuntime {
     if FileManager.default.fileExists(atPath: directory.appending(path: "acoustic/meta.json").path)
     {
       return try MFAForcedAlignerBundle(directory: directory).alignment()
+    }
+    if let cohere = try? CohereModelBundle(directory: directory) {
+      return try cohere.alignment(language: language)
     }
     #if canImport(CoreAI)
       return STTForcedAlignment(language: language) {

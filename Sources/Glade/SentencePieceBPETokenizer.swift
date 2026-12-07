@@ -61,8 +61,7 @@ struct SentencePieceBPETokenizer: Sendable {
   private let users: [String]
   private let added: [String]
   private let fallback: [Int]
-  private let trie: [UInt32]
-  private let replacements: [UInt8]
+  private let normalization: SentencePieceNormalizationMap
   var vocabularyCount: Int { pieces.count }
 
   init(data: Data) throws {
@@ -74,19 +73,7 @@ struct SentencePieceBPETokenizer: Sendable {
       Set(spec.pieces.map(\.text)).count == spec.pieces.count,
       spec.charsmap.count >= 8
     else { throw TTSError.invalidRequest("Invalid SentencePiece BPE bundle") }
-    let raw = Array(spec.charsmap)
-    func word(_ index: Int) -> UInt32 {
-      (0..<4).reduce(UInt32(0)) { $0 | UInt32(raw[index + $1]) << ($1 * 8) }
-    }
-    let size = Int(word(0))
-    guard size >= 1024, size % 1024 == 0, size < raw.count - 4 else {
-      throw TTSError.invalidRequest("Invalid normalization map")
-    }
-    trie = stride(from: 4, to: 4 + size, by: 4).map(word)
-    replacements = Array(raw.dropFirst(4 + size))
-    guard replacements.last == 0 else {
-      throw TTSError.invalidRequest("Unterminated normalization map")
-    }
+    normalization = try SentencePieceNormalizationMap(data: spec.charsmap)
     pieces = spec.pieces
     let lookup = Dictionary(
       uniqueKeysWithValues: spec.pieces.enumerated().map { ($0.element.text, $0.offset) })
@@ -109,33 +96,7 @@ struct SentencePieceBPETokenizer: Sendable {
       let value = Array(user.utf8)
       if bytes[start...].starts(with: value) { return (value, value.count) }
     }
-    func offset(_ unit: UInt32) -> Int { Int(unit >> 10) << Int((unit >> 9 & 1) * 8) }
-    var node = offset(trie[0])
-    var matched: (length: Int, value: Int)?
-    for end in start..<bytes.count {
-      node ^= Int(bytes[end])
-      guard trie.indices.contains(node) else { break }
-      let unit = trie[node]
-      if unit & 0x8000_00ff != UInt32(bytes[end]) { break }
-      node ^= offset(unit)
-      if unit & 0x100 != 0 {
-        guard trie.indices.contains(node) else {
-          throw TTSError.invalidRequest("Invalid normalization transition")
-        }
-        matched = (end - start + 1, Int(trie[node] & 0x7fff_ffff))
-      }
-    }
-    if let matched {
-      guard replacements.indices.contains(matched.value),
-        let end = replacements[matched.value...].firstIndex(of: 0)
-      else { throw TTSError.invalidRequest("Invalid normalization value") }
-      return (Array(replacements[matched.value..<end]), matched.length)
-    }
-    let first = bytes[start]
-    let length = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4
-    return (
-      Array(bytes[start..<min(bytes.count, start + length)]), min(length, bytes.count - start)
-    )
+    return try normalization.prefix(bytes, start)
   }
 
   private func normalize(_ text: String) throws -> String {
@@ -229,4 +190,71 @@ struct SentencePieceBPETokenizer: Sendable {
     result += try ordinary(String(text[start...]))
     return result
   }
+}
+
+/// Darts trie and replacement bytes shared by tokenizer formats with an
+/// upstream SentencePiece normalization map.
+struct SentencePieceNormalizationMap: Sendable {
+  private let trie: [UInt32]
+  private let replacements: [UInt8]
+
+  init(data: Data) throws {
+    guard data.count >= 8 else { throw TTSError.invalidRequest("Invalid normalization map") }
+    let raw = Array(data)
+    func word(_ index: Int) -> UInt32 {
+      (0..<4).reduce(UInt32(0)) { $0 | UInt32(raw[index + $1]) << ($1 * 8) }
+    }
+    let size = Int(word(0))
+    guard size >= 1024, size % 1024 == 0, size < raw.count - 4 else {
+      throw TTSError.invalidRequest("Invalid normalization map")
+    }
+    trie = stride(from: 4, to: 4 + size, by: 4).map(word)
+    replacements = Array(raw.dropFirst(4 + size))
+    guard replacements.last == 0 else {
+      throw TTSError.invalidRequest("Unterminated normalization map")
+    }
+  }
+
+  func apply(_ text: String) throws -> String {
+    let bytes = Array(text.utf8)
+    var result: [UInt8] = []
+    var index = 0
+    while index < bytes.count {
+      let step = try prefix(bytes, index)
+      result += step.value
+      index += step.count
+    }
+    return String(decoding: result, as: UTF8.self)
+  }
+
+  func prefix(_ bytes: [UInt8], _ start: Int) throws -> (value: [UInt8], count: Int) {
+    func offset(_ unit: UInt32) -> Int { Int(unit >> 10) << Int((unit >> 9 & 1) * 8) }
+    var node = offset(trie[0])
+    var matched: (length: Int, value: Int)?
+    for end in start..<bytes.count {
+      node ^= Int(bytes[end])
+      guard trie.indices.contains(node) else { break }
+      let unit = trie[node]
+      if unit & 0x8000_00ff != UInt32(bytes[end]) { break }
+      node ^= offset(unit)
+      if unit & 0x100 != 0 {
+        guard trie.indices.contains(node) else {
+          throw TTSError.invalidRequest("Invalid normalization transition")
+        }
+        matched = (end - start + 1, Int(trie[node] & 0x7fff_ffff))
+      }
+    }
+    if let matched {
+      guard replacements.indices.contains(matched.value),
+        let end = replacements[matched.value...].firstIndex(of: 0)
+      else { throw TTSError.invalidRequest("Invalid normalization value") }
+      return (Array(replacements[matched.value..<end]), matched.length)
+    }
+    let first = bytes[start]
+    let length = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4
+    return (
+      Array(bytes[start..<min(bytes.count, start + length)]), min(length, bytes.count - start)
+    )
+  }
+
 }

@@ -56,6 +56,12 @@ struct ASRView: View {
                   .focused($focusedField, equals: .asrLanguage)
                   .submitLabel(.done).onSubmit { focusedField = nil }
               }
+              if store.asrModel.supportsCohereTranscriptionModes {
+                Picker("Transcription style", selection: $store.asrTranscriptionStyle) {
+                  Text("Verbatim").tag(SpeechTranscriptionStyle.verbatim)
+                  Text("Clean").tag(SpeechTranscriptionStyle.clean)
+                }
+              }
               if [.hybrid, .hybridCoreML].contains(store.asrModel.family) {
                 Picker("Decoder", selection: $store.decoding) {
                   Text("TDT").tag(ParakeetDecodingMode.tdt)

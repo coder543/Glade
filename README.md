@@ -101,6 +101,8 @@ licenses are listed in each model card.
 
 | Model | Available profiles | Word timings |
 | --- | --- | --- |
+| [Cohere Transcribe 2.0](https://huggingface.co/coder543/cohere-transcribe-2.0-glade) | 14 languages, verbatim or clean, automatic language detection | Native CTC and boundary refinement |
+| [Cohere Transcribe 2.0 Nano](https://huggingface.co/coder543/cohere-transcribe-2.0-nano-glade) | 14 languages, verbatim or clean, automatic language detection | Native CTC and boundary refinement |
 | [Cohere Transcribe](https://huggingface.co/coder543/cohere-transcribe-glade) | Multilingual, chunks up to 35 seconds | Separate alignment pass |
 | [Qwen3-ASR 1.7B](https://huggingface.co/coder543/qwen3-asr-1.7b-glade) | Multilingual, 30-second chunks | Separate alignment pass |
 | [Parakeet Ultra](https://huggingface.co/coder543/parakeet-ultra-glade) | Multilingual, native VAD cuts up to 30 seconds | Native TDT |

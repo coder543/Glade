@@ -26,13 +26,13 @@ import MLX
     glade voice encode --model MOSS_BUNDLE --voice-file AUDIO --voice-encoder DIR --output DIR
     glade phonemize --model KOKORO_OR_PARADEE_BUNDLE (--text TEXT | --text-file FILE)
 
-    ASR: --language en|auto, --decoding tdt|ctc, --chunk-seconds N,
+    ASR: --language en|auto, --transcription-style verbatim|clean (Cohere 2), --decoding tdt|ctc, --chunk-seconds N,
          --compute ane|hybrid|hybrid-attention (Granite) or cpu (Core ML),
          --qwen-decoder ane|gpu, --encoder-concurrency N,
          --coreml-concurrency N, --coreml-strategy default|fastPrediction,
          --scheduling automatic|interleaved|two-pass, --handoff memory|disk,
          --word-timings notRequested|requested|highQuality, --aligner ID_OR_BUNDLE,
-         --vad ID_OR_BUNDLE. Native timestamps remain available without extra work.
+         --vad ID_OR_BUNDLE. Set --word-timings requested for Cohere 2 native timings.
     TTS: --voice NAME, --language English, --speed 1, --seed 42, --phonemes,
          --device automatic|cpu|gpu (Kokoro, Paradee, Pocket, Ming),
          --mfa ID_OR_BUNDLE, --timings-output JSONL, --kv-mib 1024; MOSS: --prefill-size 128, --voice-file AUDIO and
@@ -58,7 +58,8 @@ import MLX
     """
   static let valueOptions: Set<String> = [
     "--languages", "--model", "--store", "--output", "--language", "--decoding", "--chunk-seconds",
-    "--word-timings", "--aligner", "--vad", "--transcript", "--text", "--text-file", "--texts-json",
+    "--transcription-style", "--word-timings", "--aligner", "--vad", "--transcript", "--text",
+    "--text-file", "--texts-json",
     "--voice", "--speed", "--seed", "--memory", "--voice-file", "--voice-encoder",
     "--voice-codes", "--mfa", "--timings-output", "--kv-mib", "--prefill-size", "--runs",
     "--batches", "--policies", "--modes", "--device", "--compute", "--qwen-decoder",
@@ -272,6 +273,12 @@ import MLX
   {
     var value = ASROptions()
     value.language = args.values["--language"] ?? "en"
+    if let raw = args.values["--transcription-style"] {
+      guard let style = SpeechTranscriptionStyle(rawValue: raw) else {
+        throw ToolError.invalid("Transcription style must be verbatim or clean")
+      }
+      value.transcriptionStyle = style
+    }
     guard
       let timing = STTWordTimingPolicy(rawValue: args.values["--word-timings"] ?? "notRequested"),
       let mode = ParakeetDecodingMode(rawValue: args.values["--decoding"] ?? "tdt")
@@ -556,6 +563,8 @@ import MLX
     if FileManager.default.fileExists(atPath: directory.appending(path: "acoustic/meta.json").path)
     {
       alignment = MFAForcedAligner(bundle: try MFAForcedAlignerBundle(directory: directory))
+    } else if let bundle = try? CohereModelBundle(directory: directory) {
+      alignment = try bundle.makeForcedAligner()
     } else {
       #if canImport(CoreAI)
         alignment = try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))

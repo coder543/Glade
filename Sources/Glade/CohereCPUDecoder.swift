@@ -21,7 +21,12 @@ struct CohereCPUDecoder: Sendable {
   let vocabulary: [String]
   let prompts: [String: [Int]]
 
-  init(directory: URL, embeddingsOnly: Bool = false) throws {
+  init(directory: URL, embeddingsOnly: Bool = false, usesRotary: Bool = false) throws {
+    guard !usesRotary || embeddingsOnly else {
+      throw GraniteError.invalidBundle("Cohere Transcribe 2 requires the graph decoder")
+    }
+    let embeddingNames =
+      usesRotary ? ["embed_tokens.weight"] : ["embed_tokens.weight", "pos_emb.weight"]
     includesDecoder = !embeddingsOnly
     let name = embeddingsOnly ? "embeddings" : "decoder"
     let sourceLayout = try JSONDecoder().decode(
@@ -32,7 +37,7 @@ struct CohereCPUDecoder: Sendable {
         contentsOf: directory.appendingPathComponent(name + ".f32"), options: .mappedIfSafe)
       var selected: [Float] = []
       var selectedLayout: [String: Tensor] = [:]
-      for name in ["embed_tokens.weight", "pos_emb.weight"] {
+      for name in embeddingNames {
         guard let tensor = sourceLayout[name], tensor.count > 0, tensor.offset >= 0,
           tensor.count <= data.count / 4, tensor.offset <= data.count / 4 - tensor.count
         else {
@@ -83,7 +88,7 @@ struct CohereCPUDecoder: Sendable {
       shapes[p + "mlp.fc2.bias"] = [1024]
     }
     for (name, shape) in shapes
-    where !embeddingsOnly || name == "embed_tokens.weight" || name == "pos_emb.weight" {
+    where !embeddingsOnly || embeddingNames.contains(name) {
       let count = shape.reduce(1, *)
       guard let t = layout[name], t.shape == shape, t.count == count, t.offset >= 0,
         t.offset <= weights.count - count
@@ -92,7 +97,9 @@ struct CohereCPUDecoder: Sendable {
       }
     }
     guard vocabulary.count == 16384,
-      prompts.values.allSatisfy({ $0.count == 10 && $0.allSatisfy({ (0..<16384).contains($0) }) })
+      prompts.values.allSatisfy({
+        $0.count == (usesRotary ? 6 : 10) && $0.allSatisfy({ (0..<16384).contains($0) })
+      })
     else {
       throw GraniteError.invalidBundle("invalid Cohere vocabulary or prompts")
     }
