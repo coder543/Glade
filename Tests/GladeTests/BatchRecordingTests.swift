@@ -9,16 +9,19 @@ private actor BatchRuntime: STTBatchTranscribing {
   let maximumChunkSeconds: Double
   let recordingBatchSize: Int
   let recordingFixedChunks: Bool
+  let recordingPauseDetectorDirectory: URL?
   let exhaustsDecoderCache: @Sendable ([Float]) -> Bool
   let customChunks: Bool
   init(
     seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false,
+    pauseDetectorDirectory: URL? = nil,
     exhaustsDecoderCache: @escaping @Sendable ([Float]) -> Bool = { _ in false }
   ) {
     maximumAudioSeconds = seconds
     maximumChunkSeconds = seconds
     recordingBatchSize = batch
     recordingFixedChunks = fixed
+    recordingPauseDetectorDirectory = pauseDetectorDirectory
     self.exhaustsDecoderCache = exhaustsDecoderCache
     self.customChunks = customChunks
   }
@@ -93,15 +96,32 @@ private actor BatchSegments {
   func append(_ value: STTTranscriptSegment) { values.append(value) }
 }
 
+@Test(arguments: [STTRecordingScheduling.automatic, .interleaved])
+func recordingCanBypassModelPauseTrimmingWithoutSilero(scheduling: STTRecordingScheduling)
+  async throws
+{
+  let url = try batchFixture(seconds: 3, firstValue: 0, secondValue: 0)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    .appendingPathComponent("cohere-fixture")
+  let runtime = BatchRuntime(batch: 2, fixed: true, pauseDetectorDirectory: directory)
+  let segments = BatchSegments()
+  let session = try STTRecordingTranscriber(
+    runtime: runtime, scheduling: scheduling, usesModelPauseTrimming: false)
+  try await session.transcribe(fileURL: url) { await segments.append($0) }
+  #expect(await runtime.sampleCount == 48000)
+  #expect(await segments.values.map(\.startSample) == [0, 16000, 32000])
+  #expect(await runtime.batchSizes == (scheduling == .interleaved ? [1, 1, 1] : [2, 1]))
+  #expect(await runtime.unloads == 1)
+}
+
 @Test func pauseTrimmingSplitsOneReadIntoOriginalRecordingRanges() async throws {
   let url = try batchFixture(seconds: 34, firstValue: 0, secondValue: 0.0001)
   defer { try? FileManager.default.removeItem(at: url) }
-  let runtime = BatchRuntime(seconds: 35, batch: 2, fixed: true)
+  let runtime = BatchRuntime(seconds: 35, batch: 2, fixed: true, pauseDetectorDirectory: url)
   let segments = BatchSegments()
-  try await STTBatchRecording.transcribe(
-    fileURL: url, runtime: runtime, vad: ScriptedPauseDetector(), trimLongPauses: true,
-    interleaved: false, maximum: 35, onPrepared: {}, onProgress: { _ in }
-  ) { await segments.append($0) }
+  let session = try STTRecordingTranscriber(runtime: runtime, vad: ScriptedPauseDetector())
+  try await session.transcribe(fileURL: url) { await segments.append($0) }
   let result = await segments.values
   #expect(result.map(\.startSample) == [0, 17 * 16_000])
   #expect(result.map(\.sampleCount) == [16 * 16_000, 17 * 16_000])

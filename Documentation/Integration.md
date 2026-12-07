@@ -52,9 +52,11 @@ The CLI's JSON output preserves these fields.
 
 Recognition runs with each bundle's own context and batching policy. Optional
 Silero VAD can choose pauses for supported chunkers; it does not change fixed
-Parakeet V2/V3 boundaries. Capacity retries split and retry oversized Granite
-chunks while preserving sample order and offsets. No transcript deduplication or
-intentional silence dropping is added by the general recording runner.
+Parakeet V2/V3 boundaries. Cohere and Qwen normally use Silero to shorten
+extended pauses. Set `usesModelPauseTrimming: false` on `STTRecordingTranscriber`
+to send all audio to these models without requiring Silero. An explicitly
+supplied detector can still guide chunk boundaries. Capacity retries split
+oversized Granite chunks while preserving sample order and offsets.
 
 ## Word timings
 

@@ -55,7 +55,7 @@ public struct STTRecordingProgress: Sendable {
 }
 
 /// A bounded final-transcription session. Each runtime sets its audio policy.
-/// Cohere and Qwen use Silero to shorten extended pauses on the original clock.
+/// Cohere and Qwen use Silero by default to shorten extended pauses on the original clock.
 public actor STTRecordingTranscriber {
   private let runtime: any GraniteTranscribing
   private let vad: (any VoiceActivityDetecting)?
@@ -64,15 +64,19 @@ public actor STTRecordingTranscriber {
   private let handoffStorage: STTHandoffStorage
   private let wordTimings: STTWordTimingPolicy
   private let alignment: STTForcedAlignment?
+  private let usesModelPauseTrimming: Bool
   private var busy = false
 
+  /// Set `usesModelPauseTrimming` to false to skip the model's Silero pause scan.
+  /// A caller-supplied detector can still guide chunk boundaries.
   public init(
     runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
     maximumChunkSeconds: Double = 300,
     scheduling: STTRecordingScheduling = .automatic,
     handoffStorage: STTHandoffStorage = .memory,
     wordTimings: STTWordTimingPolicy = .notRequested,
-    alignment: STTForcedAlignment? = nil
+    alignment: STTForcedAlignment? = nil,
+    usesModelPauseTrimming: Bool = true
   ) throws {
     _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
     self.runtime = runtime
@@ -82,6 +86,7 @@ public actor STTRecordingTranscriber {
     self.handoffStorage = handoffStorage
     self.wordTimings = wordTimings
     self.alignment = alignment
+    self.usesModelPauseTrimming = usesModelPauseTrimming
   }
 
   /// Emits segments in recording order. The callback can persist them without
@@ -146,17 +151,18 @@ public actor STTRecordingTranscriber {
       if let batched = runtime as? any STTBatchTranscribing {
         let modelDirectory = await batched.recordingPauseDetectorDirectory
         if scheduling == .automatic || modelDirectory != nil {
-          let detector = try recordingDetector(for: modelDirectory)
+          let pauseTrimmingDirectory = usesModelPauseTrimming ? modelDirectory : nil
+          let detector = try recordingDetector(for: pauseTrimmingDirectory)
           try await STTBatchRecording.transcribe(
             fileURL: fileURL, runtime: batched, vad: detector,
-            trimLongPauses: modelDirectory != nil,
+            trimLongPauses: pauseTrimmingDirectory != nil,
             interleaved: scheduling == .interleaved,
             maximum: min(maximum, await runtime.maximumChunkSeconds),
             onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
           await onProgress(
             .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
           await runtime.unload()
-          if modelDirectory == nil { await vad?.unload() }
+          if pauseTrimmingDirectory == nil { await vad?.unload() }
           return
         }
       }
