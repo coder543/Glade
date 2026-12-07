@@ -1,5 +1,64 @@
 import Foundation
 
+struct CohereDecoderGraphConfiguration: Decodable, Sendable {
+  let batches: [Int]
+  let frames: Int
+  let cache: Int
+  let precision: String
+  let cacheLayout: String
+  let cacheBuckets: [Int]?
+  let scalarCacheBuckets: [Int]?
+  let selfCacheChannels: Int?
+  let crossCacheChannels: Int?
+  let ropeTheta: Double?
+  let prefillTokens: Int?
+  var selfChannels: Int { selfCacheChannels ?? 8192 }
+  var sharedCacheBuckets: [Int] { cacheBuckets ?? [cache] }
+
+  func cacheBuckets(for batch: Int) -> [Int] {
+    batch == 1 ? scalarCacheBuckets ?? sharedCacheBuckets : sharedCacheBuckets
+  }
+
+  func recordingBatchSize(wideBatches: Bool) -> Int {
+    // V2 requires a scalar entry. Always choose a width the bundle actually exports.
+    wideBatches ? batches.last! : batches.last(where: { $0 <= 4 })!
+  }
+
+  init(directory: URL, layers: Int, maximumPositions: Int, isV2: Bool) throws {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    self = try decoder.decode(
+      Self.self, from: Data(contentsOf: directory.appendingPathComponent("decoder-graph.json")))
+    guard cacheLayout == "time_contiguous", !batches.isEmpty, !isV2 || batches.first == 1,
+      batches == Array(Set(batches)).sorted(),
+      batches.allSatisfy({ (1...32).contains($0) }),
+      (1...448).contains(frames), (16...maximumPositions).contains(cache),
+      sharedCacheBuckets.last == cache,
+      isV2
+        ? selfCacheChannels == layers * 512
+          && crossCacheChannels == layers * 1024
+          && ropeTheta == 10000
+        : selfCacheChannels == nil && crossCacheChannels == nil
+          && ropeTheta == nil,
+      !sharedCacheBuckets.isEmpty,
+      sharedCacheBuckets == Array(Set(sharedCacheBuckets)).sorted(),
+      sharedCacheBuckets.allSatisfy({ $0 >= 16 && $0 <= 1024 && $0 % 32 == 0 })
+    else { throw GraniteError.invalidBundle("invalid Cohere graph decoder") }
+    if let scalarCacheBuckets {
+      guard isV2, cacheBuckets != nil,
+        scalarCacheBuckets == Array(Set(scalarCacheBuckets)).sorted(),
+        scalarCacheBuckets.last == cache, Set(sharedCacheBuckets).isSubset(of: scalarCacheBuckets),
+        scalarCacheBuckets.allSatisfy({ $0 >= 32 && $0 % 32 == 0 })
+      else { throw GraniteError.invalidBundle("invalid scalar Cohere cache capacities") }
+    }
+    if let prefillTokens {
+      guard isV2, prefillTokens > 0, prefillTokens < cacheBuckets(for: 1)[0] else {
+        throw GraniteError.invalidBundle("invalid Cohere prompt prefill length")
+      }
+    }
+  }
+}
+
 public struct CohereModelBundle: Sendable {
   struct TimingConfiguration: Decodable, Sendable {
     let timestamp_stage, boundary_stage, classes, blank, window, minimum_duration: Int
@@ -12,6 +71,17 @@ public struct CohereModelBundle: Sendable {
   public let directory: URL
   public let sourceRepository: String
   public let sourceRevision: String
+  let decoderGraph: CohereDecoderGraphConfiguration?
+  /// Number of independent recording chunks Glade schedules together by default.
+  public var recordingBatchSize: Int {
+    guard let decoderGraph else { return 8 }
+    #if os(macOS)
+      return decoderGraph.recordingBatchSize(
+        wideBatches: ProcessInfo.processInfo.physicalMemory >= 16 * 1024 * 1024 * 1024)
+    #else
+      return decoderGraph.recordingBatchSize(wideBatches: false)
+    #endif
+  }
   let decoderLayers: Int
   let decoderMaxPositions: Int
   let timing: TimingConfiguration?
@@ -97,6 +167,11 @@ public struct CohereModelBundle: Sendable {
       guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
       else { throw GraniteError.invalidBundle("missing Cohere asset \(name)") }
     }
+    decoderGraph =
+      isV2
+      ? try CohereDecoderGraphConfiguration(
+        directory: directory, layers: m.decoder_layers, maximumPositions: m.decoder_max_positions,
+        isV2: true) : nil
     self.directory = directory
     sourceRepository = m.repository
     sourceRevision = m.revision

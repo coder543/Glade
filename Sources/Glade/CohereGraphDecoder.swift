@@ -5,59 +5,41 @@
   public enum CohereDecoderPlacement: String, Sendable { case cpu, ane, gpu }
 
   struct CohereGraphDecoder {
-    struct Configuration: Decodable {
-      let batches: [Int]
-      let frames: Int
-      let cache: Int
-      let precision: String
-      let cache_layout: String
-      let cache_buckets: [Int]?
-      let self_cache_channels: Int?
-      let cross_cache_channels: Int?
-      let rope_theta: Double?
-      var selfChannels: Int { self_cache_channels ?? 8192 }
-      var cacheBuckets: [Int] { cache_buckets ?? [cache] }
-    }
     let reuseOutputs: Bool
-    let config: Configuration
+    let config: CohereDecoderGraphConfiguration
     let crosses: [Int: InferenceFunction]
     let steps: [String: InferenceFunction]
+    let batches: [Int]
+    let prefill: InferenceFunction?
 
     init(
       bundle: CohereModelBundle, placement: CohereDecoderPlacement, reuseOutputs: Bool = false,
-      completedAssets: Int = 0,
+      maximumBatch: Int, completedAssets: Int = 0,
       progress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
     ) async throws {
       self.reuseOutputs = reuseOutputs
       let directory = bundle.directory
-      let config = try JSONDecoder().decode(
-        Configuration.self,
-        from: Data(contentsOf: directory.appendingPathComponent("decoder-graph.json")))
+      let config =
+        try bundle.decoderGraph
+        ?? CohereDecoderGraphConfiguration(
+          directory: directory, layers: bundle.decoderLayers,
+          maximumPositions: bundle.decoderMaxPositions,
+          isV2: bundle.isV2)
       self.config = config
-      guard config.cache_layout == "time_contiguous", !config.batches.isEmpty,
-        config.batches == Array(Set(config.batches)).sorted(),
-        config.batches.allSatisfy({ (1...32).contains($0) }),
-        (1...448).contains(config.frames), (16...bundle.decoderMaxPositions).contains(config.cache),
-        config.cacheBuckets.last == config.cache,
-        bundle.isV2
-          ? config.self_cache_channels == bundle.decoderLayers * 512
-            && config.cross_cache_channels == bundle.decoderLayers * 1024
-            && config.rope_theta == 10000
-          : config.self_cache_channels == nil && config.cross_cache_channels == nil
-            && config.rope_theta == nil,
-        !config.cacheBuckets.isEmpty,
-        config.cacheBuckets == Array(Set(config.cacheBuckets)).sorted(),
-        config.cacheBuckets.allSatisfy({ $0 >= 16 && $0 <= 1024 && $0 % 32 == 0 })
-      else { throw GraniteError.invalidBundle("invalid Cohere graph decoder") }
       let options = SpecializationOptions(
         preferredComputeUnitKind: placement == .gpu ? .gpu : .neuralEngine)
       let total = completedAssets + 2
-      let crossEntries = config.batches.map { "batch_\($0)" }
-      let stepEntries = config.batches.flatMap { b in
-        config.cacheBuckets.map { cache in
-          config.cache_buckets == nil ? "batch_\(b)" : "batch_\(b)_cache_\(cache)"
+      let largest =
+        (bundle.isV2 ? config.batches.first { $0 >= maximumBatch } : nil) ?? config.batches.last!
+      let batches = config.batches.filter { $0 <= largest }
+      self.batches = batches
+      let crossEntries = batches.map { "batch_\($0)" }
+      var stepEntries = batches.flatMap { b in
+        config.cacheBuckets(for: b).map { cache in
+          config.cacheBuckets == nil ? "batch_\(b)" : "batch_\(b)_cache_\(cache)"
         }
       }
+      if config.prefillTokens != nil { stepEntries.append("prefill_1") }
       var prepared: [[String: InferenceFunction]] = []
       for (index, item) in [("decoder_cross", crossEntries), ("decoder_step", stepEntries)]
         .enumerated()
@@ -87,10 +69,11 @@
       }
       var c: [Int: InferenceFunction] = [:]
       var steps: [String: InferenceFunction] = [:]
-      for b in config.batches {
+      prefill = prepared[1]["prefill_1"]
+      for b in batches {
         c[b] = prepared[0]["batch_\(b)"]
-        for cache in config.cacheBuckets {
-          let name = config.cache_buckets == nil ? "batch_\(b)" : "batch_\(b)_cache_\(cache)"
+        for cache in config.cacheBuckets(for: b) {
+          let name = config.cacheBuckets == nil ? "batch_\(b)" : "batch_\(b)_cache_\(cache)"
           steps["\(b)/\(cache)"] = prepared[1][name]
         }
       }
@@ -131,11 +114,14 @@
       return result
     }
 
-    func decode(_ inputs: [CohereEncodedChunk], weights: CohereCPUDecoder, language: String)
+    func decode(
+      _ inputs: [CohereEncodedChunk], weights: CohereCPUDecoder, language: String,
+      stageTiming: (@Sendable (String, Double) -> Void)? = nil
+    )
       async throws -> [[Int]]
     {
       guard (1...32).contains(inputs.count),
-        let b = config.batches.first(where: { $0 >= inputs.count }),
+        let b = batches.first(where: { $0 >= inputs.count }),
         let prompt = weights.prompts[language],
         inputs.allSatisfy({
           $0.frames > 0 && $0.frames <= $0.capacity && $0.capacity <= 448
@@ -146,7 +132,8 @@
         throw GraniteError.invalidBundle("Cohere graph decoder capacity exceeded")
       }
       let s = config.frames
-      var t = config.cacheBuckets[0]
+      let cacheBuckets = config.cacheBuckets(for: b)
+      var t = cacheBuckets[0]
       func array(_ shape: [Int], _ values: [Float16]? = nil) -> NDArray {
         var a = NDArray(shape: shape, scalarType: .float16)
         let data = values ?? [Float16](repeating: 0, count: shape.reduce(1, *))
@@ -159,13 +146,17 @@
       for (lane, input) in inputs.enumerated() {
         for frame in 0..<input.frames {
           crossMask[frame * b + lane] = 0
-          for channel in 0..<1024 {
+        }
+        for channel in 0..<1024 {
+          for frame in 0..<input.frames {
             packed[(channel * b + lane) * s + frame] = Float16(
               input.values[channel * input.capacity + frame])
           }
         }
       }
+      let crossStart = stageTiming == nil ? 0 : ProcessInfo.processInfo.systemUptime
       var cross = try await crosses[b]!.run(inputs: ["encoded": array([1, 1024, b, s], packed)])
+      stageTiming?("decoder_cross", ProcessInfo.processInfo.systemUptime - crossStart)
       guard let crossK = cross.remove("keys")?.ndArray, let crossV = cross.remove("values")?.ndArray
       else {
         throw GraniteError.missingOutput("Cohere cross cache")
@@ -182,11 +173,14 @@
       var previous = [Int](repeating: prompt[0], count: inputs.count)
       let table = weights.layout["embed_tokens.weight"]!.offset
       let position = weights.layout["pos_emb.weight"]?.offset
-      let rotary = config.rope_theta.map { theta in
+      let rotary = config.ropeTheta.map { theta in
         (0..<64).map { pow(theta, -Double($0) / 64) }
       }
       func choose(_ decisions: NDArray) throws -> [Int] {
-        try decisions.view(as: Float16.self).withUnsafePointer { p, _, stride in
+        guard decisions.shape == [1, 16, 1, b], decisions.scalarType == .float16 else {
+          throw GraniteError.invalidBundle("invalid Cohere token decisions")
+        }
+        return try decisions.view(as: Float16.self).withUnsafePointer { p, _, stride in
           try inputs.indices.map { lane in
             var best = -Float.infinity
             var token = 0
@@ -205,10 +199,44 @@
           }
         }
       }
-      let maximumCache = config.cacheBuckets.last!
-      for step in 0..<maximumCache {
+      let maximumCache = cacheBuckets.last!
+      var firstStep = 0
+      if b == 1, let prefill, let rotary, prompt.count == config.prefillTokens {
+        try Task.checkCancellation()
+        let start = stageTiming == nil ? 0 : ProcessInfo.processInfo.systemUptime
+        let n = prompt.count
+        let embeddings = (0..<1024).flatMap { channel in
+          prompt.map { Float16(weights.weights[table + $0 * 1024 + channel]) }
+        }
+        let angles = rotary.flatMap { frequency in (0..<n).map { Double($0) * frequency } }
+        let causalMask = (0..<n).flatMap { key in (0..<n).map { Float16(key <= $0 ? 0 : -40000) } }
+        var output = try await prefill.run(inputs: [
+          "embedding": array([1, 1024, 1, n], embeddings),
+          "cross_keys": crossK, "cross_values": crossV, "cross_mask": mask,
+          "rope_cos": array([1, 64, 1, n], angles.map { Float16(cos($0)) }),
+          "rope_sin": array([1, 64, 1, n], angles.map { Float16(sin($0)) }),
+          "self_mask": array([1, n, 1, n], causalMask),
+        ])
+        guard let promptKeys = output.remove("keys")?.ndArray,
+          let promptValues = output.remove("values")?.ndArray,
+          promptKeys.shape == [1, channels, 1, n], promptValues.shape == promptKeys.shape,
+          promptKeys.scalarType == .float16, promptValues.scalarType == .float16,
+          let decisions = output.remove("decisions")?.ndArray
+        else { throw GraniteError.missingOutput("Cohere prompt prefill") }
+        let token = try choose(decisions)[0]
+        stageTiming?("decoder_prefill", ProcessInfo.processInfo.systemUptime - start)
+        if token == 3 { return [[]] }
+        keys = try Self.growCache(promptKeys, to: t)
+        values = try Self.growCache(promptValues, to: t)
+        tokens[0].append(token)
+        previous[0] = token
+        firstStep = n
+      }
+      var stepSeconds = 0.0
+      defer { stageTiming?("decoder_steps", stepSeconds) }
+      for step in firstStep..<maximumCache {
         if step == t {
-          let capacity = config.cacheBuckets.first { $0 > t }!
+          let capacity = cacheBuckets.first { $0 > t }!
           keys = try Self.growCache(keys, to: capacity)
           values = try Self.growCache(values, to: capacity)
           t = capacity
@@ -243,6 +271,7 @@
             [1, 64, 1, 1], rotary.map { Float16(sin(Double(step) * $0)) })
         }
         let choices: [Int]
+        let stepStart = stageTiming == nil ? 0 : ProcessInfo.processInfo.systemUptime
         if reuseOutputs {
           var outputs = InferenceFunction.MutableViews()
           outputs.insert(&nextKeys, for: "keys")
@@ -262,6 +291,7 @@
           values = newV
           choices = step + 1 < prompt.count ? [] : try choose(tokens)
         }
+        if stageTiming != nil { stepSeconds += ProcessInfo.processInfo.systemUptime - stepStart }
         if step + 1 < prompt.count { continue }
         for lane in inputs.indices where !finished[lane] {
           let token = choices[lane]

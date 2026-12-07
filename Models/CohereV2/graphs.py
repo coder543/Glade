@@ -56,6 +56,19 @@ def attend(query, key, value, mask, heads, kv_heads):
     return torch.cat(outputs, 1)
 
 
+def sequence_attention(query, key, value, mask, kv_heads=8):
+    """Keep query positions on the contiguous width axis of each score matrix."""
+    outputs = []
+    keys, values = key.chunk(kv_heads, dim=1), value.chunk(kv_heads, dim=1)
+    for head, q in enumerate(query.chunk(8, dim=1)):
+        group = head // (8 // kv_heads)
+        k, v = keys[group], values[group]
+        scores = (k.permute(0, 2, 3, 1) @ q.transpose(1, 2)).transpose(1, 2)
+        probabilities = (scores * q.shape[1]**-0.5 + mask).softmax(1)
+        outputs.append((v.transpose(1, 2) @ probabilities.transpose(1, 2)).transpose(1, 2))
+    return torch.cat(outputs, dim=1)
+
+
 class SwiGLU(nn.Module):
     def __init__(self, source, norm):
         super().__init__()
@@ -112,10 +125,10 @@ class EncoderBlock(nn.Module):
     def forward(self, x, valid, cos, sin):
         x = x + 0.5 * self.ff1(x)
         y = self.attention_norm(x)
-        q = rotary(self.q_norm(self.q(y)), cos, sin, 8).transpose(2, 3)
+        q = rotary(self.q_norm(self.q(y)), cos, sin, 8)
         k = rotary(self.k_norm(self.k(y)), cos, sin, 8)
         mask = (1 - valid.transpose(1, 3)) * -40000
-        x = x + self.out(attend(q, k, self.v(y), mask, 8, 8).transpose(2, 3))
+        x = x + self.out(sequence_attention(q, k, self.v(y), mask))
         left, right = self.up(self.conv_norm(x)).chunk(2, 1)
         y = self.depth(left * right.sigmoid() * valid)
         x = x + self.down(F.silu(y * self.conv_scale + self.conv_bias))
@@ -170,11 +183,18 @@ class DecoderLayer(nn.Module):
         y = self.norm(x)
         q = rotary(self.q_norm(self.q(y)), cos, sin, 8)
         k = rotary(self.k_norm(self.k(y)), cos, sin, 4)
-        key = key * (1 - write) + k.transpose(2, 3) * write
-        value = value * (1 - write) + self.v(y).transpose(2, 3) * write
-        x = x + self.out(attend(q, key, value, self_mask, 8, 4))
+        if write is None:
+            key, value = k, self.v(y)
+            context = sequence_attention(q, key, value, self_mask, 4)
+        else:
+            key = key * (1 - write) + k.transpose(2, 3) * write
+            value = value * (1 - write) + self.v(y).transpose(2, 3) * write
+            context = attend(q, key, value, self_mask, 8, 4)
+        x = x + self.out(context)
         cross_q = self.cross_q_norm(self.cross_q(self.cross_norm(x)))
-        x = x + self.cross_out(attend(cross_q, cross_key, cross_value, cross_mask, 8, 8))
+        context = (sequence_attention(cross_q, cross_key, cross_value, cross_mask)
+                   if write is None else attend(cross_q, cross_key, cross_value, cross_mask, 8, 8))
+        x = x + self.cross_out(context)
         return x + self.ff(x), key, value
 
 
@@ -190,8 +210,8 @@ class DecoderStep(nn.Module):
             self.heads.append(head)
         self.register_buffer("indices", torch.arange(2048).float()[None, :, None, None])
 
-    def forward(self, embedding, keys, values, cross_keys, cross_values, write, self_mask, cross_mask,
-                rope_cos, rope_sin):
+    def forward(self, embedding, cross_keys, cross_values, cross_mask, rope_cos, rope_sin, self_mask,
+                keys=None, values=None, write=None):
         x = embedding
         cos = rope_cos[:, None]
         sin = rope_sin[:, None]
@@ -199,11 +219,12 @@ class DecoderStep(nn.Module):
         for index, layer in enumerate(self.layers):
             local = slice(index * 512, (index + 1) * 512)
             cross = slice(index * 1024, (index + 1) * 1024)
-            x, key, value = layer(x, keys[:, local], values[:, local], cross_keys[:, cross],
+            x, key, value = layer(x, keys[:, local] if keys is not None else None,
+                                  values[:, local] if values is not None else None, cross_keys[:, cross],
                                   cross_values[:, cross], write, self_mask, cross_mask, cos, sin)
             next_keys.append(key)
             next_values.append(value)
-        x = self.norm(x)
+        x = self.norm(x[..., -1:] if write is None else x)
         scores, ids = [], []
         for head in self.heads:
             logits = head(x)

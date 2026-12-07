@@ -26,7 +26,7 @@ import Synchronization
       let output = option("--output")
     else {
       print(
-        "cohere-coreai-bench --model BUNDLE --audio FILE --output JSON [--batch-size 8] [--encoder-concurrency 2] [--runs 3] [--decoder ane|cpu|gpu] [--language en|auto] [--style verbatim|clean] [--no-word-timings] [--align-text FILE] [--allocate-decoder-outputs] [--profile] [--respecialize]"
+        "cohere-coreai-bench --model BUNDLE --audio FILE --output JSON [--batch-size N] [--encoder-concurrency 2] [--runs 3] [--decoder ane|cpu|gpu] [--language en|auto] [--style verbatim|clean] [--no-word-timings] [--align-text FILE] [--allocate-decoder-outputs] [--profile] [--respecialize]"
       )
       return
     }
@@ -88,7 +88,7 @@ import Synchronization
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
       if args.contains("--features-only") { return }
     }
-    let defaultBatch = bundle.supportsNativeWordTimings ? 4 : 8
+    let defaultBatch = bundle.recordingBatchSize
     let batch = Int(option("--batch-size") ?? String(defaultBatch)) ?? defaultBatch
     guard (1...32).contains(batch),
       let style = SpeechTranscriptionStyle(rawValue: option("--style") ?? "verbatim"),

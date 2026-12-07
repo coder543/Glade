@@ -3,6 +3,47 @@ import Testing
 
 @testable import Glade
 
+@Test func cohereRecordingUsesExportedDecoderWidthsAndAcceptsPublishedBundles() throws {
+  let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  func config(
+    _ widths: [Int], prefill: Int? = nil, scalarCaches: [Int]? = nil,
+    sharedCaches: [Int]? = [64, 256, 512]
+  ) throws
+    -> CohereDecoderGraphConfiguration
+  {
+    var metadata: [String: Any] = [
+      "batches": widths, "frames": 448, "cache": 512, "precision": "w8a16",
+      "cache_layout": "time_contiguous",
+      "self_cache_channels": 2048, "cross_cache_channels": 4096, "rope_theta": 10000,
+    ]
+    metadata["prefill_tokens"] = prefill
+    metadata["scalar_cache_buckets"] = scalarCaches
+    metadata["cache_buckets"] = sharedCaches
+    try JSONSerialization.data(withJSONObject: metadata).write(
+      to: directory.appendingPathComponent("decoder-graph.json"))
+    return try CohereDecoderGraphConfiguration(
+      directory: directory, layers: 4, maximumPositions: 512, isV2: true)
+  }
+  let published = try config([1, 4])
+  #expect(published.prefillTokens == nil)
+  #expect(published.recordingBatchSize(wideBatches: true) == 4)
+  let wider = try config([1, 4, 16], prefill: 6)
+  #expect(wider.recordingBatchSize(wideBatches: true) == 16)
+  #expect(wider.recordingBatchSize(wideBatches: false) == 4)
+  #expect(try config([1, 16]).recordingBatchSize(wideBatches: false) == 1)
+  #expect(throws: GraniteError.self) { try config([4, 16]) }
+  #expect(throws: GraniteError.self) { try config([1, 4], prefill: 64) }
+  let extra = try config([1, 4, 16], prefill: 6, scalarCaches: [32, 64, 256, 512])
+  #expect(extra.cacheBuckets(for: 1) == [32, 64, 256, 512])
+  #expect(extra.cacheBuckets(for: 16) == [64, 256, 512])
+  #expect(throws: GraniteError.self) { try config([1, 4], scalarCaches: [32, 512]) }
+  #expect(throws: GraniteError.self) {
+    try config([1, 4], scalarCaches: [64, 512], sharedCaches: nil)
+  }
+}
+
 #if canImport(CoreAI)
   import CoreAI
 

@@ -160,17 +160,33 @@ def export_decoder(args, model):
     layers = len(model.model.decoder.layers)
     cross_entries = []
     step_entries = []
+    scalar_caches = sorted({min(64, args.caches[0]), *args.caches})
     for batch in args.batches:
         cross_entries.append((f"batch_{batch}", dict(encoded=torch.zeros(1, 1024, batch, args.frames))))
-        for cache in args.caches:
+        # All cache capacities in this batch use the same acoustic context.
+        cross_shape = (1, layers * 1024, batch, args.frames)
+        cross_keys, cross_values = torch.zeros(cross_shape), torch.zeros(cross_shape)
+        caches = scalar_caches if batch == 1 else args.caches
+        for cache in caches:
             key_shape = (1, layers * 512, batch, cache)
-            cross_shape = (1, layers * 1024, batch, args.frames)
             step_entries.append((f"batch_{batch}_cache_{cache}", dict(
-                embedding=torch.zeros(1, 1024, 1, batch), keys=torch.zeros(key_shape),
-                values=torch.zeros(key_shape), cross_keys=torch.zeros(cross_shape),
-                cross_values=torch.zeros(cross_shape), write=torch.zeros(1, 1, 1, cache),
-                self_mask=torch.zeros(1, cache, 1, 1), cross_mask=torch.zeros(1, args.frames, 1, batch),
-                rope_cos=torch.ones(1, 64, 1, 1), rope_sin=torch.zeros(1, 64, 1, 1))))
+                embedding=torch.zeros(1, 1024, 1, batch), cross_keys=cross_keys,
+                cross_values=cross_values, cross_mask=torch.zeros(1, args.frames, 1, batch),
+                rope_cos=torch.ones(1, 64, 1, 1), rope_sin=torch.zeros(1, 64, 1, 1),
+                self_mask=torch.zeros(1, cache, 1, 1), keys=torch.zeros(key_shape),
+                values=torch.zeros(key_shape), write=torch.zeros(1, 1, 1, cache))))
+    prompt_lengths = {len(ids) for ids in json.loads((args.output / "prompts.json").read_text()).values()}
+    if len(prompt_lengths) != 1:
+        raise ValueError("Scalar prefill requires a common prompt length across languages and styles")
+    prompt = prompt_lengths.pop()
+    if not 0 < prompt < scalar_caches[0]:
+        raise ValueError("The prompt must fit in the initial scalar decoder cache")
+    cross_shape = (1, layers * 1024, 1, args.frames)
+    step_entries.append(("prefill_1", dict(
+        embedding=torch.zeros(1, 1024, 1, prompt), cross_keys=torch.zeros(cross_shape),
+        cross_values=torch.zeros(cross_shape), cross_mask=torch.zeros(1, args.frames, 1, 1),
+        rope_cos=torch.ones(1, 64, 1, prompt), rope_sin=torch.zeros(1, 64, 1, prompt),
+        self_mask=torch.zeros(1, prompt, 1, prompt))))
     for name, module, entries, outputs in [
         ("decoder_cross", CrossProjection, cross_entries, ["keys", "values"]),
         ("decoder_step", DecoderStep, step_entries, ["keys", "values", "decisions"]),
@@ -179,7 +195,8 @@ def export_decoder(args, model):
             save_asset(args.output, name, module(model), entries, outputs, args.precision)
     write_json(args.output / "decoder-graph.json", dict(
         batches=args.batches, frames=args.frames, cache=args.caches[-1], cache_buckets=args.caches,
-        precision=args.precision, cache_layout="time_contiguous", self_cache_channels=layers * 512,
+        scalar_cache_buckets=scalar_caches,
+        precision=args.precision, cache_layout="time_contiguous", prefill_tokens=prompt, self_cache_channels=layers * 512,
         cross_cache_channels=layers * 1024, rope_theta=model.config.decoder_config.rope_parameters["rope_theta"],
     ))
 
@@ -195,11 +212,16 @@ def main():
     parser.add_argument("--layers-per-stage", type=int, default=8)
     parser.add_argument("--precision", choices=["w8a16", "fp16"], default="w8a16")
     parser.add_argument("--encoder-precision", choices=["w8a16", "fp16"])
-    parser.add_argument("--batches", nargs="+", type=int, default=[1, 4])
-    parser.add_argument("--caches", nargs="+", type=int, default=[64, 256, 512])
+    parser.add_argument("--batches", nargs="+", type=int, default=[1, 4, 16])
+    parser.add_argument("--caches", nargs="+", type=int, default=[128, 512])
     parser.add_argument("--part", choices=["all", "encoder", "decoder"], default="all")
     parser.add_argument("--only-asset", action="append")
     args = parser.parse_args()
+    if args.batches != sorted(set(args.batches)) or args.batches[0] != 1 or args.batches[-1] > 32:
+        parser.error("decoder batches must start at 1 and increase to at most 32")
+    if (args.caches != sorted(set(args.caches)) or args.caches[-1] != 512
+            or any(size < 32 or size % 32 for size in args.caches)):
+        parser.error("decoder caches must be increasing multiples of 32 ending at 512")
     args.encoder_precision = args.encoder_precision or ("fp16" if args.model == "full" else args.precision)
     torch.set_num_threads(4)
     start = time.perf_counter()

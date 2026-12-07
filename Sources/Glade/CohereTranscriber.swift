@@ -32,14 +32,15 @@
     public init(
       bundle: CohereModelBundle, language: String = "en",
       style: SpeechTranscriptionStyle = .verbatim,
-      batchSize: Int = 8, includeWordTimings: Bool = true,
+      batchSize: Int? = nil, includeWordTimings: Bool = true,
       encoderConcurrency: Int = 2, decoderPlacement: CohereDecoderPlacement = .ane,
       reuseDecoderOutputs: Bool = true,
       preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
       let languageCode = bundle.isV2 ? CohereModelBundle.languageCode(language) : language
-      guard (1...32).contains(batchSize), (1...4).contains(encoderConcurrency),
+      let requestedBatch = batchSize ?? bundle.recordingBatchSize
+      guard (1...32).contains(requestedBatch), (1...4).contains(encoderConcurrency),
         CohereModelBundle.languages.contains(languageCode)
           || (bundle.isV2 && languageCode == "auto"),
         bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim
@@ -54,7 +55,7 @@
         includeWordTimings
           ? try CohereWordAligner(directory: bundle.directory, config: config) : nil
       }
-      self.batchSize = bundle.isV2 ? min(4, batchSize) : batchSize
+      self.batchSize = min(requestedBatch, bundle.decoderGraph?.batches.last ?? requestedBatch)
       self.decoderPlacement = decoderPlacement
       self.reuseDecoderOutputs = reuseDecoderOutputs
       concurrency = encoderConcurrency
@@ -87,7 +88,8 @@
       if decoderPlacement != .cpu && graphDecoder == nil {
         graphDecoder = try await CohereGraphDecoder(
           bundle: bundle, placement: decoderPlacement,
-          reuseOutputs: reuseDecoderOutputs, completedAssets: encoderAssetCount,
+          reuseOutputs: reuseDecoderOutputs, maximumBatch: batchSize,
+          completedAssets: encoderAssetCount,
           progress: progress)
       }
     }
@@ -193,7 +195,18 @@
       busy = true
       defer { busy = false }
       try await prepare()
-      let chunks = try await withThrowingTaskGroup(of: (Int, CohereEncodedChunk).self) { group in
+      let limit = bundle.isV2 ? batchSize : pcm.count
+      var transcripts: [GraniteTranscript] = []
+      for first in stride(from: 0, to: pcm.count, by: limit) {
+        let inputs = Array(pcm[first..<min(first + limit, pcm.count)])
+        let encoded = try await encodeBatch(inputs)
+        transcripts += try await decodeChunks(encoded)
+      }
+      return transcripts
+    }
+
+    private func encodeBatch(_ pcm: [[Float]]) async throws -> [CohereEncodedChunk] {
+      try await withThrowingTaskGroup(of: (Int, CohereEncodedChunk).self) { group in
         let initial = min(concurrency, pcm.count)
         for i in 0..<initial { group.addTask { (i, try await self.encodeChunk(pcm[i])) } }
         var next = initial
@@ -208,7 +221,6 @@
         }
         return results.sorted { $0.0 < $1.0 }.map(\.1)
       }
-      return try await decodeChunks(chunks)
     }
 
     private func decodeChunks(_ chunks: [CohereEncodedChunk]) async throws -> [GraniteTranscript] {
@@ -229,17 +241,18 @@
         if graphDecoder == nil {
           graphDecoder = try await CohereGraphDecoder(
             bundle: bundle, placement: decoderPlacement,
-            reuseOutputs: reuseDecoderOutputs, completedAssets: encoderAssetCount,
+            reuseOutputs: reuseDecoderOutputs, maximumBatch: batchSize,
+            completedAssets: encoderAssetCount,
             progress: progress)
         }
         let graph = graphDecoder!
         let weights = decoder!
-        let limit = graph.config.batches.last!
+        let limit = graph.batches.last!
         var decoded: [[Int]] = []
         for start in stride(from: 0, to: chunks.count, by: limit) {
           decoded += try await graph.decode(
             Array(chunks[start..<min(chunks.count, start + limit)]),
-            weights: weights, language: promptKey)
+            weights: weights, language: promptKey, stageTiming: timing)
         }
         ids = decoded
       }
