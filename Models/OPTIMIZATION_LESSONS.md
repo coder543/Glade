@@ -718,3 +718,36 @@ graph layout governs device-side specialization time.
   - *20-second chunking on long speech:* even the unmodified published bundle hit
     the 512-token decoder cap on an awkward 20 s cut of the JFK speech; retain
     35 s chunks for long recordings.
+
+## Cohere Transcribe 2.0 (Full): W8A16 SwiGLU accumulator overflow on ANE
+
+- **Why naive W8A16 corrupted the 48-layer encoder on ANE while FP32 stayed clean.**
+  In PyTorch FP32, simulated W8A16 across all 48 encoder layers had only 2.6%
+  projected RMS error, yet on real ANE the 20 s clip collapsed to repeated
+  fragments (48.3% RMS error) and the 18-minute speech exhausted the 512-token
+  cache. Stage-by-stage isolation traced the blowup to `encoder_2` (layers
+  32–47), and layer activation profiling showed SwiGLU intermediates
+  (`silu(gate(y)) * up(y)`) reaching 1,455–3,649 in layers 5–12 and **14,701.8
+  in layer 45**. Because ANE executes W8A16 `down_proj` as FP16
+  `conv2d(mid, w_int8)` *before* applying the per-channel scale, any
+  intermediate above `65,504 / 127 ≈ 515` can overflow the unscaled FP16
+  accumulator (`14,702 × 127 ≈ 1.87M`).
+- **Exact power-of-two rescaling preserves accuracy without FP16 weight fallback.**
+  Multiplying `up(y)` by `1/64` in FP16 before gating and scaling
+  `down_proj.weight` by `64` (preserving any bias and leaving `up_proj`'s own W8
+  scale untouched to avoid FP16 subnormals) reduced layer 45's intermediate to
+  `229.7` (`229.7 × 127 = 29,172 < 65,504`). Against PyTorch FP32, the native
+  ANE W8A16 encoder achieved lower median/p90 frame error (9.80% / 25.8%) than
+  the ANE FP16 encoder (10.76% / 29.0%), tied FP16's exact **1.982%** WER on the
+  18-minute JFK speech (zero word differences across 2,201 words), and matched
+  18/18 multilingual fixtures bit-for-bit.
+- **Compute-bound W8A16 still transforms memory and mobile viability.** On M5 Max
+  the 48-layer width-1280 encoder is compute-bound, so W8A16 added only ~175 ms
+  over the optimized FP16 encoder while cutting bundle size from 3.9 GB to
+  2.1 GB and 16-lane peak memory from 5.88 GB to 3.57 GB. Combined with three
+  16-layer stages (removing the two 1-layer tap splits), batched `N=1` heads,
+  pure-ANE `word_boundary`, host `word-timestamp.f16`, and 2-way overlapped
+  preparation, cold preparation fell from 137.3 s to 87.1 s on M5 Max (15/15
+  ANE), and the full 2B model ran cleanly on both iPhone Duo (145.0× at `B=4`,
+  3.31 GB peak) and iPhone 15 Pro Max (65.4× at `B=4`, 3.07 GB peak) with
+  bit-identical tokens to M5 Max.

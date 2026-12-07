@@ -189,6 +189,8 @@ def main():
     p.add_argument('--qwen-decoder', choices=['ane','gpu'], help='Diagnostic Qwen decoder placement')
     p.add_argument('--verification-manifest', help='Relative Documents manifest for read-only shared models')
     p.add_argument('--invalidate-asset-cache', help='Explicit diagnostic: invalidate only this .aimodel basename before preparation')
+    p.add_argument('--respecialize', action='store_true', help='Clear cached specializations for all .aimodel assets in the bundle before preparation')
+    p.add_argument('--batch-size', type=int, help='Override decoder batch size for Cohere benchmarks')
     p.add_argument('--reference', type=Path, help='Mac/source JSON with segment tokens, streaming tokens or diarization hashes')
     p.add_argument('--reference-probabilities', type=Path,
         help='Diarization reference probabilities as little-endian float32, matching the complete benchmark audio')
@@ -252,6 +254,10 @@ def main():
         command += ['--verification-manifest',args.verification_manifest]
     if args.invalidate_asset_cache:
         command += ['--invalidate-asset-cache', args.invalidate_asset_cache]
+    if args.respecialize:
+        command += ['--respecialize']
+    if args.batch_size is not None:
+        command += ['--batch-size', str(args.batch_size)]
     if args.settle:
         command += ['--settle', str(args.settle)]
     if args.prepare_only:

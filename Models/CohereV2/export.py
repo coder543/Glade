@@ -120,6 +120,7 @@ def export_encoder(args, model, processor, data, boundaries):
     head_width = encoder_config.hidden_size // encoder_config.num_attention_heads
     theta = encoder_config.rope_parameters["rope_theta"]
     timing_scale = 1 / 32 if args.model == "full" else 1.0
+    swiglu_scale = 1 / 64 if args.model == "full" and args.encoder_precision == "w8a16" else 1.0
 
     raw = data["input_features"]
     valid_mel = int(data["attention_mask"].sum())
@@ -180,7 +181,7 @@ def export_encoder(args, model, processor, data, boundaries):
 
         for layer_index in range(start, stop):
             source = encoder.layers[layer_index]
-            block = EncoderBlock(source)
+            block = EncoderBlock(source, swiglu_scale=swiglu_scale)
             for frames in args.frames:
                 st = bucket_states[frames]
                 count = st["count"]
@@ -328,7 +329,7 @@ def main():
     args = parser.parse_args()
     args.frames = args.frames or [448]
     args.batches = args.batches or [1, 4, 16]
-    args.layers_per_stage = args.layers_per_stage or (24 if args.model == "nano" else 8)
+    args.layers_per_stage = args.layers_per_stage or (24 if args.model == "nano" else 16)
     if args.frames != sorted(set(args.frames)) or any(f <= 0 or f > 448 or f % 32 for f in args.frames):
         parser.error("frames must be increasing multiples of 32 in 32..448")
     if args.batches != sorted(set(args.batches)) or args.batches[0] != 1 or args.batches[-1] > 32:
@@ -336,7 +337,7 @@ def main():
     if (args.caches != sorted(set(args.caches)) or args.caches[-1] != 512
             or any(size < 32 or size % 32 for size in args.caches)):
         parser.error("decoder caches must be increasing multiples of 32 ending at 512")
-    args.encoder_precision = args.encoder_precision or ("fp16" if args.model == "full" else args.precision)
+    args.encoder_precision = args.encoder_precision or args.precision
     torch.set_num_threads(4)
     start = time.perf_counter()
     model, info = CohereAsrV2ForConditionalGeneration.from_pretrained(

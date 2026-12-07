@@ -666,6 +666,15 @@ enum DeviceBenchmark {
       $0.minimumAvailable = UInt64(os_proc_available_memory())
     }
     let preparationStart = ProcessInfo.processInfo.systemUptime
+    if arguments.contains("--respecialize") {
+      let items = try FileManager.default.contentsOfDirectory(
+        at: modelDirectory, includingPropertiesForKeys: nil)
+      for asset in items.filter({ $0.pathExtension == "aimodel" }).sorted(by: { $0.path < $1.path })
+      {
+        try STTModelCache.deleteEntries(for: asset)
+        print("Invalidated cached specialization for:", asset.lastPathComponent)
+      }
+    }
     if let name = option("--invalidate-asset-cache") {
       guard !name.isEmpty, !name.contains("/"), name.hasSuffix(".aimodel") else {
         throw GraniteError.invalidBundle("cache invalidation needs one .aimodel basename")
@@ -761,7 +770,7 @@ enum DeviceBenchmark {
         "--cpu-only requires a Parakeet hybrid or experimental Core ML bundle")
     }
     let cohereBundle =
-      format == "cohere-transcribe-coreai-v1"
+      format == "cohere-transcribe-coreai-v1" || format == "cohere-transcribe-coreai-v2"
       ? try CohereModelBundle(directory: modelDirectory) : nil
     let qwenASRBundle =
       format == "qwen3-asr-coreai-v1" ? try QwenASRModelBundle(directory: modelDirectory) : nil
@@ -867,8 +876,13 @@ enum DeviceBenchmark {
           })
       }
     } else if let cohereBundle {
-      base = try cohereBundle.makeTranscriber(
-        language: "en", preparationProgress: preparationProgress)
+      let batchSize = option("--batch-size").flatMap(Int.init)
+      base = try CohereTranscriber(
+        bundle: cohereBundle, language: option("--language") ?? "en", batchSize: batchSize,
+        preparationProgress: preparationProgress,
+        stageTiming: { name, seconds in
+          stageTimings.withLock { $0[name, default: []].append(seconds) }
+        })
     } else if let qwenASRBundle {
       guard
         let decoderPlacement = QwenASRDecoderPlacement(rawValue: option("--qwen-decoder") ?? "ane")

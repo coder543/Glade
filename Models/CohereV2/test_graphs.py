@@ -2,7 +2,7 @@ import unittest
 
 import torch
 
-from graphs import attend, rotary, sequence_attention
+from graphs import SwiGLU, attend, rotary, sequence_attention
 
 
 class SequenceAttentionTests(unittest.TestCase):
@@ -58,3 +58,22 @@ class SequenceAttentionTests(unittest.TestCase):
             torch.testing.assert_close(out_batched[..., lane:lane + 1], out_s)
             torch.testing.assert_close(k_batched[:, :, lane:lane + 1, :], k_c)
             torch.testing.assert_close(v_batched[:, :, lane:lane + 1, :], v_c)
+
+    def test_swiglu_power_of_two_rescale_matches_unscaled(self):
+        class Source(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.gate_proj = torch.nn.Linear(16, 32, bias=False)
+                self.up_proj = torch.nn.Linear(16, 32, bias=False)
+                self.down_proj = torch.nn.Linear(32, 16, bias=True)
+
+        class Norm:
+            variance_epsilon = 1e-5
+            weight = torch.ones(16)
+
+        torch.manual_seed(7)
+        source = Source()
+        x = torch.randn(1, 16, 1, 8)
+        unscaled = SwiGLU(source, Norm(), scale=1.0)
+        rescaled = SwiGLU(source, Norm(), scale=1 / 64)
+        torch.testing.assert_close(rescaled(x), unscaled(x), atol=1e-5, rtol=1e-5)

@@ -80,16 +80,22 @@ def sequence_attention(query, key, value, mask, kv_heads=8):
 
 
 class SwiGLU(nn.Module):
-    def __init__(self, source, norm):
+    def __init__(self, source, norm, scale=1.0):
         super().__init__()
+        self.scale = scale
         self.norm = RMSNorm(norm)
         self.gate = linear(source.gate_proj)
         self.up = linear(source.up_proj)
         self.down = linear(source.down_proj)
+        if scale != 1.0:
+            self.down.weight = nn.Parameter(self.down.weight.detach() * (1 / scale))
 
     def forward(self, x):
         y = self.norm(x)
-        return self.down(F.silu(self.gate(y)) * self.up(y))
+        up = self.up(y)
+        if self.scale != 1.0:
+            up = up * self.scale
+        return self.down(F.silu(self.gate(y)) * up)
 
 
 def scaled_projection(module, scale):
@@ -113,10 +119,10 @@ def convolution(source):
 
 
 class EncoderBlock(nn.Module):
-    def __init__(self, source):
+    def __init__(self, source, swiglu_scale=1.0):
         super().__init__()
-        self.ff1 = SwiGLU(source.feed_forward1, source.norm_feed_forward1)
-        self.ff2 = SwiGLU(source.feed_forward2, source.norm_feed_forward2)
+        self.ff1 = SwiGLU(source.feed_forward1, source.norm_feed_forward1, scale=swiglu_scale)
+        self.ff2 = SwiGLU(source.feed_forward2, source.norm_feed_forward2, scale=swiglu_scale)
         self.attention_norm = RMSNorm(source.norm_self_att)
         self.q, self.k, self.v, self.out = (
             linear(getattr(source.self_attn, name + "_proj")) for name in ("q", "k", "v", "o")
