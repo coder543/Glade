@@ -103,7 +103,7 @@ class Attention(nn.Module):
         projected = F.linear(positional, source.relative_k_proj.weight.detach())
         self.relative = nn.ModuleList([Relative(t, query, history) for t in projected.split(128, -1)])
 
-    def forward(self, x, key_cache, value_cache, mask):
+    def forward(self, x, key_cache, value_cache, mask, preview_gate=None):
         n = self.norm(x)
         if self.fused_qkv:
             q, new_k, new_v = self.qkv(n).chunk(3, 1)
@@ -119,7 +119,11 @@ class Attention(nn.Module):
             relative = self.relative[i](q[:, part]+self.v_bias[:, part])
             probability = ((score+relative)*(128**-0.5)+mask).softmax(1)
             heads.append(torch.matmul(v[:, part].transpose(1, 2), probability.transpose(1, 2)).transpose(1, 2))
-        return self.out(torch.cat(heads, 1)), k[..., -self.history:], v[..., -self.history:]
+        next_k, next_v = k[..., -self.history:], v[..., -self.history:]
+        if preview_gate is not None:
+            next_k = torch.where(preview_gate, k[..., 2:2+self.history], next_k)
+            next_v = torch.where(preview_gate, v[..., 2:2+self.history], next_v)
+        return self.out(torch.cat(heads, 1)), next_k, next_v
 
 
 class Block(nn.Module):
@@ -133,16 +137,19 @@ class Block(nn.Module):
         self.ff2 = FeedForward(source.feed_forward2, source.norm_feed_forward2)
         self.norm_out = Norm(source.norm_out)
 
-    def forward(self, x, key, value, convolution, mask):
+    def forward(self, x, key, value, convolution, mask, preview_gate=None):
         x = x+0.5*self.ff1(x)
-        attended, key, value = self.attention(x, key, value, mask)
+        attended, key, value = self.attention(x, key, value, mask, preview_gate)
         x = x+attended
         a, b = self.up(self.norm_in(x)).chunk(2, 1)
         gates = torch.cat([convolution, a*b.sigmoid()], -1)
         y = self.norm_conv(self.depth(gates))
         x = x+self.down(y/(1+torch.exp(-y)))
         x = self.norm_out(x+0.5*self.ff2(x))
-        return x, key, value, gates[..., -8:]
+        next_convolution = gates[..., -8:]
+        if preview_gate is not None:
+            next_convolution = torch.where(preview_gate, gates[..., 2:10], next_convolution)
+        return x, key, value, next_convolution
 
 
 class Encoder(nn.Module):
@@ -156,10 +163,10 @@ class Encoder(nn.Module):
             self.prompt_up = linear(model.prompt_projector.linear_1)
             self.prompt_down = linear(model.prompt_projector.linear_2)
 
-    def forward(self, hidden, keys, values, convolutions, mask, prompt=None):
+    def forward(self, hidden, keys, values, convolutions, mask, prompt=None, preview_gate=None):
         next_keys, next_values, next_convolutions = [], [], []
         for i, block in enumerate(self.blocks):
-            hidden, key, value, convolution = block(hidden, keys[i:i+1], values[i:i+1], convolutions[i:i+1], mask)
+            hidden, key, value, convolution = block(hidden, keys[i:i+1], values[i:i+1], convolutions[i:i+1], mask, preview_gate)
             next_keys.append(key); next_values.append(value); next_convolutions.append(convolution)
         if self.has_prompt:
             hidden = self.prompt_down(self.prompt_up(torch.cat([hidden, prompt], 1)).relu())
