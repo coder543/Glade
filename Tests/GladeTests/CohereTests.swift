@@ -203,4 +203,87 @@ import Testing
   #expect(
     CohereWordAligner.search(targets: [0, 1, 2], blank: 3, scores: scores, frames: 2, split: 2)
       == [0..<1, 1..<2, 2..<4])
+  let floatScores: [Float] = scores.map(Float.init)
+  #expect(
+    CohereWordAligner.search(
+      targets: [0, 1, 2], blank: 3, scores: floatScores, frames: 2, split: 2)
+      == [0..<1, 1..<2, 2..<4])
+}
+
+@Test func cohereV2FusedEncoderHostTimestampAndPerLaneConfigValidates() throws {
+  let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let metadata: [String: Any] = [
+    "format": "cohere-transcribe-coreai-v2",
+    "repository": "CohereLabs/cohere-transcribe-2.0-nano",
+    "revision": "f99c59783033a47d6258fc658ed64b6e5be9c2de",
+    "frame_buckets": [256, 448],
+    "stage_boundaries": [0, 24],
+    "precision": "w8a16",
+    "maximum_chunk_seconds": 35,
+    "dither": 1e-5,
+    "encoder_width": 768,
+    "decoder_width": 1024,
+    "decoder_layers": 4,
+    "vocabulary_size": 16384,
+    "eos_id": 3,
+    "decoder_max_positions": 512,
+    "alignment": [
+      "timestamp_stage": 0,
+      "boundary_stage": 0,
+      "timestamp_output": "timestamp_hidden",
+      "boundary_output": "boundary_hidden",
+      "timestamp_projection": "host_f16",
+      "classes": 14965,
+      "blank": 14964,
+      "window": 48,
+      "penalty": 0.05,
+      "minimum_duration": 6,
+    ],
+  ]
+  let decoderGraph: [String: Any] = [
+    "batches": [1, 4, 16],
+    "frames": 448,
+    "cache": 512,
+    "cache_buckets": [128, 512],
+    "scalar_cache_buckets": [64, 128, 512],
+    "frame_buckets": [256, 448],
+    "frame_batches": ["256": [1], "448": [1, 4, 16]],
+    "frame_cache_buckets": ["256": [64, 128, 512], "448": [128, 512]],
+    "precision": "w8a16",
+    "cache_layout": "time_contiguous",
+    "prefill_tokens": 6,
+    "per_lane_controls": true,
+    "self_cache_channels": 2048,
+    "cross_cache_channels": 4096,
+    "rope_theta": 10000,
+  ]
+  try JSONSerialization.data(withJSONObject: metadata).write(
+    to: directory.appendingPathComponent("metadata.json"))
+  try JSONSerialization.data(withJSONObject: decoderGraph).write(
+    to: directory.appendingPathComponent("decoder-graph.json"))
+  for name in [
+    "subsampling.aimodel", "encoder_0.aimodel", "word_boundary.aimodel",
+    "decoder_cross.aimodel", "decoder_step.aimodel",
+    "embeddings.f32", "embeddings.json", "vocabulary.json", "prompts.json",
+    "mel-filter.f32", "window.f32", "tokenizer.json", "alignment-tokenizer.json",
+    "word-timestamp.f16", "word-timestamp-bias.f32",
+  ] {
+    try Data().write(to: directory.appendingPathComponent(name))
+  }
+  let bundle = try CohereModelBundle(directory: directory)
+  #expect(bundle.usesHostTimestampProjection)
+  #expect(bundle.recordingBatchSize == 16)
+  #expect(
+    bundle.modelNames == [
+      "subsampling", "encoder_0", "word_boundary", "decoder_cross", "decoder_step",
+    ])
+  #expect(bundle.alignmentModelNames == ["subsampling", "encoder_0", "word_boundary"])
+  #expect(bundle.decoderGraph?.usesPerLaneControls == true)
+  #expect(bundle.decoderGraph?.supportedFrameBuckets == [256, 448])
+  #expect(bundle.decoderGraph?.batches(for: 256) == [1])
+  #expect(bundle.decoderGraph?.batches(for: 448) == [1, 4, 16])
+  #expect(bundle.decoderGraph?.entryPrefix(for: 256) == "frames_256_")
+  #expect(bundle.decoderGraph?.entryPrefix(for: 448) == "")
 }

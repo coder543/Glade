@@ -17,6 +17,7 @@ struct CohereCPUDecoder: Sendable {
   }
   let includesDecoder: Bool
   let weights: [Float]
+  let halfEmbeddings: [Float16]
   let layout: [String: Tensor]
   let vocabulary: [String]
   let prompts: [String: [Int]]
@@ -36,6 +37,7 @@ struct CohereCPUDecoder: Sendable {
       let data = try Data(
         contentsOf: directory.appendingPathComponent(name + ".f32"), options: .mappedIfSafe)
       var selected: [Float] = []
+      var selectedHalf: [Float16] = []
       var selectedLayout: [String: Tensor] = [:]
       for name in embeddingNames {
         guard let tensor = sourceLayout[name], tensor.count > 0, tensor.offset >= 0,
@@ -44,17 +46,29 @@ struct CohereCPUDecoder: Sendable {
           throw GraniteError.invalidBundle("invalid Cohere embedding tensor")
         }
         selectedLayout[name] = Tensor(
-          offset: selected.count, count: tensor.count, shape: tensor.shape)
+          offset: usesRotary ? selectedHalf.count : selected.count,
+          count: tensor.count, shape: tensor.shape)
         data.withUnsafeBytes { raw in
-          selected.append(
-            contentsOf: raw.bindMemory(to: Float.self)[tensor.offset..<tensor.offset + tensor.count]
-          )
+          let floats = raw.bindMemory(to: Float.self)
+          if usesRotary {
+            let start = selectedHalf.count
+            selectedHalf.append(contentsOf: repeatElement(0, count: tensor.count))
+            selectedHalf.withUnsafeMutableBufferPointer { dst in
+              let src = floats.baseAddress! + tensor.offset
+              let out = dst.baseAddress! + start
+              for i in 0..<tensor.count { out[i] = Float16(src[i]) }
+            }
+          } else {
+            selected.append(contentsOf: floats[tensor.offset..<tensor.offset + tensor.count])
+          }
         }
       }
       weights = selected
+      halfEmbeddings = selectedHalf
       layout = selectedLayout
     } else {
       weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
+      halfEmbeddings = []
       layout = sourceLayout
     }
     vocabulary = try JSONDecoder().decode(
@@ -87,11 +101,12 @@ struct CohereCPUDecoder: Sendable {
       shapes[p + "mlp.fc2.weight"] = [1024, 4096]
       shapes[p + "mlp.fc2.bias"] = [1024]
     }
+    let totalWeightCount = usesRotary ? halfEmbeddings.count : weights.count
     for (name, shape) in shapes
     where !embeddingsOnly || embeddingNames.contains(name) {
       let count = shape.reduce(1, *)
       guard let t = layout[name], t.shape == shape, t.count == count, t.offset >= 0,
-        t.offset <= weights.count - count
+        t.offset <= totalWeightCount - count
       else {
         throw GraniteError.invalidBundle("invalid Cohere tensor \(name)")
       }

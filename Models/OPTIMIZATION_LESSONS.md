@@ -648,3 +648,73 @@ they do not establish a general conclusion about VAD. See the
   2.30 GB while 1.296 GB of active tensors stayed loaded. Report active tensors,
   retained cache, and nonoverlapping process/accelerator attribution separately.
   Neither RSS alone nor RSS plus Metal allocation size is a valid total.
+
+## Cohere Transcribe 2.0 Nano: ANE bandwidth, specialization time and graph structure
+
+These M5 Max measurements (macOS 27, High Power mode, medians of three warm runs on
+the 1,095.32 s JFK speech and its 20 s opening clip) isolate why a smaller
+encoder-decoder model behaves differently from a TDT transducer on ANE and how
+graph layout governs device-side specialization time.
+
+- **Server-GPU rankings do not transfer directly across decoder architectures.**
+  Nano’s 24-layer width-768 Conformer encoder already ran faster on ANE than
+  Parakeet TDT V3’s 24-layer width-1024 encoder (1.23–1.26 s versus ~1.63 s for
+  the full speech). Its slower whole-recording total came from the four-layer
+  autoregressive Transformer decoder (~1.05–1.18 s versus ~80 ms for Parakeet’s
+  two-layer LSTM TDT predictor/joint): each generated token streams every active
+  lane’s full cross-attention KV cache (7.3 MB per chunk) and self-attention KV
+  cache (1.0–4.2 MB per chunk), totaling ~50 GB across 3,001 tokens at batch 16.
+  High-bandwidth server HBM makes that traffic negligible; on ANE (~50 GB/s
+  effective streaming bandwidth), it dominates long recordings while short clips
+  (where only one lane’s cache is read) favor Nano (99.5 ms versus 105.2 ms).
+- **Avoid FP32 casts in masked normalizations to keep alignment heads on ANE.**
+  `BoundaryHead`’s masked GroupNorm previously cast to FP32 and fell back to GPU
+  (5.55 ms per chunk). A two-stage mean reduction (`mean(dim=1).mean(dim=3) /
+  density`) with per-chunk max-abs prescaling (`clamp_min(eps_root * 500) * 0.25`)
+  stayed in pure FP16, compiled 100% to ANE, and cut latency to 2.17 ms with
+  matching boundaries.
+- **Project large alignment vocabularies on the host over only decoded classes.**
+  The Layer-8 CTC timestamp head has 14,965 classes, producing 13.4 MB/chunk of
+  logits on ANE even though Viterbi alignment only inspects the ~80 unique classes
+  present in a chunk’s decoded text. Tapping the compact Layer-8 hidden state
+  (0.69 MB/chunk) out of the fused encoder and computing only the active class
+  rows via memory-mapped FP16 weights and Accelerate `sgemm` cut alignment across
+  all 36 chunks to 4.4 ms and cut 16-lane peak memory from 1,983 MB to 1,358 MB.
+- **Batched attention with `N=1` and C-axis softmax halves compilation time.**
+  Unrolling eight attention heads in a Python loop duplicated every attention
+  subgraph 8× per layer across both the 24-layer encoder and every decoder
+  entry point. Replacing the loop with batched 4D matmuls (`[1, kv_heads * B,
+  ...]` with `N=1` and no GQA KV replication) while keeping `softmax(1)` along
+  the channel axis compiled 100% to ANE, cut `encoder_0` specialization from
+  22.9 s to 17.1–18.0 s, and nearly halved 7-entrypoint `decoder_step`
+  specialization (from ~25 s to 13.0–13.6 s) with bit-exact tokens. Switching
+  softmax to the last axis (`softmax(-1)`) instead caused all seven decoder entry
+  points to fall back to GPU.
+- **Every extra shape bucket multiplies specialization cost.** Adding a second
+  256-frame bucket alongside 448 frames, plus batch 32 and scalar cache 64,
+  pushed Nano’s cold preparation to 96.1 s (25 entry points) for only ~20 ms on
+  the 20 s clip and 53 ms on the 18-minute recording. Dropping the 256-frame
+  bucket, batch 32, and scalar cache 64 brought the bundle to 13 entry points
+  (100% ANE) while keeping batch 4 solely for continuous slot-refill tail
+  compaction (dropping batch 4 saved only 3.8 s of compilation but cost +160 ms
+  during tail drain). Because `anecompilerd` serializes the ANEC backend pass,
+  3–4× concurrent preparation did not scale linearly, but 2-way overlapped
+  preparation (starting `encoder_0` and `decoder_step` first) hid CPU frontend
+  passes and brought full cold preparation to 34.8 s (versus 54.8 s previously).
+- **Documented dead ends for Cohere V2 Nano:**
+  - *Layer-8 CTC self-speculative drafting:* `aux_ctc.heads.8` was trained with
+    Bayes-Risk CTC strictly for forced alignment; class 8834 has a 4× weight-norm
+    outlier that outscores blank by +786 on every frame, and ~7,947 classes fire
+    above blank unconstrained, making unconstrained CTC argmax unusable for drafts.
+  - *INT8 cross-attention KV inputs:* failed `ANECCompile()` and fell back to GPU
+    (8.16 ms versus 4.23 ms on ANE).
+  - *W4A16 decoder weights:* compiled to ANE, but saved only 12 ms on the
+    18-minute recording and 0.6 ms on the 20 s clip while changing tokens on
+    12/36 chunks because decoder latency is KV-bandwidth bound rather than
+    weight-bandwidth bound.
+  - *4D RMSNorm and constant prescaling:* collapsing 5D RMSNorm to 4D regressed
+    encoder pipeline latency by 15–25 ms, and replacing dynamic max-abs prescaling
+    with a fixed scale `<= 0.125` underflowed `variance_epsilon` into FP16 NaNs.
+  - *20-second chunking on long speech:* even the unmodified published bundle hit
+    the 512-token decoder cap on an awkward 20 s cut of the JFK speech; retain
+    35 s chunks for long recordings.

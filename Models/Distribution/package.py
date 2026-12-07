@@ -86,7 +86,11 @@ def main():
         assets = ['subsampling', 'decoder_cross', 'decoder_step']+[f'encoder_{i}' for i in range(len(m['stage_boundaries'])-1)]
         if kind == 'cohere-transcribe-coreai-v2':
             names += ['tokenizer.json', 'alignment-tokenizer.json']
-            assets += ['word_timestamp', 'word_boundary']
+            if m.get('alignment', {}).get('timestamp_projection') == 'host_f16':
+                names += ['word-timestamp.f16', 'word-timestamp-bias.f32']
+                assets += ['word_boundary']
+            else:
+                assets += ['word_timestamp', 'word_boundary']
 
     elif kind == 'granite-turboctc-coreai-v1':
         names = ['metadata.json', 'tokenizer.json', 'LICENSE', 'README.md']

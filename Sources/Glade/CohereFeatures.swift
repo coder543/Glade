@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 
 /// Cohere uses the same deterministic Slaney frontend math as Parakeet, with
@@ -10,8 +11,17 @@ public struct CohereFeatures: Sendable {
       throw GraniteError.invalidBundle("Cohere requires at least 20 ms of finite audio")
     }
     let noise = Self.normal(count: pcm.count)
-    var audio = pcm
-    for i in audio.indices { audio[i] += 1e-5 * noise[i] }
+    var audio = [Float](repeating: 0, count: pcm.count)
+    var scale: Float = 1e-5
+    noise.withUnsafeBufferPointer { n in
+      pcm.withUnsafeBufferPointer { p in
+        audio.withUnsafeMutableBufferPointer { dst in
+          vDSP_vsma(
+            n.baseAddress!, 1, &scale, p.baseAddress!, 1, dst.baseAddress!, 1,
+            vDSP_Length(pcm.count))
+        }
+      }
+    }
     return try frontend.extract(audio)
   }
 
@@ -20,19 +30,65 @@ public struct CohereFeatures: Sendable {
   static func normal(count: Int) -> [Float] {
     precondition(count >= 16)
     var rng = MT19937(seed: UInt32(truncatingIfNeeded: count))
-    var result = (0..<count).map { _ in Float(rng.next() & 0x00ff_ffff) / 16_777_216 }
-    func transform(_ offset: Int) {
-      for j in 0..<8 {
-        let radius = sqrtf(-2 * logf(1 - result[offset + j]))
-        let angle = Float(2 * Double.pi * Double(result[offset + j + 8]))
-        result[offset + j] = radius * cosf(angle)
-        result[offset + j + 8] = radius * sinf(angle)
+    var result = [Float](repeating: 0, count: count)
+    let fullBlocks = count / 16
+    let chunkBlocks = 512
+    var uBuf = [Float](repeating: 0, count: chunkBlocks * 8)
+    var aBuf = [Float](repeating: 0, count: chunkBlocks * 8)
+    var sinBuf = [Float](repeating: 0, count: chunkBlocks * 8)
+    var cosBuf = [Float](repeating: 0, count: chunkBlocks * 8)
+    let inv24: Float = 1.0 / 16_777_216.0
+    let twoPi = 2.0 * Double.pi
+    var negTwo: Float = -2.0
+
+    func transformBatch(_ blocks: Int, baseOffset: Int) {
+      let pairs = blocks * 8
+      uBuf.withUnsafeMutableBufferPointer { u in
+        aBuf.withUnsafeMutableBufferPointer { a in
+          for b in 0..<blocks {
+            let pBase = b * 8
+            for j in 0..<8 {
+              u[pBase + j] = 1.0 - Float(rng.next() & 0x00ff_ffff) * inv24
+            }
+            for j in 0..<8 {
+              let v = Float(rng.next() & 0x00ff_ffff) * inv24
+              a[pBase + j] = Float(twoPi * Double(v))
+            }
+          }
+          var n = Int32(pairs)
+          vvlogf(u.baseAddress!, u.baseAddress!, &n)
+          vDSP_vsmul(u.baseAddress!, 1, &negTwo, u.baseAddress!, 1, vDSP_Length(pairs))
+          vvsqrtf(u.baseAddress!, u.baseAddress!, &n)
+          sinBuf.withUnsafeMutableBufferPointer { s in
+            cosBuf.withUnsafeMutableBufferPointer { c in
+              vvsincosf(s.baseAddress!, c.baseAddress!, a.baseAddress!, &n)
+              vDSP_vmul(u.baseAddress!, 1, c.baseAddress!, 1, c.baseAddress!, 1, vDSP_Length(pairs))
+              vDSP_vmul(u.baseAddress!, 1, s.baseAddress!, 1, s.baseAddress!, 1, vDSP_Length(pairs))
+              result.withUnsafeMutableBufferPointer { dst in
+                for b in 0..<blocks {
+                  let outBase = dst.baseAddress! + baseOffset + b * 16
+                  let srcBase = b * 8
+                  outBase.update(from: c.baseAddress! + srcBase, count: 8)
+                  (outBase + 8).update(from: s.baseAddress! + srcBase, count: 8)
+                }
+              }
+            }
+          }
+        }
       }
     }
-    for i in stride(from: 0, through: count - 16, by: 16) { transform(i) }
-    if count % 16 != 0 {
-      for i in (count - 16)..<count { result[i] = Float(rng.next() & 0x00ff_ffff) / 16_777_216 }
-      transform(count - 16)
+
+    var block = 0
+    while block < fullBlocks {
+      let batch = min(chunkBlocks, fullBlocks - block)
+      transformBatch(batch, baseOffset: block * 16)
+      block += batch
+    }
+    let remainder = count % 16
+    if remainder != 0 {
+      // Upstream draws the remainder uniforms into the tail before redrawing the final 16-block.
+      for _ in 0..<remainder { _ = rng.next() }
+      transformBatch(1, baseOffset: count - 16)
     }
     return result
   }

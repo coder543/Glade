@@ -42,31 +42,41 @@ def rotary(x, cos, sin, heads):
 
 
 def attend(query, key, value, mask, heads, kv_heads):
-    """Q is [1,C,query,lane]; K/V are [1,C,lane,key]."""
+    """Q is [1,C,1,B]; K/V are [1,C_kv,B,K]; keep N=1 and C-axis softmax."""
     width = query.shape[1] // heads
-    outputs = []
-    for head in range(heads):
-        q = query[:, head * width:(head + 1) * width]
-        kv_head = head // (heads // kv_heads)
-        k = key[:, kv_head * width:(kv_head + 1) * width]
-        v = value[:, kv_head * width:(kv_head + 1) * width]
-        score = (k.permute(0, 2, 3, 1) @ q.permute(0, 3, 1, 2)).permute(0, 2, 3, 1)
-        prob = (score * width**-0.5 + mask).softmax(1)
-        outputs.append((v.permute(0, 2, 1, 3) @ prob.permute(0, 3, 1, 2)).permute(0, 2, 3, 1))
-    return torch.cat(outputs, 1)
+    groups = heads // kv_heads
+    lanes = query.shape[3]
+    length = key.shape[3]
+    batched = kv_heads * lanes
+    q = query.reshape(kv_heads, groups, width, lanes).permute(0, 3, 2, 1).reshape(1, batched, width, groups)
+    k = key.reshape(kv_heads, width, lanes, length).permute(0, 2, 3, 1).reshape(1, batched, length, width)
+    scores = (k @ q).reshape(kv_heads, lanes, length, groups).permute(2, 0, 3, 1).reshape(1, length, heads, lanes)
+    probs = (scores * width**-0.5 + mask).softmax(1)
+    p = probs.reshape(length, kv_heads, groups, lanes).permute(1, 3, 0, 2).reshape(1, batched, length, groups)
+    v = value.reshape(kv_heads, width, lanes, length).transpose(1, 2).reshape(1, batched, width, length)
+    return (v @ p).reshape(kv_heads, lanes, width, groups).permute(0, 3, 2, 1).reshape(1, heads * width, 1, lanes)
 
 
 def sequence_attention(query, key, value, mask, kv_heads=8):
-    """Keep query positions on the contiguous width axis of each score matrix."""
-    outputs = []
-    keys, values = key.chunk(kv_heads, dim=1), value.chunk(kv_heads, dim=1)
-    for head, q in enumerate(query.chunk(8, dim=1)):
-        group = head // (8 // kv_heads)
-        k, v = keys[group], values[group]
+    """Keep query positions on the contiguous width axis with C-axis softmax."""
+    heads = 8
+    width = query.shape[1] // heads
+    groups = heads // kv_heads
+    queries, keys = query.shape[3], key.shape[3]
+    if groups == 1:
+        q = query.reshape(heads, width, 1, queries)
+        k = key.reshape(heads, width, 1, keys)
+        v = value.reshape(heads, width, 1, keys)
         scores = (k.permute(0, 2, 3, 1) @ q.transpose(1, 2)).transpose(1, 2)
-        probabilities = (scores * q.shape[1]**-0.5 + mask).softmax(1)
-        outputs.append((v.transpose(1, 2) @ probabilities.transpose(1, 2)).transpose(1, 2))
-    return torch.cat(outputs, dim=1)
+        probabilities = (scores * width**-0.5 + mask).softmax(1)
+        out = (v.transpose(1, 2) @ probabilities.transpose(1, 2)).transpose(1, 2)
+        return out.reshape(1, heads * width, 1, queries)
+    q = query.reshape(kv_heads, groups, width, queries)
+    k = key.reshape(kv_heads, 1, width, keys)
+    v = value.reshape(kv_heads, 1, width, keys)
+    scores = (k.transpose(2, 3) @ q).permute(0, 2, 1, 3)
+    probabilities = (scores * width**-0.5 + mask).softmax(1)
+    return (v @ probabilities.permute(0, 2, 1, 3)).reshape(1, heads * width, 1, queries)
 
 
 class SwiGLU(nn.Module):
@@ -136,9 +146,10 @@ class EncoderBlock(nn.Module):
 
 
 class EncoderStage(nn.Module):
-    def __init__(self, frames, head_width, theta, final_norm=None, projection=None):
+    def __init__(self, frames, head_width, theta, final_norm=None, projection=None, tap_layers=()):
         super().__init__()
         self.layers = nn.ModuleList()
+        self.tap_layers = tuple(tap_layers)
         cos, sin = rope_table(torch.arange(frames), head_width, theta)
         self.register_buffer("cos", cos.T[None, None, :, None, :].contiguous())
         self.register_buffer("sin", sin.T[None, None, :, None, :].contiguous())
@@ -146,9 +157,15 @@ class EncoderStage(nn.Module):
         self.project = linear(projection) if projection is not None else nn.Identity()
 
     def forward(self, hidden, valid):
-        for layer in self.layers:
-            hidden = layer(hidden, valid, self.cos, self.sin)
-        return self.project(self.norm(hidden))
+        frames = hidden.shape[-1]
+        cos, sin = self.cos[..., :frames], self.sin[..., :frames]
+        taps = []
+        for index, layer in enumerate(self.layers):
+            hidden = layer(hidden, valid, cos, sin)
+            if index in self.tap_layers:
+                taps.append(hidden)
+        projected = self.project(self.norm(hidden))
+        return (projected, *taps) if taps else projected
 
 
 class CrossProjection(nn.Module):
@@ -256,14 +273,17 @@ class BoundaryHead(nn.Module):
             1, self.offsets.shape[1], 1, -1
         ) + self.mel(mel.transpose(1, 2))
         # Masked GroupNorm spans all channels and real mel frames in one group.
-        m = mask.to(dtype=torch.float32, copy=True)
-        denominator = m.sum() * x.shape[1]
+        # Two-stage mean + max-abs prescaling avoids FP32 casts so the head stays on ANE.
+        density = mask.mean(dim=3, keepdim=True)
         for norm, conv, output in zip(self.norms, self.convs, self.outputs):
-            y = x.to(dtype=torch.float32, copy=True)
-            mean = (y * m).sum() / denominator
-            centered = (y - mean) * m
-            variance = centered.square().sum() / denominator
-            y = (centered * torch.rsqrt(variance + norm.eps * self.scale**2)).to(x.dtype)
+            mean = (x * mask).mean(dim=1, keepdim=True).mean(dim=3, keepdim=True) / density
+            centered = (x - mean) * mask
+            eps_root = math.sqrt(norm.eps) * self.scale
+            peak = (centered.abs().amax(dim=1, keepdim=True).amax(dim=3, keepdim=True)
+                    .clamp_min(eps_root * 500) * 0.25)
+            scaled = centered / peak
+            variance = scaled.square().mean(dim=1, keepdim=True).mean(dim=3, keepdim=True) / density
+            y = scaled * torch.rsqrt(variance + (eps_root / peak).square())
             y = (y * norm.weight[None, :, None, None] + norm.bias[None, :, None, None]) * mask
             x = x + output(F.gelu(conv(y)))
         return self.classifier(x) * mask

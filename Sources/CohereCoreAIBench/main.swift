@@ -94,7 +94,7 @@ import Synchronization
       let style = SpeechTranscriptionStyle(rawValue: option("--style") ?? "verbatim"),
       !chunks.isEmpty
     else { throw GraniteError.invalidBundle("invalid benchmark input, batch size, or style") }
-    let concurrency = Int(option("--encoder-concurrency") ?? "2") ?? 2
+    let concurrency = option("--encoder-concurrency").flatMap(Int.init)
     let profile = Mutex<[String: [Double]]>([:])
     let preparationStages = Mutex<[String: Double]>([:])
     let timing: (@Sendable (String, Double) -> Void)?
@@ -164,10 +164,11 @@ import Synchronization
       let encoded = try await runtime.encode(pcm: chunks[0].samples)
       try encoded.values.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
+    let scheduleBatch = await runtime.recordingBatchSize
     var expected: [[Int]] = []
-    for first in stride(from: 0, to: chunks.count, by: batch) {
+    for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
       let results = try await runtime.transcribeBatch(
-        pcm: chunks[first..<min(chunks.count, first + batch)].map(\.samples))
+        pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.samples))
       expected += results.map(\.tokenIDs)
     }
     if let delay = option("--trace-delay").flatMap(Double.init) {
@@ -181,9 +182,9 @@ import Synchronization
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
       let begin = ProcessInfo.processInfo.systemUptime
       var results: [GraniteTranscript] = []
-      for first in stride(from: 0, to: chunks.count, by: batch) {
+      for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
         results += try await runtime.transcribeBatch(
-          pcm: chunks[first..<min(chunks.count, first + batch)].map(\.samples))
+          pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.samples))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard results.map(\.tokenIDs) == expected else {
@@ -212,7 +213,8 @@ import Synchronization
       "precision": bundle.precision,
       "decoder_placement": option("--decoder") ?? "ane",
       "reuse_decoder_outputs": !args.contains("--allocate-decoder-outputs"), "batch_size": batch,
-      "encoder_concurrency": concurrency, "preparation_seconds": preparation,
+      "encoder_concurrency": concurrency ?? (bundle.supportsNativeWordTimings ? 4 : 2),
+      "preparation_seconds": preparation,
       "preparation_asset_seconds": preparationStages.withLock { $0 }, "placement": placement,
       "public_cache_invalidated": respecialize,
       "timing_scope":

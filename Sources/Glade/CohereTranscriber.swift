@@ -7,7 +7,14 @@
     public let bundle: CohereModelBundle
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
-    public var recordingBatchSize: Int { batchSize }
+    public var recordingBatchSize: Int {
+      if bundle.isV2 && bundle.usesHostTimestampProjection
+        && bundle.decoderGraph?.usesPerLaneControls == true && batchSize > 1
+      {
+        return 64
+      }
+      return batchSize
+    }
     public var supportsRecordingVAD: Bool { !bundle.isV2 }
     public var recordingPauseDetectorDirectory: URL? {
       supportsRecordingVAD ? bundle.directory : nil
@@ -33,14 +40,15 @@
       bundle: CohereModelBundle, language: String = "en",
       style: SpeechTranscriptionStyle = .verbatim,
       batchSize: Int? = nil, includeWordTimings: Bool = true,
-      encoderConcurrency: Int = 2, decoderPlacement: CohereDecoderPlacement = .ane,
+      encoderConcurrency: Int? = nil, decoderPlacement: CohereDecoderPlacement = .ane,
       reuseDecoderOutputs: Bool = true,
       preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
       let languageCode = bundle.isV2 ? CohereModelBundle.languageCode(language) : language
       let requestedBatch = batchSize ?? bundle.recordingBatchSize
-      guard (1...32).contains(requestedBatch), (1...4).contains(encoderConcurrency),
+      let requestedConcurrency = encoderConcurrency ?? (bundle.isV2 ? 4 : 2)
+      guard (1...32).contains(requestedBatch), (1...4).contains(requestedConcurrency),
         CohereModelBundle.languages.contains(languageCode)
           || (bundle.isV2 && languageCode == "auto"),
         bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim
@@ -53,12 +61,13 @@
       self.includeWordTimings = bundle.isV2 && includeWordTimings
       aligner = try bundle.timing.flatMap { config in
         includeWordTimings
-          ? try CohereWordAligner(directory: bundle.directory, config: config) : nil
+          ? try CohereWordAligner(
+            directory: bundle.directory, config: config, encoderWidth: bundle.encoderWidth) : nil
       }
       self.batchSize = min(requestedBatch, bundle.decoderGraph?.batches.last ?? requestedBatch)
       self.decoderPlacement = decoderPlacement
       self.reuseDecoderOutputs = reuseDecoderOutputs
-      concurrency = encoderConcurrency
+      concurrency = requestedConcurrency
       progress = preparationProgress
       timing = stageTiming
       features = try CohereFeatures(directory: bundle.directory)
@@ -71,61 +80,172 @@
     }
 
     private var encoderAssetCount: Int {
-      bundle.stageBoundaries.count + (includeWordTimings ? 2 : 0)
+      bundle.stageBoundaries.count
+        + (includeWordTimings ? (bundle.usesHostTimestampProjection ? 1 : 2) : 0)
+    }
+
+    private struct PreparationJob: Sendable {
+      let name: String
+      let asset: URL
+      let options: SpecializationOptions
+      let entryNames: [String]
+      let isDecoder: Bool
+    }
+
+    private static func preparationPriority(_ name: String) -> Int {
+      if name == "encoder_0" { return 0 }
+      if name == "decoder_step" { return 1 }
+      if name.hasPrefix("encoder_") { return 2 }
+      if name == "subsampling" { return 3 }
+      if name == "decoder_cross" { return 4 }
+      return 5
     }
 
     public func prepare() async throws {
-      let names =
+      let encoderNames =
         includeWordTimings
         ? bundle.encoderNames
         : bundle.encoderNames.filter { !$0.hasPrefix("word_") }
-      try await prepareEncoder(names, total: names.count + (decoderPlacement == .cpu ? 0 : 2))
+      let needsDecoder = decoderPlacement != .cpu && graphDecoder == nil
+      let total = encoderNames.count + (decoderPlacement == .cpu ? 0 : 2)
+      let aneOptions = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+      var jobs: [PreparationJob] = []
+      var alreadyReady = 0
+      for name in encoderNames {
+        if bundle.frameBuckets.allSatisfy({ functions["\(name)/\($0)"] != nil }) {
+          alreadyReady += 1
+          continue
+        }
+        jobs.append(
+          PreparationJob(
+            name: name, asset: try CoreAIModelAsset.required(in: bundle.directory, named: name),
+            options: aneOptions, entryNames: bundle.frameBuckets.map { "frames_\($0)" },
+            isDecoder: false))
+      }
+      var decoderSpec: CohereGraphDecoder.PreparationSpec?
+      if needsDecoder {
+        let spec = try CohereGraphDecoder.preparationSpec(
+          bundle: bundle, placement: decoderPlacement, maximumBatch: batchSize)
+        decoderSpec = spec
+        jobs.append(
+          PreparationJob(
+            name: "decoder_cross",
+            asset: try CoreAIModelAsset.required(in: bundle.directory, named: "decoder_cross"),
+            options: spec.options, entryNames: spec.crossEntries, isDecoder: true))
+        jobs.append(
+          PreparationJob(
+            name: "decoder_step",
+            asset: try CoreAIModelAsset.required(in: bundle.directory, named: "decoder_step"),
+            options: spec.options, entryNames: spec.stepEntries, isDecoder: true))
+      } else if decoderPlacement != .cpu {
+        alreadyReady += 2
+      }
+      if !jobs.isEmpty {
+        // Schedule the two largest assets first so CPU frontend compilation overlaps with ANE backend compilation.
+        let ordered = jobs.sorted {
+          Self.preparationPriority($0.name) < Self.preparationPriority($1.name)
+        }
+        let progress = self.progress
+        let loaded = try await runPreparationJobs(
+          ordered, total: total, initialCompleted: alreadyReady, maxConcurrency: 2,
+          progress: progress)
+        for job in ordered where !job.isDecoder {
+          guard let fns = loaded[job.name] else { continue }
+          for s in bundle.frameBuckets {
+            functions["\(job.name)/\(s)"] = fns["frames_\(s)"]
+          }
+        }
+        if let spec = decoderSpec,
+          let cross = loaded["decoder_cross"], let step = loaded["decoder_step"]
+        {
+          graphDecoder = CohereGraphDecoder(
+            spec: spec, reuseOutputs: reuseDecoderOutputs, loadedCross: cross, loadedStep: step)
+        }
+      }
       if decoder == nil {
         decoder = try CohereCPUDecoder(
           directory: bundle.directory, embeddingsOnly: decoderPlacement != .cpu,
           usesRotary: bundle.isV2)
       }
-      if decoderPlacement != .cpu && graphDecoder == nil {
-        graphDecoder = try await CohereGraphDecoder(
-          bundle: bundle, placement: decoderPlacement,
-          reuseOutputs: reuseDecoderOutputs, maximumBatch: batchSize,
-          completedAssets: encoderAssetCount,
-          progress: progress)
+    }
+
+    private func runPreparationJobs(
+      _ jobs: [PreparationJob], total: Int, initialCompleted: Int, maxConcurrency: Int,
+      progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    ) async throws -> [String: [String: InferenceFunction]] {
+      var results: [String: [String: InferenceFunction]] = [:]
+      var completed = initialCompleted
+      try await withThrowingTaskGroup(
+        of: (String, [String: InferenceFunction], Int, Double).self
+      ) { group in
+        var next = 0
+        func submit(_ job: PreparationJob) async {
+          let completedSnapshot = completed
+          await progress?(
+            .init(
+              asset: job.name, completedAssets: completedSnapshot, totalAssets: total,
+              functionCount: job.entryNames.count, phase: .starting, seconds: 0))
+          group.addTask {
+            try Task.checkCancellation()
+            let begin = ProcessInfo.processInfo.systemUptime
+            let fns = try await CoreAIModelAsset.loadFunctions(
+              asset: job.asset, options: job.options, names: job.entryNames,
+              onRetry: { detail in
+                await progress?(
+                  .init(
+                    asset: job.name, completedAssets: completedSnapshot, totalAssets: total,
+                    functionCount: job.entryNames.count, phase: .retrying,
+                    seconds: ProcessInfo.processInfo.systemUptime - begin, detail: detail))
+              })
+            return (
+              job.name, fns, job.entryNames.count, ProcessInfo.processInfo.systemUptime - begin
+            )
+          }
+        }
+        let initial = min(maxConcurrency, jobs.count)
+        while next < initial {
+          await submit(jobs[next])
+          next += 1
+        }
+        while let (name, fns, count, seconds) = try await group.next() {
+          results[name] = fns
+          completed += 1
+          await progress?(
+            .init(
+              asset: name, completedAssets: completed, totalAssets: total,
+              functionCount: count, phase: .ready, seconds: seconds))
+          if next < jobs.count {
+            await submit(jobs[next])
+            next += 1
+          }
+        }
       }
+      return results
     }
 
     private func prepareEncoder(_ names: [String], total: Int) async throws {
-      for (i, name) in names.enumerated() {
-        if bundle.frameBuckets.allSatisfy({ functions["\(name)/\($0)"] != nil }) { continue }
-        try Task.checkCancellation()
-        let begin = ProcessInfo.processInfo.systemUptime
-        await progress?(
-          .init(
-            asset: name, completedAssets: i,
-            totalAssets: total,
-            functionCount: bundle.frameBuckets.count, phase: .starting, seconds: 0))
-        let progress = progress
-        let count = bundle.frameBuckets.count
-        let loaded = try await CoreAIModelAsset.loadFunctions(
-          asset: CoreAIModelAsset.required(in: bundle.directory, named: name),
-          options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine),
-          names: bundle.frameBuckets.map { "frames_\($0)" },
-          onRetry: { detail in
-            await progress?(
-              .init(
-                asset: name, completedAssets: i, totalAssets: total, functionCount: count,
-                phase: .retrying, seconds: ProcessInfo.processInfo.systemUptime - begin,
-                detail: detail))
-          })
-        for s in bundle.frameBuckets {
-          functions["\(name)/\(s)"] = loaded["frames_\(s)"]
+      let aneOptions = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
+      var jobs: [PreparationJob] = []
+      var alreadyReady = 0
+      for name in names {
+        if bundle.frameBuckets.allSatisfy({ functions["\(name)/\($0)"] != nil }) {
+          alreadyReady += 1
+          continue
         }
-        await progress?(
-          .init(
-            asset: name, completedAssets: i + 1,
-            totalAssets: total,
-            functionCount: bundle.frameBuckets.count,
-            phase: .ready, seconds: ProcessInfo.processInfo.systemUptime - begin))
+        jobs.append(
+          PreparationJob(
+            name: name, asset: try CoreAIModelAsset.required(in: bundle.directory, named: name),
+            options: aneOptions, entryNames: bundle.frameBuckets.map { "frames_\($0)" },
+            isDecoder: false))
+      }
+      guard !jobs.isEmpty else { return }
+      let loaded = try await runPreparationJobs(
+        jobs, total: total, initialCompleted: alreadyReady, maxConcurrency: 2, progress: progress)
+      for job in jobs {
+        guard let fns = loaded[job.name] else { continue }
+        for s in bundle.frameBuckets {
+          functions["\(job.name)/\(s)"] = fns["frames_\(s)"]
+        }
       }
     }
 
@@ -156,7 +276,10 @@
       busy = true
       defer { busy = false }
       try await prepareAlignmentEncoder()
-      let chunk = try await encodeChunk(pcm, alignmentOnly: true)
+      let chunk = try await Self.encodeChunkOffActor(
+        pcm, alignmentOnly: true, bundle: bundle, features: features,
+        includeWordTimings: includeWordTimings, functions: functions,
+        timing: timing, signposter: signposter)
       guard let scores = chunk.timingScores else {
         throw GraniteError.missingOutput("Cohere timing scores")
       }
@@ -174,7 +297,10 @@
       busy = true
       defer { busy = false }
       try await prepare()
-      return try await encodeChunk(pcm)
+      return try await Self.encodeChunkOffActor(
+        pcm, alignmentOnly: false, bundle: bundle, features: features,
+        includeWordTimings: includeWordTimings, functions: functions,
+        timing: timing, signposter: signposter)
     }
 
     public func decode(chunks: [CohereEncodedChunk]) async throws -> [GraniteTranscript] {
@@ -189,13 +315,19 @@
     }
 
     public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
-      guard !busy, (1...32).contains(pcm.count) else {
+      let maximumCount = bundle.isV2 && bundle.usesHostTimestampProjection ? 128 : 32
+      guard !busy, (1...maximumCount).contains(pcm.count) else {
         throw GraniteError.invalidBundle("invalid Cohere batch")
       }
       busy = true
       defer { busy = false }
       try await prepare()
-      let limit = bundle.isV2 ? batchSize : pcm.count
+      let limit: Int
+      if bundle.isV2 && !bundle.usesHostTimestampProjection {
+        limit = batchSize
+      } else {
+        limit = pcm.count
+      }
       var transcripts: [GraniteTranscript] = []
       for first in stride(from: 0, to: pcm.count, by: limit) {
         let inputs = Array(pcm[first..<min(first + limit, pcm.count)])
@@ -206,21 +338,52 @@
     }
 
     private func encodeBatch(_ pcm: [[Float]]) async throws -> [CohereEncodedChunk] {
-      try await withThrowingTaskGroup(of: (Int, CohereEncodedChunk).self) { group in
+      let bundle = self.bundle
+      let features = self.features
+      let includeWordTimings = self.includeWordTimings
+      let functions = self.functions
+      let timing = self.timing
+      let signposter = self.signposter
+      let concurrency = self.concurrency
+      let pipelineStart = ProcessInfo.processInfo.systemUptime
+      let encoded = try await withThrowingTaskGroup(of: (Int, CohereEncodedChunk).self) { group in
         let initial = min(concurrency, pcm.count)
-        for i in 0..<initial { group.addTask { (i, try await self.encodeChunk(pcm[i])) } }
+        for i in 0..<initial {
+          let samples = pcm[i]
+          group.addTask {
+            (
+              i,
+              try await Self.encodeChunkOffActor(
+                samples, alignmentOnly: false, bundle: bundle, features: features,
+                includeWordTimings: includeWordTimings, functions: functions,
+                timing: timing, signposter: signposter)
+            )
+          }
+        }
         var next = initial
         var results: [(Int, CohereEncodedChunk)] = []
+        results.reserveCapacity(pcm.count)
         while let result = try await group.next() {
           results.append(result)
           if next < pcm.count {
             let i = next
+            let samples = pcm[i]
             next += 1
-            group.addTask { (i, try await self.encodeChunk(pcm[i])) }
+            group.addTask {
+              (
+                i,
+                try await Self.encodeChunkOffActor(
+                  samples, alignmentOnly: false, bundle: bundle, features: features,
+                  includeWordTimings: includeWordTimings, functions: functions,
+                  timing: timing, signposter: signposter)
+              )
+            }
           }
         }
         return results.sorted { $0.0 < $1.0 }.map(\.1)
       }
+      timing?("encoder_pipeline", ProcessInfo.processInfo.systemUptime - pipelineStart)
+      return encoded
     }
 
     private func decodeChunks(_ chunks: [CohereEncodedChunk]) async throws -> [GraniteTranscript] {
@@ -247,34 +410,63 @@
         }
         let graph = graphDecoder!
         let weights = decoder!
-        let limit = graph.batches.last!
-        var decoded: [[Int]] = []
-        for start in stride(from: 0, to: chunks.count, by: limit) {
-          decoded += try await graph.decode(
-            Array(chunks[start..<min(chunks.count, start + limit)]),
-            weights: weights, language: promptKey, stageTiming: timing)
-        }
-        ids = decoded
+        ids = try await graph.decode(
+          chunks, weights: weights, language: promptKey, stageTiming: timing)
       }
       timing?("decoder", ProcessInfo.processInfo.systemUptime - begin)
-      return zip(chunks, ids).map { chunk, tokens in
-        let text = decoder!.text(tokens)
-        let duration = Double(chunk.sampleCount) / 16000
-        let words = chunk.timingScores.flatMap {
-          aligner?.align(text: text, language: language, scores: $0, duration: duration)
+      let alignStart = ProcessInfo.processInfo.systemUptime
+      let decoderRef = decoder!
+      let alignerRef = aligner
+      let lang = language
+      if chunks.count <= 1 || alignerRef == nil {
+        let out = zip(chunks, ids).map { chunk, tokens in
+          let text = decoderRef.text(tokens)
+          let duration = Double(chunk.sampleCount) / 16000
+          let words = chunk.timingScores.flatMap {
+            alignerRef?.align(text: text, language: lang, scores: $0, duration: duration)
+          }
+          return GraniteTranscript(
+            text: text, tokenIDs: tokens, audioSeconds: duration, wordTimings: words)
         }
-        return GraniteTranscript(
-          text: text, tokenIDs: tokens, audioSeconds: duration, wordTimings: words)
+        if alignerRef != nil { timing?("align", ProcessInfo.processInfo.systemUptime - alignStart) }
+        return out
       }
+      // Run CPU word alignment (selected-row SGEMM + Viterbi + boundary DP) in parallel off-actor.
+      let transcripts = await withTaskGroup(of: (Int, GraniteTranscript).self) { group in
+        for (index, (chunk, tokens)) in zip(chunks, ids).enumerated() {
+          group.addTask {
+            let text = decoderRef.text(tokens)
+            let duration = Double(chunk.sampleCount) / 16000
+            let words = chunk.timingScores.flatMap {
+              alignerRef?.align(text: text, language: lang, scores: $0, duration: duration)
+            }
+            return (
+              index,
+              GraniteTranscript(
+                text: text, tokenIDs: tokens, audioSeconds: duration, wordTimings: words)
+            )
+          }
+        }
+        var collected: [(Int, GraniteTranscript)] = []
+        collected.reserveCapacity(chunks.count)
+        for await item in group { collected.append(item) }
+        return collected.sorted { $0.0 < $1.0 }.map(\.1)
+      }
+      timing?("align", ProcessInfo.processInfo.systemUptime - alignStart)
+      return transcripts
     }
 
-    private func encodeChunk(_ pcm: [Float], alignmentOnly: Bool = false) async throws
-      -> CohereEncodedChunk
-    {
+    private nonisolated static func encodeChunkOffActor(
+      _ pcm: [Float], alignmentOnly: Bool,
+      bundle: CohereModelBundle, features: CohereFeatures,
+      includeWordTimings: Bool, functions: [String: InferenceFunction],
+      timing: (@Sendable (String, Double) -> Void)?,
+      signposter: OSSignposter
+    ) async throws -> CohereEncodedChunk {
       let start = ProcessInfo.processInfo.systemUptime
-      guard !pcm.isEmpty, Double(pcm.count) / 16000 <= maximumAudioSeconds else {
+      guard !pcm.isEmpty, Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds else {
         throw GraniteError.invalidBundle(
-          "Cohere chunk must be nonempty and at most \(maximumAudioSeconds) seconds")
+          "Cohere chunk must be nonempty and at most \(bundle.maximumAudioSeconds) seconds")
       }
       let inputSamples = pcm.count < 320 ? pcm + [Float](repeating: 0, count: 320 - pcm.count) : pcm
       let mel = try features.extract(inputSamples)
@@ -283,80 +475,174 @@
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= mel.count / 128 }) else {
         throw GraniteError.invalidBundle("Cohere input exceeds the available shape")
       }
-      var packed = [Float16](repeating: 0, count: 128 * capacity * 8)
-      for t in 0..<(mel.count / 128) {
-        for c in 0..<128 { packed[c * capacity * 8 + t] = Float16(mel[t * 128 + c]) }
-      }
-      var input = ["mel": Self.array(packed, shape: [1, 1, 128, capacity * 8])]
-      for (i, d) in [2, 4, 8].enumerated() {
-        let mask = (0..<(capacity * 8 / d)).map { Float16($0 < (validMel + d - 1) / d ? 1 : 0) }
-        input["mask\(i+1)"] = Self.array(mask, shape: [1, 1, capacity * 8 / d, 1])
-      }
-      timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
-      var hidden = try await run("subsampling", capacity, input)
-      let mask = Self.array(
-        (0..<capacity).map { Float16($0 < frames ? 1 : 0) }, shape: [1, 1, 1, capacity])
-      var timestamps: NDArray?
-      var boundaries: NDArray?
-      for i in 0..<(bundle.stageBoundaries.count - 1) {
-        hidden = try await run("encoder_\(i)", capacity, ["hidden": hidden, "valid": mask])
-        if includeWordTimings, let timing = bundle.timing {
-          if i == timing.timestamp_stage {
-            timestamps = try await run(
-              "word_timestamp", capacity, ["input": hidden], outputName: "logits")
-          }
-          if i == timing.boundary_stage {
-            let melMask = Self.array(
-              (0..<(capacity * 8)).map { Float16($0 < validMel ? 1 : 0) },
-              shape: [1, 1, 1, capacity * 8])
-            boundaries = try await run(
-              "word_boundary", capacity,
-              ["hidden": hidden, "mel": input["mel"]!, "mask": melMask], outputName: "logits")
-            if alignmentOnly { break }
+      let melFrames = mel.count / 128
+      var melArray = NDArray(shape: [1, 1, 128, capacity * 8], scalarType: .float16)
+      melArray.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
+        mel.withUnsafeBufferPointer { src in
+          let inBase = src.baseAddress!
+          for c in 0..<128 {
+            let row = dst + c * ds[2]
+            if ds[3] == 1 {
+              for t in 0..<melFrames { row[t] = Float16(inBase[t * 128 + c]) }
+              if melFrames < capacity * 8 {
+                (row + melFrames).update(repeating: 0, count: capacity * 8 - melFrames)
+              }
+            } else {
+              for t in 0..<melFrames { row[t * ds[3]] = Float16(inBase[t * 128 + c]) }
+              for t in melFrames..<(capacity * 8) { row[t * ds[3]] = 0 }
+            }
           }
         }
       }
-      let values = alignmentOnly ? [] : Self.read(hidden)
-      guard values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
-      let scores: CohereTimingScores?
-      if let timestamps, let boundaries, let config = bundle.timing {
-        scores = try CohereTimingScores(
-          ctc: Self.read(timestamps, channels: config.classes, validFrames: frames),
-          boundaries: Self.read(boundaries, channels: 2, validFrames: validMel),
-          frames: frames, melFrames: validMel)
-      } else {
-        scores = nil
+      var subInputs: [String: InferenceFunction.AsyncValue] = [
+        "mel": InferenceFunction.AsyncValue(melArray)
+      ]
+      for (i, d) in [2, 4, 8].enumerated() {
+        let len = capacity * 8 / d
+        let validCount = (validMel + d - 1) / d
+        subInputs["mask\(i + 1)"] = InferenceFunction.AsyncValue(
+          Self.binaryMask(length: len, validCount: validCount, shape: [1, 1, len, 1]))
       }
-      return .init(
-        values: values, frames: frames, capacity: capacity, sampleCount: pcm.count,
-        timingScores: scores)
+      let validMask = InferenceFunction.AsyncValue(
+        Self.binaryMask(length: capacity, validCount: frames, shape: [1, 1, 1, capacity]))
+      let melMask: InferenceFunction.AsyncValue? =
+        (includeWordTimings && bundle.timing != nil)
+        ? InferenceFunction.AsyncValue(
+          Self.binaryMask(
+            length: capacity * 8, validCount: validMel, shape: [1, 1, 1, capacity * 8])
+        ) : nil
+      timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
+
+      // Chain subsampling -> encoder stages -> timing heads on a single ComputeStream!
+      let streamStart = ProcessInfo.processInfo.systemUptime
+      let streamInterval = signposter.beginInterval(
+        "Cohere encoder", id: signposter.makeSignpostID(), "stream/\(capacity)")
+      defer { signposter.endInterval("Cohere encoder", streamInterval) }
+
+      let stream = ComputeStream()
+      var lastPending: [InferenceFunction.AsyncValue] = []
+      func enqueue(
+        _ name: String, _ inputs: [String: InferenceFunction.AsyncValue]
+      ) throws -> [String: InferenceFunction.AsyncValue] {
+        try Task.checkCancellation()
+        guard let fn = functions["\(name)/\(capacity)"] else {
+          throw GraniteError.missingOutput(name)
+        }
+        let outputs = try fn.encode(inputs: inputs, to: stream)
+        lastPending = Array(outputs.values)
+        return outputs
+      }
+
+      let hiddenFuture: InferenceFunction.AsyncValue
+      var timestampFuture: InferenceFunction.AsyncValue?
+      var boundaryFuture: InferenceFunction.AsyncValue?
+
+      do {
+        guard var hidden = try enqueue("subsampling", subInputs)["hidden"] else {
+          throw GraniteError.missingOutput("subsampling")
+        }
+        let stageCount = bundle.stageBoundaries.count - 1
+        for i in 0..<stageCount {
+          let outputs = try enqueue("encoder_\(i)", ["hidden": hidden, "valid": validMask])
+          guard let nextHidden = outputs["hidden"] else {
+            throw GraniteError.missingOutput("encoder_\(i)")
+          }
+          hidden = nextHidden
+          if includeWordTimings, let timingConfig = bundle.timing {
+            if i == timingConfig.timestamp_stage {
+              guard let tsTap = outputs[timingConfig.timestampOutputName] else {
+                throw GraniteError.missingOutput("encoder_\(i)/\(timingConfig.timestampOutputName)")
+              }
+              if timingConfig.usesHostTimestampProjection {
+                timestampFuture = tsTap
+              } else {
+                guard
+                  let tsLogits = try enqueue("word_timestamp", ["input": tsTap])["logits"]
+                else { throw GraniteError.missingOutput("word_timestamp") }
+                timestampFuture = tsLogits
+              }
+            }
+            if i == timingConfig.boundary_stage {
+              guard let bdTap = outputs[timingConfig.boundaryOutputName], let melMask else {
+                throw GraniteError.missingOutput("encoder_\(i)/\(timingConfig.boundaryOutputName)")
+              }
+              guard
+                let bdLogits = try enqueue(
+                  "word_boundary",
+                  ["hidden": bdTap, "mel": subInputs["mel"]!, "mask": melMask])["logits"]
+              else { throw GraniteError.missingOutput("word_boundary") }
+              boundaryFuture = bdLogits
+              if alignmentOnly { break }
+            }
+          }
+        }
+        hiddenFuture = hidden
+
+        let hiddenArray: NDArray? = alignmentOnly ? nil : try await hiddenFuture.ndArray
+        let tsArray: NDArray? =
+          if let timestampFuture { try await timestampFuture.ndArray } else { nil }
+        let bdArray: NDArray? =
+          if let boundaryFuture { try await boundaryFuture.ndArray } else { nil }
+        timing?("encoder_stream", ProcessInfo.processInfo.systemUptime - streamStart)
+
+        let readStart = ProcessInfo.processInfo.systemUptime
+        let halfValues: [Float16]
+        if let hiddenArray {
+          halfValues = Self.readHalf(hiddenArray)
+          guard halfValues.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        } else {
+          halfValues = []
+        }
+        let scores: CohereTimingScores?
+        if let tsArray, let bdArray, let config = bundle.timing {
+          let ctcSource: CohereTimingScores.CTCSource
+          if config.usesHostTimestampProjection {
+            ctcSource = .hidden(
+              try Self.read(tsArray, channels: bundle.encoderWidth, validFrames: frames),
+              width: bundle.encoderWidth)
+          } else {
+            ctcSource = .logits(
+              try Self.read(tsArray, channels: config.classes, validFrames: frames))
+          }
+          scores = CohereTimingScores(
+            ctc: ctcSource,
+            boundaries: try Self.read(bdArray, channels: 2, validFrames: validMel),
+            frames: frames, melFrames: validMel)
+        } else {
+          scores = nil
+        }
+        timing?("encoder_readback", ProcessInfo.processInfo.systemUptime - readStart)
+        return .init(
+          halfValues: halfValues, frames: frames, capacity: capacity, sampleCount: pcm.count,
+          timingScores: scores)
+      } catch {
+        for pending in lastPending { _ = try? await pending.ndArray }
+        throw error
+      }
     }
 
-    private func run(
-      _ name: String, _ capacity: Int, _ inputs: [String: NDArray], outputName: String = "hidden"
-    ) async throws -> NDArray {
-      try Task.checkCancellation()
-      guard let function = functions["\(name)/\(capacity)"] else {
-        throw GraniteError.missingOutput(name)
-      }
-      let start = ProcessInfo.processInfo.systemUptime
-      let interval = signposter.beginInterval(
-        "Cohere encoder", id: signposter.makeSignpostID(), "\(name,privacy:.public)")
-      defer { signposter.endInterval("Cohere encoder", interval) }
-      var result = try await function.run(inputs: inputs)
-      timing?(name, ProcessInfo.processInfo.systemUptime - start)
-      guard let output = result.remove(outputName)?.ndArray, output.scalarType == .float16 else {
-        throw GraniteError.missingOutput(name)
-      }
-      return output
-    }
-    private static func array(_ values: [Float16], shape: [Int]) -> NDArray {
+    private nonisolated static func binaryMask(length: Int, validCount: Int, shape: [Int])
+      -> NDArray
+    {
       var a = NDArray(shape: shape, scalarType: .float16)
-      var view = a.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
+      let clamped = min(max(0, validCount), length)
+      let axis = shape.firstIndex(of: length) ?? (shape.count - 1)
+      a.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, strides in
+        let stride = strides[axis]
+        if stride == 1 {
+          if clamped > 0 { dst.update(repeating: 1, count: clamped) }
+          if clamped < length { (dst + clamped).update(repeating: 0, count: length - clamped) }
+        } else {
+          for i in 0..<clamped { dst[i * stride] = 1 }
+          for i in clamped..<length { dst[i * stride] = 0 }
+        }
+      }
       return a
     }
-    private static func read(_ a: NDArray, channels: Int, validFrames: Int) throws -> [Float16] {
+
+    private nonisolated static func read(_ a: NDArray, channels: Int, validFrames: Int) throws
+      -> [Float16]
+    {
       try a.view(as: Float16.self).withUnsafePointer { p, shape, strides in
         guard shape.count == 4, shape[0] == 1, shape[1] == channels, shape[2] == 1,
           validFrames > 0, validFrames <= shape[3]
@@ -377,16 +663,27 @@
         return result
       }
     }
-    private static func read(_ a: NDArray) -> [Float] {
+
+    private nonisolated static func readHalf(_ a: NDArray) -> [Float16] {
       a.view(as: Float16.self).withUnsafePointer { p, shape, strides in
-        var out: [Float] = []
-        out.reserveCapacity(shape[0] * shape[1] * shape[2] * shape[3])
-        for b in 0..<shape[0] {
-          for c in 0..<shape[1] {
-            for h in 0..<shape[2] {
-              for t in 0..<shape[3] {
-                out.append(
-                  Float(p[b * strides[0] + c * strides[1] + h * strides[2] + t * strides[3]]))
+        let count = shape[0] * shape[1] * shape[2] * shape[3]
+        var out = [Float16](repeating: 0, count: count)
+        out.withUnsafeMutableBufferPointer { buffer in
+          let dst = buffer.baseAddress!
+          let d1 = shape[1]
+          let d2 = shape[2]
+          let d3 = shape[3]
+          var offset = 0
+          for b in 0..<shape[0] {
+            for c in 0..<d1 {
+              for h in 0..<d2 {
+                let src = p + b * strides[0] + c * strides[1] + h * strides[2]
+                if strides[3] == 1 {
+                  (dst + offset).update(from: src, count: d3)
+                } else {
+                  for t in 0..<d3 { dst[offset + t] = src[t * strides[3]] }
+                }
+                offset += d3
               }
             }
           }

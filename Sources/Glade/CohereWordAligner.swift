@@ -1,7 +1,14 @@
+import Accelerate
 import Foundation
+import STTAccelerate
 
 struct CohereTimingScores: Sendable {
-  let ctc, boundaries: [Float16]
+  enum CTCSource: Sendable {
+    case logits([Float16])
+    case hidden([Float16], width: Int)
+  }
+  let ctc: CTCSource
+  let boundaries: [Float16]
   let frames, melFrames: Int
 }
 
@@ -9,11 +16,33 @@ struct CohereWordAligner: Sendable {
   let config: CohereModelBundle.TimingConfiguration
   private let transcript: CohereBPETokenizer
   private let alignment: CohereBPETokenizer
+  private let timestampWeights: Data?
+  private let timestampBias: [Float]?
+  private let encoderWidth: Int
 
-  init(directory: URL, config: CohereModelBundle.TimingConfiguration) throws {
+  init(directory: URL, config: CohereModelBundle.TimingConfiguration, encoderWidth: Int = 0) throws
+  {
     self.config = config
+    self.encoderWidth = encoderWidth
     transcript = try CohereBPETokenizer(directory.appendingPathComponent("tokenizer.json"))
     alignment = try CohereBPETokenizer(directory.appendingPathComponent("alignment-tokenizer.json"))
+    if config.usesHostTimestampProjection {
+      guard encoderWidth > 0 else {
+        throw GraniteError.invalidBundle("invalid Cohere timestamp encoder width")
+      }
+      let weights = try Data(
+        contentsOf: directory.appendingPathComponent("word-timestamp.f16"), options: .mappedIfSafe)
+      let bias = try ParakeetFeatures.floats(
+        directory.appendingPathComponent("word-timestamp-bias.f32"))
+      guard weights.count == config.classes * encoderWidth * 2, bias.count == config.classes else {
+        throw GraniteError.invalidBundle("invalid Cohere host timestamp weights")
+      }
+      timestampWeights = weights
+      timestampBias = bias
+    } else {
+      timestampWeights = nil
+      timestampBias = nil
+    }
   }
 
   func align(text: String, language: String, scores: CohereTimingScores, duration: Double)
@@ -50,24 +79,80 @@ struct CohereWordAligner: Sendable {
       || (0xff66...0xff9f).contains(scalar) || (0x20000...0x2fa1f).contains(scalar)
   }
 
+  private func projectSelectedClasses(
+    hidden: [Float16], width: Int, frames: Int, uniqueIDs: [Int]
+  ) -> [Float]? {
+    guard width == encoderWidth, hidden.count == width * frames,
+      let weights = timestampWeights, let bias = timestampBias
+    else { return nil }
+    let rows = uniqueIDs.count
+    var selectedWeights = [Float](repeating: 0, count: rows * width)
+    weights.withUnsafeBytes { raw in
+      let table = raw.bindMemory(to: Float16.self).baseAddress!
+      selectedWeights.withUnsafeMutableBufferPointer { dst in
+        for (row, classID) in uniqueIDs.enumerated() {
+          let src = table + classID * width
+          let out = dst.baseAddress! + row * width
+          for k in 0..<width { out[k] = Float(src[k]) }
+        }
+      }
+    }
+    var hiddenF32 = [Float](repeating: 0, count: width * frames)
+    hidden.withUnsafeBufferPointer { src in
+      hiddenF32.withUnsafeMutableBufferPointer { dst in
+        for i in 0..<(width * frames) { dst[i] = Float(src[i]) }
+      }
+    }
+    var scores = [Float](repeating: 0, count: rows * frames)
+    stt_sgemm(
+      false, false, Int32(rows), Int32(frames), Int32(width),
+      1, selectedWeights, Int32(width), hiddenF32, Int32(frames), 0, &scores, Int32(frames))
+    scores.withUnsafeMutableBufferPointer { dst in
+      for (row, classID) in uniqueIDs.enumerated() {
+        var b = bias[classID]
+        let ptr = dst.baseAddress! + row * frames
+        vDSP_vsadd(ptr, 1, &b, ptr, 1, vDSP_Length(frames))
+      }
+    }
+    return scores
+  }
+
   private func timed(words: [String], labels: [[Int]], scores: CohereTimingScores, duration: Double)
     -> [STTWordTiming]?
   {
     let targets = labels.flatMap { $0 }
     if targets.isEmpty { return [] }
     guard scores.frames > 0, scores.melFrames > 0,
-      scores.ctc.count == scores.frames * config.classes,
       scores.boundaries.count == 2 * scores.melFrames,
       targets.allSatisfy({ (0..<config.classes).contains($0) && $0 != config.blank })
     else { return nil }
     let repeats = zip(targets, targets.dropFirst()).filter(==).count
     let required = targets.count + repeats
     let split = required > scores.frames ? 2 : 1
-    guard required <= scores.frames * split,
-      let spans = Self.search(
-        targets: targets, blank: config.blank, scores: scores.ctc, frames: scores.frames,
-        split: split)
-    else { return nil }
+    guard required <= scores.frames * split else { return nil }
+
+    let spans: [Range<Int>]?
+    switch scores.ctc {
+    case .logits(let raw):
+      guard raw.count == scores.frames * config.classes else { return nil }
+      spans = Self.search(
+        targets: targets, blank: config.blank, scores: raw, frames: scores.frames, split: split)
+    case .hidden(let hidden, let width):
+      var uniqueIDs = [config.blank]
+      var idToRow = [config.blank: 0]
+      for id in targets where idToRow[id] == nil {
+        idToRow[id] = uniqueIDs.count
+        uniqueIDs.append(id)
+      }
+      guard
+        let compact = projectSelectedClasses(
+          hidden: hidden, width: width, frames: scores.frames, uniqueIDs: uniqueIDs)
+      else { return nil }
+      let compactTargets = targets.map { idToRow[$0]! }
+      spans = Self.search(
+        targets: compactTargets, blank: 0, scores: compact, frames: scores.frames, split: split)
+    }
+    guard let spans else { return nil }
     var cursor = 0
     var anchors: [Int] = []
     var timedWords: [String] = []
@@ -94,6 +179,22 @@ struct CohereWordAligner: Sendable {
   static func search(targets: [Int], blank: Int, scores: [Float16], frames: Int, split: Int)
     -> [Range<Int>]?
   {
+    searchCore(targets: targets, blank: blank, frames: frames, split: split) { row, frame in
+      Float(scores[row * frames + frame])
+    }
+  }
+
+  static func search(targets: [Int], blank: Int, scores: [Float], frames: Int, split: Int)
+    -> [Range<Int>]?
+  {
+    searchCore(targets: targets, blank: blank, frames: frames, split: split) { row, frame in
+      scores[row * frames + frame]
+    }
+  }
+
+  private static func searchCore(
+    targets: [Int], blank: Int, frames: Int, split: Int, scoreAt: (Int, Int) -> Float
+  ) -> [Range<Int>]? {
     let states = targets.count * 2 + 1
     let labels = (0..<states).map { $0.isMultiple(of: 2) ? blank : targets[$0 / 2] }
     let time = frames * split
@@ -102,6 +203,7 @@ struct CohereWordAligner: Sendable {
     var next = previous
     previous[0] = 0
     for t in 0..<time {
+      let frame = t / split
       for state in 0..<states {
         var score = previous[state]
         var jump: UInt8 = 0
@@ -115,7 +217,7 @@ struct CohereWordAligner: Sendable {
           score = previous[state - 2]
           jump = 2
         }
-        next[state] = score + Float(scores[labels[state] * frames + t / split])
+        next[state] = score + scoreAt(labels[state], frame)
         history[t * states + state] = jump
       }
       swap(&previous, &next)
