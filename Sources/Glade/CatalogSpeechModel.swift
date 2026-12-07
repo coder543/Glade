@@ -112,12 +112,7 @@ extension ToolModel {
     case .granite: return try GraniteModelBundle(directory: directory).modelNames
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).modelNames
     case .qwenASR: return try QwenASRModelBundle(directory: directory).modelNames
-    case .cohere:
-      let bundle = try CohereModelBundle(directory: directory)
-      guard bundle.sourceRepository == speechSourceRepository else {
-        throw GraniteError.invalidBundle("Unexpected Cohere speech model")
-      }
-      return bundle.modelNames
+    case .cohere: return try cohereBundle(at: directory).modelNames
     case .hybrid:
       let bundle = try ParakeetHybridModelBundle(directory: directory)
       guard bundle.profile == profile else {
@@ -143,11 +138,23 @@ extension ToolModel {
     }
   }
 
+  private func cohereBundle(at directory: URL) throws -> CohereModelBundle {
+    let bundle = try CohereModelBundle(directory: directory)
+    guard bundle.sourceRepository == speechSourceRepository else {
+      throw GraniteError.invalidBundle("Unexpected Cohere speech model")
+    }
+    return bundle
+  }
+
   public func speechModelFiles(at directory: URL) throws -> [String] {
-    let names = try speechModelNames(at: directory)
+    let cohere = family == .cohere ? try cohereBundle(at: directory) : nil
+    let names = try cohere?.modelNames ?? speechModelNames(at: directory)
     if family == .granite { return try GraniteModelBundle(directory: directory).modelFiles }
     if family == .nemotron { return try NemotronModelBundle(directory: directory).modelFiles }
+    let hostTiming =
+      cohere?.usesHostTimestampProjection == true ? CohereModelBundle.hostTimestampFiles : []
     return speechDownloadFiles.filter { !["LICENSE", "README.md"].contains($0) }
+      + hostTiming
       + names.flatMap { name in
         ["main.mlirb", "main.hash", "metadata.json"].map { name + ".aimodel/" + $0 }
       }

@@ -130,6 +130,7 @@ public struct CohereModelBundle: Sendable {
   let timing: TimingConfiguration?
   var isV2: Bool { timing != nil }
   var usesHostTimestampProjection: Bool { timing?.usesHostTimestampProjection == true }
+  static let hostTimestampFiles = ["word-timestamp.f16", "word-timestamp-bias.f32"]
   public var supportsNativeWordTimings: Bool { isV2 }
   var encoderNames: [String] {
     ["subsampling"] + (0..<(stageBoundaries.count - 1)).map { "encoder_\($0)" }
@@ -219,7 +220,7 @@ public struct CohereModelBundle: Sendable {
     }
     let hostTimingFiles =
       m.alignment?.usesHostTimestampProjection == true
-      ? ["word-timestamp.f16", "word-timestamp-bias.f32"] : []
+      ? Self.hostTimestampFiles : []
     let sidecars =
       [
         "embeddings.f32", "embeddings.json", "vocabulary.json", "prompts.json", "mel-filter.f32",

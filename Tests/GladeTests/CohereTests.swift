@@ -280,10 +280,18 @@ import Testing
       "subsampling", "encoder_0", "word_boundary", "decoder_cross", "decoder_step",
     ])
   #expect(bundle.alignmentModelNames == ["subsampling", "encoder_0", "word_boundary"])
+  let catalog = try GladeModelCatalog.model("cohere-2-nano")
+  let modelFiles = try catalog.speechModelFiles(at: directory)
+  for name in ["word-timestamp.f16", "word-timestamp-bias.f32"] {
+    #expect(catalog.includes(name))
+    #expect(modelFiles.contains(name))
+  }
   #expect(bundle.decoderGraph?.usesPerLaneControls == true)
   #expect(bundle.decoderGraph?.supportedFrameBuckets == [256, 448])
   #expect(bundle.decoderGraph?.batches(for: 256) == [1])
   #expect(bundle.decoderGraph?.batches(for: 448) == [1, 4, 16])
   #expect(bundle.decoderGraph?.entryPrefix(for: 256) == "frames_256_")
   #expect(bundle.decoderGraph?.entryPrefix(for: 448) == "")
+  try FileManager.default.removeItem(at: directory.appendingPathComponent("word-timestamp.f16"))
+  #expect(throws: GraniteError.self) { try catalog.speechModelFiles(at: directory) }
 }
