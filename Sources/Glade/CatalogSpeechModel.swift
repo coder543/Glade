@@ -41,6 +41,12 @@ extension ToolModel {
     family == .cohere && (id == "cohere-2" || id == "cohere-2-nano")
   }
 
+  public var supportsRecordingVAD: Bool { !supportsCohereTranscriptionModes }
+
+  public var trimsLongRecordingPauses: Bool {
+    supportsRecordingVAD && family.trimsLongRecordingPauses
+  }
+
   public var speechDownloadFiles: [String] {
     let sidecars: [String]
     switch family {

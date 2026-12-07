@@ -20,6 +20,19 @@ import Testing
   }
 }
 
+@Test func cohere2CatalogDisablesRecordingVADForBothSizes() throws {
+  for id in ["cohere-2", "cohere-2-nano"] {
+    let model = try GladeModelCatalog.model(id)
+    #expect(!model.supportsRecordingVAD)
+    #expect(!model.trimsLongRecordingPauses)
+  }
+  for id in ["cohere", "qwen-asr"] {
+    let model = try GladeModelCatalog.model(id)
+    #expect(model.supportsRecordingVAD)
+    #expect(model.trimsLongRecordingPauses)
+  }
+}
+
 @Test(arguments: ["bark-plus", "bark-pro"])
 func barkCatalogAcceptsPublishedPrecisionsAndPackedDecoderWithoutAppAssumptions(id: String) throws {
   let model = try GladeModelCatalog.model(id)

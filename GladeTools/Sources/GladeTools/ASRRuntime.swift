@@ -204,8 +204,10 @@ public enum ASRRuntime {
     } else {
       let runtime = try makeRecognizer(directory: directory, options: options)
       #if canImport(CoreAI)
-        var vadDirectory = options.vadDirectory
-        if vadDirectory == nil, let modelStore, let batched = runtime as? any STTBatchTranscribing,
+        let batched = runtime as? any STTBatchTranscribing
+        let supportsVAD = await batched?.supportsRecordingVAD ?? true
+        var vadDirectory = supportsVAD ? options.vadDirectory : nil
+        if supportsVAD, vadDirectory == nil, let modelStore, let batched,
           let modelDirectory = await batched.recordingPauseDetectorDirectory
         {
           await progress("Preparing speech detection", nil)

@@ -206,7 +206,8 @@ enum MingDemoMode: String, CaseIterable {
       || (metadata?["vad"] is [String: Any] && policy?["chunk_policy"] as? String != "fixed")
   }
   var canUseSileroPlanning: Bool {
-    asrModel.task != .liveASR && !usesNativeChunking && !asrModel.family.trimsLongRecordingPauses
+    asrModel.task != .liveASR && !usesNativeChunking && asrModel.supportsRecordingVAD
+      && !asrModel.trimsLongRecordingPauses
   }
   var voices: [String] {
     (try? ttsModels.voices(models.directory(for: ttsModel)))
@@ -888,7 +889,7 @@ enum MingDemoMode: String, CaseIterable {
         [.hybrid, .hybridCoreML].contains(model.family)
         ? "\(model.name) · \(decoding.rawValue.uppercased())" : model.name
       var options = configuration
-      if model.family.trimsLongRecordingPauses {
+      if model.trimsLongRecordingPauses {
         options.vadDirectory = try await self.models.recordingVADDirectory(
           for: self.models.directory(for: model))
       }

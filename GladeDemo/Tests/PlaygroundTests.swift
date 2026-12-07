@@ -391,3 +391,21 @@ func selectorsOnlyIncludeInstalledModelsAndNativeChunkingRejectsStaleSileroSelec
   try await waitForOperation(store)
   #expect(await fake.recognitions.first?.vad == nil)
 }
+
+@MainActor @Test(arguments: ["cohere-2", "cohere-2-nano"])
+func cohere2SkipsSileroEvenWhenPreviouslySelected(modelID: String) async throws {
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let fake = DemoASRFake()
+  let store = PlaygroundStore(root: root, asrServices: await fake.services)
+  store.installed = [modelID, "silero"]
+  store.reconcileModelSelections()
+  #expect(store.asrModelID == modelID)
+  #expect(!store.canUseSileroPlanning)
+  store.useVAD = true
+  store.asrFile = root.appending(path: "fake.wav")
+  store.transcribe()
+  try await waitForOperation(store)
+  #expect(await fake.recognitions.count == 1)
+  #expect(await fake.recognitions.first?.vad == nil)
+}

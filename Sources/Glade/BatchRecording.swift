@@ -5,6 +5,7 @@ import OSLog
 public protocol STTBatchTranscribing: GraniteTranscribing {
   var recordingFixedChunks: Bool { get async }
   var recordingBatchSize: Int { get async }
+  var supportsRecordingVAD: Bool { get async }
   var recordingPauseDetectorDirectory: URL? { get async }
   func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
@@ -12,6 +13,7 @@ public protocol STTBatchTranscribing: GraniteTranscribing {
 
 extension STTBatchTranscribing {
   public var recordingFixedChunks: Bool { false }
+  public var supportsRecordingVAD: Bool { true }
   public var recordingPauseDetectorDirectory: URL? { nil }
   public func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
     nil

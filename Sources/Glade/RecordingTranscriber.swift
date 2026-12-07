@@ -55,7 +55,7 @@ public struct STTRecordingProgress: Sendable {
 }
 
 /// A bounded final-transcription session. Each runtime sets its audio policy.
-/// Cohere and Qwen use Silero by default to shorten extended pauses on the original clock.
+/// The original Cohere and Qwen use Silero by default to shorten extended pauses.
 public actor STTRecordingTranscriber {
   private let runtime: any GraniteTranscribing
   private let vad: (any VoiceActivityDetecting)?
@@ -130,6 +130,9 @@ public actor STTRecordingTranscriber {
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
+    let batched = runtime as? any STTBatchTranscribing
+    let supportsVAD = await batched?.supportsRecordingVAD ?? true
+    let vad = supportsVAD ? self.vad : nil
     do {
       let staged = runtime as? any GraniteStagedTranscribing
       let supported = await staged?.supportsStagedTranscription ?? false
@@ -148,11 +151,12 @@ public actor STTRecordingTranscriber {
         await vad?.unload()
         return
       }
-      if let batched = runtime as? any STTBatchTranscribing {
-        let modelDirectory = await batched.recordingPauseDetectorDirectory
-        if scheduling == .automatic || modelDirectory != nil {
+      if let batched {
+        let modelDirectory = supportsVAD ? await batched.recordingPauseDetectorDirectory : nil
+        // Cohere 2 uses the batch path's decoder retries even when processing one chunk at a time.
+        if scheduling == .automatic || modelDirectory != nil || !supportsVAD {
           let pauseTrimmingDirectory = usesModelPauseTrimming ? modelDirectory : nil
-          let detector = try recordingDetector(for: pauseTrimmingDirectory)
+          let detector = try vad ?? recordingDetector(for: pauseTrimmingDirectory)
           try await STTBatchRecording.transcribe(
             fileURL: fileURL, runtime: batched, vad: detector,
             trimLongPauses: pauseTrimmingDirectory != nil,
@@ -169,7 +173,7 @@ public actor STTRecordingTranscriber {
       let reader = try STTAudioFileReader(url: fileURL)
       var chunker = try GraniteChunker(
         maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
-        fixedLength: await (runtime as? any STTBatchTranscribing)?.recordingFixedChunks ?? false)
+        fixedLength: await batched?.recordingFixedChunks ?? false)
       var completed = 0
       let duration = max(reader.duration, 0.001)
       try await runtime.prepare()
@@ -208,7 +212,6 @@ public actor STTRecordingTranscriber {
   }
 
   private func recordingDetector(for modelDirectory: URL?) throws -> (any VoiceActivityDetecting)? {
-    if let vad { return vad }
     guard let modelDirectory else { return nil }
     #if canImport(CoreAI)
       guard let directory = SileroVAD.recordingDirectory(for: modelDirectory) else {

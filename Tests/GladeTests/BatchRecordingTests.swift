@@ -9,12 +9,13 @@ private actor BatchRuntime: STTBatchTranscribing {
   let maximumChunkSeconds: Double
   let recordingBatchSize: Int
   let recordingFixedChunks: Bool
+  let supportsRecordingVAD: Bool
   let recordingPauseDetectorDirectory: URL?
   let exhaustsDecoderCache: @Sendable ([Float]) -> Bool
   let customChunks: Bool
   init(
     seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false,
-    pauseDetectorDirectory: URL? = nil,
+    pauseDetectorDirectory: URL? = nil, supportsRecordingVAD: Bool = true,
     exhaustsDecoderCache: @escaping @Sendable ([Float]) -> Bool = { _ in false }
   ) {
     maximumAudioSeconds = seconds
@@ -22,6 +23,7 @@ private actor BatchRuntime: STTBatchTranscribing {
     recordingBatchSize = batch
     recordingFixedChunks = fixed
     recordingPauseDetectorDirectory = pauseDetectorDirectory
+    self.supportsRecordingVAD = supportsRecordingVAD
     self.exhaustsDecoderCache = exhaustsDecoderCache
     self.customChunks = customChunks
   }
@@ -128,11 +130,29 @@ func recordingCanBypassModelPauseTrimmingWithoutSilero(scheduling: STTRecordingS
   #expect(await runtime.batchSizes == [2])
 }
 
+@Test(arguments: [STTRecordingScheduling.automatic, .interleaved])
+func recordingSendsAllAudioWhenTheRuntimeDisablesVAD(scheduling: STTRecordingScheduling)
+  async throws
+{
+  let url = try batchFixture(seconds: 34, firstValue: 0, secondValue: 0)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 17, batch: 2, fixed: true, supportsRecordingVAD: false)
+  let detector = ScriptedPauseDetector()
+  let segments = BatchSegments()
+  try await STTRecordingTranscriber(runtime: runtime, vad: detector, scheduling: scheduling)
+    .transcribe(fileURL: url) { await segments.append($0) }
+  #expect(await detector.prepares == 0)
+  #expect(await runtime.sampleCount == 34 * 16000)
+  #expect(await segments.values.map(\.startSample) == [0, 17 * 16000])
+  #expect(await runtime.batchSizes == (scheduling == .interleaved ? [1, 1] : [2]))
+}
+
 private actor ScriptedPauseDetector: VoiceActivityDetecting {
   private var received: Int64 = 0
   private var classified: Int64 = 0
+  private(set) var prepares = 0
 
-  func prepare() {}
+  func prepare() { prepares += 1 }
   func reset() {
     received = 0
     classified = 0

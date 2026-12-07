@@ -8,7 +8,10 @@
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
     public var recordingBatchSize: Int { batchSize }
-    public var recordingPauseDetectorDirectory: URL? { bundle.directory }
+    public var supportsRecordingVAD: Bool { !bundle.isV2 }
+    public var recordingPauseDetectorDirectory: URL? {
+      supportsRecordingVAD ? bundle.directory : nil
+    }
     private let features: CohereFeatures
     private let language: String
     private let promptKey: String
