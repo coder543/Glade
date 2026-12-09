@@ -46,7 +46,6 @@ to basenames or repo-relative paths.
 
 ## Signing
 
-The demo and device-benchmark Xcode projects carry a development team
-for the author's machines. For your own build, select your team in
-Xcode (stored per-user, not tracked) or pass `DEVELOPMENT_TEAM=…` to
-`xcodebuild`.
+No development team is tracked in the demo or device-benchmark
+projects. For your own build, select your team in Xcode (stored
+per-user, not tracked) or pass `DEVELOPMENT_TEAM=…` to `xcodebuild`.

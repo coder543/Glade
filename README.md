@@ -248,15 +248,17 @@ Mac table, streaming and diarization results, and preparation measurements.
 ### Apple Watch
 
 The Core ML Watch bundles also run on Apple Watch Ultra 4 under watchOS's
-foreground-only, no-increased-memory-entitlement constraints. On the same
-full speech, Parakeet Ultra transcribed 18 minutes 15 seconds in a median
-42.7 s (25.6× real time; 20-second excerpt 0.98 s), and Nemotron English
-streaming took 30.2 s (36.2×; excerpt 0.49 s) — with sampled minimum app
-headroom of about 108 MB during the Ultra full runs. First preparation on
-the wrist took 85 s (Ultra) and about 41–43 s (Nemotron); a fresh process
-then loaded Ultra in 2.3 s from cache. See the
-[Watch Core ML qualification](Benchmarks/WatchCoreML/README.md) for scope,
-placement caveats, and memory ledgers.
+foreground-only, no-increased-memory-entitlement constraints. The same full
+18 minutes 15 seconds takes 4.17 s (263× real time, CTC) or 4.49 s (244×,
+TDT) with Parakeet TDT–CTC 110M; first preparation on the wrist took about
+58 s and cached loads about 0.9 s, and the Watch transcript differs from
+Mac by one word (CTC) or one punctuation mark (TDT). Parakeet Ultra was
+slower and larger: median 42.7 s (25.6×; 20-second excerpt 0.98 s) with
+sampled minimum app headroom of about 108 MB during full runs. Nemotron
+English streaming took 30.2 s (36.2×; excerpt 0.49 s). See the
+[Watch Core ML qualification](Benchmarks/WatchCoreML/README.md) and
+[110M measurements](Benchmarks/Parakeet110M/README.md) for scope, placement
+caveats, and memory ledgers.
 
 First use can be much slower than inference. Core AI specializes source assets
 on the device; observed first preparation ranges from tens of seconds to many

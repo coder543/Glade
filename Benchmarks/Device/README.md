@@ -24,7 +24,9 @@ recording reader, chunker and timing scopes wrap both runtimes. This opt-in
 benchmark project therefore needs the sibling `Lexeme/Packages/TranscribeCpp`
 package; the Glade shipping library has no transcribe.cpp dependency.
 
-Build sequentially using the project's signing team (or supply your own team).
+Build sequentially, selecting your own signing team in Xcode or passing
+`DEVELOPMENT_TEAM=<your-team>` to `xcodebuild`; no team is tracked in the
+project.
 If a local signing profile uses a different harness bundle identifier, pass that
 identifier to `run_device.py --app-identifier`; it is also used for trace preflight.
 The standalone harness uses `@testable import Glade` to exercise our own

@@ -116,7 +116,6 @@ F8975E934DA2067E0E497395 = {
 "SWIFT_VERSION" = "6.0";
 "SWIFT_STRICT_CONCURRENCY" = "complete";
 "CODE_SIGN_STYLE" = "Automatic";
-"DEVELOPMENT_TEAM" = "4BVC96YPT7";
 "CODE_SIGN_ENTITLEMENTS" = "Configuration/GladeDemo-iOS.entitlements";
 "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/GladeDemo.entitlements";
 "TARGETED_DEVICE_FAMILY" = "1,2";
@@ -167,7 +166,6 @@ F72D4F08E84CA4C7F809A7CF = {
 "SWIFT_VERSION" = "6.0";
 "SWIFT_STRICT_CONCURRENCY" = "complete";
 "CODE_SIGN_STYLE" = "Automatic";
-"DEVELOPMENT_TEAM" = "4BVC96YPT7";
 "CODE_SIGN_ENTITLEMENTS" = "Configuration/GladeDemo-iOS.entitlements";
 "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/GladeDemo.entitlements";
 "TARGETED_DEVICE_FAMILY" = "1,2";

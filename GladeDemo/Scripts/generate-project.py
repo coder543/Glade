@@ -31,7 +31,7 @@ for name,isa in [('sources','PBXSourcesBuildPhase'),('resources','PBXResourcesBu
 for config in ['Debug','Release']:
     add('app-'+config,'XCBuildConfiguration',name=config,buildSettings={
         'PRODUCT_NAME':'GladeDemo','PRODUCT_BUNDLE_IDENTIFIER':'zeropascals.GladeDemo','SWIFT_VERSION':'6.0','SWIFT_STRICT_CONCURRENCY':'complete',
-        'CODE_SIGN_STYLE':'Automatic','DEVELOPMENT_TEAM':'4BVC96YPT7','CODE_SIGN_ENTITLEMENTS':'Configuration/GladeDemo-iOS.entitlements',
+        'CODE_SIGN_STYLE':'Automatic','CODE_SIGN_ENTITLEMENTS':'Configuration/GladeDemo-iOS.entitlements',
         'CODE_SIGN_ENTITLEMENTS[sdk=macosx*]':'Configuration/GladeDemo.entitlements','TARGETED_DEVICE_FAMILY':'1,2',
         'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator macosx','SUPPORTS_MACCATALYST':'NO','MACOSX_DEPLOYMENT_TARGET':'27.0','IPHONEOS_DEPLOYMENT_TARGET':'27.0',
         'GENERATE_INFOPLIST_FILE':'YES','INFOPLIST_FILE':'Configuration/Info.plist','INFOPLIST_KEY_UILaunchScreen_Generation':'YES',
