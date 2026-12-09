@@ -429,7 +429,16 @@ extension GladeCatalogModel {
       files.append(.init(path: path, bytes: sibling.bytes))
     }
     let paths = Set(files.map(\.path))
-    let required = Set(speechDownloadFiles).subtracting(["LICENSE", "README.md", "NOTICE"])
+    // Mirror on-disk validation: LICENSE/README are not required, NOTICE
+    // is required wherever the catalog lists it, and Cohere modes models
+    // require their host-timestamp files. (A graph missing *entirely* from
+    // the inventory cannot be detected without the bundle; graph trios
+    // present in the inventory are checked below, and clients validate
+    // the staged bundle before publishing in any case.)
+    var required = Set(speechDownloadFiles).subtracting(["LICENSE", "README.md"])
+    if supportsCohereTranscriptionModes {
+      required.formUnion(CohereModelBundle.hostTimestampFiles)
+    }
     let graphs = Set(
       paths.compactMap { path -> String? in
         guard let root = path.split(separator: "/").first, root.hasSuffix(".aimodel") else {
@@ -460,7 +469,7 @@ extension GladeCatalogModel {
         let runtime = try makeLiveTranscriber(at: directory, locale: options.locale)
         do {
           try await runtime.prepare()
-          try await runtime.unload()
+          try? await runtime.unload()
         } catch {
           try? await runtime.unload()
           throw error
@@ -472,7 +481,7 @@ extension GladeCatalogModel {
       let runtime = try makeSpeechTranscriber(at: directory, options: options)
       do {
         try await runtime.prepare()
-        try await runtime.unload()
+        try? await runtime.unload()
       } catch {
         try? await runtime.unload()
         throw error
