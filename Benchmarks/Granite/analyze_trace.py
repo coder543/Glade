@@ -32,7 +32,7 @@ def main():
     parser.add_argument("--operations", type=Path, required=True)
     parser.add_argument("--ane", type=Path, required=True)
     parser.add_argument("--gpu", type=Path, required=True)
-    parser.add_argument("--process", default="stt-coreai-bench")
+    parser.add_argument("--process", default="granite-nar-coreai-bench")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     functions = [r for r in rows(args.operations) if r["event-id"] == "Function Execute"

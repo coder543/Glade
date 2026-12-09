@@ -173,7 +173,12 @@ public struct NemotronModelBundle: Sendable {
       lowLatencyPreview: Bool = true
     ) throws -> NemotronLiveTranscriber {
       let language: String
-      if let locale {
+      if promptDictionary.isEmpty, numberOfPrompts == 0 {
+        // Single-language bundles carry no language prompts; the locale
+        // cannot select anything, so use the bundle's only language
+        // instead of rejecting mismatched locales.
+        language = supportedLocales.first ?? "auto"
+      } else if let locale {
         guard let hint = liveLanguageHint(for: locale, supported: supportedLocales) else {
           throw STTError.invalidBundle("Unsupported speech language")
         }

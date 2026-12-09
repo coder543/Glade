@@ -96,4 +96,13 @@ struct CatalogFactoryTests {
     #expect(liveLanguageHint(for: Locale(identifier: "en_GB"), supported: supported) == "en")
     #expect(liveLanguageHint(for: Locale(identifier: "de"), supported: supported) == nil)
   }
+
+  @Test func liveLanguageHintNormalizesCatalogAliases() {
+    // Catalog codes and bundle prompt tags disagree on nb/no, cmn/zh,
+    // and fil/tl; both directions must resolve.
+    #expect(liveLanguageHint(for: Locale(identifier: "no"), supported: ["nb-NO"]) == "nb-NO")
+    #expect(liveLanguageHint(for: Locale(identifier: "nb_NO"), supported: ["no"]) == "no")
+    #expect(liveLanguageHint(for: Locale(identifier: "cmn"), supported: ["zh-CN"]) == "zh-CN")
+    #expect(liveLanguageHint(for: Locale(identifier: "fil"), supported: ["tl-PH"]) == "tl-PH")
+  }
 }

@@ -70,7 +70,7 @@ def main():
     scope = recording_scope(recordings, args.recording_index)
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
-    shape_loads = [r for r in intervals if r["name"] == "GraniteNAR shape loading", "STT shape loading" and selected(r)]
+    shape_loads = [r for r in intervals if r["name"] in ("GraniteNAR shape loading", "STT shape loading") and selected(r)]
     frontend_intervals = [r for r in intervals if r["name"] == "TurboCTC frontend" and selected(r)]
     intervals = [r for r in intervals if r["name"] in ("GraniteNAR tile", "STT tile", "GraniteNAR encoder stream", "STT encoder stream", "GraniteNAR editor stream", "STT editor stream", "GraniteNAR stage", "STT stage", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Qwen graph", "Qwen ASR graph") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"

@@ -43,6 +43,14 @@ public struct STTSpeechTranscriberOptions: Sendable {
 /// a regional spelling such as "sw-KE").
 func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
   guard let code = locale.language.languageCode?.identifier else { return nil }
+  // Catalog language codes and bundle prompt tags disagree on aliases
+  // (catalog "no" vs bundle "nb-NO", catalog "tl" vs bundle "fil-*",
+  // "cmn" vs "zh-*"); normalize both sides through the same table the
+  // catalog supports() check uses when comparing languages.
+  func canonical(_ tag: String) -> String {
+    let languageCode = Locale(identifier: tag).language.languageCode?.identifier ?? tag
+    return ["nb": "no", "fil": "tl", "cmn": "zh"][languageCode] ?? languageCode
+  }
   let expanded = Locale(identifier: locale.language.maximalIdentifier)
   let region = locale.region?.identifier ?? expanded.region?.identifier
   let candidates = [
@@ -51,9 +59,8 @@ func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
     code,
   ]
   if let exact = candidates.first(where: supported.contains) { return exact }
-  return supported.sorted().first {
-    Locale(identifier: $0).language.languageCode?.identifier == code
-  }
+  let wanted = canonical(code)
+  return supported.sorted().first { canonical($0) == wanted }
 }
 
 extension GladeCatalogModel {
