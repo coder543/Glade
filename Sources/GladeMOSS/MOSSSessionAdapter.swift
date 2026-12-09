@@ -5,7 +5,8 @@ extension MOSSSynthesizer: TTSNativeSessionBackend {
   package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(
       maximumBatchSize: maximumBatchSize, incrementalAudio: true,
-      overlapsGenerationAndRendering: true, phaseBoundary: .codecBlock)
+      overlapsGenerationAndRendering: true, phaseBoundary: .codecBlock,
+      supportsLanguageSelection: true, supportsSeed: true)
   }
   private struct RequestGroup {
     let start: Int

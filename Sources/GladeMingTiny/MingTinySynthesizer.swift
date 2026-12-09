@@ -410,7 +410,8 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     }
   }
   package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
-    TTSSynthesisCapabilities(incrementalAudio: true)
+    TTSSynthesisCapabilities(
+      incrementalAudio: true, supportsLanguageSelection: true, supportsSeed: true)
   }
   package func runOffline(
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,

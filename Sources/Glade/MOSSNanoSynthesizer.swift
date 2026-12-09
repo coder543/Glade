@@ -370,7 +370,7 @@ public struct MOSSNanoVoiceConditioning: Sendable {
 
   extension MOSSNanoSynthesizer: TTSBatchSessionBackend, TTSIncrementalUnitBackend {
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
-      .init(maximumBatchSize: 1, incrementalAudio: true)
+      .init(maximumBatchSize: 1, incrementalAudio: true, supportsSeed: true)
     }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
       try requests.enumerated().flatMap { index, request in

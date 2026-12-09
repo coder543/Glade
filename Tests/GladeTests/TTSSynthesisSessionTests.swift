@@ -137,6 +137,32 @@ struct TTSSynthesisSessionTests {
     (0..<count).map { TTSRequest(.text("Unit \($0).")) }
   }
 
+  @Test func declaredCapabilitiesRejectUnsupportedRequestFields() async throws {
+    // BatchTestSynthesizer declares no request-field support: setting
+    // voice, language, speed, seed, or phoneme input must fail up
+    // front with unsupportedInput instead of being silently ignored.
+    let session = TTSSynthesisSession(BatchTestSynthesizer())
+    for request in [
+      TTSRequest(.text("Hi."), voice: "someone"),
+      TTSRequest(.text("Hi."), language: GladeLanguage(identifier: "fr")!),
+      TTSRequest(.text("Hi."), speed: 2),
+      TTSRequest(.text("Hi."), seed: 7),
+      TTSRequest(.phonemes("həlˈoʊ")),
+    ] {
+      do {
+        _ = try await session.offline([request]) { _ in }
+        Issue.record("expected unsupportedInput, got success")
+      } catch let error as TTSError {
+        guard case .unsupportedInput = error else {
+          Issue.record("expected unsupportedInput, got \(error)")
+          throw error
+        }
+      }
+    }
+    // Session remains usable for plain requests afterwards.
+    #expect(try await session.offline(requests(1)) { _ in }.audioSeconds == 2)
+  }
+
   @Test func nativeBackendCannotSilentlySkipALaterRequest() async throws {
     let session = TTSSynthesisSession(NativeTestSynthesizer())
     await #expect(throws: TTSError.self) { try await session.offline(requests(2)) { _ in } }

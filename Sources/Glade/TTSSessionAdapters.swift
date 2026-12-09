@@ -62,7 +62,10 @@ enum TTSPhonemePlan {
 #if canImport(CoreAI)
   extension KokoroSynthesizer: TTSBatchSessionBackend {
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
-      TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize)
+      TTSSynthesisCapabilities(
+        maximumBatchSize: maximumBatchSize, supportsVoiceSelection: true,
+        supportsLanguageSelection: true, supportsSpeedControl: true, supportsSeed: true,
+        supportsPhonemeInput: true)
     }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
       return try TTSPhonemePlan.units(
@@ -115,7 +118,10 @@ enum TTSPhonemePlan {
   }
 
   extension ParadeeSynthesizer: TTSBatchSessionBackend {
-    package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities { TTSSynthesisCapabilities() }
+    package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
+      TTSSynthesisCapabilities(
+        supportsSpeedControl: true, supportsSeed: true, supportsPhonemeInput: true)
+    }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
       let frontend = try ensureTextFrontend()
       return try TTSPhonemePlan.units(
@@ -144,7 +150,9 @@ enum TTSPhonemePlan {
 
   extension PocketSynthesizer: TTSBatchSessionBackend, TTSIncrementalUnitBackend {
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
-      TTSSynthesisCapabilities(incrementalAudio: true)
+      TTSSynthesisCapabilities(
+        incrementalAudio: true, supportsVoiceSelection: true,
+        supportsLanguageSelection: true, supportsSeed: true)
     }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
       try requests.enumerated().flatMap { index, request in

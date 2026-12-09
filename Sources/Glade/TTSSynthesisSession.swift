@@ -25,16 +25,43 @@ public struct TTSSynthesisCapabilities: Sendable, Equatable {
   public let incrementalAudio: Bool
   public let overlapsGenerationAndRendering: Bool
   public let phaseBoundary: PhaseBoundary
+  /// Which `TTSRequest` fields this backend honors. A field set to
+  /// false is not silently ignored by the session: validation
+  /// throws `TTSError.unsupportedInput` before synthesis when a
+  /// request sets it (voice/language non-nil, speed != 1, seed !=
+  /// the default 42, phoneme input). Direct `synthesize(_:)` calls
+  /// keep each backend's own guards.
+  public let supportsVoiceSelection: Bool
+  public let supportsLanguageSelection: Bool
+  public let supportsSpeedControl: Bool
+  public let supportsSeed: Bool
+  public let supportsPhonemeInput: Bool
+  /// The session alignment pass accepts `spokenText` as source text
+  /// for word timings on every backend; direct `synthesize(_:)`
+  /// ignores it everywhere.
+  public let supportsSpokenText: Bool
 
   package init(
     maximumBatchSize: Int = 1, incrementalAudio: Bool = false,
     overlapsGenerationAndRendering: Bool = false,
-    phaseBoundary: PhaseBoundary = .utteranceBatch
+    phaseBoundary: PhaseBoundary = .utteranceBatch,
+    supportsVoiceSelection: Bool = false,
+    supportsLanguageSelection: Bool = false,
+    supportsSpeedControl: Bool = false,
+    supportsSeed: Bool = false,
+    supportsPhonemeInput: Bool = false,
+    supportsSpokenText: Bool = true
   ) {
     self.maximumBatchSize = maximumBatchSize
     self.incrementalAudio = incrementalAudio
     self.overlapsGenerationAndRendering = overlapsGenerationAndRendering
     self.phaseBoundary = phaseBoundary
+    self.supportsVoiceSelection = supportsVoiceSelection
+    self.supportsLanguageSelection = supportsLanguageSelection
+    self.supportsSpeedControl = supportsSpeedControl
+    self.supportsSeed = supportsSeed
+    self.supportsPhonemeInput = supportsPhonemeInput
+    self.supportsSpokenText = supportsSpokenText
   }
 }
 
@@ -123,7 +150,13 @@ public actor TTSSynthesisSession {
       if let batch = backend as? any TTSBatchSessionBackend {
         return batch.synthesisCapabilities
       }
-      return TTSSynthesisCapabilities()
+      // Backends that do not declare session capabilities keep the
+      // permissive legacy behavior: their own synthesize() guards
+      // decide field support. All of Glade's session backends
+      // declare accurate capabilities and get strict validation.
+      return TTSSynthesisCapabilities(
+        supportsVoiceSelection: true, supportsLanguageSelection: true,
+        supportsSpeedControl: true, supportsSeed: true, supportsPhonemeInput: true)
     }
   }
 
@@ -138,6 +171,7 @@ public actor TTSSynthesisSession {
     try begin(requests, execution: execution)
     let start = now()
     defer { busy = false }
+    try await validateRequestCapabilities(requests)
     let baseline = await (backend as? any TTSGenerationReporting)?.generationStatistics
     let requests = try await resolveLanguages(
       requests, checkSourceMapping: wordAlignment != nil && delivery == .sourceOrder)
@@ -181,6 +215,7 @@ public actor TTSSynthesisSession {
     try begin(requests, execution: execution)
     let start = now()
     defer { busy = false }
+    try await validateRequestCapabilities(requests)
     let baseline = await (backend as? any TTSGenerationReporting)?.generationStatistics
     let requests = try await resolveLanguages(requests, checkSourceMapping: wordAlignment != nil)
     if wordAlignment != nil, let validator = backend as? any TTSAlignmentValidating {
@@ -245,6 +280,33 @@ public actor TTSSynthesisSession {
   {
     guard let baseline, let reporter = backend as? any TTSGenerationReporting else { return nil }
     return await reporter.generationStatistics.since(baseline)
+  }
+
+  /// Up-front request-field validation against the backend's declared
+  /// capabilities, so unsupported controls fail with a named field
+  /// instead of being silently ignored (or failing mid-plan with a
+  /// backend-specific message). Direct `synthesize(_:)` is unaffected.
+  private func validateRequestCapabilities(_ requests: [TTSRequest]) async throws {
+    let capabilities = await capabilities
+    for request in requests {
+      if request.voice != nil, !capabilities.supportsVoiceSelection {
+        throw TTSError.unsupportedInput(
+          "This synthesizer does not accept voice selection; use its built-in or configured voice")
+      }
+      if request.language != nil, !capabilities.supportsLanguageSelection {
+        throw TTSError.unsupportedInput(
+          "This synthesizer does not accept a target language; it detects language from the text")
+      }
+      if request.speed != 1, !capabilities.supportsSpeedControl {
+        throw TTSError.unsupportedInput("This synthesizer does not support speed control")
+      }
+      if request.seed != 42, !capabilities.supportsSeed {
+        throw TTSError.unsupportedInput("This synthesizer does not support seed selection")
+      }
+      if case .phonemes = request.input, !capabilities.supportsPhonemeInput {
+        throw TTSError.unsupportedInput("This synthesizer requires text input, not phonemes")
+      }
+    }
   }
 
   private func resolveLanguages(

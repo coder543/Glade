@@ -141,7 +141,8 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   }
   package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(
-      maximumBatchSize: maximumBatchSize, incrementalAudio: true, phaseBoundary: .codecBlock)
+      maximumBatchSize: maximumBatchSize, incrementalAudio: true, phaseBoundary: .codecBlock,
+      supportsLanguageSelection: true, supportsSeed: true)
   }
   package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {
     try requests.enumerated().flatMap { index, request in

@@ -50,7 +50,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     private let compute: MOSSCodecComputePolicy
     private var conditioning: MingTTSVoiceConditioning?
     private let speaker: MingTTSSpeakerConditioning?
-    private let task: MingTTSTask
+    private nonisolated let task: MingTTSTask
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
     private let timing: (@Sendable (String, Double) -> Void)?
@@ -1112,7 +1112,11 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return GladeLanguage(identifier: MingText.isChinese(text) ? "zh" : "en")!
     }
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
-      TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize, incrementalAudio: true)
+      TTSSynthesisCapabilities(
+        maximumBatchSize: maximumBatchSize, incrementalAudio: true,
+        supportsVoiceSelection: true,
+        supportsLanguageSelection: { if case .dialect = task { false } else { true } }(),
+        supportsSeed: true)
     }
     package func runOffline(
       _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
