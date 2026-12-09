@@ -119,7 +119,10 @@ enum TTSPhonemePlan {
 
   extension ParadeeSynthesizer: TTSBatchSessionBackend {
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
+      // Voice/language are honored within the built-in American-English
+      // constraint; the plan guards reject anything else.
       TTSSynthesisCapabilities(
+        supportsVoiceSelection: true, supportsLanguageSelection: true,
         supportsSpeedControl: true, supportsSeed: true, supportsPhonemeInput: true)
     }
     package func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit] {

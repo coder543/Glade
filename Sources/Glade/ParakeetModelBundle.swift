@@ -153,7 +153,7 @@ public struct ParakeetModelBundle: Sendable {
           FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
         })
       else {
-        throw STTError.invalidBundle("unsupported external encoder weights")
+        throw STTError.unsupportedConfiguration("unsupported external encoder weights")
       }
     }
     guard
@@ -238,7 +238,7 @@ public struct ParakeetModelBundle: Sendable {
           FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
         })
       else {
-        throw STTError.invalidBundle("unsupported Parakeet Ultra speech head")
+        throw STTError.unsupportedConfiguration("unsupported Parakeet Ultra speech head")
       }
     }
   }

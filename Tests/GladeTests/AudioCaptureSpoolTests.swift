@@ -94,6 +94,27 @@ import Testing
     #expect(read.count == 8_000)
   }
 
+  @Test func snapshotBeyondCapturedAudioThrowsAndLeavesNoPartialFile() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent("spool-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let format = try #require(
+      AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+    let spool = try STTAudioCaptureSpool(directory: directory, sourceFormat: format)
+    try spool.append(sourceBuffer(format: format, seconds: Array(repeating: 0.2, count: 8_000)))
+    let destination = directory.appendingPathComponent("too-far.caf")
+    #expect(throws: STTError.self) {
+      try spool.snapshot(to: destination, throughSeconds: 5)
+    }
+    #expect(throws: STTError.self) {
+      try spool.snapshot(to: destination, fromSeconds: 5)
+    }
+    #expect(!FileManager.default.fileExists(atPath: destination.path))
+    var reader = spool.makeLiveReader()
+    #expect(throws: STTError.self) { try reader.readChunk(maxSeconds: .nan) }
+    #expect(try spool.readLiveChunk(startingAt: Int64.max, maxSamples: Int.max) == nil)
+  }
+
   @Test func spoolConvertsSourceRateOnAppend() throws {
     let directory = FileManager.default.temporaryDirectory
       .appendingPathComponent("spool-\(UUID())", isDirectory: true)

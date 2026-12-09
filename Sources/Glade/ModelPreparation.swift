@@ -170,7 +170,7 @@ extension GladeCatalogModel {
         component(in: directory, named: $0, configuration: .standard)
       }
     case .diarizer:
-      return try NemotronDiarizationModelBundle(directory: directory).modelNames.map {
+      return NemotronDiarizationModelBundle.preparationModelNames.map {
         component(in: directory, named: $0, configuration: .standard)
       }
     case .qwenAligner:

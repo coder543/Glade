@@ -462,7 +462,7 @@ extension GladeCatalogModel {
     }
     guard !files.isEmpty, required.isSubset(of: paths), !graphs.isEmpty,
       Set(graphFiles).isSubset(of: paths)
-    else { throw STTError.invalidInput("Incomplete model download inventory") }
+    else { throw STTError.unsupportedConfiguration("Incomplete model download inventory") }
     return GladeDownloadPlan(
       revision: sha, files: files.sorted { $0.bytes > $1.bytes })
   }

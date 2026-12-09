@@ -56,7 +56,7 @@ public struct MFAForcedAlignerBundle: Sendable {
         FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
       })
     else {
-      throw STTError.invalidBundle("unsupported or incomplete English MFA acoustic model")
+      throw STTError.unsupportedConfiguration("unsupported or incomplete English MFA acoustic model")
     }
     self.directory = directory
     self.maximumAudioSeconds = maximumAudioSeconds

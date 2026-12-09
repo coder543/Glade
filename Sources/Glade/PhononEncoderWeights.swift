@@ -11,7 +11,7 @@ enum PhononEncoderWeights {
   static func unpack(_ data: Data, rows: Int, columns: Int) throws -> [Float16] {
     guard (1...4096).contains(rows), (1...4096).contains(columns), rows * columns <= 4_194_304
     else {
-      throw STTError.invalidInput("invalid Phonon encoder dimensions")
+      throw STTError.invalidBundle("invalid Phonon encoder dimensions")
     }
     let rowBytes = (columns + 4) / 5
     let count = rows * columns

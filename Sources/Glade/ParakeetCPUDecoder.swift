@@ -111,7 +111,7 @@ struct ParakeetCPUDecoder: Sendable {
     guard (1...32).contains(batch),
       inputs.allSatisfy({ $0.frames <= $0.capacity && $0.encoded.count == 640 * $0.capacity })
     else {
-      throw STTError.invalidInput("invalid Parakeet decoder batch")
+      throw STTError.stageFailed("Parakeet CPU decoder", "invalid decoder batch")
     }
     var h0 = [Float](repeating: 0, count: batch * 640)
     var h1 = h0

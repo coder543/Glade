@@ -55,7 +55,12 @@ public struct NemotronDiarizationModelBundle: Sendable {
     updateFrames = m.cache_update_frames
   }
 
-  public var modelNames: [String] { ["embedding", "encoder"] }
+  public var modelNames: [String] { Self.preparationModelNames }
+
+  /// Graph asset names every diarization bundle carries, available
+  /// without loading bundle metadata (preparation inventories are
+  /// enumerated before bundles are downloaded).
+  public static let preparationModelNames = ["embedding", "encoder"]
   public var modelFiles: [String] {
     ["metadata.json", "silence.f32", "mel-filter.f32", "window.f32"]
       + modelNames.flatMap { name in

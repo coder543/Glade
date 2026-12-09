@@ -317,7 +317,7 @@ struct STTAlignmentWindow {
       }),
       zip(words, words.dropFirst()).allSatisfy({ $0.startSeconds <= $1.startSeconds })
     else {
-      throw STTError.invalidInput("long alignment segments require valid native word bounds")
+      throw STTError.stageFailed("word alignment", "long alignment segments require valid native word bounds")
     }
     var result: [Self] = []
     var first = 0

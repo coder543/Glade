@@ -282,7 +282,7 @@ public actor STTRecordingTranscriber {
     guard let modelDirectory else { return nil }
     #if canImport(CoreAI)
       guard let directory = SileroVAD.recordingDirectory(for: modelDirectory) else {
-        throw STTError.invalidBundle("Install Silero VAD for this speech model")
+        throw STTError.unsupportedConfiguration("Install Silero VAD for this speech model")
       }
       return try SileroVAD(directory: directory)
     #else

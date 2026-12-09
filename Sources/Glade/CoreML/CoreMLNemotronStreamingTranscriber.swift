@@ -606,7 +606,7 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
   {
     try Task.checkCancellation()
     guard Set(inputs.keys) == Set(inputShapes.keys) else {
-      throw STTError.unsupportedConfiguration("Core ML streaming input features \(name)")
+      throw STTError.stageFailed("Core ML streaming", "unexpected input features \(name)")
     }
     for (key, tensor) in inputs {
       guard tensor.shape == inputShapes[key] else {
@@ -620,7 +620,7 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
       name.hasPrefix("subsampling") ? "subsampling" : name,
       ProcessInfo.processInfo.systemUptime - start)
     guard result.featureNames == Set(outputShapes.keys) else {
-      throw STTError.unsupportedConfiguration("Core ML streaming output features \(name)")
+      throw STTError.stageFailed("Core ML streaming", "unexpected output features \(name)")
     }
     var outputs: [String: CoreMLStreamingTensor] = [:]
     for (key, shape) in outputShapes {

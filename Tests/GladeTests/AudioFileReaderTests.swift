@@ -67,6 +67,17 @@ import Testing
     #expect(head.allSatisfy { abs($0) < 0.001 })
   }
 
+  @Test func seekClampsHugeFinitePositionsWithoutTrapping() throws {
+    let url = try fixture()
+    defer { try? FileManager.default.removeItem(at: url) }
+    let reader = try STTAudioFileReader(url: url)
+    try reader.seek(toSeconds: 1e300)
+    #expect(try reader.read() == nil)
+    try reader.seek(toSeconds: -1e300)
+    let head = try #require(try reader.read(seconds: 0.25))
+    #expect(head.allSatisfy { abs($0) < 0.001 })
+  }
+
   @Test func seekRejectsNonFinitePositions() throws {
     let url = try fixture()
     defer { try? FileManager.default.removeItem(at: url) }

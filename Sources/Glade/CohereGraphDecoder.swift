@@ -410,8 +410,13 @@
       _ inputs: [CohereEncodedChunk], weights: CohereCPUDecoder, language: String,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) async throws -> [[Int]] {
-      guard (1...128).contains(inputs.count),
-        let prompt = weights.prompts[language],
+      guard (1...128).contains(inputs.count) else {
+        throw STTError.invalidInput("invalid Cohere encoded chunk batch")
+      }
+      guard let prompt = weights.prompts[language] else {
+        throw STTError.unsupportedLanguage("unsupported Cohere decoder language \(language)")
+      }
+      guard
         inputs.allSatisfy({ chunk in
           chunk.frames > 0 && chunk.frames <= chunk.capacity && chunk.capacity <= 448
             && chunk.frames <= config.frames && chunk.sampleCount > 0

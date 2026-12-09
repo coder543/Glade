@@ -64,6 +64,10 @@ public struct AppleSpeechUpdate: Sendable {
 final class AppleSpeechSessionCore: @unchecked Sendable {
   private let language: GladeLanguage
   private let timed: Bool
+  /// Seconds already covered by preserved segments (suspend/resume):
+  /// new-session result ranges restart near zero and are shifted by
+  /// this offset so preserved and resumed timings stay monotonic.
+  private let timelineOffset: Double
   private let retention: AppleSpeechModelRetention
   private let assetPolicy: AppleSpeechAssetPolicy
 
@@ -83,6 +87,7 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     var partialWordTimings: [STTWordTiming] = []
     var audioEndSeconds: Double = 0
     var resultError: Error?
+    var finalized = false
     var onUpdate: (@Sendable (AppleSpeechUpdate) async -> Void)?
   }
   private let state: Mutex<State>
@@ -90,10 +95,12 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
   init(
     language: GladeLanguage, timed: Bool, retention: AppleSpeechModelRetention,
     assetPolicy: AppleSpeechAssetPolicy,
-    seedCommittedText: String = "", seedFinalWordTimings: [STTWordTiming] = []
+    seedCommittedText: String = "", seedFinalWordTimings: [STTWordTiming] = [],
+    timelineOffset: Double = 0
   ) {
     self.language = language
     self.timed = timed
+    self.timelineOffset = timelineOffset
     self.retention = retention
     self.assetPolicy = assetPolicy
     state = Mutex(
@@ -189,10 +196,15 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     let text = String(result.text.characters)
     let start = result.range.start.seconds
     let end = result.range.end.seconds
-    let words = timed ? Self.wordTimings(text: result.text, start: start, end: end) : []
+    let words =
+      timed
+      ? Self.wordTimings(text: result.text, start: start + timelineOffset, end: end + timelineOffset)
+      : []
     state.withLock { state in
       if result.isFinal {
-        if !state.committedText.isEmpty, !state.committedText.hasSuffix(" ") {
+        if !state.committedText.isEmpty, !state.committedText.hasSuffix(" "),
+          !text.hasPrefix(" ")
+        {
           state.committedText += " "
         }
         state.committedText += text
@@ -203,9 +215,9 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
         state.volatileText = text
         state.partialWordTimings = words
       }
-      state.audioEndSeconds = end
+      state.audioEndSeconds = end + timelineOffset
     }
-    let update = snapshot(isFinal: result.isFinal)
+    let update = snapshot(isFinal: false)
     if let onUpdate { await onUpdate(update) }
   }
 
@@ -221,7 +233,9 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
         standardFormatWithSampleRate: 16_000, channels: 1),
       let buffer = AVAudioPCMBuffer(
         pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
-    else { return }
+    else {
+      throw STTError.stageFailed("Apple Speech", "could not allocate audio buffer")
+    }
     buffer.frameLength = buffer.frameCapacity
     samples.withUnsafeBufferPointer {
       buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count)
@@ -246,6 +260,7 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
   /// Flush and finalize the current analyzer segment. The accumulated
   /// committed text/timings remain available via `snapshot(isFinal: true)`.
   func finish() async throws {
+    if state.withLock({ $0.finalized }) { return }
     let (analyzer, converter) = (self.analyzer, self.converter)
     guard let analyzer, let converter else {
       throw STTError.invalidState("Apple Speech session is not prepared")
@@ -261,8 +276,14 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       task?.cancel()
       _ = try? await task?.value
     }
+    state.withLock { $0.finalized = true }
     try Task.checkCancellation()
-    try throwIfResultFailed()
+    do {
+      try throwIfResultFailed()
+    } catch is CancellationError where end == nil {
+      // Cancelling the idle results task above can latch its own
+      // CancellationError; an empty finish is not a failure.
+    }
   }
 
   func cancel() async {
@@ -291,14 +312,16 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       if let low = ranges.map({ $0.start.seconds }).min(),
         let high = ranges.map({ $0.end.seconds }).max()
       {
+        let wordStart = max(0, low)
         return STTWordTiming(
-          text: String(piece), startSeconds: max(0, low), endSeconds: max(low, high),
+          text: String(piece), startSeconds: wordStart, endSeconds: max(wordStart, high),
           isEstimated: false)
       }
+      let estimatedStart = max(0, start + Double(index) * duration)
       return STTWordTiming(
         text: String(piece),
-        startSeconds: start + Double(index) * duration,
-        endSeconds: start + Double(index + 1) * duration,
+        startSeconds: estimatedStart,
+        endSeconds: max(estimatedStart, start + Double(index + 1) * duration),
         isEstimated: true)
     }
   }
@@ -307,6 +330,13 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
 /// Live streaming Apple Speech transcription. `process(policy:)`
 /// ignores the preview policy (Apple exposes a single volatile/final
 /// result stream); `onUpdate` mirrors every analyzer result.
+///
+/// Callbacks run on the analyzer's results task: they must not
+/// synchronously await `finish()`/`suspend()`/`reset()`/`unload()`
+/// on this transcriber (that deadlocks against the awaiting results
+/// task) — schedule lifecycle calls asynchronously instead. The
+/// value returned by `process` can lag the latest result by one
+/// chunk; callbacks are the authoritative update stream.
 public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> {
   private let language: GladeLanguage
   private let timed: Bool
@@ -315,6 +345,8 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
   private var core: AppleSpeechSessionCore?
   private var preservedCommittedText = ""
   private var preservedWordTimings: [STTWordTiming] = []
+  private var preservedTimelineOffset: Double = 0
+  private var finalSnapshot: AppleSpeechUpdate?
   private var finished = false
   private var busy = false
 
@@ -333,8 +365,22 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
     try requireIdle(&busy, STTError.busy)
     busy = true
     defer { busy = false }
+    if finished, core != nil { await preserveCurrent() }
     guard core == nil else { return }
     try await prepareLocked()
+  }
+
+  /// Snapshot the current segment's committed state for reseeding a
+  /// future session, then tear the session down.
+  private func preserveCurrent() async {
+    guard let core else { return }
+    let snapshot = core.snapshot(isFinal: true)
+    preservedCommittedText = snapshot.committedText
+    preservedWordTimings = snapshot.wordTimings
+    preservedTimelineOffset = snapshot.audioEndSeconds
+    await core.cancel()
+    self.core = nil
+    finished = true
   }
 
   public func process(
@@ -360,22 +406,32 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
   private func prepareLocked() async throws {
     let session = AppleSpeechSessionCore(
       language: language, timed: timed, retention: retention, assetPolicy: assetPolicy,
-      seedCommittedText: preservedCommittedText, seedFinalWordTimings: preservedWordTimings)
-    try await session.prepare()
+      seedCommittedText: preservedCommittedText, seedFinalWordTimings: preservedWordTimings,
+      timelineOffset: preservedTimelineOffset)
+    do {
+      try await session.prepare()
+    } catch {
+      await session.cancel()
+      throw error
+    }
     core = session
     finished = false
+    finalSnapshot = nil
   }
 
   public func finish() async throws -> AppleSpeechUpdate {
     try requireIdle(&busy, STTError.busy)
     busy = true
     defer { busy = false }
+    if let finalSnapshot { return finalSnapshot }
     guard let core else {
       throw STTError.invalidState("Apple Speech session is not prepared")
     }
     try await core.finish()
     finished = true
-    return core.snapshot(isFinal: true)
+    let snapshot = core.snapshot(isFinal: true)
+    finalSnapshot = snapshot
+    return snapshot
   }
 
   public func reset() async throws {
@@ -393,12 +449,7 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
     defer { busy = false }
     guard let core else { return }
     try await core.finish()
-    let snapshot = core.snapshot(isFinal: true)
-    preservedCommittedText = snapshot.committedText
-    preservedWordTimings = snapshot.wordTimings
-    await core.cancel()
-    self.core = nil
-    finished = true
+    await preserveCurrent()
   }
 
   public func unload() async throws {
@@ -412,9 +463,11 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
     if let core { await core.cancel() }
     core = nil
     finished = false
+    finalSnapshot = nil
     if clearPreserved {
       preservedCommittedText = ""
       preservedWordTimings = []
+      preservedTimelineOffset = 0
     }
   }
 }
@@ -449,7 +502,12 @@ public actor AppleSpeechTranscriber: STTTranscribing {
     busy = true
     defer { busy = false }
     let session = makeCore()
-    try await session.prepare()
+    do {
+      try await session.prepare()
+    } catch {
+      await session.cancel()
+      throw error
+    }
     await session.cancel()
   }
 
@@ -464,13 +522,18 @@ public actor AppleSpeechTranscriber: STTTranscribing {
     busy = true
     defer { busy = false }
     let session = makeCore()
-    try await session.prepare()
-    for start in stride(from: 0, to: pcm.count, by: 16_000) {
-      try Task.checkCancellation()
-      let end = min(start + 16_000, pcm.count)
-      try await session.process(samples: Array(pcm.samples[start..<end]))
+    do {
+      try await session.prepare()
+      for start in stride(from: 0, to: pcm.count, by: 16_000) {
+        try Task.checkCancellation()
+        let end = min(start + 16_000, pcm.count)
+        try await session.process(samples: Array(pcm.samples[start..<end]))
+      }
+      try await session.finish()
+    } catch {
+      await session.cancel()
+      throw error
     }
-    try await session.finish()
     let update = session.snapshot(isFinal: true)
     await session.cancel()
     return STTTranscript(

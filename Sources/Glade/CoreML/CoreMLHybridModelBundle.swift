@@ -48,7 +48,7 @@ public struct CoreMLHybridModelBundle: Sendable {
         "vocabulary.json", "decoder.f32", "decoder.json", "window.f32", "mel-filter.f32",
       ]).allSatisfy({ FileManager.default.fileExists(atPath: directory.appending(path: $0).path) })
     else {
-      throw STTError.invalidBundle("Unsupported or incomplete Core ML 110M bundle")
+      throw STTError.unsupportedConfiguration("Unsupported or incomplete Core ML 110M bundle")
     }
     self.directory = directory
     frames = 192

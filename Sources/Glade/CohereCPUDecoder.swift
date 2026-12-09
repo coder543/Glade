@@ -126,13 +126,22 @@ struct CohereCPUDecoder: Sendable {
 
   func decode(_ inputs: [Input], language: String) throws -> [[Int]] {
     let batch = inputs.count
-    guard includesDecoder, (1...32).contains(batch), let prompt = prompts[language],
+    guard includesDecoder else {
+      throw STTError.unsupportedConfiguration("Cohere CPU decoder weights are not loaded")
+    }
+    guard (1...32).contains(batch) else {
+      throw STTError.invalidInput("invalid Cohere decoder batch")
+    }
+    guard let prompt = prompts[language] else {
+      throw STTError.unsupportedLanguage("unsupported Cohere decoder language \(language)")
+    }
+    guard
       inputs.allSatisfy({
         $0.frames > 0 && $0.frames <= $0.capacity && $0.capacity <= 448
           && $0.values.count == $0.capacity * 1024 && $0.values.allSatisfy(\.isFinite)
       })
     else {
-      throw STTError.invalidBundle("invalid Cohere decoder input or language")
+      throw STTError.invalidInput("invalid Cohere decoder input")
     }
     let offsets = inputs.reduce(into: [0]) { $0.append($0.last! + $1.frames) }
     let total = offsets.last!

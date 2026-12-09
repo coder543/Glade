@@ -31,7 +31,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   TTSSourceAlignmentResolving, TTSGenerationReporting
 {
   public let bundle: MingTinyModelBundle
-  private let task: MingTinyTask
+  private nonisolated let task: MingTinyTask
   private let references: [MingTinyVoiceReference]
   private let prompt: MingTinyPrompt
   private let audio: MingTinyAudio
@@ -411,7 +411,9 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   }
   package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(
-      incrementalAudio: true, supportsLanguageSelection: true, supportsSeed: true)
+      incrementalAudio: true,
+      supportsLanguageSelection: { switch task { case .speech, .paralinguistic: true; default: false } }(),
+      supportsSeed: true)
   }
   package func runOffline(
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,

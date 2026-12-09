@@ -66,8 +66,11 @@ public final class STTAudioFileReader {
   /// the converter so no priming/delayed samples from the previous
   /// position leak into the next read. Clears the EOF latch.
   public func seek(toFrame frame: Int64) throws {
+    // Recreate first: a failure here leaves position and converter
+    // consistent with each other instead of half-seeked.
+    let newConverter = try makeConverter()
     file.framePosition = min(max(frame, 0), file.length)
-    converter = try makeConverter()
+    converter = newConverter
     ended = false
   }
 
@@ -76,7 +79,14 @@ public final class STTAudioFileReader {
     guard seconds.isFinite else {
       throw STTError.invalidInput("seek position must be finite")
     }
-    try seek(toFrame: Int64(seconds * file.processingFormat.sampleRate))
+    let rate = file.processingFormat.sampleRate
+    if seconds <= 0 {
+      try seek(toFrame: 0)
+    } else if seconds >= Double(file.length) / rate {
+      try seek(toFrame: file.length)
+    } else {
+      try seek(toFrame: Int64(seconds * rate))
+    }
   }
 
   /// Reposition to the start of the file.

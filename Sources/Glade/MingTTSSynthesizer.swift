@@ -1114,7 +1114,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
       TTSSynthesisCapabilities(
         maximumBatchSize: maximumBatchSize, incrementalAudio: true,
-        supportsVoiceSelection: true,
+        supportsVoiceSelection: { switch task { case .speech, .voice: true; default: false } }(),
         supportsLanguageSelection: { if case .dialect = task { false } else { true } }(),
         supportsSeed: true)
     }

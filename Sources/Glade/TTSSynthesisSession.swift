@@ -306,6 +306,10 @@ public actor TTSSynthesisSession {
       if case .phonemes = request.input, !capabilities.supportsPhonemeInput {
         throw TTSError.unsupportedInput("This synthesizer requires text input, not phonemes")
       }
+      if request.spokenText != nil, !capabilities.supportsSpokenText {
+        throw TTSError.unsupportedInput(
+          "This synthesizer does not accept spoken-text alignment overrides")
+      }
     }
   }
 
