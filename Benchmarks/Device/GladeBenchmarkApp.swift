@@ -27,6 +27,10 @@ import os
   var body: some Scene {
     WindowGroup {
       ScrollView {
+        if let modelTitle = DeviceBenchmark.modelTitle {
+          Text("Model: \(modelTitle)").font(.headline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         Text(display.text).font(.system(.body, design: .monospaced))
           #if os(iOS)
             .textSelection(.enabled)
@@ -103,7 +107,8 @@ import os
           return
         }
         hasStarted = true
-        display.text = "Preparing benchmark model…"
+        display.text =
+          "Preparing benchmark model: \(DeviceBenchmark.modelTitle ?? "unknown")…"
         let screenSleep = ScreenSleepService()
         screenSleep.setScreenSleepDisabled(true)
         defer { screenSleep.setScreenSleepDisabled(false) }
@@ -441,6 +446,14 @@ enum DeviceBenchmark {
     var minimumAvailable = UInt64.max
   }
   static let signposter = OSSignposter(subsystem: "Glade", category: "DeviceBenchmark")
+  /// Human-visible name of the model this launch is benchmarking, for the
+  /// persistent UI header and log banners. Nil for plan/queue launches,
+  /// whose jobs name their own models.
+  static var modelTitle: String? {
+    option("--model") ?? option("--group-model") ?? option("--mfa-model")
+      ?? option("--coreml-hybrid") ?? option("--probe-asset") ?? option("--llm-model")
+      ?? option("--cache-probe") ?? option("--tts-family")
+  }
   static func option(_ key: String) -> String? {
     let args = arguments
     guard let index = args.firstIndex(of: key), index + 1 < args.count else { return nil }
@@ -696,6 +709,9 @@ enum DeviceBenchmark {
         with: Data(contentsOf: modelDirectory.appendingPathComponent("metadata.json")))
         as? [String: Any]
     let format = metadata?["format"] as? String
+    print(
+      "=== Benchmark model: \(modelName) format: \(format ?? "unknown") audio: \(audioName) ===")
+    await progress("Benchmark model: \(modelName) (\(format ?? "unknown"))")
     if option("--qwen-decoder") != nil, format != "qwen3-asr-coreai-v1" {
       throw STTError.invalidBundle("Decoder placement override requires Qwen3-ASR")
     }

@@ -218,6 +218,8 @@ def main():
         p.error('--two-pass needs --runs 1 and --vad, without --trace or --prepare-only')
     assert not args.trace or (args.trace.suffix == '.trace' and not args.trace.exists())
     args.output.mkdir(parents=True, exist_ok=False)
+    print(f"=== Model: {args.model}  audio: {args.audio}  runs: {args.runs}  "
+          f"device: {args.device} ===", flush=True)
     remote = f'benchmark-{uuid.uuid4().hex}.json'
     command = ['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', args.device,
                '--terminate-existing', '--console', '--environment-variables', '{"STTCOREAI_BENCHMARK":"1"}',
