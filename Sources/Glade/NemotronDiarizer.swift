@@ -1,5 +1,13 @@
 import Foundation
 
+extension NemotronDiarizationModelBundle {
+  #if canImport(CoreAI)
+    public func makeDiarizer() throws -> NemotronDiarizer {
+      try NemotronDiarizer(bundle: self)
+    }
+  #endif
+}
+
 /// Pass these updates to `STTSpeakerActivityTimeline`, then use
 /// `STTSpeakerAttribution` to map aligned word spans to speaker slots.
 public struct NemotronDiarizationUpdate: Sendable, Encodable {
@@ -22,7 +30,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
 
   /// Stateful arrival-order diarization. `process` accepts arbitrary consecutive
   /// PCM blocks. `finish` scores the final look-ahead and partial feature stack.
-  public actor NemotronDiarizer {
+  public actor NemotronDiarizer: STTDiarizing {
     public let bundle: NemotronDiarizationModelBundle
     private var frontend: NemotronFeatures
     private var cache: NemotronDiarizationCache
@@ -92,12 +100,16 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
       failed = false
     }
 
-    /// Release graph functions and recording state between independent runs.
+    /// Releases graph functions. Frontend, cache, and pending state survive
+    /// until `reset()` (matching the CoreML diarizer); use `reset()` between
+    /// independent runs.
     public func unload() async throws {
-      try await reset()
+      guard !busy else { throw STTError.busy }
       embedding = nil
       encoder = nil
     }
+
+    public func suspend() async throws { try await unload() }
 
     public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
       guard !busy else { throw STTError.busy }

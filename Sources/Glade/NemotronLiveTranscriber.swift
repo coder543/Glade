@@ -3,7 +3,7 @@
 
   /// Selects the requested live preview supported by the installed bundle. Existing
   /// single-mode weights remain usable. Final output always comes from quality.
-  public actor NemotronLiveTranscriber {
+  public actor NemotronLiveTranscriber: STTLiveTranscribing {
     private let single: NemotronStreamingTranscriber?
     private let dual: NemotronDualPreviewTranscriber?
     public nonisolated let usesLowLatencyPreview: Bool
@@ -35,6 +35,9 @@
     }
     public func unload() async throws {
       if let dual { try await dual.unload() } else { try await single!.unload() }
+    }
+    public func suspend() async throws {
+      if let dual { try await dual.suspend() } else { try await single!.suspend() }
     }
     @discardableResult
     public func process(

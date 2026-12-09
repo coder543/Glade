@@ -320,7 +320,7 @@ extension GladeCatalogModel {
       at directory: URL, locale: Locale? = nil,
       wordTimings: STTWordTimingPolicy = .notRequested,
       lowLatencyPreview: Bool = true
-    ) throws -> NemotronLiveTranscriber {
+    ) throws -> any STTLiveTranscribing<NemotronStreamingUpdate> {
       guard family == .nemotron else {
         throw STTError.invalidBundle("This model requires an offline speech session")
       }
@@ -331,11 +331,76 @@ extension GladeCatalogModel {
     }
   #endif
 
+  /// Every runtime file this catalog entry requires under `directory`,
+  /// generalized to non-ASR families (Silero, diarization, aligners)
+  /// whose bundles publish their own file lists.
+  public func files(at directory: URL) throws -> [String] {
+    switch family {
+    case .silero:
+      return [
+        "metadata.json", "silero.aimodel/main.mlirb", "silero.aimodel/main.hash",
+        "silero.aimodel/metadata.json",
+      ]
+    case .diarizer:
+      return try NemotronDiarizationModelBundle(directory: directory).modelFiles
+    case .mfa:
+      return MFAForcedAlignerBundle.requiredFiles
+    case .qwenAligner:
+      return try QwenForcedAlignerBundle(directory: directory).modelFiles
+    default:
+      return try speechModelFiles(at: directory)
+    }
+  }
+
+  #if canImport(CoreAI)
+    /// Creates the Silero VAD for this catalog model.
+    public func makeVAD(
+      at directory: URL, computePolicy: SileroVAD.ComputePolicy = .cpu
+    ) throws -> any VoiceActivityDetecting {
+      guard family == .silero else {
+        throw STTError.invalidBundle("This catalog entry is not a VAD model")
+      }
+      return try SileroVAD(directory: directory, computePolicy: computePolicy)
+    }
+
+    /// Creates the diarizer for this catalog model.
+    public func makeDiarizer(at directory: URL) throws -> any STTDiarizing {
+      guard family == .diarizer else {
+        throw STTError.invalidBundle("This catalog entry is not a diarization model")
+      }
+      return try NemotronDiarizer(bundle: NemotronDiarizationModelBundle(directory: directory))
+    }
+  #endif
+
+  /// Creates the forced aligner for this catalog model (MFA, Qwen, or
+  /// Cohere's native alignment runtime where the bundle provides one).
+  public func makeForcedAligner(at directory: URL) throws -> any STTForcedAligning {
+    switch family {
+    case .mfa:
+      return MFAForcedAligner(bundle: try MFAForcedAlignerBundle(directory: directory))
+    case .qwenAligner:
+      return try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
+    case .cohere:
+      return try cohereBundle(at: directory).makeForcedAligner()
+    default:
+      throw STTError.invalidBundle("This catalog entry has no forced aligner")
+    }
+  }
+
+  /// Live word aligner backed by this catalog model's forced aligner.
+  public func makeLiveWordAligner(
+    at directory: URL, language: String = "en", windowSeconds: Double = 8
+  ) throws -> STTLiveWordAligner {
+    try STTLiveWordAligner(
+      aligner: makeForcedAligner(at: directory), language: language,
+      windowSeconds: windowSeconds)
+  }
+
   /// Verifies every runtime file the bundle declares is present under
   /// `directory`. Strict validation additionally requires regular,
   /// non-symlink files with nonzero size.
   public func validate(at directory: URL, strict: Bool = false) throws {
-    for file in try speechModelFiles(at: directory) {
+    for file in try files(at: directory) {
       let url = directory.appending(path: file)
       if strict {
         let value = try url.resourceValues(forKeys: [
@@ -356,7 +421,7 @@ extension GladeCatalogModel {
 
   /// Top-level runtime roots (model names) for update checks.
   public func runtimeRoots(at directory: URL) throws -> Set<String> {
-    Set(try speechModelFiles(at: directory).map { String($0.split(separator: "/")[0]) })
+    Set(try files(at: directory).map { String($0.split(separator: "/")[0]) })
   }
 
   public func warnsOnMissingANE(assetName: String) -> Bool {

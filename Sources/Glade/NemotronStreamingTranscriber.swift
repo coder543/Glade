@@ -32,7 +32,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
   /// prefer ANE; decoder placement comes from the separately qualified bundle.
   /// ANE predictor/joint graphs and an Accelerate CPU comparison are supported. Call reset
   /// between recordings, never between updates of one recording.
-  public actor NemotronStreamingTranscriber {
+  public actor NemotronStreamingTranscriber: STTLiveTranscribing {
     public let bundle: NemotronModelBundle
     private let geometry: NemotronStreamingGeometry
     private var features: NemotronFeatures
@@ -206,31 +206,54 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       }
     }
 
+    /// Releases loaded graphs while preserving stream state; prepare()
+    /// reloads them and streaming resumes where it left off.
+    public func suspend() async throws {
+      guard !busy else { throw STTError.busy }
+      busy = true
+      defer { busy = false }
+      try await releaseGraphs()
+    }
+
+    private func releaseGraphs() async throws {
+      encoder = nil
+      firstFunction = nil
+      nextFunction = nil
+      spareKeys = nil
+      spareValues = nil
+      spareConvolutions = nil
+      encodedBuffer = nil
+      try await aneDecoder?.unload()
+    }
+
     public func unload() async throws {
       guard !busy else {
         throw STTError.busy
       }
       busy = true
       defer { busy = false }
-      encoder = nil
-      firstFunction = nil
-      nextFunction = nil
+      try await releaseGraphs()
       keys = nil
       values = nil
       convolutions = nil
       subsamplingCaches.removeAll()
-      spareKeys = nil
-      spareValues = nil
-      spareConvolutions = nil
-      encodedBuffer = nil
       pendingMel.removeAll()
       features.reset()
       decoder?.reset()
-      try await aneDecoder?.unload()
       updates = 0
       positionsProcessed = 0
       ended = false
       failed = false
+    }
+
+    public func process(
+      pcm: [Float], policy: NemotronPreviewPolicy,
+      onUpdate: (@Sendable (NemotronStreamingUpdate) async -> Void)?
+    ) async throws -> NemotronStreamingUpdate {
+      // Single-mode stream: preview policy does not apply.
+      let update = try await process(pcm: pcm)
+      await onUpdate?(update)
+      return update
     }
 
     public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {

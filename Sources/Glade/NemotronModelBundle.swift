@@ -171,7 +171,7 @@ public struct NemotronModelBundle: Sendable {
       locale: Locale? = nil,
       wordTimings: STTWordTimingPolicy = .notRequested,
       lowLatencyPreview: Bool = true
-    ) throws -> NemotronLiveTranscriber {
+    ) throws -> any STTLiveTranscribing<NemotronStreamingUpdate> {
       let language: String
       if promptDictionary.isEmpty, numberOfPrompts == 0 {
         // Single-language bundles carry no language prompts; the locale

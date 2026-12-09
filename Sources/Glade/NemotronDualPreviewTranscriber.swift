@@ -13,7 +13,7 @@
   /// Experimental dual-context streaming. The authoritative stream is independent
   /// of speculation; its state is copied only in the quality-to-preview direction.
   /// Calls and callbacks are ordered. Callers select catchUp while replaying audio.
-  public actor NemotronDualPreviewTranscriber {
+  public actor NemotronDualPreviewTranscriber: STTLiveTranscribing {
     private let quality: NemotronStreamingTranscriber
     private let preview: NemotronStreamingTranscriber
     private let punctuation: NemotronPreviewPunctuation
@@ -72,6 +72,16 @@
       failed = false
       ended = false
       finalResult = nil
+    }
+
+    /// Releases both streams' graphs while preserving cadence and
+    /// branch state; prepare() reloads and streaming resumes.
+    public func suspend() async throws {
+      guard !busy else { throw STTError.busy }
+      busy = true
+      defer { busy = false }
+      try await quality.suspend()
+      try await preview.suspend()
     }
 
     public func unload() async throws {

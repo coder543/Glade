@@ -3,7 +3,7 @@ import Foundation
 
 /// Public Core ML backend for the qualified English 1.12-s tier.
 /// All streaming caches persist across updates; graph cuts only bound weights.
-public actor CoreMLNemotronStreamingTranscriber {
+public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
   private struct Metadata: Decodable {
     let format, repository, revision, precision, decoder_backend: String
     let chunk_milliseconds, query_positions, history_positions, cache_history_positions: Int
@@ -276,6 +276,16 @@ public actor CoreMLNemotronStreamingTranscriber {
     subsampling = nextSubsampling
     resident.removeAll()
     prepared = false
+  }
+
+  public func process(
+    pcm: [Float], policy: NemotronPreviewPolicy,
+    onUpdate: (@Sendable (NemotronStreamingUpdate) async -> Void)?
+  ) async throws -> NemotronStreamingUpdate {
+    // Single-mode stream: preview policy does not apply.
+    let update = try await process(pcm: pcm)
+    await onUpdate?(update)
+    return update
   }
 
   public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {

@@ -3,7 +3,7 @@ import Foundation
 
 /// Public Core ML backend with the qualified source frontend
 /// and arrival-order speaker cache. The graph is independent of Core AI assets.
-public actor CoreMLNemotronDiarizer {
+public actor CoreMLNemotronDiarizer: STTDiarizing {
   private struct Bundle: Decodable, Sendable {
     let format, repository, revision, profile, precision: String
     let chunk_frames, right_context_frames, speaker_cache_frames, fifo_frames,
@@ -145,6 +145,8 @@ public actor CoreMLNemotronDiarizer {
     guard !busy else { throw STTError.busy }
     graphs = nil
   }
+
+  public func suspend() async throws { try await unload() }
 
   public func reset() async throws {
     guard !busy else { throw STTError.busy }
