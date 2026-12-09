@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Glade
 import MLX
 
 package enum MingTinyLanguageError: Error, LocalizedError {
@@ -42,32 +43,6 @@ package struct MingTinyLanguageConfiguration: Codable, Sendable {
   }
 }
 
-/// An MLX pointer initializer may copy and invoke its finalizer immediately
-/// when Metal cannot wrap a file mapping. Detect that case instead of silently
-/// keeping both a file mapping and an eager copy of the model.
-private final class MingTinyMappingLifetime: @unchecked Sendable {
-  private let lock = NSLock()
-  private let pointer: UnsafeMutableRawPointer
-  private let length: Int
-  private var released = false
-
-  init(pointer: UnsafeMutableRawPointer, length: Int) {
-    self.pointer = pointer
-    self.length = length
-  }
-
-  var isReleased: Bool { lock.withLock { released } }
-
-  func release() {
-    lock.withLock {
-      guard !released else { return }
-      released = true
-      _ = munmap(pointer, length)
-    }
-  }
-
-  deinit { release() }
-}
 
 /// Read-only, page-aligned model data. These counts describe mapped bytes,
 /// not resident memory; no inference tensors or global MLX caches are retained.
@@ -272,7 +247,7 @@ package struct MingTinyMappedWeights {
     else {
       throw MingTinyLanguageError.invalidBundle("cannot map tensor \(name)")
     }
-    let lifetime = MingTinyMappingLifetime(pointer: pointer, length: length)
+    let lifetime = MappingLifetime(pointer: pointer, length: length)
     let allocation = MLXArray(rawPointer: pointer, [length / dtype.size], dtype: dtype) {
       lifetime.release()
     }
