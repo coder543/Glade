@@ -310,7 +310,10 @@ struct STTAlignmentWindow {
     -> [Self]
   {
     let duration = Double(sampleCount) / 16000
-    guard maximumSeconds.isFinite, maximumSeconds > 1, !words.isEmpty,
+    guard maximumSeconds.isFinite, maximumSeconds > 1 else {
+      throw STTError.invalidInput("word alignment window must be finite and greater than 1s")
+    }
+    guard !words.isEmpty,
       words.allSatisfy({
         !$0.text.isEmpty && $0.startSeconds.isFinite && $0.endSeconds.isFinite
           && $0.startSeconds >= 0 && $0.endSeconds >= $0.startSeconds && $0.endSeconds <= duration

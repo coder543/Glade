@@ -55,6 +55,7 @@ public final class STTAudioCaptureSpool: @unchecked Sendable {
     self.directory = directory
     recordingURL = directory.appendingPathComponent("recording.caf")
     liveURL = directory.appendingPathComponent("live.f32")
+    let directoryPreExisted = FileManager.default.fileExists(atPath: directory.path)
     do {
       try FileManager.default.createDirectory(
         at: directory, withIntermediateDirectories: true)
@@ -64,7 +65,14 @@ public final class STTAudioCaptureSpool: @unchecked Sendable {
       FileManager.default.createFile(atPath: liveURL.path, contents: nil)
       liveHandle = try FileHandle(forWritingTo: liveURL)
     } catch {
-      try? FileManager.default.removeItem(at: directory)
+      if directoryPreExisted {
+        // The caller owned this directory before us; remove only
+        // the spool's own (possibly partial) files.
+        try? FileManager.default.removeItem(at: recordingURL)
+        try? FileManager.default.removeItem(at: liveURL)
+      } else {
+        try? FileManager.default.removeItem(at: directory)
+      }
       throw error
     }
   }
@@ -218,16 +226,19 @@ public final class STTAudioCaptureSpool: @unchecked Sendable {
       throw STTError.invalidInput("snapshot end must be finite and not precede its start")
     }
     let captured = liveSampleCount
-    let startSample = Int64(min(fromSeconds * 16_000, Double(captured)))
-    guard startSample <= captured, fromSeconds * 16_000 <= Double(captured) else {
+    // Convert with rounding, not truncation: a seconds value derived
+    // from a sample count (Double(n)/16000) can land a hair below n
+    // and would otherwise lose its last sample.
+    let startSample = Int64(min((fromSeconds * 16_000).rounded(), Double(captured)))
+    guard startSample <= captured, (fromSeconds * 16_000).rounded() <= Double(captured) else {
       throw STTError.invalidInput("snapshot start is beyond the captured audio")
     }
     let endSample: Int64
     if let throughSeconds {
-      guard throughSeconds * 16_000 <= Double(captured) else {
+      guard (throughSeconds * 16_000).rounded() <= Double(captured) else {
         throw STTError.invalidInput("snapshot end is beyond the captured audio")
       }
-      endSample = Int64(throughSeconds * 16_000)
+      endSample = Int64((throughSeconds * 16_000).rounded())
     } else {
       endSample = captured
     }

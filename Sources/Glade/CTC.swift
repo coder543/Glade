@@ -19,7 +19,7 @@ public enum STTError: Error, LocalizedError, Sendable {
   public var errorDescription: String? {
     switch self {
     case .unsupportedPlatform:
-      "Core AI speech models require a physical Apple device; they are unavailable in Simulator."
+      "This speech model is unavailable on this platform (Core AI models require a physical Apple device)."
     case .invalidBundle(let reason): "Invalid speech model: \(reason)"
     case .unsupportedConfiguration(let reason): "Unsupported speech model configuration: \(reason)"
     case .busy: "The speech model is already busy with another operation."

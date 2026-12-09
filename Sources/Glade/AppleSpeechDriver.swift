@@ -106,7 +106,9 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     self.retention = retention
     self.assetPolicy = assetPolicy
     state = Mutex(
-      State(committedText: seedCommittedText, finalWordTimings: seedFinalWordTimings))
+      State(
+        committedText: seedCommittedText, finalWordTimings: seedFinalWordTimings,
+        audioEndSeconds: timelineOffset))
   }
 
   var onUpdate: (@Sendable (AppleSpeechUpdate) async -> Void)? {
@@ -200,13 +202,17 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     let end = result.range.end.seconds
     let words =
       timed
-      ? Self.wordTimings(text: result.text, start: start + timelineOffset, end: end + timelineOffset)
+      ? Self.wordTimings(
+        text: result.text, start: start + timelineOffset, end: end + timelineOffset,
+        rangeOffset: timelineOffset)
       : []
     state.withLock { state in
       if result.isFinal {
-        if !state.committedText.isEmpty, !state.committedText.hasSuffix(" "),
-          !text.hasPrefix(" ")
-        {
+        let needsSeparator =
+          !state.committedText.isEmpty && !state.committedText.hasSuffix(" ")
+          && !text.hasPrefix(" ")
+          && text.first.map { $0.isLetter || $0.isNumber } ?? false
+        if needsSeparator {
           state.committedText += " "
         }
         state.committedText += text
@@ -278,7 +284,6 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       task?.cancel()
       _ = try? await task?.value
     }
-    state.withLock { $0.finalized = true }
     try Task.checkCancellation()
     do {
       try throwIfResultFailed()
@@ -286,6 +291,9 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       // Cancelling the idle results task above can latch its own
       // CancellationError; an empty finish is not a failure.
     }
+    // Latch only once every check has passed: latching earlier
+    // would turn a failed finish into a successful retry.
+    state.withLock { $0.finalized = true }
   }
 
   func cancel() async {
@@ -303,8 +311,10 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
   /// Lexeme-style word mapping: tokenize the complete text first, then
   /// recover each word's timing from its attributed runs, falling back
   /// to an even split over the result range for runs without ranges.
-  static func wordTimings(text: AttributedString, start: Double, end: Double) -> [STTWordTiming] {
-    guard start.isFinite, end.isFinite else { return [] }
+  static func wordTimings(
+    text: AttributedString, start: Double, end: Double, rangeOffset: Double = 0
+  ) -> [STTWordTiming] {
+    guard start.isFinite, end.isFinite, rangeOffset.isFinite else { return [] }
     let pieces = text.characters.split(whereSeparator: \.isWhitespace)
     let duration = max(0, end - start) / Double(max(1, pieces.count))
     return pieces.enumerated().map { index, piece in
@@ -314,9 +324,13 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       if let low = ranges.map({ $0.start.seconds }).min(),
         let high = ranges.map({ $0.end.seconds }).max()
       {
-        let wordStart = max(0, low)
+        // Acoustic ranges are relative to the current analyzer
+        // segment; shift them by the resume offset like the
+        // estimated fallback (which uses the shifted start/end).
+        let wordStart = max(0, low + rangeOffset)
         return STTWordTiming(
-          text: String(piece), startSeconds: wordStart, endSeconds: max(wordStart, high),
+          text: String(piece), startSeconds: wordStart,
+          endSeconds: max(wordStart, high + rangeOffset),
           isEstimated: false)
       }
       let estimatedStart = max(0, start + Double(index) * duration)
@@ -379,7 +393,7 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
     let snapshot = core.snapshot(isFinal: true)
     preservedCommittedText = snapshot.committedText
     preservedWordTimings = snapshot.wordTimings
-    preservedTimelineOffset = snapshot.audioEndSeconds
+    preservedTimelineOffset = max(preservedTimelineOffset, snapshot.audioEndSeconds)
     await core.cancel()
     self.core = nil
     finished = true

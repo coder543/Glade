@@ -115,6 +115,24 @@ import Testing
     #expect(try spool.readLiveChunk(startingAt: Int64.max, maxSamples: Int.max) == nil)
   }
 
+  @Test func snapshotThroughSampleDerivedSecondsIsSampleExact() throws {
+    // Double(1001)/16000 * 16000 lands just below 1001 in IEEE-754;
+    // truncation would silently drop the last sample.
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent("spool-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let format = try #require(
+      AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+    let spool = try STTAudioCaptureSpool(directory: directory, sourceFormat: format)
+    try spool.append(sourceBuffer(format: format, seconds: Array(repeating: 0.2, count: 1_001)))
+    try spool.finish()
+    let destination = directory.appendingPathComponent("exact.caf")
+    _ = try spool.snapshot(to: destination, throughSeconds: Double(1_001) / 16_000)
+    let reader = try STTAudioFileReader(url: destination)
+    let samples = try #require(try reader.readMono16k(seconds: 1))
+    #expect(samples.count == 1_001)
+  }
+
   @Test func spoolConvertsSourceRateOnAppend() throws {
     let directory = FileManager.default.temporaryDirectory
       .appendingPathComponent("spool-\(UUID())", isDirectory: true)

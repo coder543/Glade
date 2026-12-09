@@ -610,7 +610,8 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
     }
     for (key, tensor) in inputs {
       guard tensor.shape == inputShapes[key] else {
-        throw STTError.unsupportedConfiguration("Core ML streaming input shape \(name)/\(key)")
+        throw STTError.stageFailed(
+          "Core ML streaming", "unexpected input shape \(name)/\(key)")
       }
     }
     let provider = try CoreMLStreamingTensor.provider(inputs: inputs)

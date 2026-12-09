@@ -139,6 +139,11 @@ enum TTSPhonemePlan {
         guard request.voice == nil || request.voice == "af_heart" else {
           throw TTSError.invalidRequest("Paradee supports its built-in voice only")
         }
+        // Phoneme input never reaches the phonemizer closure below,
+        // so enforce the language constraint here for all inputs.
+        guard try MisakiTTSInput.language(request) == .americanEnglish else {
+          throw TTSError.unsupportedInput("Paradee provides American English")
+        }
       }
     }
     package func batchCount(for units: ArraySlice<TTSWorkUnit>) -> Int { min(1, units.count) }
