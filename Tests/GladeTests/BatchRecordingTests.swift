@@ -38,6 +38,12 @@ private actor BatchRuntime: STTBatchTranscribing {
   func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     throw STTError.invalidBundle("expected batched path")
   }
+  func transcribeBatch(pcm: [STTMono16kPCM], onChunkEncoded: @Sendable (Int) async -> Void, onChunkCompleted: @Sendable (Int) async -> Void) async throws -> [STTTranscript] {
+    let results = try await transcribeBatch(pcm: pcm)
+    for index in results.indices { await onChunkEncoded(index) }
+    for index in results.indices { await onChunkCompleted(index) }
+    return results
+  }
   func transcribeBatch(pcm: [STTMono16kPCM]) throws -> [STTTranscript] {
     batchSizes.append(pcm.count)
     if pcm.contains(where: exhaustsDecoderCache) {
@@ -300,7 +306,7 @@ private actor FractionBox {
   func append(_ value: Double) { values.append(value) }
 }
 
-@Test func largeRecordingBatchReportsProgressPerFlushGroup() async throws {
+@Test func largeRecordingBatchReportsProgressDuringBatch() async throws {
   let url = try batchFixture(seconds: 20, firstValue: 0.1, secondValue: 0.1)
   defer { try? FileManager.default.removeItem(at: url) }
   let runtime = BatchRuntime(seconds: 1, batch: 64, fixed: true)
@@ -311,9 +317,9 @@ private actor FractionBox {
     // Ignore the terminal 1.0 from the session wrapper itself.
     if update.fractionCompleted < 1 { await fractions.append(update.fractionCompleted) }
   }, onSegment: { await segments.append($0) })
-  // One 64-chunk batch would flush once at the end; grouping by 8
-  // surfaces progress at 40% and 80% before completion.
-  #expect(await runtime.batchSizes == [8, 8, 4])
+  // Scheduling is unchanged (one 20-chunk batch); progress comes
+  // from per-chunk completion callbacks during the batch.
+  #expect(await runtime.batchSizes == [20])
   let values = await fractions.values
   #expect(values.contains { abs($0 - 0.4) < 0.001 })
   #expect(values.contains { abs($0 - 0.8) < 0.001 })

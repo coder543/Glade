@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import OSLog
 
 /// Bounded chunk batching is a runtime capability, not a shared model graph.
@@ -8,10 +9,26 @@ public protocol STTBatchTranscribing: STTTranscribing {
   var supportsRecordingVAD: Bool { get }
   var recordingPauseDetectorDirectory: URL? { get }
   func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript]
+  /// Progress within one batch call: invoked with each chunk index
+  /// (into the `pcm` array) as that chunk finishes encoding, then
+  /// again as it finishes decoding. Reporting only — runtimes
+  /// must not change scheduling for it.
+  func transcribeBatch(
+    pcm: [STTMono16kPCM],
+    onChunkEncoded: @Sendable (Int) async -> Void,
+    onChunkCompleted: @Sendable (Int) async -> Void
+  ) async throws -> [STTTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
 extension STTBatchTranscribing {
+  public func transcribeBatch(
+    pcm: [STTMono16kPCM],
+    onChunkEncoded: @Sendable (Int) async -> Void,
+    onChunkCompleted: @Sendable (Int) async -> Void
+  ) async throws -> [STTTranscript] {
+    try await transcribeBatch(pcm: pcm)
+  }
   public var recordingFixedChunks: Bool { false }
   public var supportsRecordingVAD: Bool { true }
   public var recordingPauseDetectorDirectory: URL? { nil }
@@ -45,11 +62,16 @@ enum STTBatchRecording {
   private static let logger = Logger(subsystem: "Glade", category: "BatchTranscription")
 
   private static func recognize(
-    _ chunks: ArraySlice<STTAudioChunk>, runtime: any STTBatchTranscribing
+    _ chunks: ArraySlice<STTAudioChunk>, runtime: any STTBatchTranscribing,
+    onChunkEncoded: (@Sendable (Int) async -> Void)? = nil,
+    onChunkCompleted: (@Sendable (Int) async -> Void)? = nil
   ) async throws -> [STTTranscriptSegment] {
     try Task.checkCancellation()
     do {
-      let results = try await runtime.transcribeBatch(pcm: chunks.map(\.pcm))
+      let results = try await runtime.transcribeBatch(
+        pcm: chunks.map(\.pcm),
+        onChunkEncoded: onChunkEncoded ?? { _ in },
+        onChunkCompleted: onChunkCompleted ?? { _ in })
       guard results.count == chunks.count else {
         throw STTError.stageFailed("batch transcription", "incomplete batch output")
       }
@@ -91,15 +113,10 @@ enum STTBatchRecording {
     source: STTRecordingSource, runtime: any STTBatchTranscribing,
     vad: (any VoiceActivityDetecting)?, trimLongPauses: Bool, interleaved: Bool, maximum: Double,
     onPrepared: @Sendable () async -> Void,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void,
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     let batchSize = interleaved ? 1 : runtime.recordingBatchSize
-    // Flush in bounded groups so progress (and per-segment
-    // publication) advances inside very large recording batches:
-    // a 64-chunk batch over a 21-minute note otherwise reports
-    // nothing until the single final flush.
-    let flushGroupSize = min(batchSize, 8)
     guard (1...128).contains(batchSize) else {
       throw STTError.invalidInput("invalid recording batch size")
     }
@@ -150,29 +167,62 @@ enum STTBatchRecording {
     }
     await onPrepared()
     func flush() async throws {
-      guard !pending.isEmpty else { return }
-      for groupStart in stride(from: 0, to: pending.count, by: flushGroupSize) {
-        try Task.checkCancellation()
-        let group = pending[groupStart..<min(groupStart + flushGroupSize, pending.count)]
-        let results = try await recognize(group, runtime: runtime)
-        for segment in results {
-          try Task.checkCancellation()
-          try await onSegment(segment)
-          completed += 1
-          completedSamples += Int64(segment.sampleCount)
+      guard let last = pending.last else { return }
+      try Task.checkCancellation()
+      let batch = pending
+      let completedBefore = completed
+      let encoded = Mutex<Set<Int>>([])
+      let decoded = Mutex<Set<Int>>([])
+      let encodedSamples = Mutex<Int64>(completedSamples)
+      let decodedSamples = Mutex<Int64>(completedSamples)
+      // Split credit: half a chunk's progress lands when its lane
+      // finishes encoding, the rest when it finishes decoding.
+      // Monotonic in both events; reporting only, no scheduling change.
+      @Sendable func reportProgress() async {
+        let credited = decodedSamples.withLock { decoded in
+          encodedSamples.withLock { encodedTotal in
+            Double(decoded) + 0.5 * Double(encodedTotal - decoded)
+          }
         }
-        // The runtime finishes these chunks together. Report one throughput
-        // sample per group instead of a burst of apparent individual advances.
-        let last = group.last!
-        let end = last.startSample + Int64(last.pcm.count)
         let fraction =
-          plannedSamples.map { Double(completedSamples) / Double($0) }
-          ?? (Double(end) / 16_000 / duration)
+          plannedSamples.map { credited / Double($0) }
+          ?? (credited / 16_000 / duration)
         await onProgress(
           .init(
-            phase: .transcribing, completedChunks: completed, totalChunks: nil,
-            fractionCompleted: min(1, fraction)))
+            phase: .transcribing, completedChunks: completedBefore + decoded.withLock { $0.count },
+            totalChunks: nil, fractionCompleted: min(1, fraction)))
       }
+      let results = try await recognize(batch[...], runtime: runtime,
+        onChunkEncoded: { index in
+          guard batch.indices.contains(index) else { return }
+          guard encoded.withLock({ $0.insert(index).inserted }) else { return }
+          let chunk = batch[batch.index(batch.startIndex, offsetBy: index)]
+          encodedSamples.withLock { $0 += Int64(chunk.pcm.count) }
+          await reportProgress()
+        },
+        onChunkCompleted: { index in
+          guard batch.indices.contains(index) else { return }
+          guard decoded.withLock({ $0.insert(index).inserted }) else { return }
+          let chunk = batch[batch.index(batch.startIndex, offsetBy: index)]
+          decodedSamples.withLock { $0 += Int64(chunk.pcm.count) }
+          await reportProgress()
+        })
+      for segment in results {
+        try Task.checkCancellation()
+        try await onSegment(segment)
+        completed += 1
+        completedSamples += Int64(segment.sampleCount)
+      }
+      // The runtime finishes these chunks together. Report one throughput
+      // sample for the batch instead of a burst of apparent individual advances.
+      let end = last.startSample + Int64(last.pcm.count)
+      let fraction =
+        plannedSamples.map { Double(completedSamples) / Double($0) }
+        ?? (Double(end) / 16_000 / duration)
+      await onProgress(
+        .init(
+          phase: .transcribing, completedChunks: completed, totalChunks: nil,
+          fractionCompleted: min(1, fraction)))
       pending.removeAll(keepingCapacity: true)
     }
     func enqueue(_ chunk: STTAudioChunk) async throws {

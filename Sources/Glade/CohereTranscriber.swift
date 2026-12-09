@@ -317,6 +317,14 @@
     }
 
     public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      try await transcribeBatch(pcm: pcm16k, onChunkEncoded: { _ in }, onChunkCompleted: { _ in })
+    }
+
+    public func transcribeBatch(
+      pcm pcm16k: [STTMono16kPCM],
+      onChunkEncoded: @escaping @Sendable (Int) async -> Void,
+      onChunkCompleted: @escaping @Sendable (Int) async -> Void
+    ) async throws -> [STTTranscript] {
       let pcm = pcm16k.map(\.samples)
       let maximumCount = bundle.isV2 && bundle.usesHostTimestampProjection ? 128 : 32
       guard !busy else { throw STTError.busy }
@@ -335,13 +343,19 @@
       var transcripts: [STTTranscript] = []
       for first in stride(from: 0, to: pcm.count, by: limit) {
         let inputs = Array(pcm[first..<min(first + limit, pcm.count)])
-        let encoded = try await encodeBatch(inputs)
-        transcripts += try await decodeChunks(encoded)
+        let encoded = try await encodeBatch(inputs, onChunkEncoded: { index in
+          await onChunkEncoded(first + index)
+        })
+        transcripts += try await decodeChunks(encoded, onChunkCompleted: { index in
+          await onChunkCompleted(first + index)
+        })
       }
       return transcripts
     }
 
-    private func encodeBatch(_ pcm: [[Float]]) async throws -> [CohereEncodedChunk] {
+    private func encodeBatch(
+      _ pcm: [[Float]], onChunkEncoded: (@Sendable (Int) async -> Void)? = nil
+    ) async throws -> [CohereEncodedChunk] {
       let bundle = self.bundle
       let features = self.features
       let includeWordTimings = self.includeWordTimings
@@ -369,6 +383,7 @@
         results.reserveCapacity(pcm.count)
         while let result = try await group.next() {
           results.append(result)
+          await onChunkEncoded?(result.0)
           if next < pcm.count {
             let i = next
             let samples = pcm[i]
@@ -390,7 +405,10 @@
       return encoded
     }
 
-    private func decodeChunks(_ chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
+    private func decodeChunks(
+      _ chunks: [CohereEncodedChunk],
+      onChunkCompleted: (@Sendable (Int) async -> Void)? = nil
+    ) async throws -> [STTTranscript] {
       if decoder == nil {
         decoder = try CohereCPUDecoder(
           directory: bundle.directory, embeddingsOnly: decoderPlacement != .cpu,
@@ -404,6 +422,9 @@
         ids = try decoder!.decode(
           chunks.map { .init(values: $0.values, frames: $0.frames, capacity: $0.capacity) },
           language: language)
+        if let onChunkCompleted {
+          for index in chunks.indices { await onChunkCompleted(index) }
+        }
       } else {
         if graphDecoder == nil {
           graphDecoder = try await CohereGraphDecoder(
@@ -415,7 +436,8 @@
         let graph = graphDecoder!
         let weights = decoder!
         ids = try await graph.decode(
-          chunks, weights: weights, language: promptKey, stageTiming: timing)
+          chunks, weights: weights, language: promptKey, stageTiming: timing,
+          onChunkCompleted: onChunkCompleted)
       }
       timing?("decoder", ProcessInfo.processInfo.systemUptime - begin)
       let alignStart = ProcessInfo.processInfo.systemUptime

@@ -137,7 +137,7 @@ public actor STTRecordingTranscriber {
   public func transcribe(
     fileURL: URL,
     onPrepared: @Sendable () async -> Void = {},
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     guard !busy else {
@@ -172,7 +172,7 @@ public actor STTRecordingTranscriber {
   /// joined with single spaces, trimmed. Empty segments are dropped.
   public func transcribeText(
     fileURL: URL,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in }
   ) async throws -> String {
     let segments = try await transcribe(fileURL: fileURL, onProgress: onProgress)
     return segments.map(\.text).filter { !$0.isEmpty }.joined(separator: " ")
@@ -183,7 +183,7 @@ public actor STTRecordingTranscriber {
   /// for callers that want the collected segments rather than a callback.
   public func transcribe(
     fileURL: URL,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in }
   ) async throws -> [STTTranscriptSegment] {
     let collector = STTSegmentCollector()
     try await transcribe(fileURL: fileURL, onProgress: onProgress) { segment in
@@ -201,7 +201,7 @@ public actor STTRecordingTranscriber {
   public func transcribe(
     pcm: STTMono16kPCM,
     onPrepared: @Sendable () async -> Void = {},
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     guard wordTimings == .notRequested else {
@@ -220,7 +220,7 @@ public actor STTRecordingTranscriber {
   /// Convenience collecting form returning plain text.
   public func transcribeText(
     pcm: STTMono16kPCM,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in }
   ) async throws -> String {
     let segments = try await transcribe(pcm: pcm, onProgress: onProgress)
     return segments.map(\.text).filter { !$0.isEmpty }.joined(separator: " ")
@@ -230,7 +230,7 @@ public actor STTRecordingTranscriber {
   /// Convenience collecting form returning segments.
   public func transcribe(
     pcm: STTMono16kPCM,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in }
   ) async throws -> [STTTranscriptSegment] {
     let collector = STTSegmentCollector()
     try await transcribe(pcm: pcm, onProgress: onProgress) { segment in
@@ -241,7 +241,7 @@ public actor STTRecordingTranscriber {
 
   private func recognize(
     source: STTRecordingSource, onPrepared: @Sendable () async -> Void,
-    onProgress: @Sendable (STTRecordingProgress) async -> Void,
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     let batched = runtime as? any STTBatchTranscribing

@@ -408,7 +408,8 @@
 
     func decode(
       _ inputs: [CohereEncodedChunk], weights: CohereCPUDecoder, language: String,
-      stageTiming: (@Sendable (String, Double) -> Void)? = nil
+      stageTiming: (@Sendable (String, Double) -> Void)? = nil,
+      onChunkCompleted: (@Sendable (Int) async -> Void)? = nil
     ) async throws -> [[Int]] {
       guard (1...128).contains(inputs.count) else {
         throw STTError.invalidInput("invalid Cohere encoded chunk batch")
@@ -430,21 +431,25 @@
         throw STTError.invalidInput("invalid Cohere encoded chunk")
       }
       if inputs.count == 1 {
-        return [
-          try await decodeScalar(
-            inputs[0], prompt: prompt, weights: weights, stageTiming: stageTiming)
-        ]
+        let result = try await decodeScalar(
+          inputs[0], prompt: prompt, weights: weights, stageTiming: stageTiming)
+        await onChunkCompleted?(0)
+        return [result]
       }
       if config.usesPerLaneControls {
         return try await decodeContinuous(
-          inputs, prompt: prompt, weights: weights, stageTiming: stageTiming)
+          inputs, prompt: prompt, weights: weights, stageTiming: stageTiming,
+          onChunkCompleted: onChunkCompleted)
       }
       let limit = batches.last!
       var decoded: [[Int]] = []
       for start in stride(from: 0, to: inputs.count, by: limit) {
+        let wave = Array(inputs[start..<min(inputs.count, start + limit)])
         decoded += try await decodeWave(
-          Array(inputs[start..<min(inputs.count, start + limit)]),
-          prompt: prompt, weights: weights, stageTiming: stageTiming)
+          wave, prompt: prompt, weights: weights, stageTiming: stageTiming)
+        if let onChunkCompleted {
+          for index in start..<(start + wave.count) { await onChunkCompleted(index) }
+        }
       }
       return decoded
     }
@@ -657,7 +662,8 @@
 
     private func decodeContinuous(
       _ inputs: [CohereEncodedChunk], prompt: [Int], weights: CohereCPUDecoder,
-      stageTiming: (@Sendable (String, Double) -> Void)?
+      stageTiming: (@Sendable (String, Double) -> Void)?,
+      onChunkCompleted: (@Sendable (Int) async -> Void)? = nil
     ) async throws -> [[Int]] {
       let maxFrames = inputs.map(\.frames).max()!
       let frameCap =
@@ -883,6 +889,7 @@
         if stageTiming != nil { stepSeconds += ProcessInfo.processInfo.systemUptime - stepStart }
 
         var refilledLanes: [Int] = []
+        var finishedChunks: [Int] = []
         for lane in 0..<currentB {
           guard let chunkIndex = laneChunk[lane] else { continue }
           let s = laneStep[lane]
@@ -891,6 +898,7 @@
           let token = choices[lane]
           if token == 3 {
             results[chunkIndex] = laneTokens[lane]
+            finishedChunks.append(chunkIndex)
             if nextChunk < inputs.count {
               let assigned = nextChunk
               nextChunk += 1
@@ -909,6 +917,9 @@
             lanePrevious[lane] = token
             laneTokens[lane].append(token)
           }
+        }
+        if let onChunkCompleted {
+          for index in finishedChunks { await onChunkCompleted(index) }
         }
         if !refilledLanes.isEmpty {
           selfMask.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
