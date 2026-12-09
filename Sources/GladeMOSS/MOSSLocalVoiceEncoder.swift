@@ -6,12 +6,6 @@ import MLX
 /// Encode a reference with the v2 codec before loading the language transformer.
 /// Mono references duplicate into stereo, following the upstream processor.
 public actor MOSSLocalVoiceEncoder {
-  private struct Encoded: Codable {
-    let schemaVersion: Int
-    let audioFingerprint, codecRevision: String
-    let audioSeconds: Double
-    let codes: [Int32]
-  }
   private let encoderDirectory, codecDirectory: URL
   public init(encoderDirectory: URL, codecDirectory: URL) {
     self.encoderDirectory = encoderDirectory
@@ -32,7 +26,7 @@ public actor MOSSLocalVoiceEncoder {
     let cache = cacheDirectory?.appending(
       path: "moss-v2-\(metadata.source_revision)-\(fingerprint).json")
     if let cache, FileManager.default.fileExists(atPath: cache.path) {
-      let stored = try JSONDecoder().decode(Encoded.self, from: Data(contentsOf: cache))
+      let stored = try JSONDecoder().decode(MOSSEncodedVoiceCache.self, from: Data(contentsOf: cache))
       guard stored.schemaVersion == 2, stored.codecRevision == metadata.source_revision,
         stored.audioFingerprint == fingerprint, !stored.codes.isEmpty,
         stored.codes.count.isMultiple(of: 12), stored.codes.count <= 12 * 7500,
@@ -45,20 +39,10 @@ public actor MOSSLocalVoiceEncoder {
       return stored.codes
     }
     let meter = try MOSSLocalReferenceReader(voice.audioURL)
-    var energy = 0.0
-    var count = 0
-    while let pcm = try meter.read() {
-      try Task.checkCancellation()
-      guard pcm.allSatisfy(\.isFinite) else {
-        throw TTSError.invalidRequest("Nonfinite reference audio")
-      }
-      energy += pcm.reduce(0.0) { $0 + Double($1) * Double($1) }
-      count += pcm.count
-    }
+    let (gain, count) = try MOSSReferenceMetering.meteredGain(readNext: meter.read)
     guard count >= 7680, count <= 600 * 48000 * 2 else {
       throw TTSError.invalidRequest("Use a voice reference between 80 ms and ten minutes")
     }
-    let gain = Float(pow(10, min(3, max(-3, -20 - 10 * log10(energy / Double(count) + 1e-9))) / 20))
     let reader = try MOSSLocalReferenceReader(voice.audioURL)
     let quantizer = try MOSSReferenceQuantizer(codecDirectory: codecDirectory, codebooks: 12)
     var network: MOSSReferenceNetwork? = try MOSSReferenceNetwork(directory: encoderDirectory)
@@ -94,7 +78,7 @@ public actor MOSSLocalVoiceEncoder {
       try Task.checkCancellation()
       try FileManager.default.createDirectory(
         at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
-      let data = Encoded(
+      let data = MOSSEncodedVoiceCache(
         schemaVersion: 2, audioFingerprint: fingerprint, codecRevision: metadata.source_revision,
         audioSeconds: Double(count) / (48000 * 2), codes: codes)
       try JSONEncoder().encode(data).write(to: cache, options: .atomic)

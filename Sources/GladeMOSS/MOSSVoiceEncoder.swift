@@ -33,12 +33,6 @@ public actor MOSSVoiceEncoder {
   private let encoderDirectory, codecDirectory: URL
   package private(set) var diagnosticLatents: [Float]?
   package func captureDiagnostics() { diagnosticLatents = [] }
-  private struct Cache: Codable {
-    let schemaVersion: Int
-    let audioFingerprint, codecRevision: String
-    let audioSeconds: Double
-    let codes: [Int32]
-  }
   public init(encoderDirectory: URL, codecDirectory: URL) {
     self.encoderDirectory = encoderDirectory
     self.codecDirectory = codecDirectory
@@ -70,7 +64,7 @@ public actor MOSSVoiceEncoder {
     let cacheURL = cacheDirectory?.appending(
       path: "moss-normalized-v1-\(metadata.source_revision)-\(fingerprint).json")
     if let cacheURL, FileManager.default.fileExists(atPath: cacheURL.path) {
-      let stored = try JSONDecoder().decode(Cache.self, from: Data(contentsOf: cacheURL))
+      let stored = try JSONDecoder().decode(MOSSEncodedVoiceCache.self, from: Data(contentsOf: cacheURL))
       guard stored.schemaVersion == 1, stored.audioFingerprint == fingerprint,
         stored.codecRevision == metadata.source_revision, !stored.codes.isEmpty,
         stored.codes.count.isMultiple(of: 32), stored.codes.allSatisfy({ (0..<1024).contains($0) })
@@ -84,19 +78,7 @@ public actor MOSSVoiceEncoder {
     // The official processor applies a whole-reference RMS gain, limited to
     // ±3 dB around a -20 dBFS target. Read twice to keep audio buffers bounded.
     let meter = try STTAudioFileReader(url: voice.audioURL, sampleRate: 24000)
-    var energy = 0.0
-    var samples = 0
-    while let audio = try meter.read(seconds: 5.12) {
-      try Task.checkCancellation()
-      guard audio.allSatisfy(\.isFinite) else {
-        throw TTSError.invalidRequest("Nonfinite voice reference")
-      }
-      energy += audio.reduce(0.0) { $0 + Double($1) * Double($1) }
-      samples += audio.count
-    }
-    guard samples > 0 else { throw TTSError.invalidRequest("Empty voice reference") }
-    let decibels = 10 * log10(energy / Double(samples) + 1e-9)
-    let gain = Float(pow(10, min(3, max(-3, -20 - decibels)) / 20))
+    let (gain, _) = try MOSSReferenceMetering.meteredGain(readNext: { try meter.read(seconds: 5.12) })
     let reader = try STTAudioFileReader(url: voice.audioURL, sampleRate: 24000)
     let quantizer = try MOSSReferenceQuantizer(codecDirectory: codecDirectory)
     var network: MOSSReferenceNetwork? = try MOSSBackend.perform("Loading voice encoder") {
@@ -104,7 +86,7 @@ public actor MOSSVoiceEncoder {
     }
     defer {
       network = nil
-      Memory.clearCache()
+      Memory.clearMOSSEncodedVoiceCache()
     }
     var codes: [Int32] = []
     var pending: [Float] = []
@@ -138,7 +120,7 @@ public actor MOSSVoiceEncoder {
     }
     try encode(pending)
     network = nil
-    Memory.clearCache()
+    Memory.clearMOSSEncodedVoiceCache()
     guard !codes.isEmpty else {
       throw TTSError.invalidRequest("Voice reference contains no complete audio frame")
     }
@@ -146,7 +128,7 @@ public actor MOSSVoiceEncoder {
       try FileManager.default.createDirectory(
         at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(
-        Cache(
+        MOSSEncodedVoiceCache(
           schemaVersion: 1, audioFingerprint: fingerprint,
           codecRevision: metadata.source_revision, audioSeconds: reader.duration, codes: codes)
       ).write(to: cacheURL, options: .atomic)

@@ -5,12 +5,6 @@ import MLX
 /// Original FP32 Nano codec encoding. The upstream Nano reference pipeline
 /// resamples and duplicates mono into stereo without changing loudness.
 public actor MOSSNanoVoiceEncoder {
-  private struct Encoded: Codable {
-    let schemaVersion: Int
-    let audioFingerprint, codecRevision: String
-    let audioSeconds: Double
-    let codes: [Int32]
-  }
   private let encoderDirectory, codecDirectory: URL
   public init(encoderDirectory: URL, codecDirectory: URL) {
     self.encoderDirectory = encoderDirectory
@@ -34,7 +28,7 @@ public actor MOSSNanoVoiceEncoder {
     let cache = cacheDirectory?.appending(
       path: "moss-nano-\(metadata.source_revision)-\(fingerprint).json")
     if let cache, FileManager.default.fileExists(atPath: cache.path) {
-      let stored = try JSONDecoder().decode(Encoded.self, from: Data(contentsOf: cache))
+      let stored = try JSONDecoder().decode(MOSSEncodedVoiceCache.self, from: Data(contentsOf: cache))
       guard stored.schemaVersion == 3, stored.codecRevision == metadata.source_revision,
         stored.audioFingerprint == fingerprint, !stored.codes.isEmpty,
         stored.codes.count.isMultiple(of: 16), stored.codes.count <= 16 * 250,
@@ -86,7 +80,7 @@ public actor MOSSNanoVoiceEncoder {
       try FileManager.default.createDirectory(
         at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(
-        Encoded(
+        MOSSEncodedVoiceCache(
           schemaVersion: 3, audioFingerprint: fingerprint, codecRevision: metadata.source_revision,
           audioSeconds: Double(count) / 96000, codes: codes)
       ).write(to: cache, options: .atomic)
