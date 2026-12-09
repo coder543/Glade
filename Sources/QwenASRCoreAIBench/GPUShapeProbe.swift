@@ -20,7 +20,7 @@ enum GPUShapeProbe {
     async throws
   {
     guard ["single", "many", "dynamic"].contains(variant) else {
-      throw GraniteError.invalidBundle("GPU probe variant")
+      throw STTError.invalidBundle("GPU probe variant")
     }
     let spec = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifest))
     let root = manifest.deletingLastPathComponent()
@@ -35,7 +35,7 @@ enum GPUShapeProbe {
     var functions: [String: InferenceFunction] = [:]
     for name in model.functionNames.sorted() {
       guard let fn = try model.loadFunction(named: name) else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
       functions[name] = fn
     }
@@ -53,7 +53,7 @@ enum GPUShapeProbe {
       for (name, spec) in test.inputs {
         let data = try Data(contentsOf: root.appendingPathComponent(spec.path))
         guard data.count == spec.shape.reduce(1, *) * 2 else {
-          throw GraniteError.invalidBundle("GPU probe input size")
+          throw STTError.invalidBundle("GPU probe input size")
         }
         var array = NDArray(shape: spec.shape, scalarType: .float16)
         var view = array.mutableView(as: Float16.self)
@@ -75,7 +75,7 @@ enum GPUShapeProbe {
         for (name, reference) in expected {
           guard let actual = outputs.remove(name)?.ndArray,
             actual.shape == test.outputs[name]!.shape
-          else { throw GraniteError.missingOutput(name) }
+          else { throw STTError.missingOutput(name) }
           let error = actual.view(as: Float16.self).withUnsafePointer {
             p, shape, strides -> Double in
             var norm = 0.0
@@ -96,7 +96,7 @@ enum GPUShapeProbe {
             return sqrt(difference / max(norm, 1e-30))
           }
           guard error < 0.05 else {
-            throw GraniteError.invalidBundle("GPU probe \(name) RMS \(error)")
+            throw STTError.invalidBundle("GPU probe \(name) RMS \(error)")
           }
           errors[name] = max(errors[name, default: 0], error)
         }

@@ -3,13 +3,13 @@ import Foundation
 /// TurboCTC uses static + delta log-mels and stacks pairs of frames. Its final
 /// partial pair is padded, unlike Granite 4.1's floor-to-pair frontend.
 public struct TurboCTCFeatures: Sendable {
-  private let spectral = GraniteFeatures()
+  private let spectral = STTFeatures()
   public init() {}
 
   /// Time-major [frames, 320]. Inputs shorter than one output CTC frame
   /// produce no features; both stride-2 blocks would discard those frames.
   public func extract(_ pcm: [Float]) throws -> [Float] {
-    guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let frameCount = 2 * ((pcm.count / 160 + 1) / 2)
     guard frameCount >= 8 else { return [] }
     let needed = (frameCount - 1) * 160 + 1

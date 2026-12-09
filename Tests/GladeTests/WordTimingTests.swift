@@ -5,8 +5,8 @@ import Testing
 
 @Test func ctcAlignmentRetainsBlankSeparatedRepeatsAndRunEnds() throws {
   let ids = [0, 2, 2, 0, 2, 3, 3, 0]
-  let aligned = GraniteCTC.alignedCollapse(ids, blank: 0)
-  #expect(aligned.tokens == GraniteCTC.collapse(ids, blank: 0))
+  let aligned = STTCTC.alignedCollapse(ids, blank: 0)
+  #expect(aligned.tokens == STTCTC.collapse(ids, blank: 0))
   #expect(aligned.tokens == [2, 2, 3])
   #expect(aligned.starts == [1, 4, 5])
   #expect(aligned.ends == [3, 5, 7])
@@ -15,7 +15,7 @@ import Testing
     ends: aligned.ends, frameSeconds: 0.08, audioSeconds: 0.51)
   #expect(times[0].startSeconds == 0.08)
   #expect(times.last?.endSeconds == 0.51)
-  #expect(GraniteCTC.alignedCollapse([0, 0], blank: 0).tokens.isEmpty)
+  #expect(STTCTC.alignedCollapse([0, 0], blank: 0).tokens.isEmpty)
 }
 
 @Test func wordTimingJoinsUTF8AcrossTokensAndPreservesPunctuation() throws {
@@ -58,5 +58,5 @@ import Testing
   #expect(word.shifted(by: 300).isEstimated == true)
   #expect(copy.tokenTimings == [token])
   #expect(copy.startSeconds + copy.wordTimings![0].startSeconds == 301.2)
-  #expect(GraniteTranscript(text: "no alignment", audioSeconds: 3).wordTimings == nil)
+  #expect(STTTranscript(text: "no alignment", audioSeconds: 3).wordTimings == nil)
 }

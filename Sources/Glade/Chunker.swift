@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GraniteAudioChunk: Sendable {
+public struct STTAudioChunk: Sendable {
   public let samples: [Float]
   public let startSample: Int64
   // Keep the original recurrent VAD results for capacity-driven subdivision.
@@ -20,7 +20,7 @@ public struct GraniteAudioChunk: Sendable {
 /// Bounded, contiguous chunks. Prefer a quiet 400-ms window in the final
 /// quarter of each chunk (or an explicit search window); keep the remainder for the next chunk, including
 /// silence. No overlap, transcript deduplication, or dropped input samples.
-public struct GraniteChunker: Sendable {
+public struct STTChunker: Sendable {
   private var pending: [Float] = []
   private var speech: [SpeechProbability] = []
   private let maximum: Int
@@ -34,13 +34,13 @@ public struct GraniteChunker: Sendable {
     boundarySearchSeconds: Double? = nil
   ) throws {
     guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= 300 else {
-      throw GraniteError.invalidBundle("chunk capacity must be between 0.1 and 300 seconds")
+      throw STTError.invalidBundle("chunk capacity must be between 0.1 and 300 seconds")
     }
     if let boundarySearchSeconds {
       guard boundarySearchSeconds.isFinite, boundarySearchSeconds >= 0,
         boundarySearchSeconds <= maximumSeconds
       else {
-        throw GraniteError.invalidBundle("boundary search must fit within the chunk capacity")
+        throw STTError.invalidBundle("boundary search must fit within the chunk capacity")
       }
     }
     self.fixedLength = fixedLength
@@ -61,7 +61,7 @@ public struct GraniteChunker: Sendable {
     speech.append(contentsOf: probabilities)
   }
 
-  public mutating func next(final: Bool = false) -> GraniteAudioChunk? {
+  public mutating func next(final: Bool = false) -> STTAudioChunk? {
     guard !pending.isEmpty, final || pending.count > maximum else { return nil }
     let count: Int
     if final && pending.count <= maximum {
@@ -73,7 +73,7 @@ public struct GraniteChunker: Sendable {
     let probabilities = speech.filter {
       $0.startSample < end && $0.startSample + Int64($0.sampleCount) > consumedSamples
     }
-    let result = GraniteAudioChunk(
+    let result = STTAudioChunk(
       samples: Array(pending.prefix(count)), startSample: consumedSamples, speech: probabilities)
     pending.removeFirst(count)
     consumedSamples += Int64(count)

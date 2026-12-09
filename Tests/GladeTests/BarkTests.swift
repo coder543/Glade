@@ -68,15 +68,15 @@ func barkBundlesRequireEvaluatedPaddingAndSubtractItFromCapacity(repository: Str
   #expect(abs(bundle.maximumAudioSeconds - 61.18) < 1e-10)
   metadata.removeValue(forKey: "leading_silence_samples")
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["leading_silence_samples"] = 4000
   metadata["subsampling_valid_mask"] = false
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["subsampling_valid_mask"] = true
   metadata["decoder_storage"] = "packed-v1"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   for name in ["decoder.bin", "decoder-packed.json"] {
     try Data().write(to: directory.appending(path: name))
   }

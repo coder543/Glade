@@ -8,7 +8,7 @@ import Testing
   var samples = [Float](repeating: 0.2, count: 241 * 16_000 + 17)
   // Silence outside the five-second search must not steal a minute of context.
   for i in (230 * 16_000)..<(234 * 16_000) { samples[i] = 0 }
-  var chunker = try GraniteChunker(maximumSeconds: 240, boundarySearchSeconds: 5)
+  var chunker = try STTChunker(maximumSeconds: 240, boundarySearchSeconds: 5)
   chunker.append(samples)
   chunker.appendSpeech(
     stride(from: 0, to: samples.count, by: 512).map { start in
@@ -27,7 +27,7 @@ import Testing
 }
 
 @Test func zeroBoundarySearchCannotShortenChunkForMissingLookahead() throws {
-  var chunker = try GraniteChunker(maximumSeconds: 1, boundarySearchSeconds: 0)
+  var chunker = try STTChunker(maximumSeconds: 1, boundarySearchSeconds: 0)
   chunker.append([Float](repeating: 0, count: 16_001))
   let first = chunker.next()
   let tail = chunker.next(final: true)
@@ -39,7 +39,7 @@ import Testing
   // Quiet speech at 50s and noisy non-speech at 55s. The latter is the cut.
   var samples = [Float](repeating: 0.2, count: 65 * 16_000)
   for i in (49 * 16_000)..<(52 * 16_000) { samples[i] = 0.001 }
-  var chunker = try GraniteChunker()
+  var chunker = try STTChunker()
   chunker.append(samples)
   chunker.appendSpeech(
     stride(from: 0, to: samples.count, by: 512).map { start in
@@ -106,22 +106,22 @@ func recordingFailureRespectsRuntimeOwnership(cancel: Bool, retainsRuntime: Bool
     try await session.transcribe(fileURL: url) { _ in }
     Issue.record("Expected recording error")
   } catch {
-    if cancel { #expect(error is CancellationError) } else { #expect(error is GraniteError) }
+    if cancel { #expect(error is CancellationError) } else { #expect(error is STTError) }
   }
   #expect(await runtime.unloads == (retainsRuntime ? 0 : 1))
   #expect(await vad.unloads == 1)
 }
 
-private actor FailingRuntime: GraniteTranscribing {
+private actor FailingRuntime: STTTranscribing {
   let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
   var unloads = 0
   let cancel: Bool
   init(cancel: Bool) { self.cancel = cancel }
   func prepare() {}
   func unload() { unloads += 1 }
-  func transcribe(pcm: [Float]) throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) throws -> STTTranscript {
     if cancel { throw CancellationError() }
-    throw GraniteError.nonfiniteOutput
+    throw STTError.nonfiniteOutput
   }
 }
 private actor FakeVAD: VoiceActivityDetecting {
@@ -143,8 +143,8 @@ private actor FakeVAD: VoiceActivityDetecting {
       probability: (Int(3.6 * 16_000)..<Int(4.4 * 16_000)).contains($0) ? 0.01 : 0.95)
   }
   let runtime = CapacityRuntime(limit: 4 * 16_000)
-  let chunk = GraniteAudioChunk(samples: samples, startSample: offset, speech: speech)
-  let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+  let chunk = STTAudioChunk(samples: samples, startSample: offset, speech: speech)
+  let result = try await STTChunkInference.transcribe(chunk, runtime: runtime)
   #expect(result.capacityRetries >= 1)
   #expect(result.segments[0].sampleCount >= Int(3.8 * 16_000))
   #expect(await runtime.accepted.flatMap { $0 } == samples)
@@ -160,13 +160,13 @@ private actor FakeVAD: VoiceActivityDetecting {
 @Test func recursiveCapacityRetryAndTerminalFailureAreBounded() async throws {
   let runtime = CapacityRuntime(limit: 4000)
   let samples = (0..<32017).map { Float($0 % 97) / 97 }
-  let result = try await GraniteChunkInference.transcribe(
+  let result = try await STTChunkInference.transcribe(
     .init(samples: samples, startSample: 0), runtime: runtime)
   #expect(result.capacityRetries > 2)
   #expect(await runtime.accepted.flatMap { $0 } == samples)
   let impossible = CapacityRuntime(limit: 0)
-  await #expect(throws: GraniteError.self) {
-    try await GraniteChunkInference.transcribe(
+  await #expect(throws: STTError.self) {
+    try await STTChunkInference.transcribe(
       .init(samples: [Float](repeating: 0, count: 3200), startSample: 0), runtime: impossible)
   }
   #expect(await impossible.attempts == 2)
@@ -176,7 +176,7 @@ private actor FakeVAD: VoiceActivityDetecting {
   var samples = [Float](repeating: 0.2, count: 8 * 16_000)
   for i in Int(3.2 * 16_000)..<Int(3.6 * 16_000) { samples[i] = 0 }
   let runtime = CapacityRuntime(limit: Int(4.8 * 16_000))
-  let result = try await GraniteChunkInference.transcribe(
+  let result = try await STTChunkInference.transcribe(
     .init(samples: samples, startSample: 0), runtime: runtime)
   #expect(result.capacityRetries == 1)
   #expect(result.segments.count == 2)
@@ -187,16 +187,16 @@ private actor FakeVAD: VoiceActivityDetecting {
 @Test func unrelatedFailureAndCancellationDoNotSplitChunks() async throws {
   for cancel in [false, true] {
     let runtime = CapacityRuntime(
-      limit: 0, failure: cancel ? CancellationError() : GraniteError.nonfiniteOutput)
+      limit: 0, failure: cancel ? CancellationError() : STTError.nonfiniteOutput)
     do {
-      _ = try await GraniteChunkInference.transcribe(
+      _ = try await STTChunkInference.transcribe(
         .init(samples: [Float](repeating: 0, count: 64000), startSample: 0), runtime: runtime)
       Issue.record("Expected original error")
     } catch {
       if cancel {
         #expect(error is CancellationError)
       } else {
-        guard case GraniteError.nonfiniteOutput = error else {
+        guard case STTError.nonfiniteOutput = error else {
           Issue.record("Wrong error: \(error)")
           return
         }
@@ -206,7 +206,7 @@ private actor FakeVAD: VoiceActivityDetecting {
   }
 }
 
-private actor CapacityRuntime: GraniteTranscribing {
+private actor CapacityRuntime: STTTranscribing {
   let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
   let limit: Int
   let failure: (any Error)?
@@ -218,13 +218,13 @@ private actor CapacityRuntime: GraniteTranscribing {
   }
   func prepare() {}
   func unload() {}
-  func transcribe(pcm: [Float]) throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) throws -> STTTranscript {
     attempts += 1
     if let failure { throw failure }
     guard pcm.count <= limit else {
-      throw GraniteError.editorCapacityExceeded(required: 2048, capacity: 1024)
+      throw STTError.editorCapacityExceeded(required: 2048, capacity: 1024)
     }
     accepted.append(pcm)
-    return GraniteTranscript(text: "ok", audioSeconds: Double(pcm.count) / 16000)
+    return STTTranscript(text: "ok", audioSeconds: Double(pcm.count) / 16000)
   }
 }

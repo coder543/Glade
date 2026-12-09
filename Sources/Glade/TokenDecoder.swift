@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decoding needs only the ByteLevel vocabulary; no BPE merge/tokenization work.
-struct GraniteTokenDecoder: Sendable {
+struct STTTokenDecoder: Sendable {
   private let tokens: [Int: [UInt8]]
   private let special: Set<Int>
 
@@ -22,7 +22,7 @@ struct GraniteTokenDecoder: Sendable {
     }
     let tokenizer = try JSONDecoder().decode(Tokenizer.self, from: data)
     guard tokenizer.model.type == "BPE", tokenizer.decoder.type == "ByteLevel" else {
-      throw GraniteError.invalidBundle("expected a ByteLevel BPE tokenizer")
+      throw STTError.invalidBundle("expected a ByteLevel BPE tokenizer")
     }
     var bytes = Array(33...126) + Array(161...172) + Array(174...255)
     var codepoints = bytes
@@ -51,7 +51,7 @@ struct GraniteTokenDecoder: Sendable {
     var bytes: [UInt8] = []
     for id in ids where !special.contains(id) {
       guard let piece = tokens[id] else {
-        throw GraniteError.invalidBundle("token \(id) is absent from the vocabulary")
+        throw STTError.invalidBundle("token \(id) is absent from the vocabulary")
       }
       bytes.append(contentsOf: piece)
     }
@@ -62,7 +62,7 @@ struct GraniteTokenDecoder: Sendable {
     let pieces = try timings.map { token -> [UInt8] in
       if special.contains(token.tokenID) { return [] }
       guard let piece = tokens[token.tokenID] else {
-        throw GraniteError.invalidBundle("missing timing token")
+        throw STTError.invalidBundle("missing timing token")
       }
       return piece
     }

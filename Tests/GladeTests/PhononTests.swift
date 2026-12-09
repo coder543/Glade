@@ -78,7 +78,7 @@ private let pausePolicy = PhononChunkingConfiguration(
   let expected = try await whole.append(audio, final: true)
   #expect(expected.map(\.startSample) == [0, 26800, 59200, 87200])
   let fragmented = PhononChunker(configuration: pausePolicy)
-  var actual: [GraniteAudioChunk] = []
+  var actual: [STTAudioChunk] = []
   for start in stride(from: 0, to: audio.count, by: 1733) {
     actual += try await fragmented.append(Array(audio[start..<min(audio.count, start + 1733)]))
   }

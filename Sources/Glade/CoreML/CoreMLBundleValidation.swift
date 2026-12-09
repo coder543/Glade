@@ -7,7 +7,7 @@ enum CoreMLBundleValidation {
       revision.utf8.allSatisfy({
         (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0)
       })
-    else { throw GraniteError.invalidBundle("invalid Core ML source revision") }
+    else { throw STTError.invalidBundle("invalid Core ML source revision") }
   }
 
   static func requireGraphs(_ graphs: [String], names: [String]) throws {
@@ -17,7 +17,7 @@ enum CoreMLBundleValidation {
       graphs == names.map({ $0 + ".mlmodelc" })
         || graphs == names.map({ $0 + ".mlpackage" })
     else {
-      throw GraniteError.invalidBundle("unexpected Core ML graph list")
+      throw STTError.invalidBundle("unexpected Core ML graph list")
     }
   }
 }

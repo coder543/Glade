@@ -52,20 +52,20 @@ import Glade
       let model = option("--model"), let corpus = option("--corpus"),
       let output = option("--output"), let runs = Int(option("--runs") ?? "3"), runs > 0
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "word-alignment-bench --mode native|mfa|qwen --model DIR --corpus JSON --output JSON [--runs 3]"
       )
     }
     let inputs = try JSONDecoder().decode(
       [Input].self, from: Data(contentsOf: URL(filePath: corpus)))
     guard !inputs.isEmpty, Set(inputs.map(\.id)).count == inputs.count else {
-      throw GraniteError.invalidBundle("benchmark needs nonempty, uniquely identified inputs")
+      throw STTError.invalidBundle("benchmark needs nonempty, uniquely identified inputs")
     }
     guard !FileManager.default.fileExists(atPath: output) else {
-      throw GraniteError.invalidBundle("benchmark output already exists")
+      throw STTError.invalidBundle("benchmark output already exists")
     }
     let directory = URL(filePath: model)
-    let recognizer: (any GraniteTranscribing)?
+    let recognizer: (any STTTranscribing)?
     let aligner: (any STTForcedAligning)?
     switch mode {
     case "native":
@@ -90,7 +90,7 @@ import Glade
       if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return (text, []) }
       let words = try await aligner!.wordTimings(pcm: pcm, transcript: text, language: "en")
       guard !words.isEmpty else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "forced alignment returned no words for a nonempty transcript")
       }
       return (text, words)
@@ -115,7 +115,7 @@ import Glade
           maximum = await aligner!.maximumAudioSeconds
         }
         guard !pcm.isEmpty, Double(pcm.count) / 16000 <= maximum else {
-          throw GraniteError.invalidBundle("benchmark clip exceeds the runtime's audio limit")
+          throw STTError.invalidBundle("benchmark clip exceeds the runtime's audio limit")
         }
         if index == 0 {
           let start = ProcessInfo.processInfo.systemUptime

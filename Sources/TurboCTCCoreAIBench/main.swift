@@ -40,7 +40,7 @@ private func footprint() -> UInt64 {
       while !FileManager.default.fileExists(atPath: path) {
         try Task.checkCancellation()
         guard ProcessInfo.processInfo.systemUptime < deadline else {
-          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+          throw STTError.invalidBundle("Trace driver did not supply \(name)")
         }
         try await Task.sleep(for: .milliseconds(50))
       }
@@ -55,8 +55,8 @@ private func footprint() -> UInt64 {
     }
     let bundle = try TurboCTCModelBundle(directory: URL(fileURLWithPath: model))
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
-    var chunker = try GraniteChunker(maximumSeconds: min(60, bundle.maximumAudioSeconds))
-    var chunks: [GraniteAudioChunk] = []
+    var chunker = try STTChunker(maximumSeconds: min(60, bundle.maximumAudioSeconds))
+    var chunks: [STTAudioChunk] = []
     while let pcm = try reader.read() {
       chunker.append(pcm)
       while let chunk = chunker.next() { chunks.append(chunk) }
@@ -127,14 +127,14 @@ private func footprint() -> UInt64 {
       profile.withLock { $0.removeAll() }
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
       let begin = ProcessInfo.processInfo.systemUptime
-      var results: [GraniteTranscript] = []
+      var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: 32) {
         results += try await runtime.transcribeBatch(
           pcm: chunks[first..<min(chunks.count, first + 32)].map(\.samples))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard results.map(\.tokenIDs) == expected else {
-        throw GraniteError.invalidBundle("unstable TurboCTC token sequence")
+        throw STTError.invalidBundle("unstable TurboCTC token sequence")
       }
       let text = results.map(\.text).joined(separator: " ")
       let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000

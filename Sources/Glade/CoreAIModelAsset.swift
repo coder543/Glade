@@ -19,7 +19,7 @@ package enum CoreAIModelAsset {
 
   package static func required(in directory: URL, named name: String) throws -> URL {
     guard let url = existing(in: directory, named: name) else {
-      throw GraniteError.invalidBundle("missing Core AI asset \(name)")
+      throw STTError.invalidBundle("missing Core AI asset \(name)")
     }
     return url
   }
@@ -50,7 +50,7 @@ package enum CoreAIModelAsset {
           for name in names ?? Array(model.functionNames) {
             try Task.checkCancellation()
             guard let function = try model.loadFunction(named: name) else {
-              throw GraniteError.missingOutput(name)
+              throw STTError.missingOutput(name)
             }
             result[name] = function
             onLoad?("loaded_" + name)
@@ -65,7 +65,7 @@ package enum CoreAIModelAsset {
           throw error
         }
       }
-      do { return try await load() } catch let error as GraniteError { throw error } catch {
+      do { return try await load() } catch let error as STTError { throw error } catch {
         try Task.checkCancellation()
         await onRetry(error.localizedDescription)
         try STTModelCache.deleteEntry(for: asset, options: options)

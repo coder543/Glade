@@ -12,12 +12,12 @@
       let languages: [String: [Int]]
     }
     private let frontend: QwenAlignmentFeatures
-    private let decoder: GraniteTokenDecoder
+    private let decoder: STTTokenDecoder
     private let embeddings: Data
     private let prompts: Prompts
     private let language: String?
     private let placement: QwenASRDecoderPlacement
-    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let memoryCheckpoint: (@Sendable (String) -> Void)?
@@ -37,7 +37,7 @@
     public init(
       bundle: QwenASRModelBundle, language: String? = nil,
       decoderPlacement: QwenASRDecoderPlacement = .ane,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil,
       memoryCheckpoint: (@Sendable (String) -> Void)? = nil
@@ -46,10 +46,10 @@
       self.language = language
       placement = decoderPlacement
       guard !bundle.gpuSDPADecoder || decoderPlacement == .gpu else {
-        throw GraniteError.invalidBundle("this experimental Qwen decoder requires GPU placement")
+        throw STTError.invalidBundle("this experimental Qwen decoder requires GPU placement")
       }
       guard bundle.textBlockSize == nil || decoderPlacement == .ane else {
-        throw GraniteError.invalidBundle("shared Qwen text blocks currently require ANE placement")
+        throw STTError.invalidBundle("shared Qwen text blocks currently require ANE placement")
       }
       progress = preparationProgress
       timing = stageTiming
@@ -58,7 +58,7 @@
       memoryCheckpoint?("init_start")
       frontend = try QwenAlignmentFeatures(directory: bundle.directory)
       memoryCheckpoint?("init_frontend")
-      decoder = try GraniteTokenDecoder(
+      decoder = try STTTokenDecoder(
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
       memoryCheckpoint?("init_tokenizer")
       prompts = try JSONDecoder().decode(
@@ -76,7 +76,7 @@
         }),
         language == nil || prompts.languages[language!] != nil
       else {
-        throw GraniteError.invalidBundle("invalid Qwen embeddings, prompt or language hint")
+        throw STTError.invalidBundle("invalid Qwen embeddings, prompt or language hint")
       }
     }
 
@@ -91,7 +91,7 @@
       memoryCheckpoint?("unloaded_functions")
     }
     public func prepare() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("Qwen3-ASR is in progress") }
+      guard !busy else { throw STTError.invalidBundle("Qwen3-ASR is in progress") }
       busy = true
       defer { busy = false }
       try await prepareFunctions()
@@ -165,16 +165,16 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       try await transcribeBatch(pcm: [pcm])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
       guard !busy, !pcm.isEmpty,
         let batch = bundle.decoderBatches.first(where: { $0 >= pcm.count }),
         pcm.allSatisfy({ !$0.isEmpty && Double($0.count) / 16000 <= maximumAudioSeconds })
       else {
-        throw GraniteError.invalidBundle("invalid Qwen3-ASR batch or duration")
+        throw STTError.invalidBundle("invalid Qwen3-ASR batch or duration")
       }
       busy = true
       defer { busy = false }
@@ -220,7 +220,7 @@
         prefillValues.removeAll()
       }
       var prefixCounts: [Int] = []
-      var last = GraniteTileTensor(2048, batch)
+      var last = STTTileTensor(2048, batch)
       let causal = bundle.textBlockSize == nil ? Self.causal(prefill) : nil
       let rotary =
         bundle.textBlockSize == nil
@@ -236,9 +236,9 @@
         let ids =
           prompts.prefix + Array(repeating: bundle.audioToken, count: audio.count) + prompts.suffix
           + hint
-        guard ids.count <= prefill else { throw GraniteError.inputTooLong }
+        guard ids.count <= prefill else { throw STTError.inputTooLong }
         prefixCounts.append(ids.count)
-        var input = GraniteTileTensor(2048, prefill)
+        var input = STTTileTensor(2048, prefill)
         embeddings.withUnsafeBytes { bytes in
           let table = bytes.bindMemory(to: Float16.self)
           for (position, id) in ids.enumerated() where id != bundle.audioToken {
@@ -256,7 +256,7 @@
               count: count, context: batch == 1 ? context : initialContext, lane: lane,
               phase: "prefill")
             if first + count == ids.count {
-              let final = GraniteTileTensor(hidden)
+              let final = STTTileTensor(hidden)
               for channel in 0..<2048 {
                 last.values[channel * batch + lane] = final.values[channel * block + count - 1]
               }
@@ -283,15 +283,15 @@
           guard let h = result.remove("hidden")?.ndArray, let k = result.remove("keys")?.ndArray,
             let v = result.remove("values")?.ndArray
           else {
-            throw GraniteError.missingOutput("Qwen prefill")
+            throw STTError.missingOutput("Qwen prefill")
           }
           Self.append(k, to: &cacheKeys[stage], lane: lane, position: 0, count: ids.count)
           Self.append(v, to: &cacheValues[stage], lane: lane, position: 0, count: ids.count)
           hidden = h
           memoryCheckpoint?("prefill_lane_\(lane)/stage_\(stage)")
-          try diagnostic?("text_\(stage)_prefill", GraniteTileTensor(h).values.map(Float.init))
+          try diagnostic?("text_\(stage)_prefill", STTTileTensor(h).values.map(Float.init))
         }
-        let final = GraniteTileTensor(hidden)
+        let final = STTTileTensor(hidden)
         for channel in 0..<2048 {
           last.values[channel * batch + lane] = final.values[channel * prefill + ids.count - 1]
         }
@@ -308,7 +308,7 @@
           finished[lane] = bundle.eosTokens.contains(next[lane])
         }
         if finished.allSatisfy({ $0 }) { break }
-        var input = GraniteTileTensor(2048, batch)
+        var input = STTTileTensor(2048, batch)
         embeddings.withUnsafeBytes { bytes in
           let table = bytes.bindMemory(to: Float16.self)
           for lane in pcm.indices {
@@ -321,7 +321,7 @@
         if bundle.compactCache, positions.max()! >= context {
           guard let larger = bundle.decoderContextBuckets.first(where: { $0 > positions.max()! })
           else {
-            throw GraniteError.inputTooLong
+            throw STTError.inputTooLong
           }
           logCacheAllocation(batch: batch, context: larger)
           for stage in 0..<stages {
@@ -332,13 +332,13 @@
           cacheContext = context
         }
         if let block = bundle.textBlockSize, batch == 1 {
-          var blocked = GraniteTileTensor(2048, block)
+          var blocked = STTTileTensor(2048, block)
           for channel in 0..<2048 { blocked.values[channel * block] = input.values[channel] }
           let hidden = try await runTextBlock(
             blocked.array(), first: positions[0], count: 1,
             context: context, phase: "decode")
-          let final = GraniteTileTensor(hidden)
-          var single = GraniteTileTensor(2048, 1)
+          let final = STTTileTensor(hidden)
+          var single = STTTileTensor(2048, 1)
           for channel in 0..<2048 { single.values[channel] = final.values[channel * block] }
           next = try await decisions(single.array(), batch: 1)
           if step == 0 { try diagnostic?("decode_first_decisions", next.map(Float.init)) }
@@ -357,14 +357,14 @@
           }
           mask[context * batch + lane] = 0
         }
-        let maskArray = GraniteTileTensor(mask, context + 1, batch).array(shape: [
+        let maskArray = STTTileTensor(mask, context + 1, batch).array(shape: [
           1, context + 1, batch, 1,
         ])
         var hidden: NDArray
         if projectionWidth == batch {
           hidden = input.array()
         } else {
-          var projectedInput = GraniteTileTensor(2048, projectionWidth)
+          var projectedInput = STTTileTensor(2048, projectionWidth)
           projectedInput.copy(input, to: 0, count: batch)
           hidden = projectedInput.array()
         }
@@ -391,7 +391,7 @@
           guard let h = result.remove("hidden")?.ndArray, let k = result.remove("keys")?.ndArray,
             let v = result.remove("values")?.ndArray
           else {
-            throw GraniteError.missingOutput("Qwen decode")
+            throw STTError.missingOutput("Qwen decode")
           }
           let locations =
             bundle.compactCache ? positions : [Int](repeating: prefill + step, count: batch)
@@ -399,11 +399,11 @@
           Self.appendStep(v, to: &cacheValues[stage], positions: locations)
           if step == 0, let diagnostic {
             try diagnostic(
-              "text_\(stage)_decode_first", GraniteTileTensor(h).values.map(Float.init))
+              "text_\(stage)_decode_first", STTTileTensor(h).values.map(Float.init))
             try diagnostic(
-              "text_\(stage)_decode_first_keys", GraniteTileTensor(k).values.map(Float.init))
+              "text_\(stage)_decode_first_keys", STTTileTensor(k).values.map(Float.init))
             try diagnostic(
-              "text_\(stage)_decode_first_values", GraniteTileTensor(v).values.map(Float.init))
+              "text_\(stage)_decode_first_values", STTTileTensor(v).values.map(Float.init))
           }
           if let oldKeys, let oldValues {
             let keyCopied = oldKeys != Self.storageAddress(cacheKeys[stage])
@@ -415,12 +415,12 @@
           hidden = h
         }
         let decisionInput =
-          projectionWidth == batch ? hidden : GraniteTileTensor(hidden).arrayTile(0, batch)
+          projectionWidth == batch ? hidden : STTTileTensor(hidden).arrayTile(0, batch)
         next = try await decisions(decisionInput, batch: batch)
         if step == 0 { try diagnostic?("decode_first_decisions", next.map(Float.init)) }
       }
       guard finished.allSatisfy({ $0 }) else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Qwen3-ASR generation exceeded its context; no transcript was truncated")
       }
       memoryCheckpoint?("batch_complete")
@@ -429,7 +429,7 @@
         let first = ids.firstIndex(of: bundle.transcriptToken).map { $0 + 1 } ?? 0
         let text = try decoder.decode(Array(ids.dropFirst(first))).trimmingCharacters(
           in: .whitespacesAndNewlines)
-        return GraniteTranscript(
+        return STTTranscript(
           text: text, tokenIDs: ids, audioSeconds: Double(pcm[lane].count) / 16000)
       }
     }
@@ -440,7 +440,7 @@
       guard let block = bundle.textBlockSize, lane >= 0, lane < cacheBatch,
         count > 0, count <= block, first + count <= context
       else {
-        throw GraniteError.invalidBundle("invalid Qwen text block")
+        throw STTError.invalidBundle("invalid Qwen text block")
       }
       let rotary = Self.rotary(positions: Array(first..<first + block), theta: bundle.ropeTheta)
       let mask = Self.blockCausal(prefix: first, context: context, block: block)
@@ -456,7 +456,7 @@
           ])
         guard let h = result.remove("hidden")?.ndArray, let k = result.remove("keys")?.ndArray,
           let v = result.remove("values")?.ndArray
-        else { throw GraniteError.missingOutput("Qwen text block") }
+        else { throw STTError.missingOutput("Qwen text block") }
         if cacheBatch == 1 {
           Self.append(k, to: &cacheKeys[stage], lane: lane, position: first, count: count)
           Self.append(v, to: &cacheValues[stage], lane: lane, position: first, count: count)
@@ -469,9 +469,9 @@
       return hidden
     }
 
-    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> GraniteTileTensor
+    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor
     {
-      var projected = GraniteTileTensor(1024, features.audioPositions)
+      var projected = STTTileTensor(1024, features.audioPositions)
       let windows = features.paddedFrames / 100
       for first in stride(from: 0, to: windows, by: bundle.cnnBatch) {
         var input = [Float16](repeating: 0, count: bundle.cnnBatch * 128 * 100)
@@ -483,22 +483,22 @@
             }
           }
         }
-        let packed = GraniteTileTensor(input, 128, bundle.cnnBatch * 100).array(shape: [
+        let packed = STTTileTensor(input, 128, bundle.cnnBatch * 100).array(shape: [
           bundle.cnnBatch, 1, 128, 100,
         ])
         var result = try await run("subsampling", inputs: ["mel": packed])
         guard let output = result.remove("hidden")?.ndArray else {
-          throw GraniteError.missingOutput("Qwen subsampling")
+          throw STTError.missingOutput("Qwen subsampling")
         }
-        let tile = GraniteTileTensor(output)
+        let tile = STTTileTensor(output)
         projected.copy(
           tile, to: first * 13, count: min(tile.count, features.audioPositions - first * 13))
       }
       try diagnostic?("audio_input", projected.values.map(Float.init))
-      var encoded = GraniteTileTensor(2048, features.audioPositions)
+      var encoded = STTTileTensor(2048, features.audioPositions)
       for first in stride(from: 0, to: features.audioPositions, by: 104) {
         let count = min(104, features.audioPositions - first)
-        var valid = GraniteTileTensor(1, bundle.audioCapacity)
+        var valid = STTTileTensor(1, bundle.audioCapacity)
         for i in 0..<count { valid.values[i] = 1 }
         var result = try await run(
           "audio",
@@ -506,11 +506,11 @@
             "hidden": projected.arrayTile(first, bundle.audioCapacity), "valid": valid.array(),
           ])
         guard let output = result.remove("hidden")?.ndArray else {
-          throw GraniteError.missingOutput("Qwen audio encoder")
+          throw STTError.missingOutput("Qwen audio encoder")
         }
-        encoded.copy(GraniteTileTensor(output), to: first, count: count)
+        encoded.copy(STTTileTensor(output), to: first, count: count)
       }
-      guard encoded.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard encoded.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       try diagnostic?("audio_output", encoded.values.map(Float.init))
       return encoded
     }
@@ -518,9 +518,9 @@
     private func decisions(_ hidden: NDArray, batch: Int) async throws -> [Int] {
       var result = try await run("head", entry: "batch_\(batch)", inputs: ["hidden": hidden])
       guard let output = result.remove("decisions")?.ndArray else {
-        throw GraniteError.missingOutput("Qwen vocabulary head")
+        throw STTError.missingOutput("Qwen vocabulary head")
       }
-      let values = GraniteTileTensor(output)
+      let values = STTTileTensor(output)
       return try (0..<batch).map { lane in
         var best = -Float.infinity
         var token = 0
@@ -528,14 +528,14 @@
           let score = Float(values.values[part * batch + lane])
           let local = Float(values.values[(part + bundle.headPartitions) * batch + lane])
           guard score.isFinite, local.isFinite, local >= 0, local < 2048, local.rounded() == local
-          else { throw GraniteError.nonfiniteOutput }
+          else { throw STTError.nonfiniteOutput }
           if score > best {
             best = score
             token = part * 2048 + Int(local)
           }
         }
         guard token < bundle.vocabularySize else {
-          throw GraniteError.invalidBundle("Qwen head returned an invalid ID")
+          throw STTError.invalidBundle("Qwen head returned an invalid ID")
         }
         return token
       }
@@ -546,7 +546,7 @@
     ) async throws -> InferenceFunction.Outputs {
       try Task.checkCancellation()
       guard let function = functions[name + "/" + entry] else {
-        throw GraniteError.missingOutput(name + "/" + entry)
+        throw STTError.missingOutput(name + "/" + entry)
       }
       let start = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
@@ -596,14 +596,14 @@
       }
     }
     private static func causal(_ capacity: Int) -> NDArray {
-      var result = GraniteTileTensor(capacity, capacity)
+      var result = STTTileTensor(capacity, capacity)
       for key in 0..<capacity {
         for query in 0..<key { result.values[key * capacity + query] = -40000 }
       }
       return result.array()
     }
     static func blockCausal(prefix: Int, context: Int, block: Int) -> NDArray {
-      var result = GraniteTileTensor(context + block, block)
+      var result = STTTileTensor(context + block, block)
       for key in prefix..<context {
         for query in 0..<block { result.values[key * block + query] = -40000 }
       }
@@ -613,7 +613,7 @@
       return result.array()
     }
     private static func rotary(positions: [Int], theta: Double) -> (NDArray, NDArray) {
-      var cos = GraniteTileTensor(128, positions.count)
+      var cos = STTTileTensor(128, positions.count)
       var sin = cos
       for channel in 0..<128 {
         let inverse = Float(1 / pow(theta, Double(2 * (channel % 64)) / 128))

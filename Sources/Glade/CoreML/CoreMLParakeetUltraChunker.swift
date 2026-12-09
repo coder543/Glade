@@ -10,22 +10,22 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
   private var busy = false
 
   init(directory: URL, capacity: Int, graph: CoreMLTDTGraph, maximumSeconds: Double) throws {
-    guard capacity >= 384 else { throw GraniteError.invalidBundle("Ultra VAD tile is too small") }
+    guard capacity >= 384 else { throw STTError.invalidBundle("Ultra VAD tile is too small") }
     self.capacity = capacity
     self.graph = graph
     features = try ParakeetFeatures(directory: directory)
     planner = try ParakeetUltraAudioPlanner(maximumSeconds: maximumSeconds)
   }
 
-  public func append(_ samples: [Float], final: Bool) async throws -> [GraniteAudioChunk] {
+  public func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk] {
     guard !busy, samples.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
+      throw STTError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
     }
     busy = true
     defer { busy = false }
     planner.append(samples)
     if final, let short = planner.finishShortRecording() { return short }
-    var chunks: [GraniteAudioChunk] = []
+    var chunks: [STTAudioChunk] = []
     while let block = planner.nextBlock(final: final) {
       try Task.checkCancellation()
       let probabilities = block.count < 320 ? [] : try await head(block)
@@ -37,7 +37,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
 
   /// Complete source-block probabilities for explicit numerical qualification.
   public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-    guard !busy else { throw GraniteError.invalidBundle("Ultra chunker is busy") }
+    guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
     busy = true
     defer { busy = false }
     return try await head(pcm)
@@ -45,7 +45,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
 
   private func head(_ pcm: [Float]) async throws -> [Float] {
     guard (320...120 * 16000).contains(pcm.count), pcm.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
+      throw STTError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
     }
     let mel = try features.extract(pcm)
     let physical = mel.count / 128

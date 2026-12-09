@@ -22,14 +22,14 @@
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
-    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let timing: (@Sendable (String, Double) -> Void)?
     private var diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "QwenForcedAligner")
 
     public init(
       bundle: QwenForcedAlignerBundle,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
@@ -45,18 +45,18 @@
         contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"),
         options: .mappedIfSafe)
       guard embeddings.count == bundle.vocabularySize * 1024 * 2 else {
-        throw GraniteError.invalidBundle("Qwen embedding table length mismatch")
+        throw STTError.invalidBundle("Qwen embedding table length mismatch")
       }
     }
 
     public func unload() throws {
-      guard !busy else { throw GraniteError.invalidBundle("Qwen alignment is in progress") }
+      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
       functions.removeAll()
     }
 
     public func setDiagnosticOutput(_ output: (@Sendable (String, [Float]) throws -> Void)?) throws
     {
-      guard !busy else { throw GraniteError.invalidBundle("Qwen alignment is in progress") }
+      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
       diagnostic = output
     }
 
@@ -89,7 +89,7 @@
       guard !display.isEmpty else { return [] }
       let aligned = try await align(pcm: pcm, transcript: transcript, language: language).words
       guard aligned.count == display.count else {
-        throw GraniteError.invalidBundle("Qwen display-word count mismatch")
+        throw STTError.invalidBundle("Qwen display-word count mismatch")
       }
       return zip(display, aligned).map {
         STTWordTiming(text: $0, startSeconds: $1.startSeconds, endSeconds: $1.endSeconds)
@@ -101,7 +101,7 @@
     }
 
     public func prepare() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("Qwen alignment is in progress") }
+      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
       busy = true
       defer { busy = false }
       try await prepareFunctions()
@@ -150,7 +150,7 @@
       -> QwenAlignmentResult
     {
       guard !["ja", "ko"].contains(language) else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Japanese/Korean alignment requires explicitly segmented words")
       }
       return try await align(
@@ -162,12 +162,12 @@
     public func align(pcm: [Float], words: [String], language: String = "en") async throws
       -> QwenAlignmentResult
     {
-      guard !busy else { throw GraniteError.invalidBundle("Qwen alignment is already running") }
+      guard !busy else { throw STTError.invalidBundle("Qwen alignment is already running") }
       guard !language.isEmpty, !pcm.isEmpty,
         Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds,
         !words.isEmpty, words.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isWhitespace) })
       else {
-        throw GraniteError.invalidBundle("invalid Qwen audio, words or language")
+        throw STTError.invalidBundle("invalid Qwen audio, words or language")
       }
       busy = true
       defer { busy = false }
@@ -192,7 +192,7 @@
       let dense = bundle.textCapacities.first(where: { $0 >= ids.count })
       guard dense != nil || (bundle.prefillCapacity > 0 && ids.count <= bundle.contextCapacity)
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Qwen audio and transcript need \(ids.count) positions; bundle maximum is \(bundle.contextCapacity)"
         )
       }
@@ -201,11 +201,11 @@
         ?? ((ids.count + bundle.prefillCapacity - 1) / bundle.prefillCapacity
           * bundle.prefillCapacity)
       guard ids.allSatisfy({ (0..<bundle.vocabularySize).contains($0) }) else {
-        throw GraniteError.invalidBundle("Qwen tokenizer ID is outside its embedding vocabulary")
+        throw STTError.invalidBundle("Qwen tokenizer ID is outside its embedding vocabulary")
       }
       let audio = try await encode(features)
       start = ProcessInfo.processInfo.systemUptime
-      var hidden = GraniteTileTensor(1024, capacity)
+      var hidden = STTTileTensor(1024, capacity)
       embeddings.withUnsafeBytes { raw in
         let table = raw.bindMemory(to: Float16.self)
         for (position, id) in ids.enumerated() where id != bundle.audioToken {
@@ -220,7 +220,7 @@
       var classes: [Int] = []
       for first in stride(from: 0, to: timestampPositions.count, by: bundle.headCapacity) {
         let count = min(bundle.headCapacity, timestampPositions.count - first)
-        var selected = GraniteTileTensor(1024, bundle.headCapacity)
+        var selected = STTTileTensor(1024, bundle.headCapacity)
         for i in 0..<count {
           for c in 0..<1024 {
             selected.values[c * bundle.headCapacity + i] =
@@ -228,10 +228,10 @@
           }
         }
         let output = try await run("head", inputs: ["hidden": selected.array()], output: "logits")
-        let logits = GraniteTileTensor(output)
+        let logits = STTTileTensor(output)
         guard logits.channels == bundle.timestampClasses, logits.count == bundle.headCapacity,
           logits.values.allSatisfy(\.isFinite)
-        else { throw GraniteError.nonfiniteOutput }
+        else { throw STTError.nonfiniteOutput }
         for i in 0..<count {
           var best = 0
           for c in 1..<bundle.timestampClasses
@@ -254,10 +254,10 @@
         audioPositions: features.audioPositions, textCapacity: capacity)
     }
 
-    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> GraniteTileTensor
+    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor
     {
       let start = ProcessInfo.processInfo.systemUptime
-      var projected = GraniteTileTensor(1024, features.audioPositions)
+      var projected = STTTileTensor(1024, features.audioPositions)
       let melWindows = features.paddedFrames / 100
       for first in stride(from: 0, to: melWindows, by: bundle.cnnBatch) {
         try Task.checkCancellation()
@@ -270,57 +270,57 @@
             }
           }
         }
-        let packed = GraniteTileTensor(input, 128, bundle.cnnBatch * 100).array(shape: [
+        let packed = STTTileTensor(input, 128, bundle.cnnBatch * 100).array(shape: [
           bundle.cnnBatch, 1, 128, 100,
         ])
         let output = try await run("subsampling", inputs: ["mel": packed])
-        let tile = GraniteTileTensor(output)
+        let tile = STTTileTensor(output)
         projected.copy(
           tile, to: first * 13, count: min(tile.count, features.audioPositions - first * 13))
       }
       timing?("subsampling", ProcessInfo.processInfo.systemUptime - start)
       try diagnostic?("audio_input", projected.values.map(Float.init))
       let encoderStart = ProcessInfo.processInfo.systemUptime
-      var encoded = GraniteTileTensor(1024, features.audioPositions)
+      var encoded = STTTileTensor(1024, features.audioPositions)
       for first in stride(from: 0, to: features.audioPositions, by: 104) {
         try Task.checkCancellation()
         let count = min(104, features.audioPositions - first)
-        var valid = GraniteTileTensor(1, bundle.audioCapacity)
+        var valid = STTTileTensor(1, bundle.audioCapacity)
         for i in 0..<count { valid.values[i] = 1 }
         let output = try await run(
           "audio",
           inputs: [
             "hidden": projected.arrayTile(first, bundle.audioCapacity), "valid": valid.array(),
           ])
-        encoded.copy(GraniteTileTensor(output), to: first, count: count)
+        encoded.copy(STTTileTensor(output), to: first, count: count)
       }
       timing?("audio_encoder", ProcessInfo.processInfo.systemUptime - encoderStart)
       try diagnostic?("audio_output", encoded.values.map(Float.init))
-      guard encoded.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard encoded.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       return encoded
     }
 
     private func run(_ name: String, inputs: [String: NDArray], output: String = "hidden")
       async throws -> NDArray
     {
-      guard let function = functions[name + "/main"] else { throw GraniteError.missingOutput(name) }
+      guard let function = functions[name + "/main"] else { throw STTError.missingOutput(name) }
       let interval = signposter.beginInterval(
         "Qwen graph", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
       defer { signposter.endInterval("Qwen graph", interval) }
       var result = try await function.run(inputs: inputs)
       guard let tensor = result.remove(output)?.ndArray else {
-        throw GraniteError.missingOutput(output)
+        throw STTError.missingOutput(output)
       }
       return tensor
     }
 
-    private func textNetwork(_ initial: GraniteTileTensor, capacity: Int, activePositions: Int)
-      async throws -> GraniteTileTensor
+    private func textNetwork(_ initial: STTTileTensor, capacity: Int, activePositions: Int)
+      async throws -> STTTileTensor
     {
       if !bundle.textCapacities.contains(capacity) {
         return try await cachedTextNetwork(initial, activePositions: activePositions)
       }
-      var cosine = GraniteTileTensor(128, capacity)
+      var cosine = STTTileTensor(128, capacity)
       var sine = cosine
       for c in 0..<128 {
         for t in 0..<capacity {
@@ -331,7 +331,7 @@
           sine.values[c * capacity + t] = Float16(sinf(angle))
         }
       }
-      var mask = GraniteTileTensor(capacity, capacity)
+      var mask = STTTileTensor(capacity, capacity)
       for key in 0..<capacity {
         for query in 0..<key { mask.values[key * capacity + query] = -40000 }
       }
@@ -348,29 +348,29 @@
             "Qwen graph", id: signposter.makeSignpostID(), "text_\(stage, privacy: .public)")
           defer { signposter.endInterval("Qwen graph", interval) }
           guard let function = functions["text_\(stage)/positions_\(capacity)"] else {
-            throw GraniteError.missingOutput("Qwen text stage")
+            throw STTError.missingOutput("Qwen text stage")
           }
           let outputs = try function.encode(
             inputs: ["hidden": hidden, "cos": cos, "sin": sin, "mask": causal], to: stream)
           last = Array(outputs.values)
           guard let next = outputs["hidden"] else {
-            throw GraniteError.missingOutput("Qwen text hidden")
+            throw STTError.missingOutput("Qwen text hidden")
           }
           hidden = next
           // Bound retained intermediate buffers while avoiding a host copy.
           guard let array = try await hidden.ndArray else {
-            throw GraniteError.missingOutput("Qwen text tensor")
+            throw STTError.missingOutput("Qwen text tensor")
           }
           if let diagnostic {
-            try diagnostic("text_\(stage)_output", GraniteTileTensor(array).values.map(Float.init))
+            try diagnostic("text_\(stage)_output", STTTileTensor(array).values.map(Float.init))
           }
           hidden = InferenceFunction.AsyncValue(array)
         }
         guard let array = try await hidden.ndArray else {
-          throw GraniteError.missingOutput("Qwen text output")
+          throw STTError.missingOutput("Qwen text output")
         }
-        let result = GraniteTileTensor(array)
-        guard result.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        let result = STTTileTensor(array)
+        guard result.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         return result
       } catch {
         for value in last { _ = try? await value.ndArray }
@@ -378,8 +378,8 @@
       }
     }
 
-    private func cachedTextNetwork(_ initial: GraniteTileTensor, activePositions: Int) async throws
-      -> GraniteTileTensor
+    private func cachedTextNetwork(_ initial: STTTileTensor, activePositions: Int) async throws
+      -> STTTileTensor
     {
       let width = bundle.prefillCapacity
       let history = bundle.contextCapacity - width
@@ -414,10 +414,10 @@
       timing?("cache_initialize", ProcessInfo.processInfo.systemUptime - initialization)
       var graphSeconds = 0.0
       var copySeconds = 0.0
-      var result = GraniteTileTensor(1024, initial.count)
+      var result = STTTileTensor(1024, initial.count)
       for first in stride(from: 0, to: activePositions, by: width) {
         try Task.checkCancellation()
-        var cosine = GraniteTileTensor(128, width)
+        var cosine = STTTileTensor(128, width)
         var sine = cosine
         for c in 0..<128 {
           for t in 0..<width {
@@ -427,7 +427,7 @@
             sine.values[c * width + t] = Float16(sinf(angle))
           }
         }
-        var mask = GraniteTileTensor(bundle.contextCapacity, width)
+        var mask = STTTileTensor(bundle.contextCapacity, width)
         mask.values = .init(repeating: -40000, count: bundle.contextCapacity * width)
         for key in 0..<first { for query in 0..<width { mask.values[key * width + query] = 0 } }
         for key in 0..<width {
@@ -440,7 +440,7 @@
         for stage in 0..<stages {
           try Task.checkCancellation()
           guard let function = functions["text_\(stage)/prefill_\(width)"] else {
-            throw GraniteError.missingOutput("Qwen causal prefill")
+            throw STTError.missingOutput("Qwen causal prefill")
           }
           let interval = signposter.beginInterval(
             "Qwen graph", id: signposter.makeSignpostID(), "prefill_\(stage, privacy: .public)")
@@ -453,7 +453,7 @@
           graphSeconds += ProcessInfo.processInfo.systemUptime - graphStart
           guard let next = output.remove("hidden")?.ndArray, let k = output.remove("keys")?.ndArray,
             let v = output.remove("values")?.ndArray
-          else { throw GraniteError.missingOutput("Qwen prefill outputs") }
+          else { throw STTError.missingOutput("Qwen prefill outputs") }
           hidden = next
           if first < history {
             let copyStart = ProcessInfo.processInfo.systemUptime
@@ -463,11 +463,11 @@
           }
         }
         result.copy(
-          GraniteTileTensor(hidden), to: first, count: min(width, activePositions - first))
+          STTTileTensor(hidden), to: first, count: min(width, activePositions - first))
       }
       timing?("prefill_graphs", graphSeconds)
       timing?("cache_append", copySeconds)
-      guard result.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard result.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       return result
     }
 

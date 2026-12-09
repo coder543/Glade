@@ -17,7 +17,7 @@ Glade exposes `GladeModelCatalog` from the base library, including distribution 
 | Cohere Transcribe | `CohereModelBundle(directory:)` |
 | Qwen3-ASR | `QwenASRModelBundle(directory:)` |
 | Granite 5.0 TurboCTC | `TurboCTCModelBundle(directory:)` |
-| Granite 4.1 NAR | `GraniteModelBundle(directory:)` |
+| Granite 4.1 NAR | `STTModelBundle(directory:)` |
 
 Use the bundle's `makeTranscriber` method, then pass the recognizer to
 `STTRecordingTranscriber`. The 110M constructor accepts `mode: .tdt` or `.ctc`;
@@ -39,7 +39,7 @@ try await recording.transcribe(
 )
 ```
 
-`GraniteTranscribing` is the common offline recognizer protocol, despite its
+`STTTranscribing` is the common offline recognizer protocol, despite its
 model-specific name. It and `VoiceActivityDetecting` allow model-free fakes.
 Direct `transcribe(pcm:)` requests accept a bounded mono 16 kHz Float PCM chunk;
 callers using that interface manage model preparation and unloading themselves.
@@ -57,7 +57,7 @@ recording without Silero. The original Cohere and Qwen normally use Silero to
 shorten extended pauses. Set `usesModelPauseTrimming: false` on
 `STTRecordingTranscriber` to skip that pause scan. For runtimes that use VAD,
 an explicitly supplied detector can still guide chunk boundaries. Capacity
-retries split oversized Granite chunks while preserving sample order and offsets.
+retries split oversized STT chunks while preserving sample order and offsets.
 
 ## Word timings
 

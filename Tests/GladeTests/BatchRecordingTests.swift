@@ -35,17 +35,17 @@ private actor BatchRuntime: STTBatchTranscribing {
   var unloads = 0
   func prepare() {}
   func unload() { unloads += 1 }
-  func transcribe(pcm: [Float]) throws -> GraniteTranscript {
-    throw GraniteError.invalidBundle("expected batched path")
+  func transcribe(pcm: [Float]) throws -> STTTranscript {
+    throw STTError.invalidBundle("expected batched path")
   }
-  func transcribeBatch(pcm: [[Float]]) throws -> [GraniteTranscript] {
+  func transcribeBatch(pcm: [[Float]]) throws -> [STTTranscript] {
     batchSizes.append(pcm.count)
     if pcm.contains(where: exhaustsDecoderCache) {
-      throw GraniteError.decoderCacheExhausted(capacity: 1024)
+      throw STTError.decoderCacheExhausted(capacity: 1024)
     }
     return pcm.map {
       sampleCount += $0.count
-      return GraniteTranscript(
+      return STTTranscript(
         text: "chunk", audioSeconds: Double($0.count) / 16000,
         wordTimings: [
           .init(text: "chunk", startSeconds: 0, endSeconds: min(0.04, Double($0.count) / 16000))
@@ -57,9 +57,9 @@ private actor BatchRuntime: STTBatchTranscribing {
 private actor TestModelChunker: STTModelChunking {
   private var pending: [Float] = []
   private var cursor: Int64 = 0
-  func append(_ samples: [Float], final: Bool) -> [GraniteAudioChunk] {
+  func append(_ samples: [Float], final: Bool) -> [STTAudioChunk] {
     pending += samples
-    var chunks: [GraniteAudioChunk] = []
+    var chunks: [STTAudioChunk] = []
     while pending.count >= 8000 || (final && !pending.isEmpty) {
       let count = min(8000, pending.count)
       chunks.append(.init(samples: Array(pending.prefix(count)), startSample: cursor))

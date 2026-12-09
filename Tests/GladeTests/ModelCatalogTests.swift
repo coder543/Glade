@@ -83,5 +83,5 @@ func barkCatalogAcceptsPublishedPrecisionsAndPackedDecoderWithoutAppAssumptions(
   #expect(
     files.allSatisfy { FileManager.default.fileExists(atPath: root.appending(path: $0).path) })
   let other = try GladeModelCatalog.model(id == "bark-plus" ? "bark-pro" : "bark-plus")
-  #expect(throws: GraniteError.self) { try other.speechModelFiles(at: root) }
+  #expect(throws: STTError.self) { try other.speechModelFiles(at: root) }
 }

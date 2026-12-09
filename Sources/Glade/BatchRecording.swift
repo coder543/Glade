@@ -2,12 +2,12 @@ import Foundation
 import OSLog
 
 /// Bounded chunk batching is a runtime capability, not a shared model graph.
-public protocol STTBatchTranscribing: GraniteTranscribing {
+public protocol STTBatchTranscribing: STTTranscribing {
   var recordingFixedChunks: Bool { get async }
   var recordingBatchSize: Int { get async }
   var supportsRecordingVAD: Bool { get async }
   var recordingPauseDetectorDirectory: URL? { get async }
-  func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript]
+  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
@@ -21,20 +21,20 @@ extension STTBatchTranscribing {
 }
 
 public protocol STTModelChunking: Sendable {
-  func append(_ samples: [Float], final: Bool) async throws -> [GraniteAudioChunk]
+  func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk]
 }
 
 enum STTBatchRecording {
   private static let logger = Logger(subsystem: "Glade", category: "BatchTranscription")
 
   private static func recognize(
-    _ chunks: ArraySlice<GraniteAudioChunk>, runtime: any STTBatchTranscribing
+    _ chunks: ArraySlice<STTAudioChunk>, runtime: any STTBatchTranscribing
   ) async throws -> [STTTranscriptSegment] {
     try Task.checkCancellation()
     do {
       let results = try await runtime.transcribeBatch(pcm: chunks.map(\.samples))
       guard results.count == chunks.count else {
-        throw GraniteError.invalidBundle("incomplete batch output")
+        throw STTError.invalidBundle("incomplete batch output")
       }
       return zip(chunks, results).map { chunk, transcript in
         STTTranscriptSegment(
@@ -43,7 +43,7 @@ enum STTBatchRecording {
           tokenIDs: transcript.tokenIDs, wordTimings: transcript.wordTimings,
           tokenTimings: transcript.tokenTimings)
       }
-    } catch GraniteError.decoderCacheExhausted(let capacity) {
+    } catch STTError.decoderCacheExhausted(let capacity) {
       try Task.checkCancellation()
       if chunks.count > 1 {
         let midpoint = chunks.index(chunks.startIndex, offsetBy: chunks.count / 2)
@@ -57,8 +57,8 @@ enum STTBatchRecording {
       let chunk = chunks.first!
       // Bound retries for degenerate audio that keeps generating without EOS.
       guard chunk.samples.count >= 32_000,
-        let parts = try GraniteChunkInference.bisect(chunk)
-      else { throw GraniteError.decoderCacheExhausted(capacity: capacity) }
+        let parts = try STTChunkInference.bisect(chunk)
+      else { throw STTError.decoderCacheExhausted(capacity: capacity) }
       logger.notice(
         "Decoder exhausted \(capacity, privacy: .public) positions; retrying a shorter audio window"
       )
@@ -79,7 +79,7 @@ enum STTBatchRecording {
   ) async throws {
     let batchSize = interleaved ? 1 : await runtime.recordingBatchSize
     guard (1...128).contains(batchSize) else {
-      throw GraniteError.invalidBundle("invalid recording batch size")
+      throw STTError.invalidBundle("invalid recording batch size")
     }
     let ranges: [Range<Int64>]?
     if trimLongPauses, let vad {
@@ -99,11 +99,11 @@ enum STTBatchRecording {
     }
     let reader = try STTAudioFileReader(url: fileURL)
     let fixedLength = await runtime.recordingFixedChunks
-    var chunker = try GraniteChunker(
+    var chunker = try STTChunker(
       maximumSeconds: maximum, fixedLength: fixedLength)
     let modelChunker =
       try await (vad == nil ? runtime.makeRecordingChunker(maximumSeconds: maximum) : nil)
-    var pending: [GraniteAudioChunk] = []
+    var pending: [STTAudioChunk] = []
     var completed = 0
     var completedSamples: Int64 = 0
     let duration = max(reader.duration, 0.001)
@@ -136,14 +136,14 @@ enum STTBatchRecording {
           fractionCompleted: min(1, fraction)))
       pending.removeAll(keepingCapacity: true)
     }
-    func enqueue(_ chunk: GraniteAudioChunk) async throws {
+    func enqueue(_ chunk: STTAudioChunk) async throws {
       pending.append(chunk)
       if pending.count == batchSize { try await flush() }
     }
     if let ranges {
       try await readKeptAudio(reader, ranges: ranges) { samples, start, endsRange in
         if let start {
-          chunker = try GraniteChunker(
+          chunker = try STTChunker(
             maximumSeconds: maximum, startSample: start, fixedLength: fixedLength)
         }
         chunker.append(samples)
@@ -198,7 +198,7 @@ enum STTBatchRecording {
       position = end
     }
     guard nextRange == ranges.endIndex else {
-      throw GraniteError.invalidBundle("recording ended before its speech ranges")
+      throw STTError.invalidBundle("recording ended before its speech ranges")
     }
   }
 }

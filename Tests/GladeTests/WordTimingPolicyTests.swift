@@ -4,7 +4,7 @@ import Testing
 
 @testable import Glade
 
-private actor TimingRuntime: GraniteTranscribing {
+private actor TimingRuntime: STTTranscribing {
   let maximumAudioSeconds = 1.0, maximumChunkSeconds = 1.0
   let native: Bool
   var loaded = false
@@ -12,9 +12,9 @@ private actor TimingRuntime: GraniteTranscribing {
   init(native: Bool) { self.native = native }
   func prepare() { loaded = true }
   func unload() { loaded = false }
-  func transcribe(pcm: [Float]) -> GraniteTranscript {
+  func transcribe(pcm: [Float]) -> STTTranscript {
     calls += 1
-    return GraniteTranscript(
+    return STTTranscript(
       text: "Hello!", audioSeconds: Double(pcm.count) / 16000,
       wordTimings: native ? [.init(text: "Hello!", startSeconds: 0, endSeconds: 0.1)] : nil)
   }
@@ -195,7 +195,7 @@ func requestedTimingsKeepRecognitionSchedulingAndUnloadBeforeAlignment(
 
 @Test func requestedTimingsFailClearlyWhenAnotherPassIsNeededButMissing() async throws {
   let runtime = TimingRuntime(native: false)
-  await #expect(throws: GraniteError.self) {
+  await #expect(throws: STTError.self) {
     try await runtime.transcribe(pcm: [0], wordTimings: .requested)
   }
   let native = TimingRuntime(native: true)

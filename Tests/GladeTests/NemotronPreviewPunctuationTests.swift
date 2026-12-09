@@ -85,7 +85,7 @@
 
     @Test func visiblePrefixMustComeFromQuality() throws {
       let policy = NemotronPreviewPunctuation(pieces: pieces)
-      #expect(throws: GraniteError.self) {
+      #expect(throws: STTError.self) {
         try policy.display(preview: update([0, 2, 3]), quality: update([0, 1]))
       }
     }

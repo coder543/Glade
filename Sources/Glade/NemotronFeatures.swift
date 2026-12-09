@@ -19,7 +19,7 @@ struct NemotronFeatures: Sendable {
     guard filters.count == 128 * 257, window.count == 400,
       filters.allSatisfy(\.isFinite), window.allSatisfy(\.isFinite)
     else {
-      throw GraniteError.invalidBundle("invalid Nemotron frontend weights")
+      throw STTError.invalidBundle("invalid Nemotron frontend weights")
     }
   }
 
@@ -32,7 +32,7 @@ struct NemotronFeatures: Sendable {
   }
 
   mutating func append(_ pcm: ArraySlice<Float>, final: Bool = false) throws -> [Float] {
-    guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     for value in pcm {
       samples.append(sampleCount == 0 ? value : value - 0.97 * previous)
       previous = value
@@ -43,7 +43,7 @@ struct NemotronFeatures: Sendable {
       final ? sampleCount / 160 + 1 : (sampleCount >= 200 ? (sampleCount - 200) / 160 + 1 : 0)
     guard endFrame > nextFrame else { return [] }
     guard let fft = vDSP_create_fftsetup(9, FFTRadix(kFFTRadix2)) else {
-      throw GraniteError.invalidBundle("cannot allocate Nemotron FFT")
+      throw STTError.invalidBundle("cannot allocate Nemotron FFT")
     }
     defer { vDSP_destroy_fftsetup(fft) }
     let real = UnsafeMutablePointer<Float>.allocate(capacity: 256)

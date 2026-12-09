@@ -53,7 +53,7 @@
     }
 
     public func prepare() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("dual preview is busy") }
+      guard !busy else { throw STTError.invalidBundle("dual preview is busy") }
       busy = true
       defer { busy = false }
       try await quality.prepare()
@@ -61,7 +61,7 @@
     }
 
     public func reset() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("dual preview is busy") }
+      guard !busy else { throw STTError.invalidBundle("dual preview is busy") }
       busy = true
       defer { busy = false }
       try await quality.reset()
@@ -75,7 +75,7 @@
     }
 
     public func unload() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("dual preview is busy") }
+      guard !busy else { throw STTError.invalidBundle("dual preview is busy") }
       busy = true
       defer { busy = false }
       try await quality.unload()
@@ -93,9 +93,9 @@
       onUpdate: (@Sendable (NemotronDualPreviewUpdate) async -> Void)? = nil
     ) async throws -> NemotronDualPreviewUpdate {
       guard !busy, !failed, !ended else {
-        throw GraniteError.invalidBundle("dual preview requires reset")
+        throw STTError.invalidBundle("dual preview requires reset")
       }
-      guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       busy = true
       defer { busy = false }
       do {
@@ -127,7 +127,7 @@
             previewBranchUpdates = speculative.encoderUpdates
             // The seeded predictor preserves the authoritative token prefix.
             guard speculative.tokenIDs.starts(with: authoritative.tokenIDs) else {
-              throw GraniteError.invalidBundle("speculative preview changed the quality prefix")
+              throw STTError.invalidBundle("speculative preview changed the quality prefix")
             }
             display = try punctuation.display(preview: speculative, quality: authoritative)
             provisional = display.tokenIDs.count > authoritative.tokenIDs.count
@@ -146,7 +146,7 @@
     }
 
     public func finish() async throws -> NemotronDualPreviewUpdate {
-      guard !busy, !failed else { throw GraniteError.invalidBundle("dual preview requires reset") }
+      guard !busy, !failed else { throw STTError.invalidBundle("dual preview requires reset") }
       if let finalResult { return finalResult }
       busy = true
       defer { busy = false }

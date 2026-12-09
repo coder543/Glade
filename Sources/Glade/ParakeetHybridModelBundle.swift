@@ -44,7 +44,7 @@ public struct ParakeetHybridModelBundle: Sendable {
       m.decoder_batches == [16, 32, 64, 128], m.frame_seconds == 0.08,
       ["fp16", "w8a16"].contains(m.precision)
     else {
-      throw GraniteError.invalidBundle("unsupported Parakeet 110M configuration")
+      throw STTError.invalidBundle("unsupported Parakeet 110M configuration")
     }
     let policy = try JSONDecoder().decode(
       Policy.self, from: Data(contentsOf: directory.appendingPathComponent("runtime.json")))
@@ -53,17 +53,17 @@ public struct ParakeetHybridModelBundle: Sendable {
       (1...4).contains(policy.encoder_concurrency), (1...128).contains(policy.decoder_batch_size),
       (0...32).contains(policy.cpu_decoder_max_batch_size)
     else {
-      throw GraniteError.invalidBundle("invalid Parakeet 110M scheduling")
+      throw STTError.invalidBundle("invalid Parakeet 110M scheduling")
     }
     if let profile = policy.profile, !["fast", "quality"].contains(profile) {
-      throw GraniteError.invalidBundle("unsupported Parakeet 110M profile")
+      throw STTError.invalidBundle("unsupported Parakeet 110M profile")
     }
     for name in ["subsampling", "encoder", "decoder_batch"] {
       _ = try CoreAIModelAsset.required(in: directory, named: name)
     }
     for name in ["mel-filter.f32", "window.f32", "vocabulary.json", "decoder.json", "decoder.f32"] {
       guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
-      else { throw GraniteError.invalidBundle("missing \(name)") }
+      else { throw STTError.invalidBundle("missing \(name)") }
     }
     self.directory = directory
     self.frames = frames
@@ -80,14 +80,14 @@ public struct ParakeetHybridModelBundle: Sendable {
   public func makeTranscriber(
     mode: ParakeetDecodingMode? = nil,
     encoderConcurrency: Int? = nil,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
-  ) throws -> any GraniteTranscribing {
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       return try ParakeetHybridTranscriber(
         bundle: self, mode: mode ?? defaultDecodingMode,
         encoderConcurrency: encoderConcurrency, preparationProgress: preparationProgress)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 }

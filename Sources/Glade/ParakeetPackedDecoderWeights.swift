@@ -53,7 +53,7 @@ enum ParakeetPackedDecoderWeights {
     [Float], [String: ParakeetCPUDecoder.Tensor]
   ) {
     guard ["phonon-int6-v1", "packed-v1"].contains(storage) else {
-      throw GraniteError.invalidBundle("unsupported packed Parakeet decoder format")
+      throw STTError.invalidBundle("unsupported packed Parakeet decoder format")
     }
     let phonon = storage == "phonon-int6-v1"
     let metadata = try JSONDecoder().decode(
@@ -68,7 +68,7 @@ enum ParakeetPackedDecoderWeights {
     guard metadata.format == (phonon ? "phonon-int6-decoder-v1" : "parakeet-packed-decoder-v1"),
       Set(metadata.tensors.keys) == Set(shapes.keys)
     else {
-      throw GraniteError.invalidBundle("unsupported packed Parakeet decoder storage")
+      throw STTError.invalidBundle("unsupported packed Parakeet decoder storage")
     }
     let data = try Data(
       contentsOf: directory.appendingPathComponent(phonon ? "decoder.i6" : "decoder.bin"),
@@ -85,7 +85,7 @@ enum ParakeetPackedDecoderWeights {
         record.offset <= data.count - expectedBytes,
         record.kind == (matrix ? (bfloat ? "bfloat16" : "int6") : "float32")
       else {
-        throw GraniteError.invalidBundle("invalid packed Parakeet decoder tensor \(name)")
+        throw STTError.invalidBundle("invalid packed Parakeet decoder tensor \(name)")
       }
       let result: [Float] = data.withUnsafeBytes { raw in
         let base = raw.baseAddress!.advanced(by: record.offset)
@@ -99,7 +99,7 @@ enum ParakeetPackedDecoderWeights {
         return bfloat
           ? unpackBFloat16(base, count: count) : unpack(base, rows: shape[0], columns: shape[1])
       }
-      guard result.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard result.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       return result
     }
     let bias0 = try zip(tensor("bias_ih0"), tensor("bias_hh0")).map(+)
@@ -111,7 +111,7 @@ enum ParakeetPackedDecoderWeights {
       let ih0 = try tensor("ih0")
       stt_sgemm(false, true, 8193, 2560, 640, 1, embedding, 640, ih0, 640, 1, &gates, 2560)
     }
-    guard gates.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard gates.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     var weights: [Float] = []
     swap(&weights, &gates)
     var layout: [String: ParakeetCPUDecoder.Tensor] = [

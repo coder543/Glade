@@ -80,5 +80,5 @@ func diarizationCacheMatchesIndependentSourceAcrossCompression(chunk: Int) throw
   #expect(cache.inputs.isEmpty)
   #expect(cache.probabilities.isEmpty)
   #expect(!cache.compressed)
-  #expect(throws: GraniteError.self) { try cache.update(input: [.nan], logits: [], chunkFrames: 1) }
+  #expect(throws: STTError.self) { try cache.update(input: [.nan], logits: [], chunkFrames: 1) }
 }

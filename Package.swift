@@ -6,7 +6,7 @@ let package = Package(
   platforms: [.macOS("27.0"), .iOS("27.0"), .watchOS("27.0")],
   products: [
     .library(name: "Glade", targets: ["Glade"]),
-    .executable(name: "granite-coreai-bench", targets: ["GraniteCoreAIBench"]),
+    .executable(name: "stt-coreai-bench", targets: ["STTCoreAIBench"]),
     .executable(name: "turboctc-coreai-bench", targets: ["TurboCTCCoreAIBench"]),
     .executable(name: "parakeet-coreai-bench", targets: ["ParakeetCoreAIBench"]),
     .executable(name: "cohere-coreai-bench", targets: ["CohereCoreAIBench"]),
@@ -56,7 +56,7 @@ let package = Package(
     .target(
       name: "Glade", dependencies: ["STTAccelerate", "STTMFA", "MisakiMeCab"],
       resources: [.process("Resources")]),
-    .executableTarget(name: "GraniteCoreAIBench", dependencies: ["Glade"]),
+    .executableTarget(name: "STTCoreAIBench", dependencies: ["Glade"]),
     .executableTarget(name: "TurboCTCCoreAIBench", dependencies: ["Glade"]),
     .executableTarget(name: "ParakeetCoreAIBench", dependencies: ["Glade"]),
     .executableTarget(name: "CohereCoreAIBench", dependencies: ["Glade"]),

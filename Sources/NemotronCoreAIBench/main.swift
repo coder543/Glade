@@ -66,7 +66,7 @@ private struct QualityRecord: Encodable {
     }
     if args.contains("--specialization-only") {
       guard let model = option("--model"), let output = option("--output") else {
-        throw GraniteError.invalidBundle("--specialization-only requires --model and --output")
+        throw STTError.invalidBundle("--specialization-only requires --model and --output")
       }
       try await SpecializationProbe.run(
         directory: URL(filePath: model), output: URL(filePath: output),
@@ -82,19 +82,19 @@ private struct QualityRecord: Encodable {
       return
     }
     let runs = Int(option("--runs") ?? "3") ?? 3
-    guard runs > 0 else { throw GraniteError.invalidBundle("positive run count required") }
+    guard runs > 0 else { throw STTError.invalidBundle("positive run count required") }
     let reader = try STTAudioFileReader(url: URL(filePath: audio))
     var samples: [Float] = []
     while let pcm = try reader.read() { samples.append(contentsOf: pcm) }
     let dualPreview = args.contains("--dual-preview")
     let lowLatency = args.contains("--low-latency")
     guard !(dualPreview && lowLatency) else {
-      throw GraniteError.invalidBundle("choose dual-preview or low-latency, not both")
+      throw STTError.invalidBundle("choose dual-preview or low-latency, not both")
     }
     let defaultDelivery = dualPreview || lowLatency ? 2560 : 17920
     let chunkSamples = Int(option("--update-samples") ?? String(defaultDelivery)) ?? defaultDelivery
     guard chunkSamples > 0 else {
-      throw GraniteError.invalidBundle("positive update size required")
+      throw STTError.invalidBundle("positive update size required")
     }
     let chunks = stride(from: 0, to: samples.count, by: chunkSamples).map {
       Array(samples[$0..<min(samples.count, $0 + chunkSamples)])
@@ -106,7 +106,7 @@ private struct QualityRecord: Encodable {
     let collecting = Mutex(true)
     if let diagnostics {
       guard !FileManager.default.fileExists(atPath: diagnostics.path) else {
-        throw GraniteError.invalidBundle("diagnostics directory already exists")
+        throw STTError.invalidBundle("diagnostics directory already exists")
       }
       try FileManager.default.createDirectory(at: diagnostics, withIntermediateDirectories: true)
     }
@@ -147,7 +147,7 @@ private struct QualityRecord: Encodable {
     if let catchUpRange,
       catchUpRange.count != 2 || catchUpRange[0] < 0 || catchUpRange[1] <= catchUpRange[0]
     {
-      throw GraniteError.invalidBundle("catch-up range must be START:END in audio seconds")
+      throw STTError.invalidBundle("catch-up range must be START:END in audio seconds")
     }
     let prepareStart = ProcessInfo.processInfo.systemUptime
     if let dual { try await dual.prepare() } else { try await runtime.prepare() }
@@ -215,7 +215,7 @@ private struct QualityRecord: Encodable {
       let wall = ProcessInfo.processInfo.systemUptime - start
       collecting.withLock { $0 = false }
       guard expected == nil || expected == result.tokenIDs else {
-        throw GraniteError.invalidBundle("Nemotron tokens changed between identical streams")
+        throw STTError.invalidBundle("Nemotron tokens changed between identical streams")
       }
       expected = result.tokenIDs
       let sorted = times.sorted()

@@ -2,7 +2,7 @@ import Accelerate
 
 /// Vector conversions for the host's attention accumulator. Preserve IEEE
 /// half values and round-to-nearest; no clipping or additional quantization.
-enum GraniteFloatPacking {
+enum STTFloatPacking {
   static func promote(_ values: [Float16]) -> [Float] {
     guard !values.isEmpty else { return [] }
     return values.withUnsafeBufferPointer { source in

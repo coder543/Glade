@@ -24,7 +24,7 @@ final class EarlybirdANEEncoder: @unchecked Sendable {
   private func array(_ x: MLXArray) throws -> NDArray {
     let values = try MLX.withError { x.asType(.float16).asArray(Float16.self) }
     guard values.count == x.size, values.allSatisfy(\.isFinite) else {
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
     var array = NDArray(shape: x.shape, scalarType: .float16)
     var view = array.mutableView(as: Float16.self)
@@ -57,7 +57,7 @@ final class EarlybirdANEEncoder: @unchecked Sendable {
     guard let result = outputs.remove("hidden")?.ndArray, result.scalarType == .float16,
       result.shape == [1, 320, 1, Self.queries.reduce(0, +)]
     else {
-      throw GraniteError.invalidBundle("invalid Earlybird encoder output")
+      throw STTError.invalidBundle("invalid Earlybird encoder output")
     }
     let values: [Float] = result.view(as: Float16.self).withUnsafePointer { p, shape, strides in
       var values = [Float](repeating: 0, count: 320 * shape[3])
@@ -68,7 +68,7 @@ final class EarlybirdANEEncoder: @unchecked Sendable {
       }
       return values
     }
-    guard values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     return MLXArray(values).reshaped(1, 320, 1, Self.queries.reduce(0, +)).squeezed(axis: 2)
       .transposed(0, 2, 1)
   }

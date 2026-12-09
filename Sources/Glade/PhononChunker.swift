@@ -25,7 +25,7 @@ public struct PhononChunkingConfiguration: Decodable, Sendable {
       noiseFloorRMS >= 0, (0...1).contains(gateRatio),
       silencePeakThreshold >= 0, silencePeakThreshold <= noiseFloorRMS
     else {
-      throw GraniteError.invalidBundle("invalid Phonon pause policy")
+      throw STTError.invalidBundle("invalid Phonon pause policy")
     }
   }
 }
@@ -43,7 +43,7 @@ public actor PhononChunker: STTModelChunking {
   public init(bundle: ParakeetModelBundle, maximumSeconds: Double? = nil) throws {
     guard bundle.repository == "FermionResearch/Phonon-2", let configuration = bundle.phononChunking
     else {
-      throw GraniteError.invalidBundle("missing Phonon pause policy")
+      throw STTError.invalidBundle("missing Phonon pause policy")
     }
     try configuration.validate(
       capacity: min(maximumSeconds ?? bundle.maximumAudioSeconds, bundle.maximumAudioSeconds))
@@ -58,12 +58,12 @@ public actor PhononChunker: STTModelChunking {
     block = Int(configuration.blockSeconds * 16000)
   }
 
-  public func append(_ samples: [Float], final: Bool = false) throws -> [GraniteAudioChunk] {
+  public func append(_ samples: [Float], final: Bool = false) throws -> [STTAudioChunk] {
     guard !finished, samples.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("invalid Phonon audio or completed chunker")
+      throw STTError.invalidBundle("invalid Phonon audio or completed chunker")
     }
     pending += samples
-    var chunks: [GraniteAudioChunk] = []
+    var chunks: [STTAudioChunk] = []
     while pending.count > maximum { chunks.append(take(nextCut())) }
     if final {
       if !pending.isEmpty { chunks.append(take(pending.count)) }
@@ -116,9 +116,9 @@ public actor PhononChunker: STTModelChunking {
     return max(minimum, min(maximum, cut))
   }
 
-  private func take(_ count: Int) -> GraniteAudioChunk {
+  private func take(_ count: Int) -> STTAudioChunk {
     let samples = Array(pending.prefix(count))
-    let result = GraniteAudioChunk(samples: samples, startSample: consumed)
+    let result = STTAudioChunk(samples: samples, startSample: consumed)
     consumed += Int64(count)
     let carry = Int(consumed % Int64(block))
     prefix =

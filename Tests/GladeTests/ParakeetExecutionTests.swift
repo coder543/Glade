@@ -73,7 +73,7 @@ private actor EncoderSignal {
     try await lane.perform {
       await started.open()
       await release.wait()
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
   }
   await started.wait()
@@ -95,7 +95,7 @@ private actor EncoderSignal {
   do {
     try await first.value
     Issue.record("Expected the first operation to throw")
-  } catch GraniteError.nonfiniteOutput {} catch { throw error }
+  } catch STTError.nonfiniteOutput {} catch { throw error }
   do {
     try await cancelled.value
     Issue.record("Expected cancellation before the operation ran")

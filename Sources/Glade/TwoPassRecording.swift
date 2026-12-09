@@ -2,45 +2,45 @@ import Foundation
 
 /// Only completed value tensors cross the stage boundary. The default keeps
 /// them in memory (~41 KB per second of audio); disk storage is explicit.
-enum GraniteTwoPassRecording {
+enum STTTwoPassRecording {
   private struct PlannedChunk {
     let start: Int64
     let count: Int
     let speech: [SpeechProbability]
   }
   private enum StoredChunk: Sendable {
-    case memory(Int64, GraniteEncodedChunk)
-    case disk(GraniteEncodedChunkSpool.Record)
+    case memory(Int64, STTEncodedChunk)
+    case disk(STTEncodedChunkSpool.Record)
   }
   private struct Handoff: Sendable {
     var records: [StoredChunk?] = []
-    let disk: GraniteEncodedChunkSpool?
+    let disk: STTEncodedChunkSpool?
     init(_ storage: STTHandoffStorage) throws {
-      disk = storage == .disk ? try GraniteEncodedChunkSpool() : nil
+      disk = storage == .disk ? try STTEncodedChunkSpool() : nil
     }
-    mutating func append(_ chunk: GraniteEncodedChunk, start: Int64) throws {
+    mutating func append(_ chunk: STTEncodedChunk, start: Int64) throws {
       if let disk {
         records.append(.disk(try disk.append(chunk, startSample: start, index: records.count)))
       } else {
         records.append(.memory(start, chunk))
       }
     }
-    mutating func take(_ index: Int) throws -> (Int64, GraniteEncodedChunk) {
+    mutating func take(_ index: Int) throws -> (Int64, STTEncodedChunk) {
       guard let record = records[index] else {
-        throw GraniteError.invalidBundle("handoff was already consumed")
+        throw STTError.invalidBundle("handoff was already consumed")
       }
       records[index] = nil
       switch record {
       case .memory(let start, let chunk): return (start, chunk)
       case .disk(let record):
-        guard let disk else { throw GraniteError.invalidBundle("missing disk handoff") }
+        guard let disk else { throw STTError.invalidBundle("missing disk handoff") }
         return (record.startSample, try disk.read(record))
       }
     }
   }
 
   static func transcribe(
-    fileURL: URL, runtime: any GraniteStagedTranscribing,
+    fileURL: URL, runtime: any STTStagedTranscribing,
     vad: (any VoiceActivityDetecting)?, maximum: Double, storage: STTHandoffStorage,
     onPrepared: @Sendable () async -> Void,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
@@ -50,7 +50,7 @@ enum GraniteTwoPassRecording {
     var handoff = try Handoff(storage)
     defer { try? handoff.disk?.remove() }
     let reader = try STTAudioFileReader(url: fileURL)
-    var chunker = try GraniteChunker(maximumSeconds: maximum)
+    var chunker = try STTChunker(maximumSeconds: maximum)
     var plan: [PlannedChunk] = []
     await onProgress(
       .init(phase: .planning, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
@@ -95,7 +95,7 @@ enum GraniteTwoPassRecording {
       pending.append(contentsOf: samples)
       while index < plan.count && pending.count >= plan[index].count {
         let item = plan[index]
-        let chunk = GraniteAudioChunk(
+        let chunk = STTAudioChunk(
           samples: Array(pending.prefix(item.count)), startSample: item.start, speech: item.speech)
         pending.removeFirst(item.count)
         try await encode(chunk, runtime: runtime, handoff: &handoff)
@@ -107,7 +107,7 @@ enum GraniteTwoPassRecording {
       }
     }
     guard index == plan.count, pending.isEmpty, readSamples == total else {
-      throw GraniteError.invalidBundle("audio changed between planning and encoding")
+      throw STTError.invalidBundle("audio changed between planning and encoding")
     }
     plan.removeAll()
     await onProgress(
@@ -126,7 +126,7 @@ enum GraniteTwoPassRecording {
     for index in 0..<count {
       try Task.checkCancellation()
       let (start, encoded) = try handoff.take(index)
-      guard start == end else { throw GraniteError.invalidBundle("noncontiguous acoustic handoff") }
+      guard start == end else { throw STTError.invalidBundle("noncontiguous acoustic handoff") }
       let transcript = try await runtime.editChunk(encoded)
       try Task.checkCancellation()
       end += Int64(encoded.sampleCount)
@@ -140,11 +140,11 @@ enum GraniteTwoPassRecording {
           phase: .editing, completedChunks: index + 1, totalChunks: count,
           fractionCompleted: 0.5 + 0.5 * Double(end) / Double(total)))
     }
-    guard end == total else { throw GraniteError.invalidBundle("editor omitted input samples") }
+    guard end == total else { throw STTError.invalidBundle("editor omitted input samples") }
   }
 
   private static func encode(
-    _ chunk: GraniteAudioChunk, runtime: any GraniteStagedTranscribing,
+    _ chunk: STTAudioChunk, runtime: any STTStagedTranscribing,
     handoff: inout Handoff
   ) async throws {
     try Task.checkCancellation()
@@ -152,8 +152,8 @@ enum GraniteTwoPassRecording {
       let result = try await runtime.encodeChunk(pcm: chunk.samples)
       try Task.checkCancellation()
       try handoff.append(result, start: chunk.startSample)
-    } catch GraniteError.editorCapacityExceeded(let required, let capacity) {
-      for part in try GraniteChunkInference.split(chunk, required: required, capacity: capacity) {
+    } catch STTError.editorCapacityExceeded(let required, let capacity) {
+      for part in try STTChunkInference.split(chunk, required: required, capacity: capacity) {
         try await encode(part, runtime: runtime, handoff: &handoff)
       }
     }

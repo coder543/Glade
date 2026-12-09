@@ -7,7 +7,7 @@ import Testing
   var planner = try ParakeetUltraAudioPlanner(maximumSeconds: 30)
   let samples = (0..<(120 * 16000 + 10000)).map { Float($0) }
   planner.append(samples)
-  var chunks: [GraniteAudioChunk] = []
+  var chunks: [STTAudioChunk] = []
   while let block = planner.nextBlock(final: true) {
     let frames = (block.count / 160 + 7) / 8
     chunks += planner.accept(block, probabilities: [Float](repeating: 1, count: frames))

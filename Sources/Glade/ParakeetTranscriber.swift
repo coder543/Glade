@@ -30,7 +30,7 @@
       let capacity: Int
       let samples: Int
     }
-    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "Parakeet")
@@ -48,19 +48,19 @@
       decoderPlacement: ParakeetDecoderPlacement = .cpu,
       decoderOptions: ParakeetDecoderOptions = [],
       encoderConcurrency: Int = 1,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
       self.bundle = bundle
       guard (1...4).contains(encoderConcurrency) else {
-        throw GraniteError.invalidBundle("encoder concurrency must be 1...4")
+        throw STTError.invalidBundle("encoder concurrency must be 1...4")
       }
       self.encoderConcurrency = encoderConcurrency
       features = try ParakeetFeatures(directory: bundle.directory)
       decoder = try ParakeetCPUDecoder(directory: bundle.directory, storage: bundle.decoderStorage)
       guard decoder.vocabularySize == bundle.vocabularySize else {
-        throw GraniteError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
+        throw STTError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
       }
       self.decoderPlacement = decoderPlacement
       self.decoderOptions = decoderOptions
@@ -109,7 +109,7 @@
             for frames in bundle.frameBuckets {
               let functionStart = ProcessInfo.processInfo.systemUptime
               guard let function = try model.loadFunction(named: "frames_\(frames)") else {
-                throw GraniteError.missingOutput(name)
+                throw STTError.missingOutput(name)
               }
               if name == "subsampling" || bundle.fusedSubsampling,
                 case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?
@@ -130,7 +130,7 @@
                   guard case .ndArray(let descriptor) = cleaner,
                     descriptor.scalarType == .float16, descriptor.shape == [1, 1, 1, frames]
                   else {
-                    throw GraniteError.invalidBundle(
+                    throw STTError.invalidBundle(
                       "FrameCleaner graph is missing its physical mask")
                   }
                   for (index, divisor) in [2, 4, 8].enumerated() {
@@ -139,12 +139,12 @@
                         .inputDescriptor(of: "mask\(index+1)"), mask.scalarType == .float16,
                       mask.shape == [1, 1, frames * 8 / divisor, 1]
                     else {
-                      throw GraniteError.invalidBundle(
+                      throw STTError.invalidBundle(
                         "FrameCleaner graph has an invalid subsampling mask")
                     }
                   }
                 } else if case .ndArray = cleaner {
-                  throw GraniteError.invalidBundle("unexpected FrameCleaner graph input")
+                  throw STTError.invalidBundle("unexpected FrameCleaner graph input")
                 }
               }
               functions["\(name)/\(frames)"] = function
@@ -154,7 +154,7 @@
             }
             executionLanes[name] = ParakeetExecutionLane()
             break
-          } catch let error as GraniteError { throw error } catch {
+          } catch let error as STTError { throw error } catch {
             guard attempt == 0 else { throw error }
             try Task.checkCancellation()
             for frames in bundle.frameBuckets { functions.removeValue(forKey: "\(name)/\(frames)") }
@@ -171,9 +171,9 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       guard !busy else {
-        throw GraniteError.invalidBundle("a Parakeet transcription is already running")
+        throw STTError.invalidBundle("a Parakeet transcription is already running")
       }
       busy = true
       defer { busy = false }
@@ -207,10 +207,10 @@
       return try ParakeetUltraChunker(bundle: bundle, maximumSeconds: maximumSeconds)
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
       let maximumBatch = decoderPlacement == .cpu ? 32 : 128
       guard !busy, (1...maximumBatch).contains(pcm.count) else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "batch requires 1...\(maximumBatch) chunks and an idle runtime")
       }
       busy = true
@@ -379,7 +379,7 @@
     }
 
     private func encoderInput(pcm: [Float]) async throws -> EncoderInput {
-      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       // Each chunk is an independent utterance, exactly as when the publisher's
       // transcribe API is called on manually split long recordings. Never pad an
       // empty input into a synthetic utterance. Counts/timings remain unpadded.
@@ -396,7 +396,7 @@
       let physicalFrames = mel.count / 128
       let validFrames = (audio.count / 160 + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= physicalFrames }) else {
-        throw GraniteError.inputTooLong
+        throw STTError.inputTooLong
       }
       try await prepare()
       var melArray = NDArray(shape: [1, 1, 128, capacity * 8], scalarType: .float16)
@@ -459,7 +459,7 @@
               for t in 0..<shape[3] {
                 let index = c * strides[1] + t * strides[3]
                 let restored = values[index] * scale
-                guard restored.isFinite else { throw GraniteError.nonfiniteOutput }
+                guard restored.isFinite else { throw STTError.nonfiniteOutput }
                 values[index] = restored
               }
             }
@@ -478,7 +478,7 @@
     {
       try Task.checkCancellation()
       guard let function = functions["\(name)/\(capacity)"], let lane = executionLanes[name] else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
       let signposter = self.signposter
       let timing = self.timing
@@ -490,7 +490,7 @@
         var result = try await function.run(inputs: inputs)
         timing?(name, ProcessInfo.processInfo.systemUptime - start)
         guard let output = result.remove("hidden")?.ndArray, output.scalarType == .float16 else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
         return output
       }

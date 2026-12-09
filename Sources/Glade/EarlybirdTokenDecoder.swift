@@ -11,7 +11,7 @@ package struct EarlybirdTokenDecoder: Sendable {
     // that a Swift Dictionary<String, Int> would collapse into one key.
     let values = try JSONDecoder().decode([String].self, from: data)
     guard values.count == vocabularySize, Array(values.prefix(3)) == ["<unk>", "<s>", "</s>"]
-    else { throw GraniteError.invalidBundle("invalid Earlybird vocabulary") }
+    else { throw STTError.invalidBundle("invalid Earlybird vocabulary") }
     pieces = values
     specials = [0, 1, 2]
   }

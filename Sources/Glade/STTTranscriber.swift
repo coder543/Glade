@@ -5,7 +5,7 @@ import os
   import CoreAI
 #endif
 
-public struct GraniteTranscript: Sendable {
+public struct STTTranscript: Sendable {
   public let text: String
   public let draft: String
   public let tokenIDs: [Int]
@@ -27,17 +27,17 @@ public struct GraniteTranscript: Sendable {
   }
 }
 
-public protocol GraniteTranscribing: Sendable {
+public protocol STTTranscribing: Sendable {
   var maximumAudioSeconds: Double { get async }
   var maximumChunkSeconds: Double { get async }
   func prepare() async throws
   func unload() async
-  func transcribe(pcm: [Float]) async throws -> GraniteTranscript
+  func transcribe(pcm: [Float]) async throws -> STTTranscript
 }
 
 /// Asset-level progress, including every requested function within that asset.
 /// Durations include cache recovery when needed; they do not identify cache hits.
-public struct GranitePreparationProgress: Sendable, Codable {
+public struct STTPreparationProgress: Sendable, Codable {
   public enum Phase: String, Sendable, Codable { case starting, retrying, ready }
   public let asset: String
   public let completedAssets: Int
@@ -61,24 +61,24 @@ public struct GranitePreparationProgress: Sendable, Codable {
   }
 }
 
-extension GraniteModelBundle {
+extension STTModelBundle {
   public func makeTranscriber(
-    computePolicy: GraniteComputePolicy = .ane,
+    computePolicy: STTComputePolicy = .ane,
     retainAllShapes: Bool? = nil,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
-  ) throws -> any GraniteTranscribing {
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       if tiles != nil {
-        return try GraniteTiledTranscriber(
+        return try STTTiledTranscriber(
           bundle: self, computePolicy: computePolicy,
           retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
       }
       guard computePolicy == .ane else {
-        throw GraniteError.invalidBundle("hybrid scheduling requires tiled assets")
+        throw STTError.invalidBundle("hybrid scheduling requires tiled assets")
       }
-      return try GraniteTranscriber(bundle: self, preparationProgress: preparationProgress)
+      return try STTTranscriber(bundle: self, preparationProgress: preparationProgress)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 }
@@ -86,34 +86,34 @@ extension GraniteModelBundle {
 /// Final NAR inference retaining the entire supplied audio and editor context.
 /// Exported shapes currently limit capacity; input is never split or truncated.
 #if canImport(CoreAI)
-  public actor GraniteTranscriber: GraniteTranscribing {
-    public let bundle: GraniteModelBundle
-    private let features = GraniteFeatures()
-    private let decoder: GraniteTokenDecoder
+  public actor STTTranscriber: STTTranscribing {
+    public let bundle: STTModelBundle
+    private let features = STTFeatures()
+    private let decoder: STTTokenDecoder
     private let embeddings: Data
     private var functions: [String: InferenceFunction] = [:]
     public private(set) var specializationCacheRebuilds = 0
     private var busy = false
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
-    private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
-    private let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Inference")
+    private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
+    private let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Inference")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     /// Diagnostic output materializes tensors on the host and must remain nil
     /// for latency and memory benchmarks.
     public init(
-      bundle: GraniteModelBundle,
+      bundle: STTModelBundle,
       diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) throws {
       guard bundle.tiles == nil else {
-        throw GraniteError.invalidBundle("use GraniteTiledTranscriber for tiled assets")
+        throw STTError.invalidBundle("use STTTiledTranscriber for tiled assets")
       }
       self.bundle = bundle
       self.diagnosticOutput = diagnosticOutput
       self.preparationProgress = preparationProgress
-      decoder = try GraniteTokenDecoder(
+      decoder = try STTTokenDecoder(
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
       embeddings = try Data(
         contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"),
@@ -153,13 +153,13 @@ extension GraniteModelBundle {
       func load() async throws -> InferenceFunction {
         let model = try await STTModelCache.load(contentsOf: url, options: options)
         guard let function = try model.loadFunction(named: entrypoint) else {
-          throw GraniteError.missingOutput(key)
+          throw STTError.missingOutput(key)
         }
         return function
       }
       let function: InferenceFunction
       let loadStart = ProcessInfo.processInfo.systemUptime
-      do { function = try await load() } catch let error as GraniteError { throw error } catch {
+      do { function = try await load() } catch let error as STTError { throw error } catch {
         try Task.checkCancellation()
         await preparationProgress?(
           .init(
@@ -175,7 +175,7 @@ extension GraniteModelBundle {
           specializationCacheRebuilds += 1
           function = try await load()
         } catch {
-          throw GraniteError.stageFailed("preparation of \(key)", error.localizedDescription)
+          throw STTError.stageFailed("preparation of \(key)", error.localizedDescription)
         }
       }
       functions[key] = function
@@ -188,16 +188,16 @@ extension GraniteModelBundle {
       try Task.checkCancellation()
       let fn = try await function(name, capacity: capacity)
       let interval = signposter.beginInterval(
-        "Granite stage", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
-      defer { signposter.endInterval("Granite stage", interval) }
+        "STT stage", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
+      defer { signposter.endInterval("STT stage", interval) }
       var result: InferenceFunction.Outputs
       do { result = try await fn.run(inputs: inputs) } catch {
-        throw GraniteError.stageFailed(name, error.localizedDescription)
+        throw STTError.stageFailed(name, error.localizedDescription)
       }
       try Task.checkCancellation()
       var arrays: [String: NDArray] = [:]
       for key in outputs {
-        guard let value = result.remove(key)?.ndArray else { throw GraniteError.missingOutput(key) }
+        guard let value = result.remove(key)?.ndArray else { throw STTError.missingOutput(key) }
         arrays[key] = value
         if let diagnosticOutput { try diagnosticOutput(name, key, Self.read(value)) }
       }
@@ -223,7 +223,7 @@ extension GraniteModelBundle {
           outputs: ["scores", "indices"])
         let scores = Self.read(output["scores"]!)
         let indices = Self.read(output["indices"]!)
-        ids += try GraniteCTC.winners(
+        ids += try STTCTC.winners(
           scores: scores, indices: indices, positions: width,
           partitionSize: bundle.vocabularyPartition,
           vocabularySize: bundle.vocabularySize
@@ -232,19 +232,19 @@ extension GraniteModelBundle {
       return ids
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
-      guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       busy = true
       defer { busy = false }
-      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       try Task.checkCancellation()
       let mel = try features.extract(pcm)
       let frames = mel.count / 160
       guard frames > 0 else {
-        return GraniteTranscript(
+        return STTTranscript(
           text: "", draft: "", tokenIDs: [], audioSeconds: Double(pcm.count) / 16000)
       }
-      let capacity = try GraniteModelBundle.capacity(
+      let capacity = try STTModelBundle.capacity(
         for: frames, buckets: bundle.encoderFrameBuckets)
       var packed = [Float16](repeating: 0, count: 160 * capacity)
       var valid = [Float16](repeating: 0, count: capacity)
@@ -273,7 +273,7 @@ extension GraniteModelBundle {
       let poolCount = (frames + 3) / 4
       let pooled = Self.prefix(
         Self.read(encoded["pooled"]!), channels: 1024, stride: capacity / 4, range: 0..<poolCount)
-      let ctc = GraniteCTC.collapse(
+      let ctc = STTCTC.collapse(
         try await head("ctc_head", hidden: pooled, channels: 1024, positions: poolCount),
         blank: bundle.blank)
       let projected = try await run(
@@ -284,9 +284,9 @@ extension GraniteModelBundle {
       let audio = Self.prefix(
         Self.read(projected["output"]!), channels: bundle.hiddenSize, stride: projectedCount,
         range: 0..<audioCount)
-      let slots = GraniteCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
+      let slots = STTCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
       let length = audioCount + slots.count
-      let positions = try GraniteModelBundle.capacity(
+      let positions = try STTModelBundle.capacity(
         for: length, buckets: bundle.editorPositionBuckets)
       var hidden = [Float16](repeating: 0, count: bundle.hiddenSize * positions)
       embeddings.withUnsafeBytes { raw in
@@ -331,11 +331,11 @@ extension GraniteModelBundle {
       let textHidden = Self.prefix(
         Self.read(hiddenArray), channels: bundle.hiddenSize, stride: positions,
         range: audioCount..<length)
-      let tokens = GraniteCTC.collapse(
+      let tokens = STTCTC.collapse(
         try await head(
           "editor_head", hidden: textHidden, channels: bundle.hiddenSize, positions: slots.count),
         blank: bundle.blank)
-      return GraniteTranscript(
+      return STTTranscript(
         text: try decoder.decode(tokens), draft: try decoder.decode(ctc), tokenIDs: tokens,
         audioSeconds: Double(pcm.count) / 16000)
     }

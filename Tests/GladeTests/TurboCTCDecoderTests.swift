@@ -27,7 +27,7 @@ private func turboDecoderFixture() throws -> (tokenizer: Data, cases: [TurboDeco
   for reference in fixture.cases {
     #expect(try decoder.decode(reference.ids) == reference.text, "\(reference.name)")
   }
-  #expect(throws: GraniteError.self) { try decoder.decode([Int.max]) }
+  #expect(throws: STTError.self) { try decoder.decode([Int.max]) }
 }
 
 @Test func multilingualTurboCTCTimingsJoinUtf8AndIgnoreSpecialTokenSpans() throws {
@@ -70,14 +70,14 @@ private func turboDecoderFixture() throws -> (tokenizer: Data, cases: [TurboDeco
   steps[3]["start"] = 2
   decoder["decoders"] = steps
   bad["decoder"] = decoder
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try TurboCTCTokenDecoder(data: JSONSerialization.data(withJSONObject: bad))
   }
   bad = original
   var model = try #require(bad["model"] as? [String: Any])
   model["byte_fallback"] = false
   bad["model"] = model
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try TurboCTCTokenDecoder(data: JSONSerialization.data(withJSONObject: bad))
   }
   model["byte_fallback"] = true
@@ -85,7 +85,7 @@ private func turboDecoderFixture() throws -> (tokenizer: Data, cases: [TurboDeco
   vocab["duplicate"] = 0
   model["vocab"] = vocab
   bad["model"] = model
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try TurboCTCTokenDecoder(data: JSONSerialization.data(withJSONObject: bad))
   }
 }

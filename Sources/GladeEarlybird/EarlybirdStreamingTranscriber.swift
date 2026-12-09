@@ -26,7 +26,7 @@ public actor EarlybirdStreamingTranscriber {
     encoderPolicy: EarlybirdEncoderPolicy? = nil, guesses: Int = 0
   ) throws {
     guard (0...2).contains(guesses) else {
-      throw GraniteError.invalidBundle("Earlybird guesses must be 0...2")
+      throw STTError.invalidBundle("Earlybird guesses must be 0...2")
     }
     self.bundle = bundle
     self.computePolicy = computePolicy
@@ -39,7 +39,7 @@ public actor EarlybirdStreamingTranscriber {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw GraniteError.invalidBundle("Earlybird is busy") }
+    guard !busy else { throw STTError.invalidBundle("Earlybird is busy") }
     busy = true
     defer { busy = false }
     try Task.checkCancellation()
@@ -57,7 +57,7 @@ public actor EarlybirdStreamingTranscriber {
   public func reset() throws {
     try Task.checkCancellation()
     guard let network, !busy else {
-      throw GraniteError.invalidBundle("Earlybird requires preparation")
+      throw STTError.invalidBundle("Earlybird requires preparation")
     }
     try perform { network.reset() }
     pending = []
@@ -67,7 +67,7 @@ public actor EarlybirdStreamingTranscriber {
   }
 
   public func unload() throws {
-    guard !busy else { throw GraniteError.invalidBundle("Earlybird is busy") }
+    guard !busy else { throw STTError.invalidBundle("Earlybird is busy") }
     network = nil
     pending = []
     accepted = 0
@@ -77,7 +77,7 @@ public actor EarlybirdStreamingTranscriber {
 
   package func writeDiagnosticSnapshot(to url: URL) throws {
     guard let network, !busy, !failed else {
-      throw GraniteError.invalidBundle("Earlybird requires an idle prepared session")
+      throw STTError.invalidBundle("Earlybird requires an idle prepared session")
     }
     try perform { try network.writeDiagnosticSnapshot(to: url) }
   }
@@ -87,10 +87,10 @@ public actor EarlybirdStreamingTranscriber {
   public func process(pcm: [Float]) async throws -> [EarlybirdStreamingUpdate] {
     try Task.checkCancellation()
     guard let network, !finished, !failed, !busy else {
-      throw GraniteError.invalidBundle("Earlybird requires a prepared/reset session")
+      throw STTError.invalidBundle("Earlybird requires a prepared/reset session")
     }
     guard pcm.allSatisfy(\.isFinite), pcm.count <= bundle.maximumAudioSamples - accepted else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Earlybird needs finite PCM within its utterance capacity; reset between utterances")
     }
     busy = true
@@ -119,7 +119,7 @@ public actor EarlybirdStreamingTranscriber {
   public func finish() async throws -> EarlybirdStreamingUpdate {
     try Task.checkCancellation()
     guard let network, !failed, !busy else {
-      throw GraniteError.invalidBundle("Earlybird requires a prepared/reset session")
+      throw STTError.invalidBundle("Earlybird requires a prepared/reset session")
     }
     if finished { return network.update() }
     busy = true

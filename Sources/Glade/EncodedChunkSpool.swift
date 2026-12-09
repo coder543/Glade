@@ -2,7 +2,7 @@ import Foundation
 
 /// Lossless handoff between the two offline network stages. Tensor storage is
 /// bounded to one chunk in RAM; the caller owns removal on success or failure.
-struct GraniteEncodedChunkSpool: Sendable {
+struct STTEncodedChunkSpool: Sendable {
   struct Record: Sendable, Codable {
     let index: Int
     let startSample: Int64
@@ -19,35 +19,35 @@ struct GraniteEncodedChunkSpool: Sendable {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
   }
 
-  func append(_ chunk: GraniteEncodedChunk, startSample: Int64, index: Int) throws -> Record {
+  func append(_ chunk: STTEncodedChunk, startSample: Int64, index: Int) throws -> Record {
     let record = Record(
       index: index, startSample: startSample, sampleCount: chunk.sampleCount,
       audioPositions: chunk.audio.count, draft: chunk.draft)
     try validate(record)
     guard chunk.audio.channels == 2048, chunk.audio.values.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("invalid acoustic handoff tensor")
+      throw STTError.invalidBundle("invalid acoustic handoff tensor")
     }
     let data = chunk.audio.values.withUnsafeBytes { Data($0) }
     try data.write(to: path(index), options: .withoutOverwriting)
     return record
   }
 
-  func read(_ record: Record) throws -> GraniteEncodedChunk {
+  func read(_ record: Record) throws -> STTEncodedChunk {
     try validate(record)
     let url = path(record.index)
     let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
     guard size == record.byteCount else {
-      throw GraniteError.invalidBundle("acoustic handoff size mismatch")
+      throw STTError.invalidBundle("acoustic handoff size mismatch")
     }
     let data = try Data(contentsOf: url)
     guard data.count == record.byteCount else {
-      throw GraniteError.invalidBundle("acoustic handoff changed while reading")
+      throw STTError.invalidBundle("acoustic handoff changed while reading")
     }
     var values = [Float16](repeating: 0, count: record.byteCount / 2)
     _ = values.withUnsafeMutableBytes { data.copyBytes(to: $0) }
-    guard values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
-    return GraniteEncodedChunk(
-      audio: GraniteTileTensor(values, 2048, record.audioPositions),
+    guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
+    return STTEncodedChunk(
+      audio: STTTileTensor(values, 2048, record.audioPositions),
       draft: record.draft, sampleCount: record.sampleCount)
   }
 
@@ -59,7 +59,7 @@ struct GraniteEncodedChunkSpool: Sendable {
       (0...600).contains(record.audioPositions), record.draft.count <= 1024,
       record.draft.allSatisfy({ (0..<100352).contains($0) })
     else {
-      throw GraniteError.invalidBundle("invalid acoustic handoff metadata")
+      throw STTError.invalidBundle("invalid acoustic handoff metadata")
     }
   }
 }

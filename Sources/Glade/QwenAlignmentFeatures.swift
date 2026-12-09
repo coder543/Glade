@@ -18,7 +18,7 @@ struct QwenAlignmentFeatures: Sendable {
     filters = try ParakeetFeatures.floats(directory.appendingPathComponent("mel-filter.f32"))
     window = try ParakeetFeatures.floats(directory.appendingPathComponent("window.f32"))
     guard filters.count == 128 * 201, window.count == 400 else {
-      throw GraniteError.invalidBundle("invalid Qwen frontend coefficients")
+      throw STTError.invalidBundle("invalid Qwen frontend coefficients")
     }
     // A bounded batched DFT uses public Accelerate and preserves the exact
     // 400-point transform. Never substitute a zero-padded 512-point FFT.
@@ -34,7 +34,7 @@ struct QwenAlignmentFeatures: Sendable {
   }
 
   func extract(_ pcm: [Float]) throws -> Output {
-    guard !pcm.isEmpty, pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard !pcm.isEmpty, pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     var audio = pcm
     if audio.count < 8000 { audio += repeatElement(0, count: 8000 - audio.count) }
     let valid = audio.count / 160

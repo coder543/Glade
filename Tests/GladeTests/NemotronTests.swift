@@ -59,7 +59,7 @@ import Testing
   #expect(ane.modelFiles.contains("embeddings.f16"))
   #expect(!ane.modelFiles.contains("decoder.f32"))
   #expect(!ane.supportsLowLatencyPreview)
-  #expect(throws: GraniteError.self) { try ane.geometry(for: .lowLatency) }
+  #expect(throws: STTError.self) { try ane.geometry(for: .lowLatency) }
   var preview: [String: Any] = [
     "query_positions": 2, "chunk_milliseconds": 160,
     "first_mel_frames": 9, "subsequent_mel_frames": 16, "encoder_function": "preview",
@@ -74,18 +74,18 @@ import Testing
   preview["query_positions"] = 3
   metadata["preview"] = preview
   try save(metadata)
-  #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try NemotronModelBundle(directory: directory) }
   metadata.removeValue(forKey: "preview")
   metadata["decoder_backend"] = "unsupported"
   try save(metadata)
-  #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try NemotronModelBundle(directory: directory) }
   metadata["decoder_backend"] = "cpu"
   metadata["fused_subsampling"] = true
   try save(metadata)
   #expect(try NemotronModelBundle(directory: directory).fusedSubsampling)
   metadata["repository"] = "nvidia/nemotron-3.5-asr-streaming-0.6b"
   try save(metadata)
-  #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try NemotronModelBundle(directory: directory) }
   metadata["history_positions"] = 56
   metadata["vocabulary_size"] = 13088
   metadata["blank_id"] = 13087
@@ -97,7 +97,7 @@ import Testing
   #expect(multilingual.promptDictionary["de-DE"] == 9)
   metadata["prompt_dictionary"] = ["auto": 101, "invalid": 128]
   try save(metadata)
-  #expect(throws: GraniteError.self) { try NemotronModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try NemotronModelBundle(directory: directory) }
 }
 
 @Test func nemotronPreviewRunsSixTimesThenQualitySupersedesEvenSilence() {

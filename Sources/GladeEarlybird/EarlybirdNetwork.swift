@@ -199,7 +199,7 @@ final class EarlybirdNetwork: @unchecked Sendable {
         newFinal = max(0, finalized[layer].dim(1) - ahead[layer] - done)
         let begin = done - (end - count)
         guard begin >= 0, begin + newFinal <= count else {
-          throw GraniteError.invalidBundle("invalid Earlybird encoder history geometry")
+          throw STTError.invalidBundle("invalid Earlybird encoder history geometry")
         }
         finalized[layer + 1] = concatenated(
           [finalized[layer + 1], y[0..., begin..<(begin + newFinal), 0...]], axis: 1)
@@ -271,8 +271,8 @@ final class EarlybirdNetwork: @unchecked Sendable {
     let logits = decoder([1] + hypothesis, offset: 0, cache: &cache, audio: audio)
     let logp = logSoftmax(logits, axis: -1)
     let best = try MLX.withError { argMax(logp, axis: -1).asArray(Int32.self).map(Int.init) }
-    guard best.count == hypothesis.count + 1 else { throw GraniteError.nonfiniteOutput }
-    guard isFinite(logp).all().item(Bool.self) else { throw GraniteError.nonfiniteOutput }
+    guard best.count == hypothesis.count + 1 else { throw STTError.nonfiniteOutput }
+    guard isFinite(logp).all().item(Bool.self) else { throw STTError.nonfiniteOutput }
     var keep = 0
     while keep < hypothesis.count, keep < maximumTokens, best[keep] == hypothesis[keep] {
       keep += 1
@@ -285,7 +285,7 @@ final class EarlybirdNetwork: @unchecked Sendable {
           .asArray(Float.self)
       }
       guard probs.count == keep, probs.allSatisfy({ $0.isFinite && (0...1).contains($0) }) else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
     }
     cache = cache.map { pair in
@@ -297,18 +297,18 @@ final class EarlybirdNetwork: @unchecked Sendable {
     while ids.count < maximumTokens {
       try Task.checkCancellation()
       let token = try MLX.withError { argMax(row).item(Int.self) }
-      guard (0..<19007).contains(token) else { throw GraniteError.nonfiniteOutput }
+      guard (0..<19007).contains(token) else { throw STTError.nonfiniteOutput }
       if token == 2 { break }
       ids.append(token)
       let probability = try MLX.withError { exp(row[token]).item(Float.self) }
       guard probability.isFinite, (0...1).contains(probability) else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
       probs.append(probability)
       if ids.count == maximumTokens { break }
       row = logSoftmax(
         decoder([token], offset: ids.count, cache: &cache, audio: audio)[-1], axis: -1)
-      guard isFinite(row).all().item(Bool.self) else { throw GraniteError.nonfiniteOutput }
+      guard isFinite(row).all().item(Bool.self) else { throw STTError.nonfiniteOutput }
     }
     hypothesis = ids
     probabilities = probs
@@ -322,10 +322,10 @@ final class EarlybirdNetwork: @unchecked Sendable {
         try Task.checkCancellation()
         let next = logSoftmax(
           decoder([token], offset: position, cache: &cache, audio: audio)[-1], axis: -1)
-        guard isFinite(next).all().item(Bool.self) else { throw GraniteError.nonfiniteOutput }
+        guard isFinite(next).all().item(Bool.self) else { throw STTError.nonfiniteOutput }
         position += 1
         token = try MLX.withError { argMax(next).item(Int.self) }
-        guard (0..<19007).contains(token) else { throw GraniteError.nonfiniteOutput }
+        guard (0..<19007).contains(token) else { throw STTError.nonfiniteOutput }
         if token == 2 { break }
         if tokenizer.startsWord(token) {
           words += 1
@@ -334,7 +334,7 @@ final class EarlybirdNetwork: @unchecked Sendable {
         guessed.append(token)
         let probability = try MLX.withError { exp(next[token]).item(Float.self) }
         guard probability.isFinite, (0...1).contains(probability) else {
-          throw GraniteError.nonfiniteOutput
+          throw STTError.nonfiniteOutput
         }
         guessProbabilities.append(probability)
       }
@@ -384,7 +384,7 @@ final class EarlybirdNetwork: @unchecked Sendable {
     eval(retained)
     let nonempty = retained.filter { $0.size > 0 }
     guard stacked(nonempty.map { isFinite($0).all() }).all().item(Bool.self) else {
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
     try Task.checkCancellation()
     return update()

@@ -49,7 +49,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
       let silence = try ParakeetFeatures.floats(
         bundle.directory.appendingPathComponent("silence.f32"))
       guard silence.count == 512, silence.allSatisfy(\.isFinite) else {
-        throw GraniteError.invalidBundle("invalid diarization silence embedding")
+        throw STTError.invalidBundle("invalid diarization silence embedding")
       }
       cache = NemotronDiarizationCache(
         capacity: bundle.cacheFrames, fifoCapacity: bundle.fifoFrames,
@@ -57,7 +57,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func prepare() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
       busy = true
       defer { busy = false }
       try await loadFunctions()
@@ -83,7 +83,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func reset() throws {
-      guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
       frontend.reset()
       cache.reset()
       pending.removeAll(keepingCapacity: true)
@@ -101,7 +101,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
 
     public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
       guard !busy, !finished, !failed else {
-        throw GraniteError.invalidBundle("diarizer requires reset")
+        throw STTError.invalidBundle("diarizer requires reset")
       }
       busy = true
       defer { busy = false }
@@ -127,7 +127,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func finish() async throws -> [NemotronDiarizationUpdate] {
-      guard !busy, !failed else { throw GraniteError.invalidBundle("diarizer requires reset") }
+      guard !busy, !failed else { throw STTError.invalidBundle("diarizer requires reset") }
       if finished { return [] }
       busy = true
       defer { busy = false }
@@ -147,7 +147,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
         if pending.count > remaining { pending.removeLast(pending.count - remaining) }
         let valid = max(0, remaining - pending.count)
         guard valid <= mel.count else {
-          throw GraniteError.invalidBundle("diarization frontend length")
+          throw STTError.invalidBundle("diarization frontend length")
         }
         let tail = Array(mel.prefix(valid))
         try diagnostic?("mel", tail)
@@ -187,7 +187,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
             [1, 1024, 1, bundle.embeddingCapacity], packed)
         ])
         guard let hidden = projected.remove("hidden")?.ndArray else {
-          throw GraniteError.missingOutput("diarization embedding")
+          throw STTError.missingOutput("diarization embedding")
         }
         let values = Self.timeMajor(hidden, positions: newFrames)
         timing?("embedding", ProcessInfo.processInfo.systemUptime - start)
@@ -217,7 +217,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     /// Explicit numerical replay for conversion qualification, without changing
     /// streaming cache state. Inputs are time-major pre-normalization embeddings.
     public func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-      guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
       busy = true
       defer { busy = false }
       try await loadFunctions()
@@ -230,7 +230,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
       guard input.count.isMultiple(of: 512), (1...capacity).contains(count),
         input.allSatisfy(\.isFinite)
       else {
-        throw GraniteError.invalidBundle("invalid diarization embeddings")
+        throw STTError.invalidBundle("invalid diarization embeddings")
       }
       var packed = [Float16](repeating: 0, count: 512 * capacity)
       for t in 0..<count {
@@ -243,10 +243,10 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
         "valid": Self.tensor([1, 1, 1, capacity], mask),
       ])
       guard let logits = output.remove("logits")?.ndArray else {
-        throw GraniteError.missingOutput("diarization logits")
+        throw STTError.missingOutput("diarization logits")
       }
       let result = Self.timeMajor(logits, positions: count)
-      guard result.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard result.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       return result
     }
 

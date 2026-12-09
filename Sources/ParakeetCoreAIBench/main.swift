@@ -33,7 +33,7 @@ import Synchronization
       while !FileManager.default.fileExists(atPath: path) {
         try Task.checkCancellation()
         guard ProcessInfo.processInfo.systemUptime < deadline else {
-          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+          throw STTError.invalidBundle("Trace driver did not supply \(name)")
         }
         try await Task.sleep(for: .milliseconds(50))
       }
@@ -69,7 +69,7 @@ import Synchronization
       option("--chunk-seconds").flatMap(Double.init) ?? bundle.runtimePolicy?.chunkSeconds ?? 15
     guard chunkSeconds.isFinite, chunkSeconds >= 0.1, chunkSeconds <= bundle.maximumAudioSeconds
     else {
-      throw GraniteError.invalidBundle("chunk duration must fit the model")
+      throw STTError.invalidBundle("chunk duration must fit the model")
     }
     let chunkPolicy = option("--chunk-policy") ?? bundle.runtimePolicy?.chunkPolicy ?? "fixed"
     let boundarySearchSeconds = option("--boundary-search-seconds").flatMap(Double.init)
@@ -91,7 +91,7 @@ import Synchronization
       let vad: SileroVAD?
       if chunkPolicy == "silero" {
         guard let path = option("--vad") else {
-          throw GraniteError.invalidBundle("silero chunking requires --vad")
+          throw STTError.invalidBundle("silero chunking requires --vad")
         }
         vad = try SileroVAD(directory: URL(fileURLWithPath: path), computePolicy: .cpu)
         let start = ProcessInfo.processInfo.systemUptime
@@ -100,7 +100,7 @@ import Synchronization
       } else {
         vad = nil
       }
-      var chunker = try GraniteChunker(
+      var chunker = try STTChunker(
         maximumSeconds: chunkSeconds, boundarySearchSeconds: boundarySearchSeconds)
       while let pcm = try reader.read() {
         chunker.append(pcm)
@@ -159,7 +159,7 @@ import Synchronization
       }
       if !pending.isEmpty { chunks.append(Chunk(samples: pending, startSample: start)) }
     } else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "chunk policy must be fixed, quiet, silero, learned or phonon")
     }
     let planningSeconds = ProcessInfo.processInfo.systemUptime - planningStart
@@ -196,7 +196,7 @@ import Synchronization
     if validatesIntermediates {
       observer = { name, values in
         guard values.allSatisfy(\.isFinite) else {
-          throw GraniteError.invalidBundle("nonfinite Parakeet \(name) output")
+          throw STTError.invalidBundle("nonfinite Parakeet \(name) output")
         }
         if let directory = diagnostics {
           try values.withUnsafeBytes {
@@ -273,7 +273,7 @@ import Synchronization
       option("--batch").flatMap(Int.init)
       ?? min(bundle.runtimePolicy?.decoderBatchSize ?? 1, maximumBatch)
     guard (1...maximumBatch).contains(batchSize) else {
-      throw GraniteError.invalidBundle("batch size must be 1...\(maximumBatch) for this decoder")
+      throw STTError.invalidBundle("batch size must be 1...\(maximumBatch) for this decoder")
     }
     var firstBatchTokens: [[Int]]?
     var runs: [[String: Any]] = []
@@ -282,7 +282,7 @@ import Synchronization
       profile.withLock { $0.removeAll() }
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
       let begin = ProcessInfo.processInfo.systemUptime
-      var results: [GraniteTranscript] = []
+      var results: [STTTranscript] = []
       if batchSize > 1 {
         for first in stride(from: 0, to: chunks.count, by: batchSize) {
           results += try await runtime.transcribeBatch(
@@ -300,11 +300,11 @@ import Synchronization
       let differences = expected.indices.filter { tokens[$0] != expected[$0] }
       guard differences.isEmpty || (args.contains("--allow-decoder-rounding") && placement != .cpu)
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Parakeet batch differs from separate decoding in \(differences.count) chunks")
       }
       if let firstBatchTokens, tokens != firstBatchTokens {
-        throw GraniteError.invalidBundle("unstable Parakeet token sequence")
+        throw STTError.invalidBundle("unstable Parakeet token sequence")
       }
       firstBatchTokens = tokens
       let text = results.map(\.text).joined(separator: " ")
@@ -338,7 +338,7 @@ import Synchronization
         })
         .first(where: { FileManager.default.fileExists(atPath: $0.path) })
       else {
-        throw GraniteError.invalidBundle("missing Core AI asset \(name)")
+        throw STTError.invalidBundle("missing Core AI asset \(name)")
       }
       let device: ComputeUnitKind =
         name.hasPrefix("decoder") && placement == .gpu ? .gpu : .neuralEngine

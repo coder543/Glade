@@ -53,7 +53,7 @@
         for size in [16, 32, 64, 128] { batches[size] = loaded["batch_\(size)"] }
       }
       if batchedOnly && batches[16] == nil {
-        throw GraniteError.invalidBundle("missing single-utterance batched decoder")
+        throw STTError.invalidBundle("missing single-utterance batched decoder")
       }
       self.batches = batches
     }
@@ -70,7 +70,7 @@
           $0.frames >= 0 && $0.frames <= $0.capacity && $0.encoded.count == 640 * $0.capacity
         })
       else {
-        throw GraniteError.invalidBundle("missing batched decoder graph")
+        throw STTError.invalidBundle("missing batched decoder graph")
       }
       let profile = options.contains(.profileTiming)
       let setupStart = profile ? ProcessInfo.processInfo.systemUptime : 0
@@ -81,11 +81,11 @@
         return result
       }
       func decisions(_ value: NDArray, limit: Int, splitToken: Bool = false) throws -> [Int] {
-        guard value.scalarType == .float16 else { throw GraniteError.nonfiniteOutput }
+        guard value.scalarType == .float16 else { throw STTError.nonfiniteOutput }
         return try value.view(as: Float16.self).withUnsafePointer { p, shape, stride in
           guard shape.count == 4, shape[0] == 1, shape[1] == (splitToken ? 2 : 1),
             shape[2] == 1, shape[3] == batch
-          else { throw GraniteError.invalidBundle("invalid decoder decision shape") }
+          else { throw STTError.invalidBundle("invalid decoder decision shape") }
           return try inputs.indices.map { b in
             var v = Float(p[b * stride[3]])
             if splitToken {
@@ -93,12 +93,12 @@
               guard v.isFinite, v >= 0, v <= 4, v.rounded() == v,
                 local.isFinite, local >= 0, local < 2048, local.rounded() == local
               else {
-                throw GraniteError.nonfiniteOutput
+                throw STTError.nonfiniteOutput
               }
               v = v * 2048 + local
             }
             guard v.isFinite, v >= 0, v < Float(limit), v.rounded() == v else {
-              throw GraniteError.nonfiniteOutput
+              throw STTError.nonfiniteOutput
             }
             return Int(v)
           }
@@ -223,7 +223,7 @@
           guard let h = output.remove("hidden")?.ndArray, let c = output.remove("cell")?.ndArray,
             let p = output.remove("prediction")?.ndArray, let t = output.remove("token")?.ndArray,
             let d = output.remove("duration")?.ndArray
-          else { throw GraniteError.missingOutput("batched decoder") }
+          else { throw STTError.missingOutput("batched decoder") }
           hidden = h
           cell = c
           prediction = p
@@ -285,7 +285,7 @@
           ])
           guard let h = result.remove("hidden")?.ndArray, let c = result.remove("cell")?.ndArray,
             let p = result.remove("prediction")?.ndArray
-          else { throw GraniteError.missingOutput("predictor state") }
+          else { throw STTError.missingOutput("predictor state") }
           hidden = h
           cell = c
           prediction = p
@@ -293,7 +293,7 @@
         guard let token = result.remove("token")?.ndArray,
           let duration = result.remove("duration")?.ndArray
         else {
-          throw GraniteError.missingOutput("TDT decision")
+          throw STTError.missingOutput("TDT decision")
         }
         previous = try Self.scalar(token, limit: weights.vocabularySize)
         var advance = try Self.scalar(duration, limit: 5)
@@ -320,10 +320,10 @@
     }
 
     private static func scalar(_ array: NDArray, limit: Int) throws -> Int {
-      guard array.scalarType == .float32 else { throw GraniteError.nonfiniteOutput }
+      guard array.scalarType == .float32 else { throw STTError.nonfiniteOutput }
       let value = array.view(as: Float.self).withUnsafePointer { p, _, _ in p[0] }
       guard value.isFinite, value >= 0, value < Float(limit), value.rounded() == value else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
       return Int(value)
     }

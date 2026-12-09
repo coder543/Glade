@@ -1,6 +1,6 @@
 import Foundation
 
-public enum GraniteError: Error, LocalizedError, Sendable {
+public enum STTError: Error, LocalizedError, Sendable {
   case unsupportedPlatform
   case invalidBundle(String)
   case inputTooLong
@@ -18,7 +18,7 @@ public enum GraniteError: Error, LocalizedError, Sendable {
     case .inputTooLong:
       "This recording or its draft exceeds the installed model’s supported input capacity."
     case .editorCapacityExceeded(let required, let capacity):
-      "The Granite draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."
+      "The STT draft needs \(required) editor positions; this graph supports \(capacity). Split the audio chunk and retry."
     case .decoderCacheExhausted(let capacity):
       "The speech decoder exhausted its \(capacity)-position token cache."
     case .missingOutput(let name): "The speech model did not produce \(name)."
@@ -28,7 +28,7 @@ public enum GraniteError: Error, LocalizedError, Sendable {
   }
 }
 
-public enum GraniteCTC {
+public enum STTCTC {
   /// Collapse repeats while retaining each nonblank run's acoustic interval.
   /// Blank-separated repeated labels remain separate tokens.
   static func alignedCollapse(_ ids: [Int], blank: Int) -> (
@@ -74,7 +74,7 @@ public enum GraniteCTC {
     partitionSize: Int, vocabularySize: Int
   ) throws -> [Int] {
     guard positions > 0, scores.count == indices.count, scores.count % positions == 0 else {
-      throw GraniteError.invalidBundle("invalid vocabulary output shape")
+      throw STTError.invalidBundle("invalid vocabulary output shape")
     }
     let partitions = scores.count / positions
     var result = [Int](repeating: 0, count: positions)
@@ -83,13 +83,13 @@ public enum GraniteCTC {
       for partition in 0..<partitions {
         let offset = partition * positions + position
         guard scores[offset].isFinite, indices[offset].isFinite else {
-          throw GraniteError.nonfiniteOutput
+          throw STTError.nonfiniteOutput
         }
         let local = Int(indices[offset])
         guard indices[offset] == Float16(local), local >= 0, local < partitionSize,
           partition * partitionSize + local < vocabularySize
         else {
-          throw GraniteError.invalidBundle("invalid vocabulary index")
+          throw STTError.invalidBundle("invalid vocabulary index")
         }
         if scores[offset] > best {
           best = scores[offset]

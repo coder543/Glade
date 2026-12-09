@@ -5,7 +5,7 @@ import Foundation
   import CoreAI
 #endif
 
-struct GraniteTileTensor: Sendable {
+struct STTTileTensor: Sendable {
   var values: [Float16]
   let channels: Int
   let count: Int
@@ -20,8 +20,8 @@ struct GraniteTileTensor: Sendable {
     self.channels = channels
     self.count = count
   }
-  func tile(_ start: Int, _ width: Int) -> GraniteTileTensor {
-    var result = GraniteTileTensor(channels, width)
+  func tile(_ start: Int, _ width: Int) -> STTTileTensor {
+    var result = STTTileTensor(channels, width)
     let lower = max(start, 0)
     let upper = min(start + width, count)
     if upper > lower {
@@ -38,7 +38,7 @@ struct GraniteTileTensor: Sendable {
     return result
   }
   mutating func copy(
-    _ source: GraniteTileTensor, from: Int = 0, to: Int, count n: Int, channelOffset: Int = 0
+    _ source: STTTileTensor, from: Int = 0, to: Int, count n: Int, channelOffset: Int = 0
   ) {
     precondition(from >= 0 && from + n <= source.count && to >= 0 && to + n <= count)
     precondition(channelOffset + source.channels <= channels)
@@ -128,7 +128,7 @@ struct GraniteTileTensor: Sendable {
 }
 
 // Online FP32 softmax across all key tiles. No attention-window approximation.
-struct GraniteAttentionMerger {
+struct STTAttentionMerger {
   let width: Int
   var mean: [Float] = []
   var maximum: [Float] = []
@@ -138,7 +138,7 @@ struct GraniteAttentionMerger {
     let keys = 7
     func score(_ h: Int, _ q: Int, _ k: Int) -> Float { sin(Float(h * 37 + q * 11 + k * 19)) * 3 }
     func value(_ h: Int, _ c: Int, _ k: Int) -> Float { cos(Float((h / 4) * 53 + c * 7 + k * 3)) }
-    var merger = GraniteAttentionMerger(width: width)
+    var merger = STTAttentionMerger(width: width)
     for left in stride(from: 0, to: keys, by: 3) {
       let positions = left..<min(left + 3, keys)
       var means = [Float16](repeating: 0, count: 2048 * width)
@@ -174,7 +174,7 @@ struct GraniteAttentionMerger {
   mutating func add(
     mean incoming: [Float16], maximum nextMaximum: [Float16], mass nextMass: [Float16]
   ) {
-    let next = GraniteFloatPacking.promote(incoming)
+    let next = STTFloatPacking.promote(incoming)
     if mean.isEmpty {
       mean = next
       maximum = nextMaximum.map(Float.init)

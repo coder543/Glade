@@ -15,8 +15,8 @@ import Testing
   let frontend = try ParakeetFeatures(directory: directory)
   #expect(try frontend.extract([]).isEmpty)
   #expect(try frontend.extract([Float](repeating: 0, count: 300)).isEmpty)
-  #expect(throws: GraniteError.self) { try frontend.extract([.nan]) }
-  #expect(throws: GraniteError.self) { try frontend.extract([.infinity]) }
+  #expect(throws: STTError.self) { try frontend.extract([.nan]) }
+  #expect(throws: STTError.self) { try frontend.extract([.infinity]) }
   let silence = try frontend.extract([Float](repeating: 0, count: 3200))
   #expect(silence.count == 21 * 128)
   #expect(silence.allSatisfy { $0 == 0 })
@@ -113,7 +113,7 @@ import Testing
       to: directory.appendingPathComponent("metadata.json"))
   }
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   for name in [
     "encoder.aimodel", "subsampling.aimodel", "decoder.f32", "decoder.json",
     "vocabulary.json", "mel-filter.f32", "window.f32",
@@ -129,7 +129,7 @@ import Testing
   #expect(try ParakeetModelBundle(directory: directory).subsamplingOutputScale == 16)
   metadata["subsampling_output_scale"] = 3
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata.removeValue(forKey: "subsampling_output_scale")
   metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
   metadata["blank_id"] = 8192
@@ -150,14 +150,14 @@ import Testing
   #expect(phonon.subsamplingValidMask)
   metadata["decoder_storage"] = "phonon-int6-v1"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   for name in ["decoder.i6", "decoder-packed.json"] {
     try Data().write(to: directory.appendingPathComponent(name))
   }
   #expect(try ParakeetModelBundle(directory: directory).decoderStorage == "phonon-int6-v1")
   metadata["encoder_stage_boundaries"] = [0, 4, 24]
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   for name in ["encoder_0.aimodel", "encoder_1.aimodel"] {
     try Data().write(to: directory.appendingPathComponent(name))
   }
@@ -167,7 +167,7 @@ import Testing
   metadata["encoder_weight_storage"] = "phonon-five-value-v1"
   metadata["decoder_graph_layout"] = "batched-only"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   for name in ["encoder.fv", "encoder-packed.json", "decoder_batch.aimodel"] {
     try Data().write(to: directory.appendingPathComponent(name))
   }
@@ -184,28 +184,28 @@ import Testing
   #expect(external.modelNames == ["subsampling", "encoder_0", "encoder_1", "decoder_batch"])
   metadata["decoder_graph_layout"] = "invalid"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata.removeValue(forKey: "encoder_weight_storage")
   metadata.removeValue(forKey: "decoder_graph_layout")
   try FileManager.default.removeItem(at: directory.appendingPathComponent("runtime.json"))
   for boundaries in [[0, 4, 4, 24], [0, 24, 4], [1, 24], [0, 23], []] {
     metadata["encoder_stage_boundaries"] = boundaries
     try write()
-    #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+    #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   }
   metadata.removeValue(forKey: "encoder_stage_boundaries")
   metadata.removeValue(forKey: "decoder_storage")
   metadata["subsampling_valid_mask"] = false
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["precision"] = "w8a16"
   metadata.removeValue(forKey: "subsampling_valid_mask")
   metadata["blank_id"] = 1024
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["repository"] = "nvidia/parakeet-tdt-0.6b-v2"
   metadata["vocabulary_size"] = 1025
   metadata["encoder_batch_size"] = 4
@@ -216,19 +216,19 @@ import Testing
   #expect(try ParakeetModelBundle(directory: directory).encoderBatchLayout == "batch")
   metadata["encoder_batch_layout"] = "unknown"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata.removeValue(forKey: "encoder_batch_layout")
   metadata["encoder_batch_size"] = 3
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["encoder_batch_size"] = 1
   metadata["frame_buckets"] = [256, 128]
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["frame_buckets"] = [256]
   metadata["durations"] = [0, 1, 2, 4]
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["durations"] = [0, 1, 2, 3, 4]
   metadata["fused_subsampling"] = true
   try FileManager.default.removeItem(at: directory.appendingPathComponent("subsampling.aimodel"))
@@ -236,19 +236,19 @@ import Testing
   #expect(try ParakeetModelBundle(directory: directory).fusedSubsampling)
   metadata["subsampling_output_scale"] = 16
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata.removeValue(forKey: "subsampling_output_scale")
   metadata["encoder_batch_size"] = 4
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
   metadata["encoder_batch_size"] = 1
   metadata["fused_subsampling"] = false
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetModelBundle(directory: directory) }
 }
 
 @Test func fixedQualityChunkingKeepsFiveMinutesAndTailWithoutDroppingSamples() throws {
-  var chunker = try GraniteChunker(maximumSeconds: 300, fixedLength: true)
+  var chunker = try STTChunker(maximumSeconds: 300, fixedLength: true)
   chunker.append([Float](repeating: 0, count: 300 * 16000 + 713))
   let firstValue = chunker.next()
   let first = try #require(firstValue)
@@ -274,13 +274,13 @@ import Testing
       ParakeetRuntimePolicy.self, from: JSONSerialization.data(withJSONObject: settings))
   }
   try policy().validate(maximumAudioSeconds: 81.91)
-  #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 61.43) }
+  #expect(throws: STTError.self) { try policy().validate(maximumAudioSeconds: 61.43) }
   settings["decoder_batch_size"] = 128
-  #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
+  #expect(throws: STTError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
   settings["decoder"] = "ane"
   settings["decoder_reuse_outputs"] = true
   settings["decoder_cache_features"] = true
   try policy().validate(maximumAudioSeconds: 81.91)
   settings["chunk_policy"] = "unknown"
-  #expect(throws: GraniteError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
+  #expect(throws: STTError.self) { try policy().validate(maximumAudioSeconds: 81.91) }
 }

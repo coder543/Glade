@@ -45,7 +45,7 @@ import Synchronization
       for name in names {
         let asset = directory.appendingPathComponent("\(name).aimodel").resolvingSymlinksInPath()
         guard FileManager.default.fileExists(atPath: asset.path) else {
-          throw GraniteError.invalidBundle("respecialization requires source asset \(name)")
+          throw STTError.invalidBundle("respecialization requires source asset \(name)")
         }
         try STTModelCache.deleteEntries(for: asset)
         print("Removed public Core AI cache entries for \(name)")
@@ -54,7 +54,7 @@ import Synchronization
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
     if let path = option("--align-text") {
       guard reader.duration <= bundle.maximumAudioSeconds else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Cohere forced alignment requires one bounded audio window")
       }
       let transcript = try String(contentsOf: URL(fileURLWithPath: path), encoding: .utf8)
@@ -70,10 +70,10 @@ import Synchronization
     }
     let chunkSeconds = Double(option("--chunk-seconds") ?? "35") ?? 35
     guard chunkSeconds <= bundle.maximumAudioSeconds else {
-      throw GraniteError.invalidBundle("chunk too long")
+      throw STTError.invalidBundle("chunk too long")
     }
-    var planner = try GraniteChunker(maximumSeconds: chunkSeconds)
-    var chunks: [GraniteAudioChunk] = []
+    var planner = try STTChunker(maximumSeconds: chunkSeconds)
+    var chunks: [STTAudioChunk] = []
     while let pcm = try reader.read() {
       planner.append(pcm)
       while let chunk = planner.next() { chunks.append(chunk) }
@@ -93,7 +93,7 @@ import Synchronization
     guard (1...32).contains(batch),
       let style = SpeechTranscriptionStyle(rawValue: option("--style") ?? "verbatim"),
       !chunks.isEmpty
-    else { throw GraniteError.invalidBundle("invalid benchmark input, batch size, or style") }
+    else { throw STTError.invalidBundle("invalid benchmark input, batch size, or style") }
     let concurrency = option("--encoder-concurrency").flatMap(Int.init)
     let profile = Mutex<[String: [Double]]>([:])
     let preparationStages = Mutex<[String: Double]>([:])
@@ -181,14 +181,14 @@ import Synchronization
       profile.withLock { $0.removeAll() }
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
       let begin = ProcessInfo.processInfo.systemUptime
-      var results: [GraniteTranscript] = []
+      var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
         results += try await runtime.transcribeBatch(
           pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.samples))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard results.map(\.tokenIDs) == expected else {
-        throw GraniteError.invalidBundle("unstable Cohere tokens")
+        throw STTError.invalidBundle("unstable Cohere tokens")
       }
       let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
       let text = results.map(\.text).joined(separator: " ")

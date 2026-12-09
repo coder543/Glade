@@ -61,12 +61,12 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
       !sharedCacheBuckets.isEmpty,
       sharedCacheBuckets == Array(Set(sharedCacheBuckets)).sorted(),
       sharedCacheBuckets.allSatisfy({ $0 >= 16 && $0 <= 1024 && $0 % 32 == 0 })
-    else { throw GraniteError.invalidBundle("invalid Cohere graph decoder") }
+    else { throw STTError.invalidBundle("invalid Cohere graph decoder") }
     if let frameBuckets {
       guard isV2, !frameBuckets.isEmpty, frameBuckets == Array(Set(frameBuckets)).sorted(),
         frameBuckets.last == frames,
         frameBuckets.allSatisfy({ $0 > 0 && $0 <= 448 && $0 % 32 == 0 })
-      else { throw GraniteError.invalidBundle("invalid Cohere decoder frame buckets") }
+      else { throw STTError.invalidBundle("invalid Cohere decoder frame buckets") }
     }
     if let frameCacheBuckets {
       guard isV2,
@@ -75,18 +75,18 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
           return list == Array(Set(list)).sorted() && list.last == cache
             && list.allSatisfy({ $0 >= 32 && $0 <= 1024 && $0 % 32 == 0 })
         })
-      else { throw GraniteError.invalidBundle("invalid Cohere frame cache buckets") }
+      else { throw STTError.invalidBundle("invalid Cohere frame cache buckets") }
     }
     if let scalarCacheBuckets {
       guard isV2, cacheBuckets != nil,
         scalarCacheBuckets == Array(Set(scalarCacheBuckets)).sorted(),
         scalarCacheBuckets.last == cache, Set(sharedCacheBuckets).isSubset(of: scalarCacheBuckets),
         scalarCacheBuckets.allSatisfy({ $0 >= 32 && $0 % 32 == 0 })
-      else { throw GraniteError.invalidBundle("invalid scalar Cohere cache capacities") }
+      else { throw STTError.invalidBundle("invalid scalar Cohere cache capacities") }
     }
     if let prefillTokens {
       guard isV2, prefillTokens > 0, prefillTokens < cacheBuckets(for: 1)[0] else {
-        throw GraniteError.invalidBundle("invalid Cohere prompt prefill length")
+        throw STTError.invalidBundle("invalid Cohere prompt prefill length")
       }
     }
   }
@@ -193,7 +193,7 @@ public struct CohereModelBundle: Sendable {
       m.maximum_chunk_seconds > 0, m.maximum_chunk_seconds <= 35,
       isV2 == (m.alignment != nil)
     else {
-      throw GraniteError.invalidBundle("unsupported Cohere Transcribe configuration")
+      throw STTError.invalidBundle("unsupported Cohere Transcribe configuration")
     }
     if let timing = m.alignment {
       let boundaryLayerEnd = nano ? 19 : 25
@@ -216,7 +216,7 @@ public struct CohereModelBundle: Sendable {
         timing.classes == 14965, timing.blank == 14964,
         (1...128).contains(timing.window), timing.penalty.isFinite, timing.penalty >= 0,
         (1...32).contains(timing.minimum_duration)
-      else { throw GraniteError.invalidBundle("invalid Cohere timing configuration") }
+      else { throw STTError.invalidBundle("invalid Cohere timing configuration") }
     }
     let hostTimingFiles =
       m.alignment?.usesHostTimestampProjection == true
@@ -229,7 +229,7 @@ public struct CohereModelBundle: Sendable {
       + hostTimingFiles
     for name in sidecars {
       guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
-      else { throw GraniteError.invalidBundle("missing Cohere asset \(name)") }
+      else { throw STTError.invalidBundle("missing Cohere asset \(name)") }
     }
     decoderGraph =
       isV2
@@ -254,32 +254,32 @@ public struct CohereModelBundle: Sendable {
   public func makeTranscriber(
     language: String = "en", style: SpeechTranscriptionStyle = .verbatim,
     includeWordTimings: Bool = true,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
-  ) throws -> any GraniteTranscribing {
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       return try CohereTranscriber(
         bundle: self, language: language, style: style, includeWordTimings: includeWordTimings,
         preparationProgress: preparationProgress)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 
   /// Align supplied text to a bounded audio window without loading the decoder.
   public func makeForcedAligner() throws -> any STTForcedAligning {
     guard supportsNativeWordTimings else {
-      throw GraniteError.invalidBundle("Cohere bundle does not provide forced alignment")
+      throw STTError.invalidBundle("Cohere bundle does not provide forced alignment")
     }
     #if canImport(CoreAI)
       return try CohereForcedAligner(runtime: CohereTranscriber(bundle: self))
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 
   public func alignment(language: String = "en") throws -> STTForcedAlignment {
     guard supportsNativeWordTimings else {
-      throw GraniteError.invalidBundle("Cohere bundle does not provide forced alignment")
+      throw STTError.invalidBundle("Cohere bundle does not provide forced alignment")
     }
     return STTForcedAlignment(language: language) { try makeForcedAligner() }
   }

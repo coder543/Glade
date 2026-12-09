@@ -34,7 +34,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       while !FileManager.default.fileExists(atPath: path) {
         try Task.checkCancellation()
         guard ProcessInfo.processInfo.systemUptime < deadline else {
-          throw GraniteError.invalidBundle("Trace driver did not supply \(name)")
+          throw STTError.invalidBundle("Trace driver did not supply \(name)")
         }
         try await Task.sleep(for: .milliseconds(50))
       }
@@ -55,7 +55,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
     guard let model = option("--model"), let output = option("--output"),
       (option("--audio") != nil) != (option("--manifest") != nil)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--model BUNDLE --audio FILE --output JSON [--batch 8] [--decoder ane|gpu] [--runs 3] [--capture-dir DIR]"
       )
     }
@@ -65,14 +65,14 @@ private struct MemoryCheckpoint: Codable, Sendable {
     guard bundle.decoderBatches.contains(batch), runs > 0,
       let placement = QwenASRDecoderPlacement(rawValue: option("--decoder") ?? "ane")
     else {
-      throw GraniteError.invalidBundle("unsupported batch, decoder placement or run count")
+      throw STTError.invalidBundle("unsupported batch, decoder placement or run count")
     }
     let files =
       try option("--manifest").map {
         try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(filePath: $0)))
       }
       ?? [option("--audio")!]
-    guard !files.isEmpty else { throw GraniteError.invalidBundle("empty audio manifest") }
+    guard !files.isEmpty else { throw STTError.invalidBundle("empty audio manifest") }
     let maximum = Int(bundle.maximumAudioSeconds * 16000)
     var chunks: [[Float]] = []
     for file in files {
@@ -113,7 +113,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
     checkpoint?("before_runtime_init")
     let captureURL = option("--capture-dir").map { URL(filePath: $0) }
     guard captureURL == nil || chunks.count == 1 else {
-      throw GraniteError.invalidBundle("capture requires one chunk")
+      throw STTError.invalidBundle("capture requires one chunk")
     }
     if let captureURL {
       try FileManager.default.createDirectory(at: captureURL, withIntermediateDirectories: true)
@@ -182,7 +182,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       peak.withLock { $0 = MemoryMetrics.snapshot() }
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
       let begin = ProcessInfo.processInfo.systemUptime
-      var results: [GraniteTranscript] = []
+      var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: batch) {
         results += try await runtime.transcribeBatch(
           pcm: Array(chunks[first..<min(chunks.count, first + batch)]))
@@ -192,7 +192,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       captures.withLock { $0 = false }
       let tokens = results.map(\.tokenIDs)
       guard expected == nil || tokens == expected else {
-        throw GraniteError.invalidBundle("unstable Qwen ASR token IDs")
+        throw STTError.invalidBundle("unstable Qwen ASR token IDs")
       }
       expected = tokens
       let text = results.map(\.text).joined(separator: " ")
@@ -260,11 +260,11 @@ private struct MemoryCheckpoint: Codable, Sendable {
       checkpoint("loaded_" + name)
     }
     for name in functions.keys.sorted() {
-      guard let function = functions[name] else { throw GraniteError.missingOutput(name) }
+      guard let function = functions[name] else { throw STTError.missingOutput(name) }
       var inputs: [String: NDArray] = [:]
       for key in function.descriptor.inputNames {
         guard case .ndArray(let descriptor) = function.descriptor.inputDescriptor(of: key) else {
-          throw GraniteError.invalidBundle("non-tensor probe input")
+          throw STTError.invalidBundle("non-tensor probe input")
         }
         var value = NDArray(shape: descriptor.shape, scalarType: .float16)
         value.mutableView(as: Float16.self).withUnsafeMutablePointer { pointer, shape, strides in

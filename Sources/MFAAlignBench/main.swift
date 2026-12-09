@@ -22,7 +22,7 @@ import Glade
       guard let model = option("--model"), let corpus = option("--corpus"),
         let output = option("--output")
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "mfa-align-bench --model DIR --corpus JSON --output JSON [--runs 3]")
       }
       let runs = Int(option("--runs") ?? "3") ?? 3

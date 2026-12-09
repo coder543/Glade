@@ -33,13 +33,13 @@ import Testing
   #expect(wider.recordingBatchSize(wideBatches: true) == 16)
   #expect(wider.recordingBatchSize(wideBatches: false) == 4)
   #expect(try config([1, 16]).recordingBatchSize(wideBatches: false) == 1)
-  #expect(throws: GraniteError.self) { try config([4, 16]) }
-  #expect(throws: GraniteError.self) { try config([1, 4], prefill: 64) }
+  #expect(throws: STTError.self) { try config([4, 16]) }
+  #expect(throws: STTError.self) { try config([1, 4], prefill: 64) }
   let extra = try config([1, 4, 16], prefill: 6, scalarCaches: [32, 64, 256, 512])
   #expect(extra.cacheBuckets(for: 1) == [32, 64, 256, 512])
   #expect(extra.cacheBuckets(for: 16) == [64, 256, 512])
-  #expect(throws: GraniteError.self) { try config([1, 4], scalarCaches: [32, 512]) }
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) { try config([1, 4], scalarCaches: [32, 512]) }
+  #expect(throws: STTError.self) {
     try config([1, 4], scalarCaches: [64, 512], sharedCaches: nil)
   }
 }
@@ -74,7 +74,7 @@ import Testing
           }
         }
       }
-      #expect(throws: GraniteError.self) { try CohereGraphDecoder.growCache(input, to: old) }
+      #expect(throws: STTError.self) { try CohereGraphDecoder.growCache(input, to: old) }
     }
   }
 #endif
@@ -88,9 +88,9 @@ import Testing
     try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent(name)) }
   }
   let frontend = try CohereFeatures(directory: directory)
-  #expect(throws: GraniteError.self) { try frontend.extract([]) }
-  #expect(throws: GraniteError.self) { try frontend.extract([Float](repeating: 0, count: 319)) }
-  #expect(throws: GraniteError.self) { try frontend.extract([Float](repeating: .nan, count: 320)) }
+  #expect(throws: STTError.self) { try frontend.extract([]) }
+  #expect(throws: STTError.self) { try frontend.extract([Float](repeating: 0, count: 319)) }
+  #expect(throws: STTError.self) { try frontend.extract([Float](repeating: .nan, count: 320)) }
   let silence = [Float](repeating: 0, count: 3200)
   let actual = try frontend.extract(silence)
   #expect(actual == (try frontend.extract(silence)))
@@ -117,7 +117,7 @@ import Testing
       to: directory.appendingPathComponent("metadata.json"))
   }
   try write()
-  #expect(throws: GraniteError.self) { try CohereModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try CohereModelBundle(directory: directory) }
   for name in [
     "subsampling.aimodel", "encoder_0.aimodel", "encoder_1.aimodel", "encoder_2.aimodel",
     "encoder_3.aimodel",
@@ -137,7 +137,7 @@ import Testing
     let old = metadata[key]
     metadata[key] = bad
     try write()
-    #expect(throws: GraniteError.self) { try CohereModelBundle(directory: directory) }
+    #expect(throws: STTError.self) { try CohereModelBundle(directory: directory) }
     metadata[key] = old
   }
 }
@@ -293,5 +293,5 @@ import Testing
   #expect(bundle.decoderGraph?.entryPrefix(for: 256) == "frames_256_")
   #expect(bundle.decoderGraph?.entryPrefix(for: 448) == "")
   try FileManager.default.removeItem(at: directory.appendingPathComponent("word-timestamp.f16"))
-  #expect(throws: GraniteError.self) { try catalog.speechModelFiles(at: directory) }
+  #expect(throws: STTError.self) { try catalog.speechModelFiles(at: directory) }
 }

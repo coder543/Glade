@@ -12,7 +12,7 @@
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
     private let encoderConcurrency: Int
-    private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let stageTiming: (@Sendable (String, Double) -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "TurboCTC")
@@ -25,13 +25,13 @@
     public init(
       bundle: TurboCTCModelBundle,
       encoderConcurrency: Int = 2,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
       self.bundle = bundle
       guard (1...4).contains(encoderConcurrency) else {
-        throw GraniteError.invalidBundle("TurboCTC encoder concurrency must be 1...4")
+        throw STTError.invalidBundle("TurboCTC encoder concurrency must be 1...4")
       }
       self.encoderConcurrency = encoderConcurrency
       self.preparationProgress = preparationProgress
@@ -73,9 +73,9 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       guard !busy else {
-        throw GraniteError.invalidBundle("a TurboCTC transcription is already running")
+        throw STTError.invalidBundle("a TurboCTC transcription is already running")
       }
       busy = true
       defer { busy = false }
@@ -84,24 +84,24 @@
 
     /// Schedule independent, unchanged chunks while preserving result order.
     /// Each call owns its input/output tensors; only prepared functions are shared.
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
       guard !busy, (1...32).contains(pcm.count) else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "TurboCTC batch requires 1...32 chunks and an idle runtime")
       }
       busy = true
       defer { busy = false }
       guard pcm.allSatisfy({ $0.count <= Int(maximumAudioSeconds * 16000) }) else {
-        throw GraniteError.inputTooLong
+        throw STTError.inputTooLong
       }
       try await prepare()
-      return try await withThrowingTaskGroup(of: (Int, GraniteTranscript).self) { group in
+      return try await withThrowingTaskGroup(of: (Int, STTTranscript).self) { group in
         let initial = min(encoderConcurrency, pcm.count)
         for index in 0..<initial {
           group.addTask { (index, try await self.transcribeChunk(pcm: pcm[index], prepared: true)) }
         }
         var next = initial
-        var results: [(Int, GraniteTranscript)] = []
+        var results: [(Int, STTTranscript)] = []
         while let result = try await group.next() {
           results.append(result)
           if next < pcm.count {
@@ -117,9 +117,9 @@
     }
 
     private func transcribeChunk(pcm: [Float], prepared: Bool = false) async throws
-      -> GraniteTranscript
+      -> STTTranscript
     {
-      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       try Task.checkCancellation()
       let featureInterval = signposter.beginInterval(
         "TurboCTC frontend", id: signposter.makeSignpostID())
@@ -133,10 +133,10 @@
       stageTiming?("frontend", ProcessInfo.processInfo.systemUptime - featureStart)
       let frames = mel.count / 320
       guard frames >= 4 else {
-        return GraniteTranscript(text: "", audioSeconds: Double(pcm.count) / 16000)
+        return STTTranscript(text: "", audioSeconds: Double(pcm.count) / 16000)
       }
       guard let capacity = bundle.frameBuckets.first(where: { $0 >= frames }) else {
-        throw GraniteError.inputTooLong
+        throw STTError.inputTooLong
       }
       if !prepared { try await prepare() }
       var packed = [Float16](repeating: 0, count: 320 * capacity)
@@ -153,7 +153,7 @@
         for i in 0..<count { mask[i] = 1 }
         let valid = Self.array(mask, channels: 1, positions: width)
         guard let function = functions["\(name)/frames_\(capacity)"] else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
         let interval = signposter.beginInterval(
           "TurboCTC stage", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
@@ -161,45 +161,45 @@
         var result: InferenceFunction.Outputs
         do { result = try await function.run(inputs: ["hidden": hidden, "valid": valid]) } catch {
           signposter.endInterval("TurboCTC stage", interval)
-          throw GraniteError.stageFailed(name, error.localizedDescription)
+          throw STTError.stageFailed(name, error.localizedDescription)
         }
         signposter.endInterval("TurboCTC stage", interval)
         stageTiming?(name, ProcessInfo.processInfo.systemUptime - stageStart)
         if stage == bundle.modelNames.count - 1 {
           guard let scores = result.remove("scores")?.ndArray,
             let indices = result.remove("indices")?.ndArray
-          else { throw GraniteError.missingOutput(name) }
+          else { throw STTError.missingOutput(name) }
           guard scores.scalarType == .float16, indices.scalarType == .float16 else {
-            throw GraniteError.invalidBundle(
+            throw STTError.invalidBundle(
               "TurboCTC head must return FP16 scores and local indices")
           }
           let s = Self.read(scores)
           let ids = Self.read(indices)
           try diagnosticOutput?(name, "scores", s)
           try diagnosticOutput?(name, "indices", ids)
-          let winners = try GraniteCTC.winners(
+          let winners = try STTCTC.winners(
             scores: s, indices: ids, positions: capacity / 4,
             partitionSize: 2048, vocabularySize: 16384)
-          let aligned = GraniteCTC.alignedCollapse(Array(winners.prefix(frames / 4)), blank: 0)
+          let aligned = STTCTC.alignedCollapse(Array(winners.prefix(frames / 4)), blank: 0)
           let duration = Double(pcm.count) / 16000
           let tokenTimings = try STTWordAlignment.tokens(
             ids: aligned.tokens, starts: aligned.starts, ends: aligned.ends,
             frameSeconds: 0.08, audioSeconds: duration)
-          return GraniteTranscript(
+          return STTTranscript(
             text: try decoder.decode(aligned.tokens), tokenIDs: aligned.tokens,
             audioSeconds: duration,
             wordTimings: try decoder.wordTimings(tokenTimings), tokenTimings: tokenTimings)
         }
         guard let output = result.remove("hidden")?.ndArray else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
         guard output.scalarType == .float16 else {
-          throw GraniteError.invalidBundle("TurboCTC hidden states must be FP16")
+          throw STTError.invalidBundle("TurboCTC hidden states must be FP16")
         }
         hidden = output
         if let diagnosticOutput { try diagnosticOutput(name, "hidden", Self.read(output)) }
       }
-      throw GraniteError.missingOutput("TurboCTC CTC head")
+      throw STTError.missingOutput("TurboCTC CTC head")
     }
 
     private static func array(_ values: [Float16], channels: Int, positions: Int) -> NDArray {

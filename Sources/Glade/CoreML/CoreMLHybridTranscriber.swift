@@ -12,7 +12,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
   let features: ParakeetFeatures
   let vocabulary: [String]
   let decoder: ParakeetCPUDecoder?
-  let progress: @Sendable (GranitePreparationProgress) async -> Void
+  let progress: @Sendable (STTPreparationProgress) async -> Void
   let timing: @Sendable (String, Double) -> Void
   private var graphs: CoreMLHybridGraphs?
   private var busy = false
@@ -27,18 +27,18 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
   public init(
     bundle: CoreMLHybridModelBundle, mode: ParakeetDecodingMode = .tdt, cpuOnly: Bool = false,
     concurrency: Int? = nil, fastPrediction: Bool = true,
-    progress: @escaping @Sendable (GranitePreparationProgress) async -> Void = { _ in },
+    progress: @escaping @Sendable (STTPreparationProgress) async -> Void = { _ in },
     timing: @escaping @Sendable (String, Double) -> Void = { _, _ in }
   ) throws {
     let directory = bundle.directory
     let concurrency = concurrency ?? bundle.concurrency
     self.fastPrediction = fastPrediction
     guard bundle.frames == 192, bundle.chunkSeconds == 15 else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Core ML 110M requires the qualified 15-second configuration")
     }
     guard (1...8).contains(concurrency) else {
-      throw GraniteError.invalidBundle("Core ML concurrency must be between 1 and 8")
+      throw STTError.invalidBundle("Core ML concurrency must be between 1 and 8")
     }
     self.bundle = bundle
     self.directory = directory
@@ -83,15 +83,15 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
 
   public func unload() { graphs = nil }
 
-  public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+  public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize else {
-      throw GraniteError.invalidBundle("Invalid or overlapping Core ML diagnostic batch")
+      throw STTError.invalidBundle("Invalid or overlapping Core ML diagnostic batch")
     }
     busy = true
     defer { busy = false }
     try await prepare()
-    guard let graphs else { throw GraniteError.missingOutput("Core ML graphs") }
-    return try await withThrowingTaskGroup(of: (Int, GraniteTranscript).self) { group in
+    guard let graphs else { throw STTError.missingOutput("Core ML graphs") }
+    return try await withThrowingTaskGroup(of: (Int, STTTranscript).self) { group in
       let initial = min(concurrency, pcm.count)
       for index in 0..<initial {
         group.addTask {
@@ -99,7 +99,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
         }
       }
       var next = initial
-      var results: [(Int, GraniteTranscript)] = []
+      var results: [(Int, STTTranscript)] = []
       while let result = try await group.next() {
         results.append(result)
         if next < pcm.count {
@@ -114,23 +114,23 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
     }
   }
 
-  public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+  public func transcribe(pcm: [Float]) async throws -> STTTranscript {
     try await transcribeBatch(pcm: [pcm])[0]
   }
 
   private func transcribePrepared(pcm: [Float], graphs: CoreMLHybridGraphs) async throws
-    -> GraniteTranscript
+    -> STTTranscript
   {
     try Task.checkCancellation()
     guard !pcm.isEmpty, pcm.count <= Int(maximumAudioSeconds * 16000) else {
-      throw GraniteError.inputTooLong
+      throw STTError.inputTooLong
     }
     let start = ProcessInfo.processInfo.systemUptime
     let mel = try features.extract(pcm)
     timing("frontend", ProcessInfo.processInfo.systemUptime - start)
     let valid = (pcm.count / 160 + 7) / 8
     guard !mel.isEmpty else {
-      return GraniteTranscript(text: "", tokenIDs: [], audioSeconds: Double(pcm.count) / 16000)
+      return STTTranscript(text: "", tokenIDs: [], audioSeconds: Double(pcm.count) / 16000)
     }
     let encoded = try await graphs.encode(mel: mel, valid: valid)
     let decodeStart = ProcessInfo.processInfo.systemUptime
@@ -140,13 +140,13 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
         encoded: encoded.values, frames: valid, capacity: bundle.frames)
       return try decoder.transcript(result, sampleCount: pcm.count)
     }
-    let aligned = GraniteCTC.alignedCollapse(encoded.ids, blank: 1024)
+    let aligned = STTCTC.alignedCollapse(encoded.ids, blank: 1024)
     let duration = Double(pcm.count) / 16000
     let times = try STTWordAlignment.tokens(
       ids: aligned.tokens, starts: aligned.starts, ends: aligned.ends,
       frameSeconds: 0.08, audioSeconds: duration)
     let pieces = aligned.tokens.map { vocabulary[$0].replacingOccurrences(of: "▁", with: " ") }
-    return GraniteTranscript(
+    return STTTranscript(
       text: pieces.joined().trimmingCharacters(in: .whitespaces), tokenIDs: aligned.tokens,
       audioSeconds: duration,
       wordTimings: try STTWordAlignment.words(
@@ -203,7 +203,7 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
     }
     let subsampled = try await run("subsampling", model: subsampling, inputs: inputs)
     guard let hidden = subsampled.featureValue(for: "hidden")?.multiArrayValue else {
-      throw GraniteError.missingOutput("hidden")
+      throw STTError.missingOutput("hidden")
     }
     let encoded = try await run(
       "encoder", model: encoder,
@@ -213,16 +213,16 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
       ])
     if mode == .tdt {
       guard let values = encoded.featureValue(for: "encoded")?.multiArrayValue else {
-        throw GraniteError.missingOutput("encoded")
+        throw STTError.missingOutput("encoded")
       }
       return try Encoded(values: Self.read(values), ids: [])
     }
     guard let values = encoded.featureValue(for: "ctc_tokens")?.multiArrayValue else {
-      throw GraniteError.missingOutput("ctc_tokens")
+      throw STTError.missingOutput("ctc_tokens")
     }
     let ids = try Self.read(values).prefix(valid).map { value in
       guard value >= 0, value <= 1024, value.rounded() == value else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
       return Int(value)
     }
@@ -256,7 +256,7 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
 
   private static func read(_ value: MLMultiArray) throws -> [Float] {
     guard value.dataType == .float16, value.shape.count == 4 else {
-      throw GraniteError.invalidBundle("Unexpected Core ML output layout")
+      throw STTError.invalidBundle("Unexpected Core ML output layout")
     }
     let shape = value.shape.map(\.intValue)
     let strides = value.strides.map(\.intValue)
@@ -273,7 +273,7 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
         }
       }
     }
-    guard output.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard output.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     return output
   }
 }

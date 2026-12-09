@@ -11,14 +11,14 @@ enum PhononEncoderWeights {
   static func unpack(_ data: Data, rows: Int, columns: Int) throws -> [Float16] {
     guard (1...4096).contains(rows), (1...4096).contains(columns), rows * columns <= 4_194_304
     else {
-      throw GraniteError.invalidBundle("invalid Phonon encoder dimensions")
+      throw STTError.invalidBundle("invalid Phonon encoder dimensions")
     }
     let rowBytes = (columns + 4) / 5
     let count = rows * columns
     let codeBytes = rows * rowBytes
     let maskBytes = data.count - codeBytes - rows * 4
     guard maskBytes >= 0, maskBytes <= (count + 7) / 8 else {
-      throw GraniteError.invalidBundle("invalid Phonon encoder record size")
+      throw STTError.invalidBundle("invalid Phonon encoder record size")
     }
     var result = [Float16](repeating: 0, count: count)
     try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
@@ -34,16 +34,16 @@ enum PhononEncoderWeights {
           bitPattern: UInt16(
             littleEndian: base.loadUnaligned(
               fromByteOffset: scaleOffset + (rows + row) * 2, as: UInt16.self)))
-        guard lo.isFinite, hi.isFinite else { throw GraniteError.nonfiniteOutput }
+        guard lo.isFinite, hi.isFinite else { throw STTError.nonfiniteOutput }
         for start in stride(from: 0, to: columns, by: 5) {
           var codes = Int(raw[row * rowBytes + start / 5])
-          guard codes < 243 else { throw GraniteError.invalidBundle("invalid Phonon ternary code") }
+          guard codes < 243 else { throw STTError.invalidBundle("invalid Phonon ternary code") }
           for i in 0..<min(5, columns - start) {
             let code = codes % 3
             codes /= 3
             if code == 1 { continue }
             guard bit < maskBytes * 8 else {
-              throw GraniteError.invalidBundle("truncated Phonon magnitude bits")
+              throw STTError.invalidBundle("truncated Phonon magnitude bits")
             }
             let magnitude = ((raw[codeBytes + bit / 8] >> (bit % 8)) & 1) == 0 ? lo : hi
             result[row * columns + start + i] = code == 0 ? -magnitude : magnitude
@@ -52,7 +52,7 @@ enum PhononEncoderWeights {
         }
       }
       guard (bit + 7) / 8 == maskBytes else {
-        throw GraniteError.invalidBundle("excess Phonon magnitude bits")
+        throw STTError.invalidBundle("excess Phonon magnitude bits")
       }
     }
     return result
@@ -81,7 +81,7 @@ enum PhononEncoderWeights {
       guard metadata.format == "phonon-five-value-encoder-v1", metadata.tensors.count == 264,
         Set(metadata.stages.keys) == Set(stages)
       else {
-        throw GraniteError.invalidBundle("unsupported external Phonon encoder weights")
+        throw STTError.invalidBundle("unsupported external Phonon encoder weights")
       }
       let packed = try Data(
         contentsOf: directory.appendingPathComponent("encoder.fv"), options: .mappedIfSafe)
@@ -93,7 +93,7 @@ enum PhononEncoderWeights {
         guard !specs.isEmpty, specs.count <= 432,
           Set(specs.map(\.input)).count == specs.count
         else {
-          throw GraniteError.invalidBundle("invalid external Phonon stage")
+          throw STTError.invalidBundle("invalid external Phonon stage")
         }
         var inputs: [String: NDArray] = [:]
         for (index, spec) in specs.enumerated() {
@@ -106,7 +106,7 @@ enum PhononEncoderWeights {
             record.offset <= packed.count - record.bytes,
             spec.sha256.utf8.count == 64
           else {
-            throw GraniteError.invalidBundle("invalid external Phonon input \(spec.input)")
+            throw STTError.invalidBundle("invalid external Phonon input \(spec.input)")
           }
           if cachedName != spec.tensor {
             cachedValues = try unpack(
@@ -117,14 +117,14 @@ enum PhononEncoderWeights {
           let values: [Float16]
           if spec.layout == "row-major" {
             guard spec.first_row == 0, Array(spec.shape.suffix(2)) == record.shape else {
-              throw GraniteError.invalidBundle("inconsistent external Phonon matrix")
+              throw STTError.invalidBundle("inconsistent external Phonon matrix")
             }
             values = cachedValues
           } else if spec.layout == "sinusoidal-relative" {
             guard record.shape == [1024, 1024], spec.shape == [1, 1, 1024, 128],
               (0...896).contains(spec.first_row), spec.first_row % 128 == 0
             else {
-              throw GraniteError.invalidBundle("inconsistent external Phonon relative projection")
+              throw STTError.invalidBundle("inconsistent external Phonon relative projection")
             }
             var transposed = [Float16](repeating: 0, count: 1024 * 128)
             for column in 0..<1024 {
@@ -136,13 +136,13 @@ enum PhononEncoderWeights {
             }
             values = transposed
           } else {
-            throw GraniteError.invalidBundle("unsupported external Phonon matrix layout")
+            throw STTError.invalidBundle("unsupported external Phonon matrix layout")
           }
           let digest = values.withUnsafeBytes {
             SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()
           }
           guard digest == spec.sha256 else {
-            throw GraniteError.invalidBundle("reconstructed Phonon weight mismatch: \(spec.input)")
+            throw STTError.invalidBundle("reconstructed Phonon weight mismatch: \(spec.input)")
           }
           var array = NDArray(shape: spec.shape, scalarType: .float16)
           var view = array.mutableView(as: Float16.self)

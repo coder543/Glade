@@ -25,7 +25,7 @@ import Testing
       to: directory.appendingPathComponent("metadata.json"))
   }
   try write()
-  #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
   for name in [
     "subsampling.aimodel", "audio.aimodel", "text_0.aimodel", "text_1.aimodel", "text_2.aimodel",
     "text_3.aimodel", "head.aimodel", "embeddings.f16", "tokenizer.json", "prompts.json",
@@ -40,7 +40,7 @@ import Testing
   #expect(bundle.modelNames.count == 7)
   metadata["text_decoder_assets"] = ["decoder_0", "decoder_1", "decoder_2", "decoder_3"]
   try write()
-  #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
   for index in 0..<4 {
     try Data().write(to: directory.appendingPathComponent("decoder_\(index).aimodel"))
   }
@@ -53,12 +53,12 @@ import Testing
   ] {
     metadata["text_decoder_assets"] = invalid
     try write()
-    #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+    #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
   }
   metadata.removeValue(forKey: "text_decoder_assets")
   metadata["decoder_context_buckets"] = [512, 1024]
   try write()
-  #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
   metadata["compact_cache"] = true
   try write()
   #expect(try QwenASRModelBundle(directory: directory).decoderContextBuckets == [512, 1024])
@@ -71,12 +71,12 @@ import Testing
     let original = metadata[key]
     metadata[key] = bad
     try write()
-    #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+    #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
     metadata[key] = original
   }
   metadata["prefill_capacity"] = 1024
   try write()
-  #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
   metadata["prefill_capacity"] = 4096
   metadata["context_capacity"] = 8192
   metadata["decoder_context_buckets"] = [4096, 8192]
@@ -106,12 +106,12 @@ import Testing
     let original = metadata[key]
     metadata[key] = bad
     try write()
-    #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+    #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
     metadata[key] = original
   }
   metadata["maximum_audio_seconds"] = 400
   try write()
-  #expect(throws: GraniteError.self) { try QwenASRModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try QwenASRModelBundle(directory: directory) }
 }
 
 #if canImport(CoreAI)

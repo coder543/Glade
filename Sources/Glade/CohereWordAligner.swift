@@ -28,14 +28,14 @@ struct CohereWordAligner: Sendable {
     alignment = try CohereBPETokenizer(directory.appendingPathComponent("alignment-tokenizer.json"))
     if config.usesHostTimestampProjection {
       guard encoderWidth > 0 else {
-        throw GraniteError.invalidBundle("invalid Cohere timestamp encoder width")
+        throw STTError.invalidBundle("invalid Cohere timestamp encoder width")
       }
       let weights = try Data(
         contentsOf: directory.appendingPathComponent("word-timestamp.f16"), options: .mappedIfSafe)
       let bias = try ParakeetFeatures.floats(
         directory.appendingPathComponent("word-timestamp-bias.f32"))
       guard weights.count == config.classes * encoderWidth * 2, bias.count == config.classes else {
-        throw GraniteError.invalidBundle("invalid Cohere host timestamp weights")
+        throw STTError.invalidBundle("invalid Cohere host timestamp weights")
       }
       timestampWeights = weights
       timestampBias = bias
@@ -325,7 +325,7 @@ private struct CohereBPETokenizer: Sendable {
       let data = operations.first(where: { $0.type == "Precompiled" })?.precompiled_charsmap,
       let unknown = spec.model.vocab[spec.model.unk_token],
       spec.model.merges.allSatisfy({ $0.count == 2 })
-    else { throw GraniteError.invalidBundle("invalid Cohere alignment tokenizer") }
+    else { throw STTError.invalidBundle("invalid Cohere alignment tokenizer") }
     isAlignment = kinds == alignment
     map = try SentencePieceNormalizationMap(data: data)
     vocabulary = spec.model.vocab

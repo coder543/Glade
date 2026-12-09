@@ -57,7 +57,7 @@ public struct STTRecordingProgress: Sendable {
 /// A bounded final-transcription session. Each runtime sets its audio policy.
 /// The original Cohere and Qwen use Silero by default to shorten extended pauses.
 public actor STTRecordingTranscriber {
-  private let runtime: any GraniteTranscribing
+  private let runtime: any STTTranscribing
   private let vad: (any VoiceActivityDetecting)?
   private let maximum: Double
   private let scheduling: STTRecordingScheduling
@@ -73,7 +73,7 @@ public actor STTRecordingTranscriber {
   /// With `retainsRuntime`, the caller owns unloading, including after errors.
   /// Staged models use interleaved inference so their weights stay loaded.
   public init(
-    runtime: any GraniteTranscribing, vad: (any VoiceActivityDetecting)? = nil,
+    runtime: any STTTranscribing, vad: (any VoiceActivityDetecting)? = nil,
     maximumChunkSeconds: Double = 300,
     scheduling: STTRecordingScheduling = .automatic,
     handoffStorage: STTHandoffStorage = .memory,
@@ -82,9 +82,9 @@ public actor STTRecordingTranscriber {
     usesModelPauseTrimming: Bool = true,
     retainsRuntime: Bool = false
   ) throws {
-    _ = try GraniteChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
+    _ = try STTChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
     guard !retainsRuntime || scheduling != .twoPass else {
-      throw GraniteError.invalidBundle("two-pass recording inference cannot retain the runtime")
+      throw STTError.invalidBundle("two-pass recording inference cannot retain the runtime")
     }
     self.runtime = runtime
     self.vad = vad
@@ -106,7 +106,7 @@ public actor STTRecordingTranscriber {
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     guard !busy else {
-      throw GraniteError.invalidBundle("a recording is already being transcribed")
+      throw STTError.invalidBundle("a recording is already being transcribed")
     }
     busy = true
     defer { busy = false }
@@ -142,14 +142,14 @@ public actor STTRecordingTranscriber {
     let supportsVAD = await batched?.supportsRecordingVAD ?? true
     let vad = supportsVAD ? self.vad : nil
     do {
-      let staged = runtime as? any GraniteStagedTranscribing
+      let staged = runtime as? any STTStagedTranscribing
       let supported = await staged?.supportsStagedTranscription ?? false
       if scheduling == .twoPass && !supported {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "this runtime does not support two-pass recording inference")
       }
       if !retainsRuntime, scheduling != .interleaved, supported, let staged {
-        try await GraniteTwoPassRecording.transcribe(
+        try await STTTwoPassRecording.transcribe(
           fileURL: fileURL, runtime: staged, vad: vad,
           maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
           onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
@@ -179,7 +179,7 @@ public actor STTRecordingTranscriber {
         }
       }
       let reader = try STTAudioFileReader(url: fileURL)
-      var chunker = try GraniteChunker(
+      var chunker = try STTChunker(
         maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
         fixedLength: await batched?.recordingFixedChunks ?? false)
       var completed = 0
@@ -223,22 +223,22 @@ public actor STTRecordingTranscriber {
     guard let modelDirectory else { return nil }
     #if canImport(CoreAI)
       guard let directory = SileroVAD.recordingDirectory(for: modelDirectory) else {
-        throw GraniteError.invalidBundle("Install Silero VAD for this speech model")
+        throw STTError.invalidBundle("Install Silero VAD for this speech model")
       }
       return try SileroVAD(directory: directory)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 
   private func emit(
-    _ chunk: GraniteAudioChunk,
+    _ chunk: STTAudioChunk,
     to callback: @Sendable (STTTranscriptSegment) async throws -> Void,
     progress: @Sendable (STTRecordingProgress) async -> Void,
     duration: Double, completed: inout Int
   ) async throws {
     try Task.checkCancellation()
-    let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+    let result = try await STTChunkInference.transcribe(chunk, runtime: runtime)
     for segment in result.segments {
       try Task.checkCancellation()
       try await callback(

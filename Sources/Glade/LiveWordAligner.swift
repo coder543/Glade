@@ -16,7 +16,7 @@ public actor STTLiveWordAligner {
     throws
   {
     guard windowSeconds.isFinite, (2...30).contains(windowSeconds) else {
-      throw GraniteError.invalidBundle("invalid live alignment window")
+      throw STTError.invalidBundle("invalid live alignment window")
     }
     self.aligner = aligner
     self.language = language
@@ -25,7 +25,7 @@ public actor STTLiveWordAligner {
 
   public func append(pcm samples: [Float]) throws {
     guard samples.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("non-finite live alignment audio")
+      throw STTError.invalidBundle("non-finite live alignment audio")
     }
     totalSamples += Int64(samples.count)
     let capacity = Int((windowSeconds + 2) * 16000)

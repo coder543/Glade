@@ -24,7 +24,7 @@ struct CohereCPUDecoder: Sendable {
 
   init(directory: URL, embeddingsOnly: Bool = false, usesRotary: Bool = false) throws {
     guard !usesRotary || embeddingsOnly else {
-      throw GraniteError.invalidBundle("Cohere Transcribe 2 requires the graph decoder")
+      throw STTError.invalidBundle("Cohere Transcribe 2 requires the graph decoder")
     }
     let embeddingNames =
       usesRotary ? ["embed_tokens.weight"] : ["embed_tokens.weight", "pos_emb.weight"]
@@ -43,7 +43,7 @@ struct CohereCPUDecoder: Sendable {
         guard let tensor = sourceLayout[name], tensor.count > 0, tensor.offset >= 0,
           tensor.count <= data.count / 4, tensor.offset <= data.count / 4 - tensor.count
         else {
-          throw GraniteError.invalidBundle("invalid Cohere embedding tensor")
+          throw STTError.invalidBundle("invalid Cohere embedding tensor")
         }
         selectedLayout[name] = Tensor(
           offset: usesRotary ? selectedHalf.count : selected.count,
@@ -108,7 +108,7 @@ struct CohereCPUDecoder: Sendable {
       guard let t = layout[name], t.shape == shape, t.count == count, t.offset >= 0,
         t.offset <= totalWeightCount - count
       else {
-        throw GraniteError.invalidBundle("invalid Cohere tensor \(name)")
+        throw STTError.invalidBundle("invalid Cohere tensor \(name)")
       }
     }
     guard vocabulary.count == 16384,
@@ -116,7 +116,7 @@ struct CohereCPUDecoder: Sendable {
         $0.count == (usesRotary ? 6 : 10) && $0.allSatisfy({ (0..<16384).contains($0) })
       })
     else {
-      throw GraniteError.invalidBundle("invalid Cohere vocabulary or prompts")
+      throw STTError.invalidBundle("invalid Cohere vocabulary or prompts")
     }
   }
 
@@ -132,7 +132,7 @@ struct CohereCPUDecoder: Sendable {
           && $0.values.count == $0.capacity * 1024 && $0.values.allSatisfy(\.isFinite)
       })
     else {
-      throw GraniteError.invalidBundle("invalid Cohere decoder input or language")
+      throw STTError.invalidBundle("invalid Cohere decoder input or language")
     }
     let offsets = inputs.reduce(into: [0]) { $0.append($0.last! + $1.frames) }
     let total = offsets.last!
@@ -261,7 +261,7 @@ struct CohereCPUDecoder: Sendable {
         }
         if step + 1 < prompt.count { continue }
         let logits = linear("head", norm("norm", hidden), rows: batch)
-        guard logits.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        guard logits.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         for b in 0..<batch where !finished[b] {
           let first = b * 16384
           var token = 0
@@ -271,7 +271,7 @@ struct CohereCPUDecoder: Sendable {
         }
         if finished.allSatisfy({ $0 }) { return tokens }
       }
-      throw GraniteError.decoderCacheExhausted(capacity: 1024)
+      throw STTError.decoderCacheExhausted(capacity: 1024)
     }
   }
 }

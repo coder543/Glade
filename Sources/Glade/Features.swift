@@ -4,7 +4,7 @@ import STTAccelerate
 
 /// IBM's frontend: HTK mel, unnormalized triangular filters, periodic Hann,
 /// reflected STFT boundaries, log10 clipping, and pairs of 80-band frames.
-public struct GraniteFeatures: Sendable {
+public struct STTFeatures: Sendable {
   private let window: [Float]
   private let filters: [Float]
 
@@ -28,7 +28,7 @@ public struct GraniteFeatures: Sendable {
   /// Returns time-major [frames, 160], matching the reference before BC1S packing.
   public func extract(_ pcm: [Float]) throws -> [Float] {
     guard pcm.count > 256 else { return [] }
-    guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let frameCount = 2 * (pcm.count / 320)
     return try logMel(pcm, frameCount: frameCount)
   }

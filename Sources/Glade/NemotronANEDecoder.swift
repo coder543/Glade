@@ -36,14 +36,14 @@
       self.reuseOutputs = reuseOutputs
       let data = try Data(contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"))
       guard data.count == bundle.vocabularySize * 640 * 2 else {
-        throw GraniteError.invalidBundle("invalid Nemotron embeddings")
+        throw STTError.invalidBundle("invalid Nemotron embeddings")
       }
       embeddings = data.withUnsafeBytes { Array($0.bindMemory(to: Float16.self)) }
       vocabulary = try JSONDecoder().decode(
         [String].self,
         from: Data(contentsOf: bundle.directory.appendingPathComponent("vocabulary.json")))
       guard vocabulary.count == bundle.vocabularySize else {
-        throw GraniteError.invalidBundle("invalid Nemotron vocabulary")
+        throw STTError.invalidBundle("invalid Nemotron vocabulary")
       }
       previous = bundle.blankID
       hidden = Self.tensor(channels: 1280, positions: 1)
@@ -133,7 +133,7 @@
       let positions = geometry.query_positions
       guard let step, let joint, encoded.count == 640 * positions, encoded.allSatisfy(\.isFinite)
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Nemotron ANE decoder is not prepared or has invalid input")
       }
       var decisions: [Int] = []
@@ -200,14 +200,14 @@
             } else {
               var result = try await (needsPredictor ? step : joint).run(inputs: inputs)
               guard let output = result.remove("token")?.ndArray else {
-                throw GraniteError.missingOutput("Nemotron token")
+                throw STTError.missingOutput("Nemotron token")
               }
               token = output
               if needsPredictor {
                 guard let h = result.remove("hidden")?.ndArray,
                   let c = result.remove("cell")?.ndArray,
                   let p = result.remove("prediction")?.ndArray
-                else { throw GraniteError.missingOutput("Nemotron predictor") }
+                else { throw STTError.missingOutput("Nemotron predictor") }
                 hidden = h
                 cell = c
                 prediction = p
@@ -235,7 +235,7 @@
     {
       try token.view(as: Float16.self).withUnsafePointer { p, shape, s in
         guard shape[0] == 1, shape[1] == 2, shape[2] == 1, shape[3] == positions else {
-          throw GraniteError.invalidBundle("invalid Nemotron token output shape")
+          throw STTError.invalidBundle("invalid Nemotron token output shape")
         }
         return try (0..<count).map { t in
           let part = Float(p[t * s[3]])
@@ -243,10 +243,10 @@
           guard part.isFinite, local.isFinite, part >= 0, part.rounded() == part,
             local >= 0, local < 2048, local.rounded() == local,
             part < Float((vocabularySize + 2047) / 2048)
-          else { throw GraniteError.nonfiniteOutput }
+          else { throw STTError.nonfiniteOutput }
           let id = Int(part) * 2048 + Int(local)
           guard id < vocabularySize else {
-            throw GraniteError.invalidBundle("invalid Nemotron token ID")
+            throw STTError.invalidBundle("invalid Nemotron token ID")
           }
           return id
         }

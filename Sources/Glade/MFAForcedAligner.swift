@@ -58,7 +58,7 @@ public struct MFAForcedAlignerBundle: Sendable {
         FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
       })
     else {
-      throw GraniteError.invalidBundle("unsupported or incomplete English MFA acoustic model")
+      throw STTError.invalidBundle("unsupported or incomplete English MFA acoustic model")
     }
     self.directory = directory
     self.maximumAudioSeconds = maximumAudioSeconds
@@ -99,7 +99,7 @@ private final class MFANativeEngine: @unchecked Sendable {
         bundle.directory.appendingPathComponent("dictionary/english_us_arpa.dict").path,
         options, &error, error.count)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         String(decoding: error.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self))
     }
     self.handle = handle
@@ -169,17 +169,17 @@ public actor MFAForcedAligner: STTForcedAligning {
     -> (MFAAlignmentText, [Range<Int>?], Int32, Double)
   {
     guard await isLanguageQualified(language) else {
-      throw GraniteError.invalidBundle("MFA English alignment requires English text")
+      throw STTError.invalidBundle("MFA English alignment requires English text")
     }
     let text = MFAAlignmentText(transcript: transcript)
     if text.words.isEmpty { return (text, [], 0, Double(pcm.count) / 16000) }
     guard text.units.count <= 4096 else {
-      throw GraniteError.invalidBundle("MFA transcript exceeds its bounded word count")
+      throw STTError.invalidBundle("MFA transcript exceeds its bounded word count")
     }
     guard !pcm.isEmpty, pcm.count <= Int(bundle.maximumAudioSeconds * 16000),
       pcm.allSatisfy(\.isFinite)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "MFA audio must be finite 16 kHz PCM within its bounded alignment window")
     }
     try prepare()
@@ -202,7 +202,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     }
     if code == 2 { throw CancellationError() }
     guard code == 0 || code == 3 else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         String(decoding: error.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self))
     }
     try Task.checkCancellation()
@@ -231,7 +231,7 @@ struct MFAAlignmentText {
     -> [STTWordTiming]
   {
     guard spans.count == units.count, duration.isFinite, duration > 0 else {
-      throw GraniteError.invalidBundle("MFA returned invalid word spans")
+      throw STTError.invalidBundle("MFA returned invalid word spans")
     }
     var result = try verifiedPrefix(spans: spans, duration: duration)
     let missing = words.count - result.count
@@ -245,7 +245,7 @@ struct MFAAlignmentText {
         word.units.contains { spans[$0] == nil }
       })
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "MFA could align only \(result.count) of \(words.count) words in a \(duration) second window"
       )
     }
@@ -261,7 +261,7 @@ struct MFAAlignmentText {
   }
   func verifiedPrefix(spans: [Range<Int>?], duration: Double) throws -> [STTWordTiming] {
     guard spans.count == units.count, duration.isFinite, duration > 0 else {
-      throw GraniteError.invalidBundle("MFA returned invalid word spans")
+      throw STTError.invalidBundle("MFA returned invalid word spans")
     }
     var result: [STTWordTiming] = []
     for word in words {
@@ -271,7 +271,7 @@ struct MFAAlignmentText {
       let start = Double(first.lowerBound) * 0.01
       let end = min(duration, Double(last.upperBound) * 0.01)
       guard end > start, start >= (result.last?.endSeconds ?? 0), start < duration else {
-        throw GraniteError.invalidBundle("MFA returned an invalid word boundary")
+        throw STTError.invalidBundle("MFA returned an invalid word boundary")
       }
       result.append(.init(text: word.text, startSeconds: start, endSeconds: end))
     }

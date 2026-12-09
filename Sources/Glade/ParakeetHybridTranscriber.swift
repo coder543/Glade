@@ -17,7 +17,7 @@
     private var busy = false
     private let concurrency: Int
     private let encoderSpecialization: SpecializationOptions
-    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "Parakeet110M")
@@ -37,7 +37,7 @@
       bundle: ParakeetHybridModelBundle, mode: ParakeetDecodingMode = .tdt,
       decoderPlacement: ParakeetDecoderPlacement? = nil, encoderConcurrency: Int? = nil,
       encoderSpecialization: SpecializationOptions = .init(preferredComputeUnitKind: .neuralEngine),
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
@@ -48,14 +48,14 @@
       concurrency = encoderConcurrency ?? bundle.encoderConcurrency
       self.encoderSpecialization = encoderSpecialization
       guard (1...4).contains(concurrency) else {
-        throw GraniteError.invalidBundle("invalid encoder concurrency")
+        throw STTError.invalidBundle("invalid encoder concurrency")
       }
       features = try ParakeetFeatures(directory: bundle.directory, melBins: 80)
       vocabulary = try JSONDecoder().decode(
         [String].self,
         from: Data(contentsOf: bundle.directory.appendingPathComponent("vocabulary.json")))
       guard vocabulary.count == 1024 else {
-        throw GraniteError.invalidBundle("invalid 110M vocabulary")
+        throw STTError.invalidBundle("invalid 110M vocabulary")
       }
       decoder =
         mode == .tdt ? try ParakeetCPUDecoder(directory: bundle.directory, layerCount: 1) : nil
@@ -90,7 +90,7 @@
             asset: CoreAIModelAsset.required(in: bundle.directory, named: name),
             options: encoderSpecialization, names: ["frames_\(bundle.frames)"], onRetry: { _ in })
           guard let function = loaded["frames_\(bundle.frames)"] else {
-            throw GraniteError.missingOutput(name)
+            throw STTError.missingOutput(name)
           }
           functions[name] = function
         }
@@ -103,13 +103,13 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       try await transcribeBatch(pcm: [pcm])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
       guard !busy, !pcm.isEmpty, pcm.count <= (placement == .cpu ? 32 : 128) else {
-        throw GraniteError.invalidBundle("invalid or concurrent 110M batch")
+        throw STTError.invalidBundle("invalid or concurrent 110M batch")
       }
       busy = true
       defer { busy = false }
@@ -149,13 +149,13 @@
         }
       }
       return try inputs.map { input in
-        let aligned = GraniteCTC.alignedCollapse(input.ids, blank: 1024)
+        let aligned = STTCTC.alignedCollapse(input.ids, blank: 1024)
         let audioSeconds = Double(input.samples) / 16000
         let times = try STTWordAlignment.tokens(
           ids: aligned.tokens, starts: aligned.starts, ends: aligned.ends, frameSeconds: 0.08,
           audioSeconds: audioSeconds)
         let pieces = aligned.tokens.map { vocabulary[$0].replacingOccurrences(of: "▁", with: " ") }
-        return GraniteTranscript(
+        return STTTranscript(
           text: pieces.joined().trimmingCharacters(in: .whitespaces), tokenIDs: aligned.tokens,
           audioSeconds: audioSeconds,
           wordTimings: try STTWordAlignment.words(
@@ -164,7 +164,7 @@
     }
 
     private func encode(_ pcm: [Float]) async throws -> Encoded {
-      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       let start = ProcessInfo.processInfo.systemUptime
       let mel = try features.extract(pcm)
       timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
@@ -191,7 +191,7 @@
       var subsampling = try await run("subsampling", inputs)
       guard let hidden = subsampling.remove("hidden")?.ndArray, hidden.scalarType == .float16,
         hidden.shape == [1, 512, 1, capacity]
-      else { throw GraniteError.missingOutput("subsampling") }
+      else { throw STTError.missingOutput("subsampling") }
       if let diagnostic { try diagnostic("subsampling", Self.read(hidden)) }
       // Own both result buffers for each concurrent request. CTC needs only
       // one head; relying on implicitly allocated multi-output storage caused
@@ -201,7 +201,7 @@
       var outputs = InferenceFunction.MutableViews()
       outputs.insert(&encoded, for: "hidden")
       outputs.insert(&ctc, for: "ctc_tokens")
-      guard let encoder = functions["encoder"] else { throw GraniteError.missingOutput("encoder") }
+      guard let encoder = functions["encoder"] else { throw STTError.missingOutput("encoder") }
       try Task.checkCancellation()
       let encoderStart = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
@@ -221,7 +221,7 @@
       try diagnostic?("encoder", values)
       let ids: [Int] = try Self.read(ctc).prefix(valid).map {
         guard $0.isFinite, $0 >= 0, $0 <= 1024, $0.rounded() == $0 else {
-          throw GraniteError.nonfiniteOutput
+          throw STTError.nonfiniteOutput
         }
         return Int($0)
       }
@@ -232,7 +232,7 @@
       -> InferenceFunction.Outputs
     {
       try Task.checkCancellation()
-      guard let function = functions[name] else { throw GraniteError.missingOutput(name) }
+      guard let function = functions[name] else { throw STTError.missingOutput(name) }
       let start = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
         "Parakeet 110M encoder", id: signposter.makeSignpostID(), "\(name, privacy: .public)")

@@ -22,7 +22,7 @@ public struct ParakeetUltraVADConfiguration: Decodable, Sendable {
       threshold == 0.5, minimumSpeechSeconds == 0.1, minimumGapSeconds == 0.1,
       minimumPauseSeconds == 0.2, minimumSegmentSeconds == 1, maximumSegmentSeconds == 30
     else {
-      throw GraniteError.invalidBundle("unsupported Ultra native speech-head policy")
+      throw STTError.invalidBundle("unsupported Ultra native speech-head policy")
     }
   }
 }
@@ -37,17 +37,17 @@ struct ParakeetUltraAudioPlanner: Sendable {
 
   init(maximumSeconds: Double) throws {
     guard maximumSeconds.isFinite, (1...30).contains(maximumSeconds) else {
-      throw GraniteError.invalidBundle("Ultra chunk length must be between one and 30 seconds")
+      throw STTError.invalidBundle("Ultra chunk length must be between one and 30 seconds")
     }
     maximum = Int(maximumSeconds * 16000)
   }
 
   mutating func append(_ samples: [Float]) { incoming += samples }
 
-  mutating func finishShortRecording() -> [GraniteAudioChunk]? {
+  mutating func finishShortRecording() -> [STTAudioChunk]? {
     guard consumed == 0, carry.isEmpty, incoming.count <= maximum else { return nil }
     guard !incoming.isEmpty else { return [] }
-    let chunk = GraniteAudioChunk(samples: incoming, startSample: 0)
+    let chunk = STTAudioChunk(samples: incoming, startSample: 0)
     consumed += Int64(incoming.count)
     incoming.removeAll()
     return [chunk]
@@ -62,18 +62,18 @@ struct ParakeetUltraAudioPlanner: Sendable {
     return block
   }
 
-  mutating func accept(_ block: [Float], probabilities: [Float]) -> [GraniteAudioChunk] {
+  mutating func accept(_ block: [Float], probabilities: [Float]) -> [STTAudioChunk] {
     let offset = carry.count
     regions += Self.speechRegions(probabilities, sampleCount: block.count).map {
       ($0.start + offset, $0.end + offset)
     }
     carry += block
-    var chunks: [GraniteAudioChunk] = []
+    var chunks: [STTAudioChunk] = []
     while carry.count > maximum { chunks.append(take(nextCut())) }
     return chunks
   }
 
-  mutating func finish() -> [GraniteAudioChunk] {
+  mutating func finish() -> [STTAudioChunk] {
     carry.isEmpty ? [] : [take(carry.count)]
   }
 
@@ -101,8 +101,8 @@ struct ParakeetUltraAudioPlanner: Sendable {
     return joined.filter { $0.end - $0.start >= 1600 }
   }
 
-  private mutating func take(_ count: Int) -> GraniteAudioChunk {
-    let chunk = GraniteAudioChunk(samples: Array(carry.prefix(count)), startSample: consumed)
+  private mutating func take(_ count: Int) -> STTAudioChunk {
+    let chunk = STTAudioChunk(samples: Array(carry.prefix(count)), startSample: consumed)
     carry.removeFirst(count)
     consumed += Int64(count)
     regions = regions.filter { $0.end > count }.map { (max(0, $0.start - count), $0.end - count) }

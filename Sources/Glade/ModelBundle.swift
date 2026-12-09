@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GraniteModelBundle: Sendable {
+public struct STTModelBundle: Sendable {
   public struct Tiles: Sendable {
     public let encoder: Int
     public let encoderBuckets: [Int]
@@ -142,7 +142,7 @@ public struct GraniteModelBundle: Sendable {
       text.embeddingMultiplier == 12, text.ropeParameters.ropeTheta == 10000,
       metadata.config.blankTokenId == 100257, metadata.config.minEditSequenceLength == 8
     else {
-      throw GraniteError.invalidBundle("unsupported model configuration")
+      throw STTError.invalidBundle("unsupported model configuration")
     }
     self.directory = directory
     if tiled {
@@ -165,7 +165,7 @@ public struct GraniteModelBundle: Sendable {
         metadata.editorPositionBuckets == nil
           || (metadata.fusedEditorOnly == true && positionBuckets.last == query)
       else {
-        throw GraniteError.invalidBundle("unsupported tile configuration")
+        throw STTError.invalidBundle("unsupported tile configuration")
       }
       tiles = Tiles(
         encoder: encoder, encoderBuckets: metadata.encoderTileBuckets ?? [encoder], halo: halo,
@@ -211,7 +211,7 @@ public struct GraniteModelBundle: Sendable {
           FileManager.default.fileExists(
             atPath: directory.appendingPathComponent("\(name).aimodel/\(file)").path)
         else {
-          throw GraniteError.invalidBundle("missing \(name) model")
+          throw STTError.invalidBundle("missing \(name) model")
         }
       }
     }
@@ -219,13 +219,13 @@ public struct GraniteModelBundle: Sendable {
     let size = try embeddingURL.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey])
       .fileSize
     guard size == text.vocabSize * text.hiddenSize * 2 else {
-      throw GraniteError.invalidBundle("incorrect embedding table size")
+      throw STTError.invalidBundle("incorrect embedding table size")
     }
     guard
       FileManager.default.fileExists(
         atPath: directory.appendingPathComponent("tokenizer.json").path)
     else {
-      throw GraniteError.invalidBundle("missing tokenizer")
+      throw STTError.invalidBundle("missing tokenizer")
     }
   }
 
@@ -236,7 +236,7 @@ public struct GraniteModelBundle: Sendable {
 
   static func capacity(for count: Int, buckets: [Int]) throws -> Int {
     guard count >= 0, let capacity = buckets.first(where: { $0 >= count }) else {
-      throw GraniteError.inputTooLong
+      throw STTError.inputTooLong
     }
     return capacity
   }

@@ -20,7 +20,7 @@ struct ParakeetCPUDecoder: Sendable {
 
   init(directory: URL, storage: String = "float32", layerCount: Int = 2) throws {
     guard [1, 2].contains(layerCount) else {
-      throw GraniteError.invalidBundle("unsupported predictor layer count")
+      throw STTError.invalidBundle("unsupported predictor layer count")
     }
     self.layerCount = layerCount
     if ["phonon-int6-v1", "packed-v1"].contains(storage) {
@@ -29,7 +29,7 @@ struct ParakeetCPUDecoder: Sendable {
       layout = expanded.1
     } else {
       guard storage == "float32" else {
-        throw GraniteError.invalidBundle("unsupported decoder storage")
+        throw STTError.invalidBundle("unsupported decoder storage")
       }
       weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
       layout = try JSONDecoder().decode(
@@ -53,11 +53,11 @@ struct ParakeetCPUDecoder: Sendable {
       guard let tensor = layout[name], tensor.count == count, tensor.offset >= 0,
         tensor.offset <= weights.count - count
       else {
-        throw GraniteError.invalidBundle("invalid Parakeet decoder tensor \(name)")
+        throw STTError.invalidBundle("invalid Parakeet decoder tensor \(name)")
       }
     }
     guard [1024, 8192].contains(vocabulary.count) else {
-      throw GraniteError.invalidBundle("invalid Parakeet vocabulary")
+      throw STTError.invalidBundle("invalid Parakeet vocabulary")
     }
   }
 
@@ -81,9 +81,9 @@ struct ParakeetCPUDecoder: Sendable {
   func transcript(
     _ result: (text: String, tokens: [Int], times: [Int], durations: [Int]),
     sampleCount: Int, leadingSilenceSamples: Int = 0
-  ) throws -> GraniteTranscript {
+  ) throws -> STTTranscript {
     guard result.times.count == result.durations.count else {
-      throw GraniteError.invalidBundle("missing TDT durations")
+      throw STTError.invalidBundle("missing TDT durations")
     }
     let duration = Double(sampleCount) / 16000
     let paddedTimings = try STTWordAlignment.tokens(
@@ -95,7 +95,7 @@ struct ParakeetCPUDecoder: Sendable {
     let pieces = result.tokens.map {
       Array(vocabulary[$0].replacingOccurrences(of: "▁", with: " ").utf8)
     }
-    return GraniteTranscript(
+    return STTTranscript(
       text: result.text, tokenIDs: result.tokens, audioSeconds: duration,
       wordTimings: try STTWordAlignment.words(
         pieces: pieces, timings: timings, refineTDTPunctuation: true),
@@ -111,7 +111,7 @@ struct ParakeetCPUDecoder: Sendable {
     guard (1...32).contains(batch),
       inputs.allSatisfy({ $0.frames <= $0.capacity && $0.encoded.count == 640 * $0.capacity })
     else {
-      throw GraniteError.invalidBundle("invalid Parakeet decoder batch")
+      throw STTError.invalidBundle("invalid Parakeet decoder batch")
     }
     var h0 = [Float](repeating: 0, count: batch * 640)
     var h1 = h0
@@ -235,7 +235,7 @@ struct ParakeetCPUDecoder: Sendable {
     text: String, tokens: [Int], times: [Int], durations: [Int]
   ) {
     guard frames <= capacity, encoded.count == capacity * 640 else {
-      throw GraniteError.invalidBundle("invalid Parakeet encoder output")
+      throw STTError.invalidBundle("invalid Parakeet encoder output")
     }
     var h0 = [Float](repeating: 0, count: 640)
     var h1 = h0

@@ -28,7 +28,7 @@ struct ByteLevelBPETokenizer: Sendable {
     }
     let spec = try JSONDecoder().decode(Spec.self, from: data)
     guard spec.model.type == "BPE" else {
-      throw GraniteError.invalidBundle("Tokenizer requires byte-level BPE")
+      throw STTError.invalidBundle("Tokenizer requires byte-level BPE")
     }
     vocabulary = spec.model.vocab
     var bytes = Array(33...126) + Array(161...172) + Array(174...255)
@@ -40,7 +40,7 @@ struct ByteLevelBPETokenizer: Sendable {
     var byteIDs = [Int](repeating: -1, count: 256)
     for (byte, scalar) in zip(bytes, scalars) {
       guard let id = vocabulary[String(UnicodeScalar(scalar)!)] else {
-        throw GraniteError.invalidBundle("Byte-level tokenizer is missing a byte")
+        throw STTError.invalidBundle("Byte-level tokenizer is missing a byte")
       }
       byteIDs[byte] = id
     }
@@ -50,7 +50,7 @@ struct ByteLevelBPETokenizer: Sendable {
       guard pair.count == 2, let left = vocabulary[pair[0]], let right = vocabulary[pair[1]],
         let token = vocabulary[pair[0] + pair[1]]
       else {
-        throw GraniteError.invalidBundle("Invalid byte-level BPE merge")
+        throw STTError.invalidBundle("Invalid byte-level BPE merge")
       }
       pairs[Pair(left: left, right: right)] = Merge(rank: rank, token: token)
     }
@@ -81,7 +81,7 @@ struct ByteLevelBPETokenizer: Sendable {
       }
       result.append(contentsOf: tokens)
     }
-    guard !result.isEmpty else { throw GraniteError.invalidBundle("Empty byte-level tokenization") }
+    guard !result.isEmpty else { throw STTError.invalidBundle("Empty byte-level tokenization") }
     return result
   }
 }

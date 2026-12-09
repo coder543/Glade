@@ -43,5 +43,5 @@ private func keptSamples(_ runs: [(duration: Int, speech: Bool)]) throws -> [Ran
 @Test func missingVADResultsCannotRemoveAudio() throws {
   var plan = try RecordingPausePlan()
   try plan.append([.init(startSample: 0, sampleCount: 512, probability: 0.01)])
-  #expect(throws: GraniteError.self) { try plan.finish(sampleCount: 1024) }
+  #expect(throws: STTError.self) { try plan.finish(sampleCount: 1024) }
 }

@@ -40,7 +40,7 @@ import Synchronization
     let observer: (@Sendable (String, [Float]) throws -> Void)?
     if let diagnosticRoot {
       guard !FileManager.default.fileExists(atPath: diagnosticRoot.path) else {
-        throw GraniteError.invalidBundle("diagnostic directory exists")
+        throw STTError.invalidBundle("diagnostic directory exists")
       }
       try FileManager.default.createDirectory(at: diagnosticRoot, withIntermediateDirectories: true)
       observer = { name, values in
@@ -95,7 +95,7 @@ import Synchronization
         let actual = try await runtime.evaluateEmbeddings(input)
         let elapsed = ProcessInfo.processInfo.systemUptime - begin
         guard expected.count == actual.count else {
-          throw GraniteError.invalidBundle("fixture shape mismatch")
+          throw STTError.invalidBundle("fixture shape mismatch")
         }
         var squared = 0.0
         var magnitude = 0.0
@@ -113,13 +113,13 @@ import Synchronization
           "seconds": elapsed,
         ])
         guard relative < 0.05 else {
-          throw GraniteError.invalidBundle("native diarization fixture exceeds 5% relative RMS")
+          throw STTError.invalidBundle("native diarization fixture exceeds 5% relative RMS")
         }
       }
       report["fixtures"] = records
     } else {
       guard let audio = option("--audio") else {
-        throw GraniteError.invalidBundle("--audio required")
+        throw STTError.invalidBundle("--audio required")
       }
       let reader = try STTAudioFileReader(url: URL(filePath: audio))
       var pcm: [Float] = []
@@ -130,7 +130,7 @@ import Synchronization
       let runs = Int(option("--runs") ?? "3") ?? 3
       let chunk = Int(option("--update-samples") ?? "40960") ?? 40960
       guard runs > 0, chunk > 0 else {
-        throw GraniteError.invalidBundle("positive runs and chunk required")
+        throw STTError.invalidBundle("positive runs and chunk required")
       }
       var rows: [[String: Any]] = []
       var expected: [Float]?
@@ -151,7 +151,7 @@ import Synchronization
             pcm: Array(pcm[first..<min(pcm.count, first + chunk)]))
           for update in updates {
             guard update.startFrame == values.count / 8 else {
-              throw GraniteError.invalidBundle("noncontiguous diarization")
+              throw STTError.invalidBundle("noncontiguous diarization")
             }
             values.append(contentsOf: update.probabilities)
           }
@@ -159,7 +159,7 @@ import Synchronization
         }
         for update in try await runtime.finish() {
           guard update.startFrame == values.count / 8 else {
-            throw GraniteError.invalidBundle("noncontiguous diarization tail")
+            throw STTError.invalidBundle("noncontiguous diarization tail")
           }
           values.append(contentsOf: update.probabilities)
         }
@@ -170,7 +170,7 @@ import Synchronization
           pcm.count < firstSamples ? pcm.count / 160 : max(0, (pcm.count - 256) / 160 + 1)
         guard values.count == frames * 8, values.allSatisfy(\.isFinite),
           expected == nil || expected == values
-        else { throw GraniteError.invalidBundle("unstable or incomplete diarization") }
+        else { throw STTError.invalidBundle("unstable or incomplete diarization") }
         expected = values
         rows.append([
           "warmup": index == 0, "seconds": elapsed, "update_seconds": times,

@@ -7,7 +7,7 @@ import Testing
   let pcm = (0..<20800).map { index in
     Float(0.2 * sin(Double(index) * 0.071) + 0.13 * cos(Double(index * index) * 0.000013))
   }
-  let spectral = GraniteFeatures()
+  let spectral = STTFeatures()
   let reference = try spectral.logMel(pcm, frameCount: 130)
   let batched = try spectral.logMel(pcm, frameCount: 130, matrixBatch: 64)
   #expect(reference.count == batched.count)
@@ -27,8 +27,8 @@ import Testing
 @Test func turboCTCRejectsNonfiniteAudioAndHandlesSubFrameInputs() throws {
   #expect(try TurboCTCFeatures().extract([]).isEmpty)
   #expect(try TurboCTCFeatures().extract(Array(repeating: 0, count: 1000)).isEmpty)
-  #expect(throws: GraniteError.self) { try TurboCTCFeatures().extract([.nan]) }
-  #expect(throws: GraniteError.self) { try TurboCTCFeatures().extract([.infinity]) }
+  #expect(throws: STTError.self) { try TurboCTCFeatures().extract([.nan]) }
+  #expect(throws: STTError.self) { try TurboCTCFeatures().extract([.infinity]) }
   // Seven mel frames are padded to eight, enough for one final CTC frame.
   #expect(try TurboCTCFeatures().extract(Array(repeating: 0, count: 1120)).count == 4 * 320)
 }
@@ -52,7 +52,7 @@ import Testing
       to: root.appendingPathComponent("metadata.json"))
   }
   try write()
-  #expect(throws: GraniteError.self) { try TurboCTCModelBundle(directory: root) }
+  #expect(throws: STTError.self) { try TurboCTCModelBundle(directory: root) }
   for index in 0..<4 {
     let dir = root.appendingPathComponent("stage_\(index).aimodel")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -68,7 +68,7 @@ import Testing
   for invalid in [[512, 513], [1024, 512], [512, 512], [], [4096]] {
     metadata["frame_buckets"] = invalid
     try write()
-    #expect(throws: GraniteError.self) { try TurboCTCModelBundle(directory: root) }
+    #expect(throws: STTError.self) { try TurboCTCModelBundle(directory: root) }
   }
   metadata["frame_buckets"] = [512, 1024, 3072]
   for (key, value) in [
@@ -79,7 +79,7 @@ import Testing
     let saved = metadata[key]
     metadata[key] = value
     try write()
-    #expect(throws: GraniteError.self) { try TurboCTCModelBundle(directory: root) }
+    #expect(throws: STTError.self) { try TurboCTCModelBundle(directory: root) }
     metadata[key] = saved
   }
 }

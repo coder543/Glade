@@ -25,7 +25,7 @@ enum STTConcurrentRecordingAlignment {
       guard segment.startSample >= previousEnd, segment.sampleCount >= 0,
         segment.startSample <= Int64.max - Int64(segment.sampleCount)
       else {
-        throw GraniteError.invalidBundle("alignment segments must be in recording order")
+        throw STTError.invalidBundle("alignment segments must be in recording order")
       }
       previousEnd = segment.startSample + Int64(segment.sampleCount)
       guard
@@ -107,7 +107,7 @@ enum STTConcurrentRecordingAlignment {
                     pcm: reader!.read(job.samples),
                     transcript: job.text, native: job.native, language: language)
                   guard !words.isEmpty else {
-                    throw GraniteError.invalidBundle("fallback aligner returned no words")
+                    throw STTError.invalidBundle("fallback aligner returned no words")
                   }
                 } catch {
                   try rethrowCancellation(error)
@@ -242,7 +242,7 @@ enum STTConcurrentRecordingAlignment {
     init(url: URL) throws { reader = try STTAudioFileReader(url: url) }
     mutating func read(_ samples: Range<Int64>) throws -> [Float] {
       guard samples.lowerBound >= start else {
-        throw GraniteError.invalidBundle("alignment windows must be in recording order")
+        throw STTError.invalidBundle("alignment windows must be in recording order")
       }
       func skipCount(_ count: Int, _ start: Int64) -> Int {
         Int(min(Int64(count), samples.lowerBound - start))
@@ -253,7 +253,7 @@ enum STTConcurrentRecordingAlignment {
       while start + Int64(buffer.count) < samples.upperBound {
         try Task.checkCancellation()
         guard let part = try reader.read() else {
-          throw GraniteError.invalidBundle("audio ended before its transcription segment")
+          throw STTError.invalidBundle("audio ended before its transcription segment")
         }
         buffer += part
         let skip = skipCount(buffer.count, start)

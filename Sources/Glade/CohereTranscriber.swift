@@ -3,7 +3,7 @@
   import Foundation
   import os
 
-  public actor CohereTranscriber: GraniteTranscribing, STTBatchTranscribing {
+  public actor CohereTranscriber: STTTranscribing, STTBatchTranscribing {
     public let bundle: CohereModelBundle
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
@@ -32,7 +32,7 @@
     private let reuseDecoderOutputs: Bool
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
-    private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+    private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let timing: (@Sendable (String, Double) -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "Cohere")
 
@@ -42,7 +42,7 @@
       batchSize: Int? = nil, includeWordTimings: Bool = true,
       encoderConcurrency: Int? = nil, decoderPlacement: CohereDecoderPlacement = .ane,
       reuseDecoderOutputs: Bool = true,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil,
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
       let languageCode = bundle.isV2 ? CohereModelBundle.languageCode(language) : language
@@ -53,7 +53,7 @@
           || (bundle.isV2 && languageCode == "auto"),
         bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim
       else {
-        throw GraniteError.invalidBundle("invalid Cohere scheduling or language")
+        throw STTError.invalidBundle("invalid Cohere scheduling or language")
       }
       self.bundle = bundle
       self.language = languageCode
@@ -171,7 +171,7 @@
 
     private func runPreparationJobs(
       _ jobs: [PreparationJob], total: Int, initialCompleted: Int, maxConcurrency: Int,
-      progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+      progress: (@Sendable (STTPreparationProgress) async -> Void)?
     ) async throws -> [String: [String: InferenceFunction]] {
       var results: [String: [String: InferenceFunction]] = [:]
       var completed = initialCompleted
@@ -250,20 +250,20 @@
     }
 
     fileprivate func prepareAlignment() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
       busy = true
       defer { busy = false }
       try await prepareAlignmentEncoder()
     }
 
     fileprivate func unloadAlignment() throws {
-      guard !busy else { throw GraniteError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
       unload()
     }
 
     private func prepareAlignmentEncoder() async throws {
       guard aligner != nil else {
-        throw GraniteError.invalidBundle("Cohere bundle does not provide forced alignment")
+        throw STTError.invalidBundle("Cohere bundle does not provide forced alignment")
       }
       let names = bundle.alignmentModelNames
       try await prepareEncoder(names, total: names.count)
@@ -272,7 +272,7 @@
     fileprivate func align(pcm: [Float], transcript: String, language: String) async throws
       -> [STTWordTiming]
     {
-      guard !busy else { throw GraniteError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
       busy = true
       defer { busy = false }
       try await prepareAlignmentEncoder()
@@ -281,19 +281,19 @@
         includeWordTimings: includeWordTimings, functions: functions,
         timing: timing, signposter: signposter)
       guard let scores = chunk.timingScores else {
-        throw GraniteError.missingOutput("Cohere timing scores")
+        throw STTError.missingOutput("Cohere timing scores")
       }
       guard
         let words = aligner?.align(
           text: transcript, language: language, scores: scores, duration: Double(pcm.count) / 16000)
       else {
-        throw GraniteError.invalidBundle("Cohere could not align the supplied text to the audio")
+        throw STTError.invalidBundle("Cohere could not align the supplied text to the audio")
       }
       return words
     }
 
     public func encode(pcm: [Float]) async throws -> CohereEncodedChunk {
-      guard !busy else { throw GraniteError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
       busy = true
       defer { busy = false }
       try await prepare()
@@ -303,21 +303,21 @@
         timing: timing, signposter: signposter)
     }
 
-    public func decode(chunks: [CohereEncodedChunk]) async throws -> [GraniteTranscript] {
-      guard !busy else { throw GraniteError.invalidBundle("Cohere runtime is busy") }
+    public func decode(chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
+      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
       busy = true
       defer { busy = false }
       return try await decodeChunks(chunks)
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       try await transcribeBatch(pcm: [pcm])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
       let maximumCount = bundle.isV2 && bundle.usesHostTimestampProjection ? 128 : 32
       guard !busy, (1...maximumCount).contains(pcm.count) else {
-        throw GraniteError.invalidBundle("invalid Cohere batch")
+        throw STTError.invalidBundle("invalid Cohere batch")
       }
       busy = true
       defer { busy = false }
@@ -328,7 +328,7 @@
       } else {
         limit = pcm.count
       }
-      var transcripts: [GraniteTranscript] = []
+      var transcripts: [STTTranscript] = []
       for first in stride(from: 0, to: pcm.count, by: limit) {
         let inputs = Array(pcm[first..<min(first + limit, pcm.count)])
         let encoded = try await encodeBatch(inputs)
@@ -386,7 +386,7 @@
       return encoded
     }
 
-    private func decodeChunks(_ chunks: [CohereEncodedChunk]) async throws -> [GraniteTranscript] {
+    private func decodeChunks(_ chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
       if decoder == nil {
         decoder = try CohereCPUDecoder(
           directory: bundle.directory, embeddingsOnly: decoderPlacement != .cpu,
@@ -425,14 +425,14 @@
           let words = chunk.timingScores.flatMap {
             alignerRef?.align(text: text, language: lang, scores: $0, duration: duration)
           }
-          return GraniteTranscript(
+          return STTTranscript(
             text: text, tokenIDs: tokens, audioSeconds: duration, wordTimings: words)
         }
         if alignerRef != nil { timing?("align", ProcessInfo.processInfo.systemUptime - alignStart) }
         return out
       }
       // Run CPU word alignment (selected-row SGEMM + Viterbi + boundary DP) in parallel off-actor.
-      let transcripts = await withTaskGroup(of: (Int, GraniteTranscript).self) { group in
+      let transcripts = await withTaskGroup(of: (Int, STTTranscript).self) { group in
         for (index, (chunk, tokens)) in zip(chunks, ids).enumerated() {
           group.addTask {
             let text = decoderRef.text(tokens)
@@ -442,12 +442,12 @@
             }
             return (
               index,
-              GraniteTranscript(
+              STTTranscript(
                 text: text, tokenIDs: tokens, audioSeconds: duration, wordTimings: words)
             )
           }
         }
-        var collected: [(Int, GraniteTranscript)] = []
+        var collected: [(Int, STTTranscript)] = []
         collected.reserveCapacity(chunks.count)
         for await item in group { collected.append(item) }
         return collected.sorted { $0.0 < $1.0 }.map(\.1)
@@ -465,7 +465,7 @@
     ) async throws -> CohereEncodedChunk {
       let start = ProcessInfo.processInfo.systemUptime
       guard !pcm.isEmpty, Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Cohere chunk must be nonempty and at most \(bundle.maximumAudioSeconds) seconds")
       }
       let inputSamples = pcm.count < 320 ? pcm + [Float](repeating: 0, count: 320 - pcm.count) : pcm
@@ -473,7 +473,7 @@
       let validMel = inputSamples.count / 160
       let frames = (validMel + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= mel.count / 128 }) else {
-        throw GraniteError.invalidBundle("Cohere input exceeds the available shape")
+        throw STTError.invalidBundle("Cohere input exceeds the available shape")
       }
       let melFrames = mel.count / 128
       var melArray = NDArray(shape: [1, 1, 128, capacity * 8], scalarType: .float16)
@@ -526,7 +526,7 @@
       ) throws -> [String: InferenceFunction.AsyncValue] {
         try Task.checkCancellation()
         guard let fn = functions["\(name)/\(capacity)"] else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
         let outputs = try fn.encode(inputs: inputs, to: stream)
         lastPending = Array(outputs.values)
@@ -539,38 +539,38 @@
 
       do {
         guard var hidden = try enqueue("subsampling", subInputs)["hidden"] else {
-          throw GraniteError.missingOutput("subsampling")
+          throw STTError.missingOutput("subsampling")
         }
         let stageCount = bundle.stageBoundaries.count - 1
         for i in 0..<stageCount {
           let outputs = try enqueue("encoder_\(i)", ["hidden": hidden, "valid": validMask])
           guard let nextHidden = outputs["hidden"] else {
-            throw GraniteError.missingOutput("encoder_\(i)")
+            throw STTError.missingOutput("encoder_\(i)")
           }
           hidden = nextHidden
           if includeWordTimings, let timingConfig = bundle.timing {
             if i == timingConfig.timestamp_stage {
               guard let tsTap = outputs[timingConfig.timestampOutputName] else {
-                throw GraniteError.missingOutput("encoder_\(i)/\(timingConfig.timestampOutputName)")
+                throw STTError.missingOutput("encoder_\(i)/\(timingConfig.timestampOutputName)")
               }
               if timingConfig.usesHostTimestampProjection {
                 timestampFuture = tsTap
               } else {
                 guard
                   let tsLogits = try enqueue("word_timestamp", ["input": tsTap])["logits"]
-                else { throw GraniteError.missingOutput("word_timestamp") }
+                else { throw STTError.missingOutput("word_timestamp") }
                 timestampFuture = tsLogits
               }
             }
             if i == timingConfig.boundary_stage {
               guard let bdTap = outputs[timingConfig.boundaryOutputName], let melMask else {
-                throw GraniteError.missingOutput("encoder_\(i)/\(timingConfig.boundaryOutputName)")
+                throw STTError.missingOutput("encoder_\(i)/\(timingConfig.boundaryOutputName)")
               }
               guard
                 let bdLogits = try enqueue(
                   "word_boundary",
                   ["hidden": bdTap, "mel": subInputs["mel"]!, "mask": melMask])["logits"]
-              else { throw GraniteError.missingOutput("word_boundary") }
+              else { throw STTError.missingOutput("word_boundary") }
               boundaryFuture = bdLogits
               if alignmentOnly { break }
             }
@@ -589,7 +589,7 @@
         let halfValues: [Float16]
         if let hiddenArray {
           halfValues = Self.readHalf(hiddenArray)
-          guard halfValues.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+          guard halfValues.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         } else {
           halfValues = []
         }
@@ -646,7 +646,7 @@
       try a.view(as: Float16.self).withUnsafePointer { p, shape, strides in
         guard shape.count == 4, shape[0] == 1, shape[1] == channels, shape[2] == 1,
           validFrames > 0, validFrames <= shape[3]
-        else { throw GraniteError.missingOutput("Cohere timing scores") }
+        else { throw STTError.missingOutput("Cohere timing scores") }
         let frames = validFrames
         var result = [Float16](repeating: 0, count: channels * frames)
         result.withUnsafeMutableBufferPointer { buffer in
@@ -714,7 +714,7 @@
     {
       let code = CohereModelBundle.languageCode(language)
       guard CohereModelBundle.languages.contains(code) || code == "auto" else {
-        throw GraniteError.invalidBundle("unsupported Cohere alignment language")
+        throw STTError.invalidBundle("unsupported Cohere alignment language")
       }
       return try await runtime.align(pcm: pcm, transcript: transcript, language: code)
     }

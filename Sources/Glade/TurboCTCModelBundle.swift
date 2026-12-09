@@ -45,7 +45,7 @@ public struct TurboCTCModelBundle: Sendable {
       m.stage_boundaries.first == 0, m.stage_boundaries.last == 16,
       m.stage_boundaries == Array(Set(m.stage_boundaries)).sorted()
     else {
-      throw GraniteError.invalidBundle("unsupported TurboCTC configuration")
+      throw STTError.invalidBundle("unsupported TurboCTC configuration")
     }
     self.directory = directory
     revision = m.revision
@@ -60,7 +60,7 @@ public struct TurboCTCModelBundle: Sendable {
         ? ["main.hash", "metadata.json"] : ["main.mlirb", "main.hash", "metadata.json"]
       for file in files {
         guard FileManager.default.fileExists(atPath: asset.appendingPathComponent(file).path) else {
-          throw GraniteError.invalidBundle("missing TurboCTC \(name)/\(file)")
+          throw STTError.invalidBundle("missing TurboCTC \(name)/\(file)")
         }
       }
     }
@@ -68,20 +68,20 @@ public struct TurboCTCModelBundle: Sendable {
       FileManager.default.fileExists(
         atPath: directory.appendingPathComponent("tokenizer.json").path)
     else {
-      throw GraniteError.invalidBundle("missing TurboCTC tokenizer")
+      throw STTError.invalidBundle("missing TurboCTC tokenizer")
     }
   }
 
   public func makeTranscriber(
     encoderConcurrency: Int = 2,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
-  ) throws -> any GraniteTranscribing {
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       return try TurboCTCTranscriber(
         bundle: self, encoderConcurrency: encoderConcurrency,
         preparationProgress: preparationProgress)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 }

@@ -40,7 +40,7 @@ import Testing
   #expect(scalar.durations == [1, 1, 1])
   #expect(batched[0].tokens == scalar.tokens)
   #expect(batched[1].tokens == [7, 7])
-  #expect(throws: GraniteError.self) { try ParakeetCPUDecoder(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetCPUDecoder(directory: directory) }
 }
 
 @Test func hybridBundleRejectsIncompatibleArchitectureAndScheduling() throws {
@@ -78,18 +78,18 @@ import Testing
   #expect(try ParakeetHybridModelBundle(directory: directory).profile == "fast")
   policy["profile"] = "unknown"
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetHybridModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetHybridModelBundle(directory: directory) }
   policy["profile"] = "quality"
   try write()
   m["mel_bins"] = 128
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetHybridModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetHybridModelBundle(directory: directory) }
   m["mel_bins"] = 80
   m["decoder_layers"] = 2
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetHybridModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetHybridModelBundle(directory: directory) }
   m["decoder_layers"] = 1
   policy["chunk_seconds"] = 16
   try write()
-  #expect(throws: GraniteError.self) { try ParakeetHybridModelBundle(directory: directory) }
+  #expect(throws: STTError.self) { try ParakeetHybridModelBundle(directory: directory) }
 }

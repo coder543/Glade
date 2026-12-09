@@ -54,20 +54,20 @@ public struct STTForcedAlignment: Sendable {
   }
 }
 
-extension GraniteTranscribing {
+extension STTTranscribing {
   /// Shared by every offline recognizer. The original PCM-only overload does
   /// not request extra work. For recordings, use STTRecordingTranscriber so
   /// recognition and alignment weights do not have to coexist in memory.
   public func transcribe(
     pcm: [Float], wordTimings: STTWordTimingPolicy,
     alignment: STTForcedAlignment? = nil
-  ) async throws -> GraniteTranscript {
+  ) async throws -> STTTranscript {
     let result = try await transcribe(pcm: pcm)
     guard wordTimings.needsAlignment(native: result.wordTimings, text: result.text) else {
       return result
     }
     guard let alignment else {
-      throw GraniteError.invalidBundle("requested word timings require a forced-aligner bundle")
+      throw STTError.invalidBundle("requested word timings require a forced-aligner bundle")
     }
     let aligner = try await alignment.makeAligner()
     do {
@@ -82,7 +82,7 @@ extension GraniteTranscribing {
       let words = try await aligner.boundedWordTimings(
         pcm: pcm, transcript: result.text, native: result.wordTimings, language: alignment.language)
       try await aligner.unload()
-      return GraniteTranscript(
+      return STTTranscript(
         text: result.text, draft: result.draft, tokenIDs: result.tokenIDs,
         audioSeconds: result.audioSeconds, wordTimings: words, tokenTimings: result.tokenTimings)
     } catch {
@@ -112,7 +112,7 @@ actor STTRecordingAlignment {
       return
     }
     guard let configuration else {
-      throw GraniteError.invalidBundle("requested word timings require a forced-aligner bundle")
+      throw STTError.invalidBundle("requested word timings require a forced-aligner bundle")
     }
     let aligner = try await configuration.makeAligner()
     do {
@@ -149,13 +149,13 @@ actor STTRecordingAlignment {
       for (index, segment) in segments.enumerated() {
         try Task.checkCancellation()
         guard segment.startSample >= start, segment.sampleCount >= 0 else {
-          throw GraniteError.invalidBundle("alignment segments must be in recording order")
+          throw STTError.invalidBundle("alignment segments must be in recording order")
         }
         let end = segment.startSample + Int64(segment.sampleCount)
         // Skip gaps without retaining them; preserve the converter's state.
         while start + Int64(buffer.count) < end {
           guard let part = try reader.read() else {
-            throw GraniteError.invalidBundle("audio ended before its transcription segment")
+            throw STTError.invalidBundle("audio ended before its transcription segment")
           }
           buffer += part
           let skip = min(buffer.count, Int(segment.startSample - start))
@@ -215,7 +215,7 @@ extension STTForcedAligning {
       guard segment.startSample >= previousEnd, segment.sampleCount >= 0,
         segment.startSample <= Int64.max - Int64(segment.sampleCount)
       else {
-        throw GraniteError.invalidBundle("alignment segments must be in recording order")
+        throw STTError.invalidBundle("alignment segments must be in recording order")
       }
       previousEnd = segment.startSample + Int64(segment.sampleCount)
       guard !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
@@ -242,12 +242,12 @@ extension STTForcedAligning {
       for (index, window) in windows.enumerated() {
         try Task.checkCancellation()
         guard window.samples.lowerBound >= start else {
-          throw GraniteError.invalidBundle("alignment windows must be in recording order")
+          throw STTError.invalidBundle("alignment windows must be in recording order")
         }
         while start + Int64(buffer.count) < window.samples.upperBound {
           try Task.checkCancellation()
           guard let part = try reader.read() else {
-            throw GraniteError.invalidBundle("audio ended before its transcription segment")
+            throw STTError.invalidBundle("audio ended before its transcription segment")
           }
           buffer += part
           let skip = min(buffer.count, Int(window.samples.lowerBound - start))
@@ -323,7 +323,7 @@ struct STTAlignmentWindow {
       }),
       zip(words, words.dropFirst()).allSatisfy({ $0.startSeconds <= $1.startSeconds })
     else {
-      throw GraniteError.invalidBundle("long alignment segments require valid native word bounds")
+      throw STTError.invalidBundle("long alignment segments require valid native word bounds")
     }
     var result: [Self] = []
     var first = 0
@@ -337,7 +337,7 @@ struct STTAlignmentWindow {
         sampleCount, begin + Int(maximumSeconds * 16000),
         Int(ceil((words[last - 1].endSeconds + 0.5) * 16000)))
       guard end > begin, Double(end) / 16000 >= words[last - 1].endSeconds else {
-        throw GraniteError.invalidBundle("word exceeds the bounded alignment window")
+        throw STTError.invalidBundle("word exceeds the bounded alignment window")
       }
       let offset = Double(begin) / 16000
       result.append(

@@ -21,7 +21,7 @@
 
     public init(bundle: ParakeetModelBundle, maximumSeconds: Double = 30) throws {
       guard bundle.nativeVAD != nil, maximumSeconds.isFinite, maximumSeconds >= 1 else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Ultra chunking requires its speech head and at least one second")
       }
       self.bundle = bundle
@@ -40,21 +40,21 @@
         guard let t = layout[name], t.shape == shape, t.count == shape.reduce(1, *),
           t.offset >= 0, t.offset <= weights.count - t.count
         else {
-          throw GraniteError.invalidBundle("invalid Ultra VAD tensor \(name)")
+          throw STTError.invalidBundle("invalid Ultra VAD tensor \(name)")
         }
       }
     }
 
-    public func append(_ samples: [Float], final: Bool = false) async throws -> [GraniteAudioChunk]
+    public func append(_ samples: [Float], final: Bool = false) async throws -> [STTAudioChunk]
     {
       guard !busy, samples.allSatisfy(\.isFinite) else {
-        throw GraniteError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
+        throw STTError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
       }
       busy = true
       defer { busy = false }
       planner.append(samples)
       if final, let short = planner.finishShortRecording() { return short }
-      var chunks: [GraniteAudioChunk] = []
+      var chunks: [STTAudioChunk] = []
       while let block = planner.nextBlock(final: final) {
         let probabilities = block.count < 320 ? [] : try await head(block)
         chunks += planner.accept(block, probabilities: probabilities)
@@ -65,14 +65,14 @@
 
     /// Source block probabilities are exposed for explicit numerical checks.
     public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-      guard !busy else { throw GraniteError.invalidBundle("Ultra chunker is busy") }
+      guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
       busy = true
       defer { busy = false }
       return try await head(pcm)
     }
 
     public func prepare() async throws {
-      guard !busy else { throw GraniteError.invalidBundle("Ultra chunker is busy") }
+      guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
       busy = true
       defer { busy = false }
       try await load()
@@ -90,7 +90,7 @@
 
     private func head(_ pcm: [Float]) async throws -> [Float] {
       guard pcm.count >= 320, pcm.count <= 120 * 16000, pcm.allSatisfy(\.isFinite) else {
-        throw GraniteError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
+        throw STTError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
       }
       try await load()
       let mel = try features.extract(pcm)
@@ -100,7 +100,7 @@
       let capacity = bundle.frameBuckets[0]
       let core = capacity - 8
       guard core > 0 else {
-        throw GraniteError.invalidBundle("Ultra subsampling tile is too small")
+        throw STTError.invalidBundle("Ultra subsampling tile is too small")
       }
       var hidden = [Float](repeating: 0, count: frames * 1024)
       for first in stride(from: 0, to: frames, by: core) {
@@ -108,7 +108,7 @@
         let startFrame = max(0, first - 4)
         let startMel = startFrame * 8
         let count = min(core, frames - first)
-        var input = GraniteTileTensor(128, capacity * 8)
+        var input = STTTileTensor(128, capacity * 8)
         for t in 0..<min(capacity * 8, physical - startMel) {
           for channel in 0..<128 {
             input.values[channel * capacity * 8 + t] = Float16(mel[(startMel + t) * 128 + channel])
@@ -116,7 +116,7 @@
         }
         var arguments = ["mel": input.array(shape: [1, 1, 128, capacity * 8])]
         for (i, divisor) in [2, 4, 8].enumerated() {
-          var mask = GraniteTileTensor(1, capacity * 8 / divisor)
+          var mask = STTTileTensor(1, capacity * 8 / divisor)
           for t in 0..<min(mask.count, (valid - startMel + divisor - 1) / divisor) {
             mask.values[t] = 1
           }
@@ -124,9 +124,9 @@
         }
         var result = try await function!.run(inputs: arguments)
         guard let array = result.remove("hidden")?.ndArray else {
-          throw GraniteError.missingOutput("Ultra VAD subsampling")
+          throw STTError.missingOutput("Ultra VAD subsampling")
         }
-        let tile = GraniteTileTensor(array)
+        let tile = STTTileTensor(array)
         let offset = first - startFrame
         for t in 0..<count {
           for channel in 0..<1024 {
@@ -175,7 +175,7 @@
           1)
         for i in logits.indices { logits[i] = 1 / (1 + expf(-(logits[i] + tensor("out.bias")[0]))) }
       }
-      guard logits.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard logits.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       return logits
     }
   }

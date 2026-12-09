@@ -42,7 +42,7 @@ public struct NemotronDiarizationModelBundle: Sendable {
       m.strong_boost_rate == 0.75, m.weak_boost_rate == 1.5,
       m.min_positive_scores_rate == 0.5, m.silence_frames_per_speaker == 1
     else {
-      throw GraniteError.invalidBundle("unsupported Nemotron 3 Diarization contract")
+      throw STTError.invalidBundle("unsupported Nemotron 3 Diarization contract")
     }
     self.directory = directory
     profile = m.profile

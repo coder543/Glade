@@ -86,7 +86,7 @@ public struct QwenASRModelBundle: Sendable {
       Int(ceil(m.maximum_audio_seconds)) * 13 + 32 <= m.prefill_capacity,
       m.eos_token_ids == [151643, 151645], m.audio_token_id == 151676, m.asr_text_token_id == 151704
     else {
-      throw GraniteError.invalidBundle("unsupported Qwen3-ASR configuration")
+      throw STTError.invalidBundle("unsupported Qwen3-ASR configuration")
     }
     self.directory = directory
     repository = m.repository
@@ -116,7 +116,7 @@ public struct QwenASRModelBundle: Sendable {
     ] {
       guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
       else {
-        throw GraniteError.invalidBundle("missing Qwen3-ASR \(name)")
+        throw STTError.invalidBundle("missing Qwen3-ASR \(name)")
       }
     }
   }
@@ -128,14 +128,14 @@ public struct QwenASRModelBundle: Sendable {
 
   public func makeTranscriber(
     language: String? = nil, decoderPlacement: QwenASRDecoderPlacement = .ane,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
-  ) throws -> any GraniteTranscribing {
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       return try QwenASRTranscriber(
         bundle: self, language: language, decoderPlacement: decoderPlacement,
         preparationProgress: preparationProgress)
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 }

@@ -47,12 +47,12 @@ private func footprint() -> UInt64 {
       let output = option("--output"),
       (option("--text") != nil) != (option("--segments") != nil)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--model BUNDLE --audio FILE (--text FILE | --segments JSON) --output JSON [--runs 3] [--capture-dir DIR] [--trace-delay SECONDS]"
       )
     }
     let runs = Int(option("--runs") ?? "3") ?? 3
-    guard runs > 0 else { throw GraniteError.invalidBundle("positive run count required") }
+    guard runs > 0 else { throw STTError.invalidBundle("positive run count required") }
     let transcript = try option("--text").map { try String(contentsOfFile: $0, encoding: .utf8) }
     let peak = Mutex<UInt64>(footprint())
     let monitor = Task.detached {
@@ -104,7 +104,7 @@ private func footprint() -> UInt64 {
     let segments: [Segment]
     if let path = option("--segments") {
       guard captureDirectory == nil else {
-        throw GraniteError.invalidBundle("capture one alignment at a time")
+        throw STTError.invalidBundle("capture one alignment at a time")
       }
       segments = try JSONDecoder().decode(
         [Segment].self, from: Data(contentsOf: URL(filePath: path)))
@@ -117,13 +117,13 @@ private func footprint() -> UInt64 {
         segment.sampleCount <= pcm.count - end,
         !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "alignment plan must contain ordered, contiguous, nonempty segments")
       }
       end += segment.sampleCount
     }
     guard end == pcm.count else {
-      throw GraniteError.invalidBundle("alignment plan must cover every audio sample")
+      throw STTError.invalidBundle("alignment plan must cover every audio sample")
     }
     var rows: [[String: Any]] = []
     var expected: [Int]?
@@ -150,7 +150,7 @@ private func footprint() -> UInt64 {
       try await runtime.setDiagnosticOutput(nil)
       let classes = results.flatMap(\.timestampClasses)
       if let expected, classes != expected {
-        throw GraniteError.invalidBundle("unstable Qwen timestamp classes")
+        throw STTError.invalidBundle("unstable Qwen timestamp classes")
       }
       expected = classes
       let objects = try results.map {

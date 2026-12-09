@@ -26,7 +26,7 @@ import MLX
     guard let model = option("--model"), let audio = option("--audio"),
       let output = option("--output")
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Use --model BUNDLE --audio WAV --output JSON [--device gpu|cpu] [--runs 3] [--seconds 5,15,30,60] [--guesses 0|2]"
       )
     }
@@ -35,11 +35,11 @@ import MLX
       let encoder = EarlybirdEncoderPolicy(rawValue: option("--encoder") ?? "mlx"),
       let runs = Int(option("--runs") ?? "3"), (1...10).contains(runs),
       let guesses = Int(option("--guesses") ?? "0"), (0...2).contains(guesses)
-    else { throw GraniteError.invalidBundle("invalid benchmark options or existing output") }
+    else { throw STTError.invalidBundle("invalid benchmark options or existing output") }
     guard let feedSamples = Int(option("--feed-samples") ?? "1280"), feedSamples > 0,
       feedSamples <= 16000
     else {
-      throw GraniteError.invalidBundle("invalid delivery chunk size")
+      throw STTError.invalidBundle("invalid delivery chunk size")
     }
     func footprint() -> UInt64 {
       var info = task_vm_info_data_t()
@@ -55,20 +55,20 @@ import MLX
     let lengths = try (option("--seconds") ?? "5,15,30,60").split(separator: ",").map {
       value -> Double in
       guard let n = Double(value), n.isFinite, n > 0, n <= 81 else {
-        throw GraniteError.invalidBundle("invalid duration")
+        throw STTError.invalidBundle("invalid duration")
       }
       return n
     }
     let mode = option("--mode") ?? "earlybird"
     guard ["earlybird", "earlybird-quality", "nemotron-quality", "nemotron-dual"].contains(mode)
     else {
-      throw GraniteError.invalidBundle("invalid comparison mode")
+      throw STTError.invalidBundle("invalid comparison mode")
     }
     let usesEarlybird = mode == "earlybird" || mode == "earlybird-quality"
     let cacheLimitMiB: Int?
     if let value = option("--mlx-cache-mib") {
       guard usesEarlybird, let limit = Int(value), (0...4096).contains(limit) else {
-        throw GraniteError.invalidBundle("invalid MLX cache limit")
+        throw STTError.invalidBundle("invalid MLX cache limit")
       }
       cacheLimitMiB = limit
       Memory.cacheLimit = limit * 1024 * 1024
@@ -78,7 +78,7 @@ import MLX
     let qualityBundle: NemotronModelBundle?
     if mode != "earlybird" {
       guard let path = option("--quality-model") else {
-        throw GraniteError.invalidBundle("comparison mode requires --quality-model")
+        throw STTError.invalidBundle("comparison mode requires --quality-model")
       }
       qualityBundle = try NemotronModelBundle(directory: URL(filePath: path))
     } else {
@@ -109,7 +109,7 @@ import MLX
       let count = Int(requestedDuration * 16000)
       let duration = Double(count) / 16000
       guard count > 0, count <= samples.count else {
-        throw GraniteError.invalidBundle("audio is shorter than requested duration")
+        throw STTError.invalidBundle("audio is shorter than requested duration")
       }
       for run in 0...runs {
         if usesEarlybird { try await engine.reset() }

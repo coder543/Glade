@@ -51,40 +51,40 @@ package enum EarlybirdWeights {
 
   package static func load(_ url: URL) throws -> [String: MLXArray] {
     let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
-    guard bytes.count >= 8 else { throw GraniteError.invalidBundle("truncated Earlybird weights") }
+    guard bytes.count >= 8 else { throw STTError.invalidBundle("truncated Earlybird weights") }
     let length = bytes.prefix(8).enumerated().reduce(UInt64(0)) {
       $0 | UInt64($1.element) << (8 * $1.offset)
     }
     guard length <= 4 * 1024 * 1024, length <= bytes.count - 8 else {
-      throw GraniteError.invalidBundle("invalid Earlybird safetensors header")
+      throw STTError.invalidBundle("invalid Earlybird safetensors header")
     }
     let header =
       try JSONSerialization.jsonObject(with: bytes.subdata(in: 8..<(8 + Int(length))))
       as? [String: Any]
     guard let metadata = header?["__metadata__"] as? [String: String],
       let text = metadata["earlybird"]
-    else { throw GraniteError.invalidBundle("missing packed-weight metadata") }
+    else { throw STTError.invalidBundle("missing packed-weight metadata") }
     let specs = try JSONDecoder().decode([String: Tensor].self, from: Data(text.utf8))
     let shapes = expectedShapes
     guard Set(specs.keys) == Set(shapes.keys),
       specs.allSatisfy({ shapes[$0.key] == $0.value.shape })
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Earlybird tensor names/shapes differ from its runtime contract")
     }
     let packed = try loadArrays(url: url)
     var result: [String: MLXArray] = [:]
     for (name, spec) in specs {
       guard spec.shape.count <= 3, spec.shape.allSatisfy({ $0 > 0 && $0 <= 19007 }) else {
-        throw GraniteError.invalidBundle("invalid tensor shape for \(name)")
+        throw STTError.invalidBundle("invalid tensor shape for \(name)")
       }
       let count = spec.shape.reduce(1, *)
       guard count <= 19007 * 320 else {
-        throw GraniteError.invalidBundle("oversized Earlybird tensor")
+        throw STTError.invalidBundle("oversized Earlybird tensor")
       }
       if spec.bits == 16 {
         guard let value = packed[name], value.shape == spec.shape else {
-          throw GraniteError.invalidBundle("missing tensor \(name)")
+          throw STTError.invalidBundle("missing tensor \(name)")
         }
         result[name] = value.asType(.float32)
         continue
@@ -95,7 +95,7 @@ package enum EarlybirdWeights {
         let biases = packed[name + ".z"],
         raw.size == (count * spec.bits + 7) / 8,
         scales.size == (count / n) * ((n + group - 1) / group), biases.shape == scales.shape
-      else { throw GraniteError.invalidBundle("invalid packed tensor \(name)") }
+      else { throw STTError.invalidBundle("invalid packed tensor \(name)") }
       let q = try MLX.withError { raw.asType(.uint8).asArray(UInt8.self) }
       let s = try MLX.withError { scales.asType(.float32).asArray(Float.self) }
       let z = try MLX.withError { biases.asType(.float32).asArray(Float.self) }
@@ -109,11 +109,11 @@ package enum EarlybirdWeights {
       result[name] = MLXArray(values).reshaped(spec.shape)
     }
     guard result.count == 160 else {
-      throw GraniteError.invalidBundle("unexpected Earlybird weight inventory")
+      throw STTError.invalidBundle("unexpected Earlybird weight inventory")
     }
     eval(Array(result.values))
     guard stacked(result.values.map { isFinite($0).all() }).all().item(Bool.self) else {
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
     return result
   }

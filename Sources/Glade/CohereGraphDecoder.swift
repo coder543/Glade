@@ -109,7 +109,7 @@
     init(
       bundle: CohereModelBundle, placement: CohereDecoderPlacement, reuseOutputs: Bool = false,
       maximumBatch: Int, completedAssets: Int = 0,
-      progress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
+      progress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) async throws {
       let spec = try Self.preparationSpec(
         bundle: bundle, placement: placement, maximumBatch: maximumBatch)
@@ -201,7 +201,7 @@
         (0..<shape.count).map { shape[$0] }
       }
       guard shape.count == 4, shape[0] == 1, capacity > shape[3], capacity <= 1024 else {
-        throw GraniteError.invalidBundle("invalid Cohere cache growth")
+        throw STTError.invalidBundle("invalid Cohere cache growth")
       }
       var result = allocate(
         descriptor: descriptor, shape: [1, shape[1], shape[2], capacity], fill: 0)
@@ -368,7 +368,7 @@
 
     private static func choose(_ decisions: NDArray, batch: Int, count: Int) throws -> [Int] {
       guard decisions.shape == [1, 16, 1, batch], decisions.scalarType == .float16 else {
-        throw GraniteError.invalidBundle("invalid Cohere token decisions")
+        throw STTError.invalidBundle("invalid Cohere token decisions")
       }
       return try decisions.view(as: Float16.self).withUnsafePointer { p, _, stride in
         try (0..<count).map { lane in
@@ -379,7 +379,7 @@
             let local = Float(p[(8 + partition) * stride[1] + lane * stride[3]])
             guard score.isFinite, local.isFinite, local >= 0, local < 2048,
               local.rounded() == local
-            else { throw GraniteError.nonfiniteOutput }
+            else { throw STTError.nonfiniteOutput }
             if score > best {
               best = score
               token = partition * 2048 + Int(local)
@@ -406,7 +406,7 @@
                 && chunk.values.allSatisfy(\.isFinite)))
         })
       else {
-        throw GraniteError.invalidBundle("Cohere graph decoder capacity exceeded")
+        throw STTError.invalidBundle("Cohere graph decoder capacity exceeded")
       }
       if inputs.count == 1 {
         return [
@@ -444,7 +444,7 @@
       var cross = try await crossFn.run(inputs: ["encoded": encoded])
       stageTiming?("decoder_cross", ProcessInfo.processInfo.systemUptime - crossStart)
       guard let crossK = cross.remove("keys")?.ndArray, let crossV = cross.remove("values")?.ndArray
-      else { throw GraniteError.missingOutput("Cohere cross cache") }
+      else { throw STTError.missingOutput("Cohere cross cache") }
 
       var stepFn = steps["\(frameCap)/1/\(t)"]!
       var crossMask = Self.allocate(
@@ -506,7 +506,7 @@
           promptKeys.shape == [1, channels, 1, n], promptValues.shape == promptKeys.shape,
           promptKeys.scalarType == .float16, promptValues.scalarType == .float16,
           let decisions = output.remove("decisions")?.ndArray
-        else { throw GraniteError.missingOutput("Cohere prompt prefill") }
+        else { throw STTError.missingOutput("Cohere prompt prefill") }
         let token = try Self.choose(decisions, batch: 1, count: 1)[0]
         stageTiming?("decoder_prefill", ProcessInfo.processInfo.systemUptime - start)
         if token == 3 { return [] }
@@ -619,7 +619,7 @@
             guard let newK = output.remove("keys")?.ndArray,
               let newV = output.remove("values")?.ndArray,
               let decisions = output.remove("decisions")?.ndArray
-            else { throw GraniteError.missingOutput("Cohere decoder output") }
+            else { throw STTError.missingOutput("Cohere decoder output") }
             keys = newK
             values = newV
             token = step + 1 < prompt.count ? 0 : try Self.choose(decisions, batch: 1, count: 1)[0]
@@ -631,7 +631,7 @@
         if token == 3 { return tokens }
         tokens.append(token)
       }
-      throw GraniteError.decoderCacheExhausted(capacity: maximumCache)
+      throw STTError.decoderCacheExhausted(capacity: maximumCache)
     }
 
     private func decodeContinuous(
@@ -690,7 +690,7 @@
           stageTiming?("decoder_cross", ProcessInfo.processInfo.systemUptime - crossStart)
           guard let k = cross.remove("keys")?.ndArray, let v = cross.remove("values")?.ndArray
           else {
-            throw GraniteError.missingOutput("Cohere cross cache")
+            throw STTError.missingOutput("Cohere cross cache")
           }
           crossGroups.append(CrossGroup(startIndex: offset, count: count, keys: k, values: v))
         }
@@ -766,7 +766,7 @@
         if maxActiveStep < 0 { return results }
         let maximumCache = cacheBuckets.last!
         if maxActiveStep >= maximumCache {
-          throw GraniteError.decoderCacheExhausted(capacity: maximumCache)
+          throw STTError.decoderCacheExhausted(capacity: maximumCache)
         }
         if maxActiveStep >= t {
           let capacity = cacheBuckets.first { $0 > maxActiveStep }!
@@ -851,7 +851,7 @@
             guard let newK = output.remove("keys")?.ndArray,
               let newV = output.remove("values")?.ndArray,
               let decisions = output.remove("decisions")?.ndArray
-            else { throw GraniteError.missingOutput("Cohere decoder output") }
+            else { throw STTError.missingOutput("Cohere decoder output") }
             keys = newK
             values = newV
             choices = try Self.choose(decisions, batch: currentB, count: currentB)
@@ -940,7 +940,7 @@
             let maxRemStep = activeLanes.map { laneStep[$0] }.max() ?? 0
             let newBuckets = config.cacheBuckets(for: smallerB, frames: frameCap)
             guard let newT = newBuckets.first(where: { $0 > maxRemStep }) else {
-              throw GraniteError.decoderCacheExhausted(capacity: newBuckets.last!)
+              throw STTError.decoderCacheExhausted(capacity: newBuckets.last!)
             }
             let newFn = steps["\(frameCap)/\(smallerB)/\(newT)"]!
             keys = Self.compactLanes(
@@ -1023,7 +1023,7 @@
       stageTiming: (@Sendable (String, Double) -> Void)?
     ) async throws -> [[Int]] {
       guard let b = batches.first(where: { $0 >= inputs.count }) else {
-        throw GraniteError.invalidBundle("Cohere graph decoder capacity exceeded")
+        throw STTError.invalidBundle("Cohere graph decoder capacity exceeded")
       }
       let frameCap = config.frames
       let cacheBuckets = config.cacheBuckets(for: b, frames: frameCap)
@@ -1036,7 +1036,7 @@
       var cross = try await crossFn.run(inputs: ["encoded": encoded])
       stageTiming?("decoder_cross", ProcessInfo.processInfo.systemUptime - crossStart)
       guard let crossK = cross.remove("keys")?.ndArray, let crossV = cross.remove("values")?.ndArray
-      else { throw GraniteError.missingOutput("Cohere cross cache") }
+      else { throw STTError.missingOutput("Cohere cross cache") }
 
       var stepFn = steps["\(frameCap)/\(b)/\(t)"]!
       var crossMask = Self.allocate(
@@ -1166,7 +1166,7 @@
             guard let newK = output.remove("keys")?.ndArray,
               let newV = output.remove("values")?.ndArray,
               let decisions = output.remove("decisions")?.ndArray
-            else { throw GraniteError.missingOutput("Cohere decoder output") }
+            else { throw STTError.missingOutput("Cohere decoder output") }
             keys = newK
             values = newV
             choices =
@@ -1183,7 +1183,7 @@
         }
         if finished.allSatisfy({ $0 }) { return tokens }
       }
-      throw GraniteError.decoderCacheExhausted(capacity: maximumCache)
+      throw STTError.decoderCacheExhausted(capacity: maximumCache)
     }
   }
 #endif

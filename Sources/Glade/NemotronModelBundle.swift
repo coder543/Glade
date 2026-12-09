@@ -50,7 +50,7 @@ public struct NemotronModelBundle: Sendable {
     case .quality: return .quality
     case .lowLatency:
       guard let preview else {
-        throw GraniteError.invalidBundle("Nemotron bundle has no low-latency entrypoints")
+        throw STTError.invalidBundle("Nemotron bundle has no low-latency entrypoints")
       }
       return preview
     }
@@ -92,7 +92,7 @@ public struct NemotronModelBundle: Sendable {
       metadata.vocabulary_size == (multilingual ? 13088 : 1025),
       metadata.maximum_symbols_per_frame == 10
     else {
-      throw GraniteError.invalidBundle("unqualified Nemotron streaming configuration")
+      throw STTError.invalidBundle("unqualified Nemotron streaming configuration")
     }
     self.directory = directory
     repository = metadata.repository
@@ -105,13 +105,13 @@ public struct NemotronModelBundle: Sendable {
     historyPositions = metadata.history_positions
     cacheHistoryPositions = metadata.cache_history_positions ?? historyPositions
     guard cacheHistoryPositions >= historyPositions, cacheHistoryPositions <= 70 else {
-      throw GraniteError.invalidBundle("unsupported Nemotron cache storage shape")
+      throw STTError.invalidBundle("unsupported Nemotron cache storage shape")
     }
     numberOfPrompts = metadata.num_prompts ?? 0
     promptDictionary = metadata.prompt_dictionary ?? [:]
     supportedLocales = metadata.supported_locales ?? (multilingual ? [] : ["en"])
     guard ["cpu", "ane"].contains(metadata.decoder_backend ?? "cpu") else {
-      throw GraniteError.invalidBundle("unsupported Nemotron decoder backend")
+      throw STTError.invalidBundle("unsupported Nemotron decoder backend")
     }
     usesANEDecoder = metadata.decoder_backend == "ane"
     preview = metadata.preview
@@ -129,12 +129,12 @@ public struct NemotronModelBundle: Sendable {
         Set(names).count == names.count,
         Set(names).isDisjoint(with: ["main", "first", "subsequent", "step", "joint"])
       else {
-        throw GraniteError.invalidBundle("unqualified Nemotron preview configuration")
+        throw STTError.invalidBundle("unqualified Nemotron preview configuration")
       }
     }
     decoderJointBatchSize = metadata.decoder_joint_batch_size ?? 1
     guard (1...14).contains(decoderJointBatchSize) else {
-      throw GraniteError.invalidBundle("invalid Nemotron decoder scheduling")
+      throw STTError.invalidBundle("invalid Nemotron decoder scheduling")
     }
     guard
       multilingual
@@ -142,7 +142,7 @@ public struct NemotronModelBundle: Sendable {
           && promptDictionary.values.allSatisfy({ (0..<128).contains($0) }))
         : (numberOfPrompts == 0 && promptDictionary.isEmpty)
     else {
-      throw GraniteError.invalidBundle("invalid Nemotron language prompts")
+      throw STTError.invalidBundle("invalid Nemotron language prompts")
     }
   }
 

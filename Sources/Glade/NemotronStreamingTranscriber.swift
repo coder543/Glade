@@ -75,7 +75,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
       guard wordTimings != .highQuality else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "high-quality forced alignment requires non-streaming audio")
       }
       self.bundle = bundle
@@ -86,26 +86,26 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         [String].self,
         from: Data(contentsOf: bundle.directory.appendingPathComponent("vocabulary.json")))
       guard pieces.count == bundle.vocabularySize else {
-        throw GraniteError.invalidBundle("invalid Nemotron vocabulary")
+        throw STTError.invalidBundle("invalid Nemotron vocabulary")
       }
       vocabulary = pieces.map { Array($0.replacingOccurrences(of: "▁", with: " ").utf8) }
       if bundle.numberOfPrompts > 0 {
         guard let id = bundle.promptDictionary[language] else {
-          throw GraniteError.invalidBundle("unsupported Nemotron language prompt: \(language)")
+          throw STTError.invalidBundle("unsupported Nemotron language prompt: \(language)")
         }
         var values = [Float16](repeating: 0, count: bundle.numberOfPrompts * 14)
         for frame in 0..<14 { values[id * 14 + frame] = 1 }
         prompt = Self.tensor([1, bundle.numberOfPrompts, 1, 14], values: values)
       } else {
         guard ["auto", "en", "en-US"].contains(language) else {
-          throw GraniteError.invalidBundle("this Nemotron checkpoint supports English only")
+          throw STTError.invalidBundle("this Nemotron checkpoint supports English only")
         }
         prompt = nil
       }
       features = try NemotronFeatures(directory: bundle.directory)
       if bundle.usesANEDecoder {
         guard decoderJointBatchSize == nil else {
-          throw GraniteError.invalidBundle("CPU batch override requires a CPU decoder bundle")
+          throw STTError.invalidBundle("CPU batch override requires a CPU decoder bundle")
         }
         aneDecoder = try NemotronANEDecoder(
           bundle: bundle, geometry: geometry, reuseOutputs: reuseOutputs)
@@ -123,7 +123,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func prepare() async throws {
       guard !busy else {
-        throw GraniteError.invalidBundle("Nemotron is already processing an update")
+        throw STTError.invalidBundle("Nemotron is already processing an update")
       }
       busy = true
       defer { busy = false }
@@ -152,7 +152,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         timing?("prepare_\(name)", ProcessInfo.processInfo.systemUptime - start)
       }
       guard encoder != nil, firstFunction != nil, nextFunction != nil else {
-        throw GraniteError.missingOutput("Nemotron function")
+        throw STTError.missingOutput("Nemotron function")
       }
       if let seconds = try await aneDecoder?.prepare() { timing?("prepare_decoder", seconds) }
       if reuseOutputs && spareKeys == nil {
@@ -166,7 +166,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func reset() async throws {
       guard !busy else {
-        throw GraniteError.invalidBundle("cannot reset an active Nemotron update")
+        throw STTError.invalidBundle("cannot reset an active Nemotron update")
       }
       busy = true
       defer { busy = false }
@@ -208,7 +208,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func unload() async throws {
       guard !busy else {
-        throw GraniteError.invalidBundle("cannot unload an active Nemotron update")
+        throw STTError.invalidBundle("cannot unload an active Nemotron update")
       }
       busy = true
       defer { busy = false }
@@ -235,10 +235,10 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
       guard !busy, !ended, !failed else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Nemotron stream is busy, finished or failed; reset before reuse")
       }
-      guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       busy = true
       defer { busy = false }
       do {
@@ -264,10 +264,10 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func finish() async throws -> NemotronStreamingUpdate {
       guard !busy else {
-        throw GraniteError.invalidBundle("Nemotron is already processing an update")
+        throw STTError.invalidBundle("Nemotron is already processing an update")
       }
       guard !failed else {
-        throw GraniteError.invalidBundle("Nemotron stream failed; reset before reuse")
+        throw STTError.invalidBundle("Nemotron stream failed; reset before reuse")
       }
       busy = true
       defer { busy = false }
@@ -298,7 +298,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     func checkpoint() async throws -> State {
       guard !busy, !ended, !failed, let keys, let values, let convolutions else {
-        throw GraniteError.invalidBundle("cannot fork an inactive or busy Nemotron stream")
+        throw STTError.invalidBundle("cannot fork an inactive or busy Nemotron stream")
       }
       busy = true
       defer { busy = false }
@@ -311,7 +311,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     func restore(_ state: State) async throws {
-      guard !busy else { throw GraniteError.invalidBundle("cannot restore a busy Nemotron stream") }
+      guard !busy else { throw STTError.invalidBundle("cannot restore a busy Nemotron stream") }
       busy = true
       defer { busy = false }
       try await prepareFunctions()
@@ -385,7 +385,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
             "Nemotron subsampling", id: signposter.makeSignpostID())
           var result = try await prefix.run(inputs: graphInputs)
           guard let hidden = result.remove("hidden")?.ndArray else {
-            throw GraniteError.missingOutput("Nemotron subsampling")
+            throw STTError.missingOutput("Nemotron subsampling")
           }
           subsamplingCaches = try Self.takeSubsamplingCaches(&result)
           timing?("subsampling", ProcessInfo.processInfo.systemUptime - start)
@@ -446,7 +446,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
             let nextValues = encoded.remove("next_values")?.ndArray,
             let nextConvolutions = encoded.remove("next_convolutions")?.ndArray
           else {
-            throw GraniteError.missingOutput("Nemotron encoder")
+            throw STTError.missingOutput("Nemotron encoder")
           }
           keys = nextKeys
           values = nextValues
@@ -474,7 +474,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     {
       guard let c0 = result.remove("next0")?.ndArray, let c1 = result.remove("next1")?.ndArray,
         let c2 = result.remove("next2")?.ndArray
-      else { throw GraniteError.missingOutput("Nemotron subsampling state") }
+      else { throw STTError.missingOutput("Nemotron subsampling state") }
       return [c0, c1, c2]
     }
 

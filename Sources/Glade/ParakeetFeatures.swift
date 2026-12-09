@@ -11,24 +11,24 @@ public struct ParakeetFeatures: Sendable {
 
   public init(directory: URL, melBins: Int = 128) throws {
     guard [80, 128].contains(melBins) else {
-      throw GraniteError.invalidBundle("unsupported Parakeet mel bins")
+      throw STTError.invalidBundle("unsupported Parakeet mel bins")
     }
     self.melBins = melBins
     filters = try Self.floats(directory.appendingPathComponent("mel-filter.f32"))
     window = try Self.floats(directory.appendingPathComponent("window.f32"))
     guard filters.count == melBins * 257, window.count == 400 else {
-      throw GraniteError.invalidBundle("invalid Parakeet frontend weights")
+      throw STTError.invalidBundle("invalid Parakeet frontend weights")
     }
   }
 
   static func floats(_ url: URL) throws -> [Float] {
     let data = try Data(contentsOf: url)
-    guard data.count % 4 == 0 else { throw GraniteError.invalidBundle("unaligned float file") }
+    guard data.count % 4 == 0 else { throw STTError.invalidBundle("unaligned float file") }
     return data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
   }
 
   public func extract(_ pcm: [Float]) throws -> [Float] {
-    guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let valid = pcm.count / 160
     let frames = valid + 1
     guard valid > 1 else { return [] }

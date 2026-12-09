@@ -23,7 +23,7 @@ enum GraphProbe {
       let data = try Data(contentsOf: root.appendingPathComponent(input.path))
       let values = data.withUnsafeBytes { Array($0.bindMemory(to: Float16.self)) }
       guard values.count == input.shape.reduce(1, *) else {
-        throw GraniteError.invalidBundle("probe tensor length")
+        throw STTError.invalidBundle("probe tensor length")
       }
       var array = NDArray(shape: input.shape, scalarType: .float16)
       var view = array.mutableView(as: Float16.self)
@@ -40,7 +40,7 @@ enum GraphProbe {
     let model = try await STTModelCache.load(
       contentsOf: asset, options: options)
     guard let function = try model.loadFunction(named: spec.function) else {
-      throw GraniteError.missingOutput(spec.function)
+      throw STTError.missingOutput(spec.function)
     }
     let preparation = ProcessInfo.processInfo.systemUptime - start
     print("Prepared graph", preparation)
@@ -53,12 +53,12 @@ enum GraphProbe {
       var result = try await function.run(inputs: inputs)
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard let hidden = result.remove(spec.output_name)?.ndArray else {
-        throw GraniteError.missingOutput(spec.output_name)
+        throw STTError.missingOutput(spec.output_name)
       }
       guard hidden.shape == spec.output_shape, expected.count == spec.output_shape.reduce(1, *),
         spec.active_positions > 0, spec.active_positions <= spec.output_shape.last!
       else {
-        throw GraniteError.invalidBundle("probe output shape")
+        throw STTError.invalidBundle("probe output shape")
       }
       let actual = hidden.view(as: Float16.self).withUnsafePointer { pointer, shape, strides in
         (0..<expected.count).map { linear -> Float16 in
@@ -72,7 +72,7 @@ enum GraphProbe {
         }
       }
       guard actual.count == expected.count, actual.allSatisfy(\.isFinite) else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
       if index == 0, let capture = spec.capture_path {
         try actual.withUnsafeBytes { try Data($0).write(to: root.appendingPathComponent(capture)) }

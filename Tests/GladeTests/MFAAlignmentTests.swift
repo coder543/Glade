@@ -29,20 +29,20 @@ import Testing
 @Test func mfaRecoveryRejectsLargeOrUnanchoredGapsAndIncompleteInteriorWords() {
   let text = MFAAlignmentText(transcript: (0..<20).map { "word\($0)" }.joined(separator: " "))
   let good: [Range<Int>?] = (0..<18).map { ($0 * 50)..<($0 * 50 + 50) } + [nil, nil]
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try text.wordTimings(spans: good, duration: 20, allowsPartial: true)
   }
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try text.wordTimings(spans: good, duration: 10, allowsPartial: false)
   }
   let tooMany: [Range<Int>?] = (0..<17).map { ($0 * 50)..<($0 * 50 + 50) } + [nil, nil, nil]
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try text.wordTimings(spans: tooMany, duration: 9, allowsPartial: true)
   }
   var interior = good
   interior[17] = nil
   interior[19] = 950..<1000
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try text.wordTimings(spans: interior, duration: 10, allowsPartial: true)
   }
 }
@@ -75,15 +75,15 @@ import Testing
 }
 
 @Test func invalidCoarseAlignmentBoundsFailBeforeInference() {
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try STTAlignmentWindow.make(words: [], sampleCount: 100 * 16000, maximumSeconds: 60)
   }
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try STTAlignmentWindow.make(
       words: [.init(text: "bad", startSeconds: .nan, endSeconds: 2)], sampleCount: 100 * 16000,
       maximumSeconds: 60)
   }
-  #expect(throws: GraniteError.self) {
+  #expect(throws: STTError.self) {
     try STTAlignmentWindow.make(
       words: [.init(text: "huge", startSeconds: 0, endSeconds: 70)], sampleCount: 100 * 16000,
       maximumSeconds: 60)

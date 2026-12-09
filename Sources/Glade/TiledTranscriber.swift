@@ -6,7 +6,7 @@ import os
 #endif
 
 /// Stage ownership used by the recording scheduler and explicit benchmarks.
-enum GraniteExecutionStage: String, Sendable {
+enum STTExecutionStage: String, Sendable {
   case all, acoustic, editor
   func includes(_ name: String) -> Bool {
     let acoustic = name.hasPrefix("encoder_") || name == "ctc_head" || name == "projector"
@@ -14,25 +14,25 @@ enum GraniteExecutionStage: String, Sendable {
   }
 }
 
-struct GraniteEncodedChunk: Sendable {
-  let audio: GraniteTileTensor
+struct STTEncodedChunk: Sendable {
+  let audio: STTTileTensor
   let draft: [Int]
   let sampleCount: Int
 }
 
-protocol GraniteStagedTranscribing: GraniteTranscribing {
+protocol STTStagedTranscribing: STTTranscribing {
   var supportsStagedTranscription: Bool { get async }
-  func prepare(stage: GraniteExecutionStage) async throws
-  func encodeChunk(pcm: [Float]) async throws -> GraniteEncodedChunk
-  func editChunk(_ chunk: GraniteEncodedChunk) async throws -> GraniteTranscript
+  func prepare(stage: STTExecutionStage) async throws
+  func encodeChunk(pcm: [Float]) async throws -> STTEncodedChunk
+  func editChunk(_ chunk: STTEncodedChunk) async throws -> STTTranscript
 }
 
 /// Executes one bounded audio chunk using reusable fixed-size tiles. Encoder
 /// halos and full-key attention preserve the complete context within the chunk.
 #if canImport(CoreAI)
-  public actor GraniteTiledTranscriber: GraniteStagedTranscribing {
-    public let bundle: GraniteModelBundle
-    public let computePolicy: GraniteComputePolicy
+  public actor STTTiledTranscriber: STTStagedTranscribing {
+    public let bundle: STTModelBundle
+    public let computePolicy: STTComputePolicy
     private let encoderWidth: Int
     private let halo: Int
     private let projectorWidth: Int
@@ -52,10 +52,10 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
     private var stageRetainsAllShapes: Bool {
       shapeResidencyOverride ?? (loadedStage != .all || retainAllShapes)
     }
-    private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
-    private let decoder: GraniteTokenDecoder
+    private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
+    private let decoder: STTTokenDecoder
     private var embeddings: Data?
-    private var loadedStage: GraniteExecutionStage = .all
+    private var loadedStage: STTExecutionStage = .all
     private var functions: [String: InferenceFunction] = [:]
     private var prepared = false
     private var fallbackPrepared = false
@@ -67,29 +67,29 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
     private var benchmarkUsesMaximumEncoderShape = false
     private var benchmarkEvent: (@Sendable (String) -> Void)?
     func setBenchmarkObserver(_ observer: (@Sendable (String) -> Void)?) throws {
-      guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       benchmarkEvent = observer
     }
     func setBenchmarkMaximumEncoderShape(_ enabled: Bool) throws {
-      guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       benchmarkUsesMaximumEncoderShape = enabled
     }
     func resetShapeCounts() {
       editorShapeCounts.removeAll(keepingCapacity: true)
       encoderShapeCounts.removeAll(keepingCapacity: true)
     }
-    private let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Tiled")
+    private let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Tiled")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     public init(
-      bundle: GraniteModelBundle, computePolicy: GraniteComputePolicy = .ane,
+      bundle: STTModelBundle, computePolicy: STTComputePolicy = .ane,
       useComputeStream: Bool = true,
       maximumEnqueuedEditorLayers: Int = 40, maximumEnqueuedEncoderLayers: Int = 16,
       retainAllShapes: Bool? = nil,
-      preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
+      preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) throws {
-      guard let tiles = bundle.tiles else { throw GraniteError.invalidBundle("expected tiled-v1") }
+      guard let tiles = bundle.tiles else { throw STTError.invalidBundle("expected tiled-v1") }
       let supportsSelectedShapes = tiles.halo == 0 && tiles.fusedEditorOnly && computePolicy == .ane
       self.shapeResidencyOverride = retainAllShapes
       self.supportsStagedTranscription = supportsSelectedShapes && useComputeStream
@@ -99,20 +99,20 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
         let retainAllShapes = retainAllShapes ?? true
       #endif
       guard tiles.halo != 0 || computePolicy == .ane else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "whole-chunk encoder bundles currently support ANE scheduling only")
       }
       guard (1...40).contains(maximumEnqueuedEditorLayers) else {
-        throw GraniteError.invalidBundle("editor queue must contain 1...40 layers")
+        throw STTError.invalidBundle("editor queue must contain 1...40 layers")
       }
       guard (1...16).contains(maximumEnqueuedEncoderLayers) else {
-        throw GraniteError.invalidBundle("encoder queue must contain 1...16 layers")
+        throw STTError.invalidBundle("encoder queue must contain 1...16 layers")
       }
       guard !tiles.fusedEditorOnly || useComputeStream else {
-        throw GraniteError.invalidBundle("fused-only editor requires compute stream execution")
+        throw STTError.invalidBundle("fused-only editor requires compute stream execution")
       }
       guard retainAllShapes || supportsSelectedShapes else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "selected-shape residency requires a whole-chunk ANE bundle with fused editor")
       }
       self.bundle = bundle
@@ -130,7 +130,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       splitEditorAssets = tiles.splitEditorAssets
       fusedEditor = tiles.fusedEditor
       fusedEditorOnly = tiles.fusedEditorOnly
-      decoder = try GraniteTokenDecoder(
+      decoder = try STTTokenDecoder(
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
     }
 
@@ -138,10 +138,10 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       try await prepare(stage: .all)
     }
 
-    func prepare(stage: GraniteExecutionStage) async throws {
-      guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+    func prepare(stage: STTExecutionStage) async throws {
+      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       guard stage == .all || (halo == 0 && fusedEditorOnly && computePolicy == .ane) else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "staged preparation requires whole-chunk ANE and fused editor assets")
       }
       busy = true
@@ -166,7 +166,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
 
     private func load(includeFallback: Bool = false) async throws {
       guard !includeFallback || !fusedEditorOnly else {
-        throw GraniteError.invalidBundle("fused-only bundle has no tiled editor fallback")
+        throw STTError.invalidBundle("fused-only bundle has no tiled editor fallback")
       }
       let separateFused = fusedEditor && splitEditorAssets
       let wantFused = separateFused && useComputeStream && !includeFallback
@@ -254,7 +254,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
             var loaded: [String: InferenceFunction] = [:]
             for entry in entries {
               guard let function = try model.loadFunction(named: entry) else {
-                throw GraniteError.missingOutput(name + "/" + entry)
+                throw STTError.missingOutput(name + "/" + entry)
               }
               loaded[prefix + name + "/" + entry] = function
               benchmarkEvent?("prepare.\(name).\(entry).loaded")
@@ -262,7 +262,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
             return loaded
           }
           let loaded: [String: InferenceFunction]
-          do { loaded = try await loadFunctions() } catch let error as GraniteError {
+          do { loaded = try await loadFunctions() } catch let error as STTError {
             throw error
           } catch {
             try Task.checkCancellation()
@@ -292,7 +292,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       } catch {
         unload()
         if error is CancellationError { throw error }
-        throw GraniteError.stageFailed("preparation of \(stage)", error.localizedDescription)
+        throw STTError.stageFailed("preparation of \(stage)", error.localizedDescription)
       }
     }
 
@@ -308,9 +308,9 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       benchmarkEvent?("shape.\(names[0]).\(capacity).begin")
       defer { benchmarkEvent?("shape.\(names[0]).\(capacity).end") }
       let interval = signposter.beginInterval(
-        "Granite shape loading", id: signposter.makeSignpostID(),
+        "STT shape loading", id: signposter.makeSignpostID(),
         "\(pending[0], privacy: .public) capacity=\(capacity) assets=\(pending.count)")
-      defer { signposter.endInterval("Granite shape loading", interval) }
+      defer { signposter.endInterval("STT shape loading", interval) }
       for name in pending {
         try Task.checkCancellation()
         let entry = bundle.entrypoint(for: name, capacity: capacity)
@@ -323,12 +323,12 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
         func loadSelected() async throws -> InferenceFunction {
           let model = try await STTModelCache.load(contentsOf: url, options: options)
           guard let function = try model.loadFunction(named: entry) else {
-            throw GraniteError.missingOutput(key)
+            throw STTError.missingOutput(key)
           }
           return function
         }
         let begin = ProcessInfo.processInfo.systemUptime
-        do { functions[key] = try await loadSelected() } catch let error as GraniteError {
+        do { functions[key] = try await loadSelected() } catch let error as STTError {
           throw error
         } catch {
           try Task.checkCancellation()
@@ -340,7 +340,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
               detail: error.localizedDescription))
           try STTModelCache.deleteEntry(for: url, options: options)
           do { functions[key] = try await loadSelected() } catch {
-            throw GraniteError.stageFailed("loading " + key, error.localizedDescription)
+            throw STTError.stageFailed("loading " + key, error.localizedDescription)
           }
         }
       }
@@ -348,42 +348,42 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
 
     private func run(
       _ name: String, _ inputs: [String: NDArray], entry: String = "main", gpu: Bool = false
-    ) async throws -> [String: GraniteTileTensor] {
+    ) async throws -> [String: STTTileTensor] {
       try Task.checkCancellation()
       let interval = signposter.beginInterval(
-        "Granite tile", id: signposter.makeSignpostID(),
+        "STT tile", id: signposter.makeSignpostID(),
         "\(gpu ? "gpu/" : "", privacy: .public)\(name, privacy: .public)/\(entry, privacy: .public)"
       )
-      defer { signposter.endInterval("Granite tile", interval) }
+      defer { signposter.endInterval("STT tile", interval) }
       let key =
         splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
         ? name + "_" + entry + "/main" : name + "/" + entry
       guard let function = functions[(gpu ? "gpu/" : "") + key] else {
-        throw GraniteError.missingOutput(key)
+        throw STTError.missingOutput(key)
       }
       var result: InferenceFunction.Outputs
       do { result = try await function.run(inputs: inputs) } catch {
-        throw GraniteError.stageFailed(key, error.localizedDescription)
+        throw STTError.stageFailed(key, error.localizedDescription)
       }
       try Task.checkCancellation()
-      var outputs: [String: GraniteTileTensor] = [:]
+      var outputs: [String: STTTileTensor] = [:]
       for name in function.descriptor.outputNames {
         guard let value = result.remove(name)?.ndArray else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
-        outputs[name] = GraniteTileTensor(value)
+        outputs[name] = STTTileTensor(value)
       }
       return outputs
     }
 
-    public func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
-      guard !busy else { throw GraniteError.invalidBundle("a transcription is already running") }
+    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       busy = true
       defer { busy = false }
       try Task.checkCancellation()
-      guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw STTError.inputTooLong }
       guard pcm.count >= 320 else {
-        return GraniteTranscript(text: "", audioSeconds: Double(pcm.count) / 16_000)
+        return STTTranscript(text: "", audioSeconds: Double(pcm.count) / 16_000)
       }
       if loadedStage != .all { unload() }
       if !prepared { try await load() }
@@ -395,63 +395,63 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
 
     /// Stage boundaries contain only completed CPU-owned FP16 values and IDs.
     /// No AsyncValue or inference-function handle escapes into the disk spool.
-    func encodeChunk(pcm: [Float]) async throws -> GraniteEncodedChunk {
+    func encodeChunk(pcm: [Float]) async throws -> STTEncodedChunk {
       guard !busy, prepared, loadedStage == .acoustic else {
-        throw GraniteError.invalidBundle("acoustic stage must be prepared and idle")
+        throw STTError.invalidBundle("acoustic stage must be prepared and idle")
       }
-      guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw GraniteError.inputTooLong }
+      guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw STTError.inputTooLong }
       busy = true
       defer { busy = false }
       try Task.checkCancellation()
       if pcm.count < 320 {
-        return GraniteEncodedChunk(
-          audio: GraniteTileTensor(2048, 0), draft: [], sampleCount: pcm.count)
+        return STTEncodedChunk(
+          audio: STTTileTensor(2048, 0), draft: [], sampleCount: pcm.count)
       }
       return try await encodeForEditing(pcm)
     }
 
-    func editChunk(_ chunk: GraniteEncodedChunk) async throws -> GraniteTranscript {
+    func editChunk(_ chunk: STTEncodedChunk) async throws -> STTTranscript {
       guard !busy, prepared, loadedStage == .editor else {
-        throw GraniteError.invalidBundle("editor stage must be prepared and idle")
+        throw STTError.invalidBundle("editor stage must be prepared and idle")
       }
       busy = true
       defer { busy = false }
       try Task.checkCancellation()
       if chunk.sampleCount < 320 {
-        return GraniteTranscript(text: "", audioSeconds: Double(chunk.sampleCount) / 16000)
+        return STTTranscript(text: "", audioSeconds: Double(chunk.sampleCount) / 16000)
       }
       return try await finishEncoded(chunk)
     }
 
-    private func encodeForEditing(_ pcm: [Float]) async throws -> GraniteEncodedChunk {
+    private func encodeForEditing(_ pcm: [Float]) async throws -> STTEncodedChunk {
       var (multi, pooled, _) = try await encode(pcm)
       benchmarkEvent?("encoder.end")
       let ctc = try await head("ctc_head", pooled)
       benchmarkEvent?("ctc.end")
-      pooled = GraniteTileTensor(0, 0)
+      pooled = STTTileTensor(0, 0)
       let audioCount = multi.count / 5
-      let slots = GraniteCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
+      let slots = STTCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
       guard audioCount + slots.count <= bundle.editorPositions else {
-        throw GraniteError.editorCapacityExceeded(
+        throw STTError.editorCapacityExceeded(
           required: audioCount + slots.count, capacity: bundle.editorPositions)
       }
       let audio = try await project(multi)
       benchmarkEvent?("projector.end")
-      return GraniteEncodedChunk(audio: audio, draft: ctc, sampleCount: pcm.count)
+      return STTEncodedChunk(audio: audio, draft: ctc, sampleCount: pcm.count)
     }
 
-    private func finishEncoded(_ chunk: GraniteEncodedChunk) async throws -> GraniteTranscript {
+    private func finishEncoded(_ chunk: STTEncodedChunk) async throws -> STTTranscript {
       let audioCount = chunk.audio.count
-      let slots = GraniteCTC.editSlots(
+      let slots = STTCTC.editSlots(
         chunk.draft, blank: bundle.blank, minimum: bundle.minimumEditLength)
       guard audioCount + slots.count <= bundle.editorPositions else {
-        throw GraniteError.editorCapacityExceeded(
+        throw STTError.editorCapacityExceeded(
           required: audioCount + slots.count, capacity: bundle.editorPositions)
       }
       guard let embeddings else {
-        throw GraniteError.invalidBundle("input embeddings are not loaded")
+        throw STTError.invalidBundle("input embeddings are not loaded")
       }
-      var input = GraniteTileTensor(2048, audioCount + slots.count)
+      var input = STTTileTensor(2048, audioCount + slots.count)
       input.copy(chunk.audio, to: 0, count: audioCount)
       embeddings.withUnsafeBytes { raw in
         let table = raw.bindMemory(to: Float16.self)
@@ -465,32 +465,32 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       benchmarkEvent?("editor.end")
       let tokens = try await head("editor_head", output.tile(audioCount, slots.count))
       benchmarkEvent?("head.end")
-      return GraniteTranscript(
+      return STTTranscript(
         text: try decoder.decode(tokens), draft: try decoder.decode(chunk.draft), tokenIDs: tokens,
         audioSeconds: Double(chunk.sampleCount) / 16_000)
     }
 
-    func head(_ name: String, _ hidden: GraniteTileTensor) async throws -> [Int] {
+    func head(_ name: String, _ hidden: STTTileTensor) async throws -> [Int] {
       var ids: [Int] = []
       for left in stride(from: 0, to: hidden.count, by: 32) {
         let result = try await run(name, ["hidden": hidden.arrayTile(left, 32)])
-        let winners = try GraniteCTC.winners(
+        let winners = try STTCTC.winners(
           scores: result["scores"]!.values, indices: result["indices"]!.values,
           positions: 32, partitionSize: 2048, vocabularySize: 100352)
         ids.append(contentsOf: winners.prefix(min(32, hidden.count - left)))
       }
-      return GraniteCTC.collapse(ids, blank: 100257)
+      return STTCTC.collapse(ids, blank: 100257)
     }
 
     func encode(_ pcm: [Float]) async throws -> (
-      GraniteTileTensor, GraniteTileTensor, [String: Double]
+      STTTileTensor, STTTileTensor, [String: Double]
     ) {
       var phase = ProcessInfo.processInfo.systemUptime
-      let mel = try GraniteFeatures().extract(pcm)
+      let mel = try STTFeatures().extract(pcm)
       benchmarkEvent?("features.end")
       let frames = mel.count / 160
-      guard frames > 0 else { throw GraniteError.invalidBundle("empty audio") }
-      var hidden = GraniteTileTensor(160, frames)
+      guard frames > 0 else { throw STTError.invalidBundle("empty audio") }
+      var hidden = STTTileTensor(160, frames)
       for c in 0..<160 {
         for t in 0..<frames { hidden.values[c * frames + t] = Float16(mel[t * 160 + c]) }
       }
@@ -499,17 +499,17 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       if halo == 0 {
         // A whole-chunk graph has no artificial tile boundary, so it needs
         // no halo. It must never be repeated on disjoint acoustic pieces.
-        guard frames <= encoderWidth else { throw GraniteError.inputTooLong }
+        guard frames <= encoderWidth else { throw STTError.inputTooLong }
         let result = try await encodeWholeOnStream(hidden)
         stats["encoder"] = ProcessInfo.processInfo.systemUptime - phase
         return (result.0, result.1, stats)
       }
       let interior = encoderWidth - 2 * halo
-      var importance = GraniteTileTensor(1, frames)
-      var multi = GraniteTileTensor(4096, frames)
-      var pooled = GraniteTileTensor(1024, (frames + 3) / 4)
+      var importance = STTTileTensor(1, frames)
+      var multi = STTTileTensor(4096, frames)
+      var pooled = STTTileTensor(1024, (frames + 3) / 4)
       for layer in 0..<16 {
-        var next = GraniteTileTensor(1024, frames)
+        var next = STTTileTensor(1024, frames)
         let starts = Array(stride(from: 0, to: frames, by: interior))
         let gpuStarts =
           computePolicy != .ane && starts.count >= 2
@@ -542,21 +542,21 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       return (multi, pooled, stats)
     }
 
-    private func encodeWholeOnStream(_ initial: GraniteTileTensor) async throws -> (
-      GraniteTileTensor, GraniteTileTensor
+    private func encodeWholeOnStream(_ initial: STTTileTensor) async throws -> (
+      STTTileTensor, STTTileTensor
     ) {
       let encoderWidth =
         try benchmarkUsesMaximumEncoderShape
         ? self.encoderWidth
-        : GraniteModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
+        : STTModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
       try await selectShape(names: (0..<16).map { "encoder_\($0)" }, capacity: encoderWidth)
       encoderShapeCounts[encoderWidth, default: 0] += 1
       let interval = signposter.beginInterval(
-        "Granite encoder stream", id: signposter.makeSignpostID())
-      defer { signposter.endInterval("Granite encoder stream", interval) }
+        "STT encoder stream", id: signposter.makeSignpostID())
+      defer { signposter.endInterval("STT encoder stream", interval) }
       let stream = ComputeStream()
-      var valid = GraniteTileTensor(1, encoderWidth)
-      var mask = GraniteTileTensor(encoderWidth, 200)
+      var valid = STTTileTensor(1, encoderWidth)
+      var mask = STTTileTensor(encoderWidth, 200)
       for i in 0..<encoderWidth {
         valid.values[i] = i < initial.count ? 1 : 0
         if i >= initial.count { for j in 0..<200 { mask.values[i * 200 + j] = -40000 } }
@@ -565,7 +565,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       let maskValue = InferenceFunction.AsyncValue(
         mask.array(shape: [encoderWidth / 200, 200, 1, 200]))
       var hidden = InferenceFunction.AsyncValue(initial.arrayTile(0, encoderWidth))
-      var importance = InferenceFunction.AsyncValue(GraniteTileTensor(1, encoderWidth).array())
+      var importance = InferenceFunction.AsyncValue(STTTileTensor(1, encoderWidth).array())
       var captures: [InferenceFunction.AsyncValue] = []
       var lastOutputs: [String: InferenceFunction.AsyncValue] = [:]
       do {
@@ -573,17 +573,17 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
           try Task.checkCancellation()
           let name = "encoder_\(layer)"
           let key = name + "/" + bundle.entrypoint(for: name, capacity: encoderWidth)
-          guard let function = functions[key] else { throw GraniteError.missingOutput(key) }
+          guard let function = functions[key] else { throw STTError.missingOutput(key) }
           lastOutputs = try function.encode(
             inputs: [
               "hidden": hidden, "valid": validValue,
               "mask": maskValue, "importance": importance,
             ], to: stream)
-          guard let next = lastOutputs["output"] else { throw GraniteError.missingOutput(key) }
+          guard let next = lastOutputs["output"] else { throw STTError.missingOutput(key) }
           hidden = next
           if layer == 7 {
             guard let aux = lastOutputs["aux"] else {
-              throw GraniteError.missingOutput("encoder importance")
+              throw STTError.missingOutput("encoder importance")
             }
             importance = aux
           }
@@ -593,18 +593,18 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
             // Detach ready values from the completed producer chain,
             // retaining the hidden states required by the projector.
             guard let ready = try await hidden.ndArray else {
-              throw GraniteError.missingOutput("encoder queue boundary")
+              throw STTError.missingOutput("encoder queue boundary")
             }
             hidden = InferenceFunction.AsyncValue(ready)
             for i in captures.indices {
               guard let array = try await captures[i].ndArray else {
-                throw GraniteError.missingOutput("encoder capture boundary")
+                throw STTError.missingOutput("encoder capture boundary")
               }
               captures[i] = InferenceFunction.AsyncValue(array)
             }
             if layer >= 7 {
               guard let array = try await importance.ndArray else {
-                throw GraniteError.missingOutput("encoder importance boundary")
+                throw STTError.missingOutput("encoder importance boundary")
               }
               importance = InferenceFunction.AsyncValue(array)
             }
@@ -612,18 +612,18 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
           }
         }
         guard let pooledArray = try await lastOutputs["aux"]?.ndArray else {
-          throw GraniteError.missingOutput("encoder pooled")
+          throw STTError.missingOutput("encoder pooled")
         }
-        let pooled = GraniteTileTensor(pooledArray).tile(0, (initial.count + 3) / 4)
-        var multi = GraniteTileTensor(4096, initial.count)
+        let pooled = STTTileTensor(pooledArray).tile(0, (initial.count + 3) / 4)
+        var multi = STTTileTensor(4096, initial.count)
         for (i, capture) in captures.enumerated() {
           guard let array = try await capture.ndArray else {
-            throw GraniteError.missingOutput("encoder hidden state")
+            throw STTError.missingOutput("encoder hidden state")
           }
-          multi.copy(GraniteTileTensor(array), to: 0, count: initial.count, channelOffset: i * 1024)
+          multi.copy(STTTileTensor(array), to: 0, count: initial.count, channelOffset: i * 1024)
         }
         guard pooled.values.allSatisfy(\.isFinite), multi.values.allSatisfy(\.isFinite) else {
-          throw GraniteError.nonfiniteOutput
+          throw STTError.nonfiniteOutput
         }
         return (multi, pooled)
       } catch {
@@ -633,13 +633,13 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
     }
 
     private func encodeTiles(
-      layer: Int, hidden: GraniteTileTensor, importance: GraniteTileTensor,
+      layer: Int, hidden: STTTileTensor, importance: STTTileTensor,
       starts: [Int], gpu: Bool
-    ) async throws -> [(Int, [String: GraniteTileTensor])] {
-      var results: [(Int, [String: GraniteTileTensor])] = []
+    ) async throws -> [(Int, [String: STTTileTensor])] {
+      var results: [(Int, [String: STTTileTensor])] = []
       for left in starts {
-        var valid = GraniteTileTensor(1, encoderWidth)
-        var mask = GraniteTileTensor(encoderWidth, 200)
+        var valid = STTTileTensor(1, encoderWidth)
+        var mask = STTTileTensor(encoderWidth, 200)
         for i in 0..<encoderWidth {
           valid.values[i] = (0..<hidden.count).contains(left - halo + i) ? 1 : 0
           if valid.values[i] == 0 { for j in 0..<200 { mask.values[i * 200 + j] = -40000 } }
@@ -656,11 +656,11 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       return results
     }
 
-    func project(_ multi: GraniteTileTensor) async throws -> GraniteTileTensor {
+    func project(_ multi: STTTileTensor) async throws -> STTTileTensor {
       let frames = multi.count
-      var audio = GraniteTileTensor(2048, frames / 5)
+      var audio = STTTileTensor(2048, frames / 5)
       for left in stride(from: 0, to: frames, by: projectorWidth) {
-        var valid = GraniteTileTensor(1, projectorWidth)
+        var valid = STTTileTensor(1, projectorWidth)
         for i in 0..<projectorWidth where left + i < frames { valid.values[i] = 1 }
         let outputs = try await run(
           "projector", ["multi": multi.arrayTile(left, projectorWidth), "valid": valid.array()])
@@ -670,17 +670,17 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
       return audio
     }
 
-    func edit(_ initial: GraniteTileTensor) async throws -> (
-      GraniteTileTensor, [Double], [[String: Double]]
+    func edit(_ initial: STTTileTensor) async throws -> (
+      STTTileTensor, [Double], [[String: Double]]
     ) {
       let length = initial.count
       guard length <= bundle.editorPositions else {
-        throw GraniteError.editorCapacityExceeded(
+        throw STTError.editorCapacityExceeded(
           required: length, capacity: bundle.editorPositions)
       }
       var hidden = initial
-      var cosine = GraniteTileTensor(128, length)
-      var sine = GraniteTileTensor(128, length)
+      var cosine = STTTileTensor(128, length)
+      var sine = STTTileTensor(128, length)
       for c in 0..<128 {
         let frequency = pow(Float(10000), -Float(2 * (c % 64)) / 128)
         for t in 0..<length {
@@ -702,9 +702,9 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
         var attentionSeconds = 0.0
         var mergeSeconds = 0.0
         var finishSeconds = 0.0
-        var query = GraniteTileTensor(2048, length)
-        var key = GraniteTileTensor(512, length)
-        var value = GraniteTileTensor(512, length)
+        var query = STTTileTensor(2048, length)
+        var key = STTTileTensor(512, length)
+        var value = STTTileTensor(512, length)
         for left in stride(from: 0, to: length, by: queryWidth) {
           let outputs = try await run(
             "editor_\(layer)",
@@ -720,24 +720,24 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
         let projectSeconds = ProcessInfo.processInfo.systemUptime - start
         var keys: [[String: NDArray]] = []
         for left in stride(from: 0, to: length, by: keyWidth) {
-          var mask = GraniteTileTensor(keyWidth, 1)
+          var mask = STTTileTensor(keyWidth, 1)
           for i in min(keyWidth, length - left)..<keyWidth { mask.values[i] = -40000 }
           keys.append([
             "key": key.arrayTile(left, keyWidth), "value": value.arrayTile(left, keyWidth),
             "mask": mask.array(),
           ])
         }
-        var next = GraniteTileTensor(2048, length)
+        var next = STTTileTensor(2048, length)
         for left in stride(from: 0, to: length, by: queryWidth) {
           let queryArray = query.arrayTile(left, queryWidth)
-          var merger = GraniteAttentionMerger(width: queryWidth)
+          var merger = STTAttentionMerger(width: queryWidth)
           if computePolicy == .hybridAttention && keys.count >= 2 {
             var first = keys[0]
             first["query"] = queryArray
             let firstInputs = first
             let callStart = ProcessInfo.processInfo.systemUptime
             async let gpuOutput = run("attention", firstInputs, gpu: true)
-            var otherOutputs: [[String: GraniteTileTensor]] = []
+            var otherOutputs: [[String: STTTileTensor]] = []
             for var inputs in keys.dropFirst() {
               inputs["query"] = queryArray
               otherOutputs.append(try await run("attention", inputs))
@@ -765,8 +765,8 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
             }
           }
           let finishStart = ProcessInfo.processInfo.systemUptime
-          let attended = GraniteTileTensor(
-            GraniteFloatPacking.demote(merger.mean), 2048, queryWidth)
+          let attended = STTTileTensor(
+            STTFloatPacking.demote(merger.mean), 2048, queryWidth)
           let outputs = try await run(
             "editor_\(layer)",
             [
@@ -776,7 +776,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
           next.copy(outputs["output"]!, to: left, count: min(queryWidth, length - left))
           finishSeconds += ProcessInfo.processInfo.systemUptime - finishStart
         }
-        guard next.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        guard next.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         hidden = next
         times.append(ProcessInfo.processInfo.systemUptime - start)
         components.append([
@@ -789,32 +789,32 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
     }
 
     private func editOnStream(
-      _ initial: GraniteTileTensor, cosine: GraniteTileTensor,
-      sine: GraniteTileTensor
-    ) async throws -> (GraniteTileTensor, [Double], [[String: Double]]) {
+      _ initial: STTTileTensor, cosine: STTTileTensor,
+      sine: STTTileTensor
+    ) async throws -> (STTTileTensor, [Double], [[String: Double]]) {
       let width =
         bundle.specializedEditor
-        ? try GraniteModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets)
+        ? try STTModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets)
         : queryWidth
       try await selectShape(names: (0..<40).map { "editor_\($0)" }, capacity: width)
       editorShapeCounts[width, default: 0] += 1
       let start = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
-        "Granite editor stream", id: signposter.makeSignpostID(),
+        "STT editor stream", id: signposter.makeSignpostID(),
         "active=\(initial.count) capacity=\(width)")
-      defer { signposter.endInterval("Granite editor stream", interval) }
+      defer { signposter.endInterval("STT editor stream", interval) }
       let stream = ComputeStream()
       var hidden = InferenceFunction.AsyncValue(initial.arrayTile(0, width))
       let cos = InferenceFunction.AsyncValue(cosine.arrayTile(0, width))
       let sin = InferenceFunction.AsyncValue(sine.arrayTile(0, width))
-      var padding = GraniteTileTensor(width, 1)
+      var padding = STTTileTensor(width, 1)
       for i in initial.count..<width { padding.values[i] = -40000 }
       let mask = InferenceFunction.AsyncValue(padding.array())
       var lastOutputs: [InferenceFunction.AsyncValue] = []
       func enqueue(_ key: String, _ inputs: [String: InferenceFunction.AsyncValue]) throws
         -> [String: InferenceFunction.AsyncValue]
       {
-        guard let function = functions[key] else { throw GraniteError.missingOutput(key) }
+        guard let function = functions[key] else { throw STTError.missingOutput(key) }
         let outputs = try function.encode(inputs: inputs, to: stream)
         lastOutputs = Array(outputs.values)
         return outputs
@@ -825,9 +825,9 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
           let layerInterval =
             maximumEnqueuedEditorLayers == 1
             ? signposter.beginInterval(
-              "Granite tile", id: signposter.makeSignpostID(),
+              "STT tile", id: signposter.makeSignpostID(),
               "editor_\(layer, privacy: .public)/stream-layer") : nil
-          defer { if let layerInterval { signposter.endInterval("Granite tile", layerInterval) } }
+          defer { if let layerInterval { signposter.endInterval("STT tile", layerInterval) } }
           if fusedEditor {
             let name = "editor_\(layer)"
             let entry = name + "/" + bundle.entrypoint(for: name, capacity: width)
@@ -835,7 +835,7 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
               let next = try enqueue(
                 entry, ["hidden": hidden, "cos": cos, "sin": sin, "mask": mask])["output"]
             else {
-              throw GraniteError.missingOutput(entry)
+              throw STTError.missingOutput(entry)
             }
             hidden = next
           } else {
@@ -845,16 +845,16 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
               splitEditorAssets ? "editor_\(layer)_finish/main" : "editor_\(layer)/finish"
             let qkv = try enqueue(project, ["hidden": hidden, "cos": cos, "sin": sin])
             guard let q = qkv["query"], let k = qkv["key"], let v = qkv["value"] else {
-              throw GraniteError.missingOutput(project)
+              throw STTError.missingOutput(project)
             }
             let attention = try enqueue(
               "attention/main", ["query": q, "key": k, "value": v, "mask": mask])
             guard let attended = attention["output"] else {
-              throw GraniteError.missingOutput("attention/output")
+              throw STTError.missingOutput("attention/output")
             }
             guard
               let next = try enqueue(finish, ["hidden": hidden, "attended": attended])["output"]
-            else { throw GraniteError.missingOutput(finish) }
+            else { throw STTError.missingOutput(finish) }
             hidden = next
           }
           if (layer + 1) % maximumEnqueuedEditorLayers == 0
@@ -863,17 +863,17 @@ protocol GraniteStagedTranscribing: GraniteTranscribing {
             // Bound in-flight buffers, preserving the same tensor and
             // every attention position. No Swift element-array copy.
             guard let ready = try await hidden.ndArray else {
-              throw GraniteError.missingOutput("editor queue boundary")
+              throw STTError.missingOutput("editor queue boundary")
             }
             hidden = InferenceFunction.AsyncValue(ready)
             lastOutputs = [hidden]
           }
         }
         guard let array = try await hidden.ndArray else {
-          throw GraniteError.missingOutput("editor stream")
+          throw STTError.missingOutput("editor stream")
         }
-        let output = GraniteTileTensor(array).tile(0, initial.count)
-        guard output.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        let output = STTTileTensor(array).tile(0, initial.count)
+        guard output.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         try Task.checkCancellation()
         return (output, [ProcessInfo.processInfo.systemUptime - start], [])
       } catch {

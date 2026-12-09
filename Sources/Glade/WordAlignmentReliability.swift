@@ -20,7 +20,7 @@ struct STTUncertainWordAlignment: Error, LocalizedError, Sendable {
       zip(narrow, narrow.dropFirst()).allSatisfy({ $0.endSeconds <= $1.startSeconds }),
       zip(wide, wide.dropFirst()).allSatisfy({ $0.endSeconds <= $1.startSeconds })
     else {
-      throw GraniteError.invalidBundle("MFA acoustic searches returned inconsistent words")
+      throw STTError.invalidBundle("MFA acoustic searches returned inconsistent words")
     }
     // Ten 10ms frames is far beyond normal frame-level refinement. This is a
     // reliability check between acoustic searches, never a native-time clamp.

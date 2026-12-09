@@ -46,20 +46,20 @@ import Testing
   ] {
     var metadata = base
     metadata[key] = value
-    #expect(throws: GraniteError.self) { try bundle(metadata) }
+    #expect(throws: STTError.self) { try bundle(metadata) }
   }
   var missing = base
   missing.removeValue(forKey: "frame_cleaner")
-  #expect(throws: GraniteError.self) { try bundle(missing) }
+  #expect(throws: STTError.self) { try bundle(missing) }
   missing = base
   missing.removeValue(forKey: "transcription_style")
-  #expect(throws: GraniteError.self) { try bundle(missing) }
+  #expect(throws: STTError.self) { try bundle(missing) }
   var clean = base
   clean["transcription_style"] = "clean"
   #expect(try bundle(clean).transcriptionStyle == "clean")
   var other = base
   other["repository"] = "nvidia/parakeet-tdt-0.6b-v3"
-  #expect(throws: GraniteError.self) { try bundle(other) }
+  #expect(throws: STTError.self) { try bundle(other) }
 
   for style in [SpeechTranscriptionStyle.clean, .verbatim] {
     let catalog = try GladeModelCatalog.model("fluid-speech-pro-" + style.rawValue)
@@ -77,7 +77,7 @@ import Testing
     #expect(try catalog.speechModelNames(at: directory).contains("subsampling"))
     metadata["transcription_style"] = style == .clean ? "verbatim" : "clean"
     _ = try bundle(metadata)
-    #expect(throws: GraniteError.self) { try catalog.speechModelNames(at: directory) }
+    #expect(throws: STTError.self) { try catalog.speechModelNames(at: directory) }
   }
   #expect(
     try GladeModelCatalog.model("fluid-speech-pro-clean").speechStorageDirectory

@@ -4,12 +4,12 @@ import Testing
 
 @testable import Glade
 
-private actor StageFake: GraniteStagedTranscribing {
+private actor StageFake: STTStagedTranscribing {
   let supportsStagedTranscription = true
   let maximumAudioSeconds = 60.0, maximumChunkSeconds = 1.0
   let capacity: Int
   let failEditing: Bool
-  var stage: GraniteExecutionStage = .all
+  var stage: STTExecutionStage = .all
   var events: [String] = []
   var accepted: [[Float]] = []
   init(capacity: Int = 960_000, failEditing: Bool = false) {
@@ -17,7 +17,7 @@ private actor StageFake: GraniteStagedTranscribing {
     self.failEditing = failEditing
   }
   func prepare() { events.append("prepare.all") }
-  func prepare(stage: GraniteExecutionStage) {
+  func prepare(stage: STTExecutionStage) {
     self.stage = stage
     events.append("prepare.\(stage.rawValue)")
   }
@@ -25,25 +25,25 @@ private actor StageFake: GraniteStagedTranscribing {
     events.append("unload")
     stage = .all
   }
-  func transcribe(pcm: [Float]) -> GraniteTranscript {
+  func transcribe(pcm: [Float]) -> STTTranscript {
     events.append("interleaved")
     return .init(text: "interleaved", audioSeconds: Double(pcm.count) / 16000)
   }
-  func encodeChunk(pcm: [Float]) throws -> GraniteEncodedChunk {
+  func encodeChunk(pcm: [Float]) throws -> STTEncodedChunk {
     #expect(stage == .acoustic)
     guard pcm.count <= capacity else {
-      throw GraniteError.editorCapacityExceeded(required: pcm.count, capacity: capacity)
+      throw STTError.editorCapacityExceeded(required: pcm.count, capacity: capacity)
     }
     events.append("encode")
     accepted.append(pcm)
     return .init(
-      audio: GraniteTileTensor(2048, pcm.count < 320 ? 0 : 1), draft: [accepted.count],
+      audio: STTTileTensor(2048, pcm.count < 320 ? 0 : 1), draft: [accepted.count],
       sampleCount: pcm.count)
   }
-  func editChunk(_ chunk: GraniteEncodedChunk) throws -> GraniteTranscript {
+  func editChunk(_ chunk: STTEncodedChunk) throws -> STTTranscript {
     #expect(stage == .editor)
     events.append("edit")
-    if failEditing { throw GraniteError.nonfiniteOutput }
+    if failEditing { throw STTError.nonfiniteOutput }
     return .init(
       text: "chunk \(chunk.draft[0])", draft: "draft", tokenIDs: chunk.draft,
       audioSeconds: Double(chunk.sampleCount) / 16000)
@@ -120,7 +120,7 @@ func stagedRecordingUnloadsOnEditorOrCallbackFailure(callbackFailure: Bool) asyn
     if callbackFailure {
       #expect(error is CancellationError)
     } else {
-      #expect(error is GraniteError)
+      #expect(error is STTError)
     }
   }
   #expect(await runtime.events.last == "unload")

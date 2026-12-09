@@ -40,8 +40,8 @@ public protocol VoiceActivityDetecting: Sendable {
     private var function: InferenceFunction?
     private var pending: [Float] = []
     private var context = [Float](repeating: 0, count: 64)
-    private var hidden = GraniteTileTensor(128, 1)
-    private var cell = GraniteTileTensor(128, 1)
+    private var hidden = STTTileTensor(128, 1)
+    private var cell = STTTileTensor(128, 1)
     private var consumed: Int64 = 0
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "VAD")
@@ -74,7 +74,7 @@ public protocol VoiceActivityDetecting: Sendable {
         (1...64).contains(metadata.frames), metadata.samples_per_frame == 512,
         metadata.context == 64
       else {
-        throw GraniteError.invalidBundle("unsupported Silero VAD configuration")
+        throw STTError.invalidBundle("unsupported Silero VAD configuration")
       }
       self.directory = directory
       self.computePolicy = computePolicy
@@ -90,7 +90,7 @@ public protocol VoiceActivityDetecting: Sendable {
       func load() async throws -> InferenceFunction {
         let model = try await STTModelCache.load(contentsOf: url, options: options)
         guard let function = try model.loadFunction(named: "main") else {
-          throw GraniteError.missingOutput("Silero/main")
+          throw STTError.missingOutput("Silero/main")
         }
         return function
       }
@@ -105,8 +105,8 @@ public protocol VoiceActivityDetecting: Sendable {
       pending = []
       context = .init(repeating: 0, count: 64)
       consumed = 0
-      hidden = GraniteTileTensor(128, 1)
-      cell = GraniteTileTensor(128, 1)
+      hidden = STTTileTensor(128, 1)
+      cell = STTTileTensor(128, 1)
     }
     public func unload() {
       function = nil
@@ -115,7 +115,7 @@ public protocol VoiceActivityDetecting: Sendable {
 
     public func analyze(_ samples: [Float], final: Bool = false) async throws -> [SpeechProbability]
     {
-      guard !busy else { throw GraniteError.invalidBundle("VAD analysis is already running") }
+      guard !busy else { throw STTError.invalidBundle("VAD analysis is already running") }
       busy = true
       defer { busy = false }
       try await prepare()
@@ -136,7 +136,7 @@ public protocol VoiceActivityDetecting: Sendable {
         var view = audio.mutableView(as: Float16.self)
         view.copyElements(fromContentsOf: windows)
         let interval = signposter.beginInterval("Silero VAD", id: signposter.makeSignpostID())
-        let result: (GraniteTileTensor, GraniteTileTensor, GraniteTileTensor)
+        let result: (STTTileTensor, STTTileTensor, STTTileTensor)
         do {
           var output = try await function!.run(inputs: [
             "audio": audio, "h": hidden.array(), "c": cell.array(),
@@ -144,9 +144,9 @@ public protocol VoiceActivityDetecting: Sendable {
           guard let p = output.remove("probability")?.ndArray,
             let h = output.remove("next_h")?.ndArray, let c = output.remove("next_c")?.ndArray
           else {
-            throw GraniteError.missingOutput("Silero outputs")
+            throw STTError.missingOutput("Silero outputs")
           }
-          result = (GraniteTileTensor(p), GraniteTileTensor(h), GraniteTileTensor(c))
+          result = (STTTileTensor(p), STTTileTensor(h), STTTileTensor(c))
         } catch {
           signposter.endInterval("Silero VAD", interval)
           throw error
@@ -154,7 +154,7 @@ public protocol VoiceActivityDetecting: Sendable {
         signposter.endInterval("Silero VAD", interval)
         guard result.0.values.allSatisfy(\.isFinite), result.1.values.allSatisfy(\.isFinite),
           result.2.values.allSatisfy(\.isFinite)
-        else { throw GraniteError.nonfiniteOutput }
+        else { throw STTError.nonfiniteOutput }
         hidden = result.1
         cell = result.2
         for frame in 0..<((valid + 511) / 512) {
@@ -187,7 +187,7 @@ public struct STTSpeechActivity: Sendable {
     guard onset.isFinite, offset.isFinite, (0...1).contains(offset), offset <= onset,
       onset <= 1, hangoverSeconds.isFinite, (0...60).contains(hangoverSeconds)
     else {
-      throw GraniteError.invalidBundle("invalid speech activity thresholds")
+      throw STTError.invalidBundle("invalid speech activity thresholds")
     }
     self.onset = onset
     self.offset = offset

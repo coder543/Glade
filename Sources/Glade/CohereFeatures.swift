@@ -8,7 +8,7 @@ public struct CohereFeatures: Sendable {
   public init(directory: URL) throws { frontend = try ParakeetFeatures(directory: directory) }
   public func extract(_ pcm: [Float]) throws -> [Float] {
     guard pcm.count >= 320, pcm.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("Cohere requires at least 20 ms of finite audio")
+      throw STTError.invalidBundle("Cohere requires at least 20 ms of finite audio")
     }
     let noise = Self.normal(count: pcm.count)
     var audio = [Float](repeating: 0, count: pcm.count)

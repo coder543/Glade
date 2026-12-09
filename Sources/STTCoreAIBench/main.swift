@@ -40,10 +40,10 @@ func footprint() -> UInt64 {
     }
     if arguments.contains("--clear-cache") {
       guard let path = option("--model") else {
-        throw GraniteError.invalidBundle("missing --model")
+        throw STTError.invalidBundle("missing --model")
       }
-      let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: path))
-      for name in GraniteModelBundle.componentNames {
+      let bundle = try STTModelBundle(directory: URL(fileURLWithPath: path))
+      for name in STTModelBundle.componentNames {
         let url = bundle.directory.appendingPathComponent(name + ".aimodel")
         try STTModelCache.deleteEntries(for: url)
       }
@@ -62,21 +62,21 @@ func footprint() -> UInt64 {
       let buffer = AVAudioPCMBuffer(
         pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))
     else {
-      throw GraniteError.invalidBundle("benchmark requires nonempty mono 16 kHz audio")
+      throw STTError.invalidBundle("benchmark requires nonempty mono 16 kHz audio")
     }
     try file.read(into: buffer)
     guard let channel = buffer.floatChannelData?[0] else {
-      throw GraniteError.invalidBundle("unable to decode PCM")
+      throw STTError.invalidBundle("unable to decode PCM")
     }
     let pcm = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
     if let path = option("--features-output") {
-      let features = try GraniteFeatures().extract(pcm)
+      let features = try STTFeatures().extract(pcm)
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
       print("Wrote \(features.count) feature values")
       if option("--model") == nil { return }
     }
     guard let modelPath = option("--model") else {
-      throw GraniteError.invalidBundle("missing --model")
+      throw STTError.invalidBundle("missing --model")
     }
     let peak = Mutex<UInt64>(footprint())
     let sampler = Task.detached {
@@ -89,7 +89,7 @@ func footprint() -> UInt64 {
     defer { sampler.cancel() }
     let clock = ContinuousClock()
     let start = clock.now
-    let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: modelPath))
+    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: modelPath))
     let diagnosticDirectory = option("--diagnostics").map { URL(fileURLWithPath: $0) }
     if let diagnosticDirectory {
       try FileManager.default.createDirectory(
@@ -105,7 +105,7 @@ func footprint() -> UInt64 {
     } else {
       observer = nil
     }
-    let transcriber = try GraniteTranscriber(bundle: bundle, diagnosticOutput: observer)
+    let transcriber = try STTTranscriber(bundle: bundle, diagnosticOutput: observer)
     try await transcriber.prepare()
     let load = seconds(start.duration(to: clock.now))
     let loadPeak = peak.withLock { $0 }
@@ -130,7 +130,7 @@ func footprint() -> UInt64 {
     let report: [String: Any] = [
       "backend": "Core AI, prefer Neural Engine", "weight_precision": bundle.weightPrecision,
       "diagnostic_output_enabled": diagnosticDirectory != nil,
-      "activation_precision": bundle.activationPrecision, "revision": GraniteModelBundle.revision,
+      "activation_precision": bundle.activationPrecision, "revision": STTModelBundle.revision,
       "audio": audioPath, "audio_seconds": Double(pcm.count) / 16000,
       "load_seconds": load, "inference_seconds": times, "texts": texts,
       "specialization_cache_rebuilds": await transcriber.specializationCacheRebuilds,

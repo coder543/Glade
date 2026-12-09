@@ -34,7 +34,7 @@ struct NemotronCPUDecoder: Sendable {
     previous = blank
     self.maximumSymbols = maximumSymbols
     guard (1...14).contains(jointBatchSize) else {
-      throw GraniteError.invalidBundle("invalid Nemotron joint batch size")
+      throw STTError.invalidBundle("invalid Nemotron joint batch size")
     }
     self.jointBatchSize = jointBatchSize
     weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
@@ -47,7 +47,7 @@ struct NemotronCPUDecoder: Sendable {
     guard vocabulary.count == vocabularySize, (0..<vocabularySize).contains(blank),
       maximumSymbols > 0
     else {
-      throw GraniteError.invalidBundle("invalid Nemotron vocabulary")
+      throw STTError.invalidBundle("invalid Nemotron vocabulary")
     }
     let counts = [
       "embedding_gates": vocabularySize * 2560, "hh0": 2560 * 640, "ih1": 2560 * 640,
@@ -58,7 +58,7 @@ struct NemotronCPUDecoder: Sendable {
       guard let tensor = layout[name], tensor.count == count,
         tensor.offset >= 0, tensor.offset <= weights.count - count
       else {
-        throw GraniteError.invalidBundle("invalid Nemotron decoder tensor \(name)")
+        throw STTError.invalidBundle("invalid Nemotron decoder tensor \(name)")
       }
     }
   }
@@ -83,7 +83,7 @@ struct NemotronCPUDecoder: Sendable {
 
   mutating func decode(_ encoded: [Float], frames: Int = 14) throws {
     guard encoded.count == 640 * frames, encoded.allSatisfy(\.isFinite) else {
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
     var joint = [Float](repeating: 0, count: 640)
     var tanhCell = joint

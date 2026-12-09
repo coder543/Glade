@@ -33,7 +33,7 @@ struct NemotronDiarizationCache: Sendable {
       total >= oldCache + oldFIFO + chunkFrames, logits.count == total * 8 * 8,
       input.allSatisfy(\.isFinite), logits.allSatisfy(\.isFinite)
     else {
-      throw GraniteError.invalidBundle("invalid diarization cache update")
+      throw STTError.invalidBundle("invalid diarization cache update")
     }
     var pooled = [Float](repeating: 0, count: total * 8)
     for frame in 0..<total {

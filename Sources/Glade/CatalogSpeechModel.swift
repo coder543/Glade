@@ -109,14 +109,14 @@ extension ToolModel {
 
   public func speechModelNames(at directory: URL) throws -> [String] {
     switch family {
-    case .granite: return try GraniteModelBundle(directory: directory).modelNames
+    case .granite: return try STTModelBundle(directory: directory).modelNames
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).modelNames
     case .qwenASR: return try QwenASRModelBundle(directory: directory).modelNames
     case .cohere: return try cohereBundle(at: directory).modelNames
     case .hybrid:
       let bundle = try ParakeetHybridModelBundle(directory: directory)
       guard bundle.profile == profile else {
-        throw GraniteError.invalidBundle("Unexpected speech model profile")
+        throw STTError.invalidBundle("Unexpected speech model profile")
       }
       return bundle.modelNames
     case .parakeet:
@@ -126,22 +126,22 @@ extension ToolModel {
         transcriptionStyle == nil || bundle.transcriptionStyle == transcriptionStyle?.rawValue,
         id != "parakeet-ultra"
           || (bundle.nativeVAD != nil && bundle.runtimePolicy?.chunkPolicy == "learned")
-      else { throw GraniteError.invalidBundle("Unexpected speech model identity or profile") }
+      else { throw STTError.invalidBundle("Unexpected speech model identity or profile") }
       return bundle.modelNames
     case .nemotron:
       let bundle = try NemotronModelBundle(directory: directory)
       guard bundle.repository == speechSourceRepository, bundle.usesANEDecoder else {
-        throw GraniteError.invalidBundle("Unexpected streaming speech model")
+        throw STTError.invalidBundle("Unexpected streaming speech model")
       }
       return bundle.modelNames
-    default: throw GraniteError.invalidBundle("This catalog entry is not a Core AI speech model")
+    default: throw STTError.invalidBundle("This catalog entry is not a Core AI speech model")
     }
   }
 
   private func cohereBundle(at directory: URL) throws -> CohereModelBundle {
     let bundle = try CohereModelBundle(directory: directory)
     guard bundle.sourceRepository == speechSourceRepository else {
-      throw GraniteError.invalidBundle("Unexpected Cohere speech model")
+      throw STTError.invalidBundle("Unexpected Cohere speech model")
     }
     return bundle
   }
@@ -149,7 +149,7 @@ extension ToolModel {
   public func speechModelFiles(at directory: URL) throws -> [String] {
     let cohere = family == .cohere ? try cohereBundle(at: directory) : nil
     let names = try cohere?.modelNames ?? speechModelNames(at: directory)
-    if family == .granite { return try GraniteModelBundle(directory: directory).modelFiles }
+    if family == .granite { return try STTModelBundle(directory: directory).modelFiles }
     if family == .nemotron { return try NemotronModelBundle(directory: directory).modelFiles }
     let hostTiming =
       cohere?.usesHostTimestampProjection == true ? CohereModelBundle.hostTimestampFiles : []
@@ -162,16 +162,16 @@ extension ToolModel {
 
   public func makeSpeechTranscriber(
     at directory: URL, language: String, style: SpeechTranscriptionStyle? = nil
-  ) throws -> any GraniteTranscribing {
+  ) throws -> any STTTranscribing {
     guard
       supports(Locale(identifier: language))
         || (supportsCohereTranscriptionModes && language == "auto")
     else {
-      throw GraniteError.invalidBundle("Unsupported speech language")
+      throw STTError.invalidBundle("Unsupported speech language")
     }
     _ = try speechModelNames(at: directory)
     switch family {
-    case .granite: return try GraniteModelBundle(directory: directory).makeTranscriber()
+    case .granite: return try STTModelBundle(directory: directory).makeTranscriber()
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).makeTranscriber()
     case .cohere:
       return try CohereModelBundle(directory: directory).makeTranscriber(
@@ -182,7 +182,7 @@ extension ToolModel {
     case .hybrid:
       return try ParakeetHybridModelBundle(directory: directory).makeTranscriber(mode: .tdt)
     case .parakeet: return try ParakeetModelBundle(directory: directory).makeTranscriber()
-    default: throw GraniteError.invalidBundle("This model requires a streaming speech session")
+    default: throw STTError.invalidBundle("This model requires a streaming speech session")
     }
   }
 

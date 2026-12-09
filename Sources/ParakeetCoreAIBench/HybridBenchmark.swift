@@ -23,14 +23,14 @@ enum HybridBenchmark {
       let batch = Int(option("--batch") ?? (placement == .cpu ? "32" : "128")),
       (1...(placement == .cpu ? 32 : 128)).contains(batch),
       let count = Int(option("--runs") ?? "3"), count > 0
-    else { throw GraniteError.invalidBundle("invalid hybrid benchmark options") }
+    else { throw STTError.invalidBundle("invalid hybrid benchmark options") }
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
     var samples: [Float] = []
     while let next = try reader.read() { samples += next }
     let size = Int((chunkSeconds * 16000).rounded())
     let offsets = Array(stride(from: 0, to: samples.count, by: size))
     let chunks = offsets.map { Array(samples[$0..<min(samples.count, $0 + size)]) }
-    guard !chunks.isEmpty else { throw GraniteError.invalidBundle("empty benchmark audio") }
+    guard !chunks.isEmpty else { throw STTError.invalidBundle("empty benchmark audio") }
     if args.contains("--respecialize") {
       for name in bundle.modelNames {
         try STTModelCache.deleteEntries(
@@ -54,7 +54,7 @@ enum HybridBenchmark {
     let observer: (@Sendable (String, [Float]) throws -> Void)?
     if diagnostics != nil || args.contains("--validate-intermediates") {
       observer = { name, values in
-        guard values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         if let diagnostics {
           try values.withUnsafeBytes {
             try Data($0).write(to: diagnostics.appendingPathComponent(name + ".f32"))
@@ -89,7 +89,7 @@ enum HybridBenchmark {
       profile.withLock { $0 = [:] }
       peak.withLock { $0 = MemoryMetrics.snapshot() }
       let start = ProcessInfo.processInfo.systemUptime
-      var results: [GraniteTranscript] = []
+      var results: [STTTranscript] = []
       for offset in stride(from: 0, to: chunks.count, by: batch) {
         results += try await runtime.transcribeBatch(
           pcm: Array(chunks[offset..<min(chunks.count, offset + batch)]))
@@ -98,7 +98,7 @@ enum HybridBenchmark {
       let tokens = results.map(\.tokenIDs)
       if let first, tokens != first {
         let changed = tokens.indices.filter { tokens[$0] != first[$0] }
-        throw GraniteError.invalidBundle("unstable hybrid output at chunks \(changed)")
+        throw STTError.invalidBundle("unstable hybrid output at chunks \(changed)")
       }
       first = tokens
       let differences = tokens.indices.filter { tokens[$0] != expected[$0] }
