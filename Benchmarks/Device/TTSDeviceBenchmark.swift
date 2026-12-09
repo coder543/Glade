@@ -324,7 +324,8 @@
         if family == "mossNano" {
           backend = .mossNano(
             try MOSSNanoSynthesizer(
-              bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: referenceCodes,
+              bundle: MOSSNanoModelBundle(directory: directory),
+              voiceConditioning: try MOSSNanoVoiceConditioning(codes: referenceCodes),
               computePolicy: codecCompute,
               timing: stage))
         } else {
@@ -337,7 +338,7 @@
               maximumBatchSize: batch,
               maximumKVCacheBytes: (Int(DeviceBenchmark.option("--tts-kv-mib") ?? "256") ?? 256)
                 * 1024 * 1024,
-              referenceCodes: referenceCodes,
+              voiceConditioning: try MOSSLocalVoiceConditioning(codes: referenceCodes),
               weightResidency: memory == "phased" ? .releaseForCodec : .resident,
               codecComputePolicy: codecCompute))
         }

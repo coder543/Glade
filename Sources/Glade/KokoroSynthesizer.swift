@@ -72,7 +72,7 @@ import Foundation
         seeds: phonemes.indices.map { seed &+ UInt64($0) })
     }
 
-    package func synthesizeBatch(
+    public func synthesizeBatch(
       phonemes: [String], voice: String, speed: Float,
       seeds: [UInt64]
     ) async throws -> [KokoroSynthesis] {

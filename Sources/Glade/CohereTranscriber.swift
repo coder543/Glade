@@ -290,7 +290,7 @@
       return words
     }
 
-    public func encode(pcm: [Float]) async throws -> CohereEncodedChunk {
+    package func encode(pcm: [Float]) async throws -> CohereEncodedChunk {
       try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepare()
@@ -300,7 +300,7 @@
         timing: timing, signposter: signposter)
     }
 
-    public func decode(chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
+    package func decode(chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
       try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       return try await decodeChunks(chunks)

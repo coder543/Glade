@@ -28,6 +28,28 @@ public struct STTTranscript: Sendable {
   }
 }
 
+/// Mono 16 kHz Float PCM with the format contract in the type:
+/// construction rejects non-finite samples, so a value of this type
+/// cannot silently be wrong-rate audio (the bare `[Float]` entry
+/// points still exist for hot paths that already validated upstream).
+public struct STTMono16kPCM: Sendable {
+  public let samples: [Float]
+  public init(samples: [Float]) throws {
+    guard samples.allSatisfy(\.isFinite) else {
+      throw STTError.invalidInput("non-finite PCM samples")
+    }
+    self.samples = samples
+  }
+  public var count: Int { samples.count }
+  public var durationSeconds: Double { Double(samples.count) / 16_000 }
+}
+
+extension STTTranscribing {
+  public func transcribe(pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+    try await transcribe(pcm: pcm16k.samples)
+  }
+}
+
 /// One offline speech recognizer runtime. `transcribe(pcm:)` takes mono
 /// 16 kHz Float PCM bounded by `maximumAudioSeconds`; shipped bundles
 /// reject a second concurrent call with `STTError.busy`. `prepare()` is

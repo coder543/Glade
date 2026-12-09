@@ -63,7 +63,8 @@ import os
     }
     let profile = Profile()
     let backend = try MOSSNanoSynthesizer(
-      bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: reference,
+      bundle: MOSSNanoModelBundle(directory: directory),
+      voiceConditioning: try MOSSNanoVoiceConditioning(codes: reference),
       computePolicy: policy,
       timing: { name, seconds in
         profile.record(name, seconds)

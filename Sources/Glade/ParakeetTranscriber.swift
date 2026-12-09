@@ -45,25 +45,34 @@
 
     public init(
       bundle: ParakeetModelBundle,
-      decoderPlacement: ParakeetDecoderPlacement = .cpu,
-      decoderOptions: ParakeetDecoderOptions = [],
-      encoderConcurrency: Int = 1,
+      decoderPlacement: ParakeetDecoderPlacement? = nil,
+      decoderOptions: ParakeetDecoderOptions? = nil,
+      encoderConcurrency: Int? = nil,
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
       self.bundle = bundle
-      guard (1...4).contains(encoderConcurrency) else {
+      let resolvedConcurrency = encoderConcurrency ?? bundle.runtimePolicy?.encoderConcurrency ?? 1
+      guard (1...4).contains(resolvedConcurrency) else {
         throw STTError.invalidInput("encoder concurrency must be 1...4")
       }
-      self.encoderConcurrency = encoderConcurrency
+      self.encoderConcurrency = resolvedConcurrency
       features = try ParakeetFeatures(directory: bundle.directory)
       decoder = try ParakeetCPUDecoder(directory: bundle.directory, storage: bundle.decoderStorage)
       guard decoder.vocabularySize == bundle.vocabularySize else {
         throw STTError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
       }
-      self.decoderPlacement = decoderPlacement
-      self.decoderOptions = decoderOptions
+      self.decoderPlacement =
+        decoderPlacement ?? (bundle.runtimePolicy?.decoder == "ane" ? .ane : .cpu)
+      self.decoderOptions =
+        decoderOptions
+        ?? {
+          var options: ParakeetDecoderOptions = []
+          if bundle.runtimePolicy?.decoderReuseOutputs == true { options.insert(.reuseOutputs) }
+          if bundle.runtimePolicy?.decoderCacheFeatures == true { options.insert(.cachedFeatures) }
+          return options
+        }()
       progress = preparationProgress
       timing = stageTiming
       diagnostic = diagnosticOutput

@@ -26,6 +26,14 @@ public protocol VoiceActivityDetecting: Sendable {
   func analyze(_ samples: [Float], final: Bool) async throws -> [SpeechProbability]
 }
 
+extension VoiceActivityDetecting {
+  public func analyze(_ pcm16k: STTMono16kPCM, final: Bool = false) async throws
+    -> [SpeechProbability]
+  {
+    try await analyze(pcm16k.samples, final: final)
+  }
+}
+
 /// Pinned Silero 16-kHz VAD, with persistent LSTM state and 64-sample context.
 /// Independent convolutions are batched; recurrent updates retain frame order.
 #if canImport(CoreAI)

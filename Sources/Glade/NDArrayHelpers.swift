@@ -3,7 +3,7 @@
   import Foundation
 
   extension NDArray {
-    /// Shared Float16 writer (was copy-pasted into nine synthesizer/transcriber types).
+    /// Shared Float16 writer (was copy-pasted into eight synthesizer/transcriber types).
     package static func float16Array(_ values: [Float16], shape: [Int]) -> NDArray {
       var array = NDArray(shape: shape, scalarType: .float16)
       var view = array.mutableView(as: Float16.self)
@@ -12,8 +12,8 @@
     }
 
     /// Shared Float16 reader in logical row-major order for any rank.
-    /// Throws instead of trapping when shape/stride ranks disagree,
-    /// which the previous rank-4-only loops did with subscript traps.
+    /// Non-rank-4 tensors flatten row-major (the previous rank-4-only
+    /// loops trapped); shape/stride rank disagreement throws.
     package func float16Values() throws -> [Float] {
       let shape = self.shape
       let strides = self.strides

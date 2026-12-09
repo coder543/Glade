@@ -32,6 +32,19 @@ public struct MOSSLocalModelBundle: Sendable {
 
 /// Native Swift GPU generation and Core AI stereo waveform decoding.
 /// The encoded reference belongs to this model's v2 codec, not the older MOSS codec.
+/// Validated v2-codec reference codes (12 codebooks). Construction is
+/// the only supported way to build conditioning for the synthesizer;
+/// raw code arrays are no longer accepted at the public boundary.
+public struct MOSSLocalVoiceConditioning: Sendable {
+  public let codes: [Int32]
+  public init(codes: [Int32]) throws {
+    guard codes.count.isMultiple(of: 12), codes.count <= 12 * 7500,
+      codes.allSatisfy({ (0..<1024).contains($0) })
+    else { throw TTSError.invalidRequest("Invalid Local reference codes") }
+    self.codes = codes
+  }
+}
+
 public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   TTSIncrementalUnitBackend, TTSAlignmentValidating, TTSGenerationReporting
 {
@@ -57,20 +70,19 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   public init(
     bundle: MOSSLocalModelBundle, maximumBatchSize: Int? = nil,
     maximumKVCacheBytes: Int = 1024 * 1024 * 1024, budget: MOSSGenerationBudget = .standard,
-    referenceCodes: [Int32] = [], weightResidency: MOSSWeightResidency = .releaseForCodec,
+    voiceConditioning: MOSSLocalVoiceConditioning? = nil,
+    weightResidency: MOSSWeightResidency = .releaseForCodec,
     minimumPhaseFrames: Int = 128, codecComputePolicy: MOSSCodecComputePolicy? = nil
   ) throws {
     let maximumBatchSize = maximumBatchSize ?? 2
     guard (1...16).contains(maximumBatchSize), maximumKVCacheBytes > 0,
-      referenceCodes.count.isMultiple(of: 12), referenceCodes.count <= 12 * 7500,
-      referenceCodes.allSatisfy({ (0..<1024).contains($0) }),
       (1...5000).contains(minimumPhaseFrames)
     else { throw TTSError.invalidRequest("Invalid Local synthesis configuration") }
     self.bundle = bundle
     self.maximumBatchSize = maximumBatchSize
     self.budget = budget
     self.maximumKVCacheBytes = maximumKVCacheBytes
-    self.referenceCodes = referenceCodes
+    self.referenceCodes = voiceConditioning?.codes ?? []
     self.weightResidency = weightResidency
     self.minimumPhaseFrames = minimumPhaseFrames
     processor = try MOSSLocalTextProcessor(

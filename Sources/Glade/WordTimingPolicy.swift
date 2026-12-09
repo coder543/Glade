@@ -38,6 +38,12 @@ public protocol STTForcedAligning: Sendable {
 extension STTForcedAligning {
   public func isLanguageQualified(_ language: String) async -> Bool { true }
   public var maximumAudioSeconds: Double { get async { .infinity } }
+
+  public func wordTimings(
+    pcm16k: STTMono16kPCM, transcript: String, language: String
+  ) async throws -> [STTWordTiming] {
+    try await wordTimings(pcm: pcm16k.samples, transcript: transcript, language: language)
+  }
 }
 
 /// Lazy construction avoids loading alignment weights for text-only or native-timing requests.

@@ -308,7 +308,8 @@ public enum TTSRuntime {
         let codec = directory.appending(path: "codec")
         let codes = try await frameCodes(reference, codec: codec, family: family)
         return try MOSSNanoSynthesizer(
-          bundle: MOSSNanoModelBundle(directory: directory), referenceCodes: codes,
+          bundle: MOSSNanoModelBundle(directory: directory),
+          voiceConditioning: try MOSSNanoVoiceConditioning(codes: codes),
           computePolicy: options.device == .gpu ? .gpu : options.device == .cpu ? .cpu : nil)
       case .mossLocal:
         guard options.device != .cpu else {
@@ -321,7 +322,7 @@ public enum TTSRuntime {
             languageDirectory: directory.appending(path: "language"), codecDirectory: codec),
           maximumBatchSize: options.benchmarkBatchSize,
           maximumKVCacheBytes: options.maximumKVCacheBytes,
-          referenceCodes: codes,
+          voiceConditioning: try MOSSLocalVoiceConditioning(codes: codes),
           weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
           codecComputePolicy: options.device == .gpu ? .gpu : nil)
       default: throw GladeCatalogError.invalid("This model does not synthesize speech")

@@ -320,16 +320,23 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
           .resolvingSymlinksInPath()
         let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
         let begin = ProcessInfo.processInfo.systemUptime
-        let loaded = try await CoreAIModelAsset.loadFunctions(
-          asset: url, options: options, names: [entry],
-          onRetry: { detail in
-            await preparationProgress?(
-              .init(
-                asset: name, completedAssets: 0, totalAssets: pending.count,
-                functionCount: 1, phase: .retrying,
-                seconds: ProcessInfo.processInfo.systemUptime - begin,
-                detail: detail))
-          })
+        let loaded: [String: InferenceFunction]
+        do {
+          loaded = try await CoreAIModelAsset.loadFunctions(
+            asset: url, options: options, names: [entry],
+            onRetry: { detail in
+              await preparationProgress?(
+                .init(
+                  asset: name, completedAssets: 0, totalAssets: pending.count,
+                  functionCount: 1, phase: .retrying,
+                  seconds: ProcessInfo.processInfo.systemUptime - begin,
+                  detail: detail))
+            })
+        } catch let error as STTError {
+          throw error
+        } catch {
+          throw STTError.stageFailed("loading " + key, error.localizedDescription)
+        }
         guard let function = loaded[entry] else {
           throw STTError.missingOutput(key)
         }

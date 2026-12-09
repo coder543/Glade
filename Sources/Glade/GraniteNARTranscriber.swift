@@ -100,9 +100,11 @@ extension GraniteNARModelBundle {
       // stage once through the public cache API.
       let loadStart = ProcessInfo.processInfo.systemUptime
       let preparationProgress = self.preparationProgress
-      let loaded = try await CoreAIModelAsset.loadFunctions(
-        asset: url, options: options, names: [entrypoint],
-        onRetry: { detail in
+      let loaded: [String: InferenceFunction]
+      do {
+        loaded = try await CoreAIModelAsset.loadFunctions(
+          asset: url, options: options, names: [entrypoint],
+          onRetry: { detail in
           await self.noteSpecializationRebuild()
           await preparationProgress?(
             .init(
@@ -110,7 +112,12 @@ extension GraniteNARModelBundle {
               totalAssets: bundle.modelNames.count, functionCount: 1, phase: .retrying,
               seconds: ProcessInfo.processInfo.systemUptime - loadStart,
               detail: detail))
-        })
+          })
+      } catch let error as STTError {
+        throw error
+      } catch {
+        throw STTError.stageFailed("preparation of \(key)", error.localizedDescription)
+      }
       guard let function = loaded[entrypoint] else {
         throw STTError.missingOutput(key)
       }

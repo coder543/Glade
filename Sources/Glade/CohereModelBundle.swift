@@ -295,7 +295,7 @@ public struct CohereModelBundle: Sendable {
 
 /// Channels-first projected features. Enables encoding and decoding in separate
 /// phases without storing audio-sized intermediate states or dropping context.
-public struct CohereEncodedChunk: Sendable {
+package struct CohereEncodedChunk: Sendable {
   private let floatStorage: [Float]?
   let halfStorage: [Float16]?
   public var values: [Float] {

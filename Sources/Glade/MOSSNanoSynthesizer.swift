@@ -6,7 +6,19 @@ import Foundation
   import os
 
   /// Native Nano global/local autoregression with a causal stereo codec.
-  public actor MOSSNanoSynthesizer: TTSSynthesizing, TTSGenerationReporting {
+  /// Validated Nano-codec reference codes (16 codebooks). The
+/// bundle-relative count limit is enforced by the synthesizer.
+public struct MOSSNanoVoiceConditioning: Sendable {
+  public let codes: [Int32]
+  public init(codes: [Int32]) throws {
+    guard codes.count.isMultiple(of: 16), codes.allSatisfy({ (0..<1024).contains($0) }) else {
+      throw TTSError.invalidRequest("Invalid Nano reference codes")
+    }
+    self.codes = codes
+  }
+}
+
+public actor MOSSNanoSynthesizer: TTSSynthesizing, TTSGenerationReporting {
     public private(set) var generationStatistics = TTSGenerationStatistics()
     private struct Cache {
       var keys, values: NDArray
@@ -24,13 +36,12 @@ import Foundation
     private let signposter = OSSignposter(subsystem: "Glade", category: "MOSSNano")
 
     public init(
-      bundle: MOSSNanoModelBundle, referenceCodes: [Int32] = [],
+      bundle: MOSSNanoModelBundle, voiceConditioning: MOSSNanoVoiceConditioning? = nil,
       computePolicy: MOSSCodecComputePolicy? = nil,
       timing: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
-      guard referenceCodes.count.isMultiple(of: 16),
-        referenceCodes.count <= bundle.metadata.maximum_reference_frames * 16,
-        referenceCodes.allSatisfy({ (0..<1024).contains($0) })
+      let referenceCodes = voiceConditioning?.codes ?? []
+      guard referenceCodes.count <= bundle.metadata.maximum_reference_frames * 16
       else { throw TTSError.invalidRequest("Invalid or oversized Nano voice reference") }
       self.bundle = bundle
       reference = referenceCodes

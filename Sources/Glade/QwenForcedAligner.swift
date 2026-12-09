@@ -54,7 +54,7 @@
       functions.removeAll()
     }
 
-    public func setDiagnosticOutput(_ output: (@Sendable (String, [Float]) throws -> Void)?) throws
+    package func setDiagnosticOutput(_ output: (@Sendable (String, [Float]) throws -> Void)?) throws
     {
       guard !busy else { throw STTError.busy }
       diagnostic = output
