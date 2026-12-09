@@ -201,6 +201,13 @@ warm medians after preparation and warmup.
 | Bark 3.0 Plus, quiet cuts ≤60s | — | 2.347 s | 466.8× |
 | Bark 3.0 Pro, quiet cuts ≤60s | — | 2.581 s | 424.4× |
 | Qwen3-ASR 1.7B, 30s | — | 27.655 s | 39.6× |
+| Cohere Transcribe, quiet cuts ≤35s | 0.231 s | 7.711 s | 142.0× |
+| Parakeet Ultra, native VAD cuts ≤30s | 0.165 s | 2.025 s | 540.8× |
+| Parakeet V2 fast, 15s | 0.135 s | 1.494 s | 733.3× |
+| Parakeet V3 fast, 15s | 0.124 s | 1.501 s | 729.8× |
+| Granite 5.0 TurboCTC, multilingual | 0.073 s | 1.471 s | 744.6× |
+| Parakeet 110M TDT, 15s | 0.051 s | 0.674 s | 1,624.8× |
+| Parakeet 110M CTC, 15s | 0.021 s | 0.507 s | 2,162.5× |
 
 Cohere single-lane full results are 195.3× (Nano) and 84.4× (full); see the
 [Cohere 2.0 qualification](../Models/CohereV2/README.md). Fluid passes ran at
@@ -208,7 +215,52 @@ nominal (verbatim) and fair (clean) thermal state through the recording API,
 which includes WAV conversion and chunk planning. Bark phone timing likewise
 includes WAV reading/conversion and planning; its Mac timings exclude them.
 Qwen phone timing includes bounded reading, chunking, features, inference,
-and output delivery. Remaining models have not yet been measured on the Duo.
+and output delivery. The additional rows above were measured December 8,
+2026, on iOS 27.3 (24C65) with the same harness and scope; raw reports are
+filed beside the per-model benchmarks (`device-duo-*-2026-12-08.json`).
+Granite 4.1 NAR and Phonon-2 have not yet been measured on the Duo.
+
+## Upstream Open ASR Leaderboard reference
+
+Many Glade bundles convert upstream checkpoints that have been scored on
+Hugging Face's [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard)
+(English short-form tab, snapshot v1.18.1, December 7–8, 2026). The table
+below is a quick accuracy reference for those upstream models. **These are
+not measurements of Glade bundles**: the leaderboard runs reference
+implementations (mostly GPU/floating-point), while Glade ships quantized
+Core AI/Core ML conversions with its own chunking, precision, and
+clean/verbatim policies, which can shift WER in either direction. English
+short-form sets only; multilingual and long-form results live on separate
+leaderboard tabs. `Avg (7)` averages the seven public sets in the results
+CSV; `Avg (9)` adds the leaderboard's two private aggregates (scripted and
+conversational) where published.
+
+| Glade bundle | Upstream leaderboard entry | Avg (7) WER % | Avg (9) WER % |
+| --- | --- | ---: | ---: |
+| Cohere Transcribe 2.0 | `CohereLabs/cohere-transcribe-2.0` | 4.39 | 4.97 |
+| Cohere Transcribe 2.0 Nano | `CohereLabs/cohere-transcribe-2.0-nano` | 5.22 | 5.77 |
+| Fluid Speech Pro | `FluidVoice-Labs/fluid-speech-pro` | 5.43 | 6.06 |
+| Qwen3-ASR 1.7B | `Qwen/Qwen3-ASR-1.7B-hf` | 5.75 | 6.15 |
+| Parakeet Ultra | `moondream/parakeet-ultra` | 6.05 | 6.56 |
+| Cohere Transcribe | `CohereLabs/cohere-transcribe-03-2026` | 6.26 | 6.72 |
+| Parakeet TDT V2 | `nvidia/parakeet-tdt-0.6b-v2` | 6.43 | 6.93 |
+| Granite Speech 4.1 2B NAR | `ibm-granite/granite-speech-4.1-2b-nar` | 6.45 | 7.16 |
+| Parakeet TDT V3 | `nvidia/parakeet-tdt-0.6b-v3` | 6.51 | 7.04 |
+| Parakeet TDT–CTC 110M | `nvidia/parakeet-tdt_ctc-110m` | 6.61† | — |
+| Granite 5.0 TurboCTC | `ibm-granite/granite-speech-5.0-470m-turboctc` | 6.84 | 7.41 |
+| Nemotron English streaming | `nvidia/nemotron-speech-streaming-en-0.6b` | 6.89 | 7.47 |
+| Phonon-2 | `FermionResearch/Phonon-2` | 7.23 | — |
+| Nemotron 3.5 streaming | `nvidia/nemotron-3.5-asr-streaming-0.6b` | 10.51 | 11.09 |
+
+† Last seen in the July 2026 results CSV; not present on the current board.
+
+No leaderboard coverage was found for Bark 3.0 Plus/Pro or Earlybird 29M.
+Silero VAD, Nemotron diarization, and the Qwen forced aligner are not
+ASR-WER entries. The leaderboard also lists the same Parakeet V2/V3
+weights under a `fast-gpu-asr` integration with lower WER (5.44/5.46 Avg
+(7)); Glade's runtimes are separate implementations, so the base rows
+above are the closer reference. Leaderboard RTFx figures are measured on
+datacenter GPUs and are not comparable to the phone tables above.
 
 ## Streaming transcription on Mac
 

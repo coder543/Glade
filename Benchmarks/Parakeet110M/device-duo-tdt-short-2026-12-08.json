@@ -1,0 +1,772 @@
+{
+  "activation_precision" : "fp16",
+  "audio" : "jfk_rice_16k_20s.wav",
+  "audio_seconds" : 20,
+  "backend" : "Core AI, ANE preferred",
+  "bundle_metadata" : {
+    "accurate_silu" : true,
+    "blank_id" : 1024,
+    "decoder_batches" : [
+      16,
+      32,
+      64,
+      128
+    ],
+    "decoder_layers" : 1,
+    "decoder_width" : 640,
+    "durations" : [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "encoder_layers" : 17,
+    "encoder_width" : 512,
+    "format" : "parakeet-hybrid-coreai-v1",
+    "frame_buckets" : [
+      192
+    ],
+    "frame_seconds" : 0.080000000000000002,
+    "maximum_symbols_per_frame" : 10,
+    "mel_bins" : 80,
+    "precision" : "w8a16",
+    "relative_attention" : "full-fourier",
+    "repository" : "nvidia\/parakeet-tdt_ctc-110m",
+    "revision" : "431a349f3051ab85c22b9b7a2741b5fe77065665",
+    "vocabulary_size" : 1025
+  },
+  "cached_placement_evidence" : {
+    "decoder_batch.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/73685DB1-A14A-4DC0-9BF8-5BFCA07C7C78\/Library\/Caches\/coreai-cache\/24C65\/zeropascals.GladeBenchmark\/d6e0e75f75e837a7e4e5867043676bfa6f4991c73a466a429f26284ffe8895f5\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/73685DB1-A14A-4DC0-9BF8-5BFCA07C7C78\/Library\/Caches\/coreai-cache\/24C65\/zeropascals.GladeBenchmark\/7e6dc2ab495c52bc9699bde7f7b0b973287b61bb7d05f3986b736ee05a87d4c8\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "subsampling.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/73685DB1-A14A-4DC0-9BF8-5BFCA07C7C78\/Library\/Caches\/coreai-cache\/24C65\/zeropascals.GladeBenchmark\/23a1ca845a908655e90dcadbbc8a97811475d71f1e25df12e245d1294bb05a9e\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    }
+  },
+  "complete" : true,
+  "coreai_available_compute_units" : [
+    "cpu",
+    "gpu",
+    "neuralEngine"
+  ],
+  "decoding_mode" : "tdt",
+  "device_architecture" : "h19p",
+  "editor_position_buckets" : [
+
+  ],
+  "encoder_tile_buckets" : [
+
+  ],
+  "host_build_configuration" : "Release",
+  "invalidated_asset_cache" : null,
+  "load_instant_memory" : {
+    "available_app_bytes" : 6119995600,
+    "client_footprint_bytes" : 322455344,
+    "client_peak_bytes" : 322455344,
+    "neural_footprint_bytes" : 245841920,
+    "neural_footprint_compressed_bytes" : 0,
+    "neural_nofootprint_bytes" : 0,
+    "neural_nofootprint_peak_bytes" : 0,
+    "neural_nofootprint_total_bytes" : 0
+  },
+  "load_lifecycle" : {
+    "events" : [
+
+    ],
+    "initial_state" : "active",
+    "uninterrupted_foreground" : true
+  },
+  "load_memory" : {
+    "minimum_available_app_bytes" : 6136592544,
+    "peak_client_footprint_bytes" : 305858400,
+    "peak_combined_attributed_bytes" : 305858400,
+    "peak_neural_nofootprint_total_bytes" : 0
+  },
+  "load_seconds" : 57.561443333332136,
+  "low_power_mode" : false,
+  "model" : "parakeet110m-fast",
+  "os" : "Version 27.3 (Build 24C65)",
+  "parakeet_encoder_concurrency" : null,
+  "physical_memory_bytes" : 12022890496,
+  "preparation_assets" : [
+    {
+      "asset" : "subsampling",
+      "completedAssets" : 1,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.59687220833438914,
+      "totalAssets" : 3
+    },
+    {
+      "asset" : "encoder",
+      "completedAssets" : 2,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 56.436169291664555,
+      "totalAssets" : 3
+    },
+    {
+      "asset" : "decoder_batch",
+      "completedAssets" : 3,
+      "functionCount" : 4,
+      "phase" : "ready",
+      "seconds" : 0.51340354167041369,
+      "totalAssets" : 3
+    }
+  ],
+  "qwen_decoder_placement" : null,
+  "revision" : "431a349f3051ab85c22b9b7a2741b5fe77065665",
+  "runs" : [
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 6096828624,
+        "peak_client_footprint_bytes" : 345622320,
+        "peak_combined_attributed_bytes" : 345622320,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 6096828624,
+        "client_footprint_bytes" : 345622320,
+        "client_peak_bytes" : 345720624,
+        "neural_footprint_bytes" : 256278528,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.050388458330417052,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 240000,
+          "start_sample" : 0,
+          "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell.",
+          "token_ids" : [
+            185,
+            212,
+            728,
+            423,
+            14,
+            1012,
+            19,
+            988,
+            136,
+            974,
+            986,
+            567,
+            293,
+            185,
+            212,
+            728,
+            988,
+            216,
+            969,
+            73,
+            971,
+            27,
+            988,
+            123,
+            270,
+            414,
+            980,
+            28,
+            68,
+            42,
+            41,
+            988,
+            70,
+            19,
+            12,
+            27,
+            92,
+            441,
+            981,
+            33,
+            123,
+            270,
+            414,
+            980,
+            28,
+            136,
+            116,
+            10,
+            988,
+            136,
+            974,
+            986,
+            213,
+            987,
+            987,
+            988,
+            136,
+            974,
+            986,
+            610,
+            30,
+            986
+          ]
+        },
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 240000,
+          "text" : "Scientists, distinguished guests, ladies and gentlemen.",
+          "token_ids" : [
+            70,
+            301,
+            64,
+            200,
+            973,
+            988,
+            29,
+            200,
+            21,
+            978,
+            376,
+            32,
+            412,
+            163,
+            973,
+            988,
+            34,
+            99,
+            228,
+            33,
+            39,
+            64,
+            46,
+            980,
+            19,
+            986
+          ]
+        }
+      ],
+      "stage_timings" : {
+        "decoder" : [
+          0.027246708334132563
+        ],
+        "encoder" : [
+          0.011961708332819398,
+          0.018649375000677537
+        ],
+        "encoder_pipeline" : [
+          0.022427416661230382
+        ],
+        "frontend" : [
+          0.0011217083374504,
+          0.00038449999556178227
+        ],
+        "subsampling" : [
+          0.001153708333731629,
+          0.0012746249994961545
+        ]
+      },
+      "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell. Scientists, distinguished guests, ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 6095583440,
+        "peak_client_footprint_bytes" : 346867504,
+        "peak_combined_attributed_bytes" : 346867504,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 6095583440,
+        "client_footprint_bytes" : 346867504,
+        "client_peak_bytes" : 346965808,
+        "neural_footprint_bytes" : 256278528,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.050713041666313075,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 240000,
+          "start_sample" : 0,
+          "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell.",
+          "token_ids" : [
+            185,
+            212,
+            728,
+            423,
+            14,
+            1012,
+            19,
+            988,
+            136,
+            974,
+            986,
+            567,
+            293,
+            185,
+            212,
+            728,
+            988,
+            216,
+            969,
+            73,
+            971,
+            27,
+            988,
+            123,
+            270,
+            414,
+            980,
+            28,
+            68,
+            42,
+            41,
+            988,
+            70,
+            19,
+            12,
+            27,
+            92,
+            441,
+            981,
+            33,
+            123,
+            270,
+            414,
+            980,
+            28,
+            136,
+            116,
+            10,
+            988,
+            136,
+            974,
+            986,
+            213,
+            987,
+            987,
+            988,
+            136,
+            974,
+            986,
+            610,
+            30,
+            986
+          ]
+        },
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 240000,
+          "text" : "Scientists, distinguished guests, ladies and gentlemen.",
+          "token_ids" : [
+            70,
+            301,
+            64,
+            200,
+            973,
+            988,
+            29,
+            200,
+            21,
+            978,
+            376,
+            32,
+            412,
+            163,
+            973,
+            988,
+            34,
+            99,
+            228,
+            33,
+            39,
+            64,
+            46,
+            980,
+            19,
+            986
+          ]
+        }
+      ],
+      "stage_timings" : {
+        "decoder" : [
+          0.027275874999759253
+        ],
+        "encoder" : [
+          0.012403083332173992,
+          0.019070916670898441
+        ],
+        "encoder_pipeline" : [
+          0.022777333331760019
+        ],
+        "frontend" : [
+          0.0011180833316757344,
+          0.00037308333412511274
+        ],
+        "subsampling" : [
+          0.0011394166722311638,
+          0.0012629166667466052
+        ]
+      },
+      "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell. Scientists, distinguished guests, ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 6094338256,
+        "peak_client_footprint_bytes" : 348112688,
+        "peak_combined_attributed_bytes" : 348112688,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 6094338256,
+        "client_footprint_bytes" : 348112688,
+        "client_peak_bytes" : 348210992,
+        "neural_footprint_bytes" : 256278528,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.052717208338435739,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 240000,
+          "start_sample" : 0,
+          "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell.",
+          "token_ids" : [
+            185,
+            212,
+            728,
+            423,
+            14,
+            1012,
+            19,
+            988,
+            136,
+            974,
+            986,
+            567,
+            293,
+            185,
+            212,
+            728,
+            988,
+            216,
+            969,
+            73,
+            971,
+            27,
+            988,
+            123,
+            270,
+            414,
+            980,
+            28,
+            68,
+            42,
+            41,
+            988,
+            70,
+            19,
+            12,
+            27,
+            92,
+            441,
+            981,
+            33,
+            123,
+            270,
+            414,
+            980,
+            28,
+            136,
+            116,
+            10,
+            988,
+            136,
+            974,
+            986,
+            213,
+            987,
+            987,
+            988,
+            136,
+            974,
+            986,
+            610,
+            30,
+            986
+          ]
+        },
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 240000,
+          "text" : "Scientists, distinguished guests, ladies and gentlemen.",
+          "token_ids" : [
+            70,
+            301,
+            64,
+            200,
+            973,
+            988,
+            29,
+            200,
+            21,
+            978,
+            376,
+            32,
+            412,
+            163,
+            973,
+            988,
+            34,
+            99,
+            228,
+            33,
+            39,
+            64,
+            46,
+            980,
+            19,
+            986
+          ]
+        }
+      ],
+      "stage_timings" : {
+        "decoder" : [
+          0.029274499996972736
+        ],
+        "encoder" : [
+          0.012501124998379964,
+          0.019029791663342621
+        ],
+        "encoder_pipeline" : [
+          0.022756083330023102
+        ],
+        "frontend" : [
+          0.0011163333329022862,
+          0.00036645833461079746
+        ],
+        "subsampling" : [
+          0.0011456249994807877,
+          0.0013576666679000482
+        ]
+      },
+      "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell. Scientists, distinguished guests, ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    }
+  ],
+  "scope" : "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
+  "shape_residency" : "all",
+  "turboctc_frame_buckets" : [
+
+  ],
+  "vad" : "none",
+  "verified_model_files" : 0,
+  "warmup" : {
+    "consumed_samples" : 320000,
+    "lifecycle" : {
+      "events" : [
+
+      ],
+      "initial_state" : "active",
+      "uninterrupted_foreground" : true
+    },
+    "memory" : {
+      "minimum_available_app_bytes" : 6098073808,
+      "peak_client_footprint_bytes" : 344377136,
+      "peak_combined_attributed_bytes" : 344377136,
+      "peak_neural_nofootprint_total_bytes" : 0
+    },
+    "memory_at_end" : {
+      "available_app_bytes" : 6098073808,
+      "client_footprint_bytes" : 344377136,
+      "client_peak_bytes" : 344377136,
+      "neural_footprint_bytes" : 256278528,
+      "neural_footprint_compressed_bytes" : 0,
+      "neural_nofootprint_bytes" : 0,
+      "neural_nofootprint_peak_bytes" : 0,
+      "neural_nofootprint_total_bytes" : 0
+    },
+    "seconds" : 0.05351449999579927,
+    "segments" : [
+      {
+        "draft" : "",
+        "end_sample" : 240000,
+        "start_sample" : 0,
+        "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell.",
+        "token_ids" : [
+          185,
+          212,
+          728,
+          423,
+          14,
+          1012,
+          19,
+          988,
+          136,
+          974,
+          986,
+          567,
+          293,
+          185,
+          212,
+          728,
+          988,
+          216,
+          969,
+          73,
+          971,
+          27,
+          988,
+          123,
+          270,
+          414,
+          980,
+          28,
+          68,
+          42,
+          41,
+          988,
+          70,
+          19,
+          12,
+          27,
+          92,
+          441,
+          981,
+          33,
+          123,
+          270,
+          414,
+          980,
+          28,
+          136,
+          116,
+          10,
+          988,
+          136,
+          974,
+          986,
+          213,
+          987,
+          987,
+          988,
+          136,
+          974,
+          986,
+          610,
+          30,
+          986
+        ]
+      },
+      {
+        "draft" : "",
+        "end_sample" : 320000,
+        "start_sample" : 240000,
+        "text" : "Scientists, distinguished guests, ladies and gentlemen.",
+        "token_ids" : [
+          70,
+          301,
+          64,
+          200,
+          973,
+          988,
+          29,
+          200,
+          21,
+          978,
+          376,
+          32,
+          412,
+          163,
+          973,
+          988,
+          34,
+          99,
+          228,
+          33,
+          39,
+          64,
+          46,
+          980,
+          19,
+          986
+        ]
+      }
+    ],
+    "stage_timings" : {
+      "decoder" : [
+        0.029177041666116565
+      ],
+      "encoder" : [
+        0.011586916669330094,
+        0.017404833335604053
+      ],
+      "encoder_pipeline" : [
+        0.022694749997754116
+      ],
+      "frontend" : [
+        0.00042833333282032982,
+        0.0010712500006775372
+      ],
+      "subsampling" : [
+        0.0033215416624443606,
+        0.0027066666661994532
+      ]
+    },
+    "text" : "President Kitzen, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell. Scientists, distinguished guests, ladies and gentlemen.",
+    "thermal_end" : 0,
+    "thermal_start" : 0
+  },
+  "weight_precision" : "w8a16"
+}

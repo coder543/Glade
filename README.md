@@ -219,19 +219,19 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | --- | ---: | ---: |
 | Cohere Transcribe 2.0 Nano, default batch | 2.22 s · 494× | 4.67 s · 234× |
 | Cohere Transcribe 2.0, default batch | 7.55 s · 145× | 16.75 s · 65× |
-| Cohere Transcribe, cuts ≤35s | — | 16.03 s · 68× |
+| Cohere Transcribe, cuts ≤35s | 7.71 s · 142× | 16.03 s · 68× |
 | Fluid Speech Pro, clean, 30s chunks | 2.32 s · 471× | 3.56 s · 308× |
-| Parakeet Ultra, native VAD cuts ≤30s | — | 3.45 s · 318× |
+| Parakeet Ultra, native VAD cuts ≤30s | 2.03 s · 541× | 3.45 s · 318× |
 | Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | — |
 | Bark 3.0 Pro, quiet cuts ≤60s | 2.58 s · 424× | — |
-| Parakeet V2 fast, 15s | — | 2.42 s · 453× |
+| Parakeet V2 fast, 15s | 1.49 s · 733× | 2.42 s · 453× |
 | Parakeet V2 quality, 240s | — | 7.19 s · 152× |
-| Parakeet V3 fast, 15s | — | 2.50 s · 439× |
+| Parakeet V3 fast, 15s | 1.50 s · 730× | 2.50 s · 439× |
 | Parakeet V3 quality, 240s | — | 8.77 s · 125× |
-| Granite 5.0 TurboCTC, multilingual, cuts ≤60s | — | 3.68 s · 297× |
+| Granite 5.0 TurboCTC, multilingual, cuts ≤60s | 1.47 s · 745× | 3.68 s · 297× |
 | Granite 4.1 NAR, active shapes + CPU Silero | — | 40.88 s · 27× |
-| Parakeet 110M TDT, 15s | — | 0.85 s · 1,290× |
-| Parakeet 110M CTC, 15s | — | 0.70 s · 1,565× |
+| Parakeet 110M TDT, 15s | 0.67 s · 1,625× | 0.85 s · 1,290× |
+| Parakeet 110M CTC, 15s | 0.51 s · 2,163× | 0.70 s · 1,565× |
 | Phonon-2, LUT6 profile | — | 3.08 s · 356× |
 | Qwen3-ASR 1.7B, 30s | 27.66 s · 40× | 60.11 s · 18× |
 
