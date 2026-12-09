@@ -212,6 +212,8 @@ warm medians after preparation and warmup.
 | Parakeet 110M CTC, 15s | 0.021 s | 0.507 s | 2,162.5× |
 | Phonon-2 LUT6 | 0.258 s | 1.734 s | 631.8× |
 | Granite 4.1 NAR, two-pass + CPU Silero | 0.816 s | 12.678 s | 86.4× |
+| Parakeet V2 quality, 240s | 0.108 s | 3.885 s | 281.9× |
+| Parakeet V3 quality, 240s | 0.141 s | 5.267 s | 208.0× |
 
 Cohere single-lane full results are 195.3× (Nano) and 84.4× (full); see the
 [Cohere 2.0 qualification](../Models/CohereV2/README.md). Fluid passes ran at

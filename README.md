@@ -212,7 +212,7 @@ builds on iOS 27. RTFx is audio duration divided by processing time; higher is
 faster. Phone timings include bounded WAV reading/conversion, chunking,
 frontend, inference, and output delivery; preparation and warmup are excluded.
 These are recorded bundle qualification results on one input, not an accuracy
-ranking. A dash means the bundle has not yet been measured on that device.
+ranking. Every bundle above has been measured on both devices.
 
 | Bundle / policy | iPhone Duo, full speech | iPhone 15 Pro Max, full speech |
 | --- | ---: | ---: |
@@ -224,9 +224,9 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | 4.85 s · 226× |
 | Bark 3.0 Pro, quiet cuts ≤60s | 2.58 s · 424× | 5.11 s · 215× |
 | Parakeet V2 fast, 15s | 1.49 s · 733× | 2.42 s · 453× |
-| Parakeet V2 quality, 240s | — | 7.19 s · 152× |
+| Parakeet V2 quality, 240s | 3.89 s · 282× | 7.19 s · 152× |
 | Parakeet V3 fast, 15s | 1.50 s · 730× | 2.50 s · 439× |
-| Parakeet V3 quality, 240s | — | 8.77 s · 125× |
+| Parakeet V3 quality, 240s | 5.27 s · 208× | 8.77 s · 125× |
 | Granite 5.0 TurboCTC, multilingual, cuts ≤60s | 1.47 s · 745× | 3.68 s · 297× |
 | Granite 4.1 NAR, two-pass + CPU Silero (Duo) / active shapes (15PM) | 12.68 s · 86× | 40.88 s · 27× |
 | Parakeet 110M TDT, 15s | 0.67 s · 1,625× | 0.85 s · 1,290× |
