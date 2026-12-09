@@ -13,7 +13,7 @@
       "firstAudioSeconds": 0.22856045828666538,
       "id": "5B33D8BD-A72E-4043-8941-4BD181D7115F",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.36423204164020717,
       "repetitions": 3,
       "seconds": 0.2285639166366309
@@ -26,7 +26,7 @@
       "firstAudioSeconds": 0.2867634166032076,
       "id": "4A9A6E4D-DD30-490A-8D8F-0AB396492F34",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.0335840416373685,
       "repetitions": 3,
       "seconds": 0.28676699998322874
@@ -39,7 +39,7 @@
       "firstAudioSeconds": 0.2637628334341571,
       "id": "5E2401E6-2F11-411A-A517-C8BA3D98D063",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.3083183750277385,
       "repetitions": 3,
       "seconds": 0.2637666667578742
@@ -52,7 +52,7 @@
       "firstAudioSeconds": 0.2777772917179391,
       "id": "7B8891CD-1E3B-47A4-B440-00A052702687",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.04097166657447815,
       "repetitions": 3,
       "seconds": 0.27778025006409734
@@ -65,7 +65,7 @@
       "firstAudioSeconds": 0.26025637495331466,
       "id": "63212E6A-2BEB-45E9-8AA3-A1838315BEF4",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.17249750008340925,
       "repetitions": 3,
       "seconds": 0.2602603333070874
@@ -78,7 +78,7 @@
       "firstAudioSeconds": 0.2962416249793023,
       "id": "1480ED63-7AF0-4FC0-8FAB-4B30ACC9E9BC",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.31326808338053524,
       "repetitions": 3,
       "seconds": 0.2962447083555162
@@ -91,7 +91,7 @@
       "firstAudioSeconds": 0.32567095838021487,
       "id": "2B57F78B-D11B-4498-913E-B74E27DA846B",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.19504616665653884,
       "repetitions": 3,
       "seconds": 0.32567570835817605
@@ -104,7 +104,7 @@
       "firstAudioSeconds": 0.2820740833412856,
       "id": "057919A7-C3B8-403E-AA30-B1A7620F91AA",
       "mode": "text-to-audio · complete · overlapped",
-      "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+      "model": "glade-pocket-multilingual-2026-10-09/bundle",
       "preparationSeconds": 0.22019462496973574,
       "repetitions": 3,
       "seconds": 0.2820782082853839
@@ -118,7 +118,7 @@
     "firstAudioSeconds": 0.7781599583104253,
     "id": "FF1D1545-CD98-486E-A11C-74C9EFE4BE70",
     "mode": "text-to-audio · complete · overlapped",
-    "model": "/Volumes/aiscratch/glade-pocket-multilingual-2026-10-09/bundle",
+    "model": "glade-pocket-multilingual-2026-10-09/bundle",
     "preparationSeconds": 1.1448254582937807,
     "repetitions": 3,
     "seconds": 30.308838499942794

@@ -3397,7 +3397,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-v2-coreai-192/subsampling.aimodel",
+            "parakeet-v2-coreai-192/subsampling.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3407,7 +3407,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/parakeet/00-parakeet-v2-coreai-192-fourier-subsampling.h15g.aimodelc"
+            "stt-aot-20260926/parakeet/00-parakeet-v2-coreai-192-fourier-subsampling.h15g.aimodelc"
           ],
           "source_hash": "b3be6b46fa72c82f2d13fc39b8ff326d7bfb92a2c4be3c88e49d6ccf39baeb15",
           "source_bytes": 4351552,
@@ -3458,7 +3458,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-v2-coreai-192/decoder.aimodel",
+            "parakeet-v2-coreai-192/decoder.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3468,7 +3468,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/parakeet/01-parakeet-v2-coreai-192-fourier-decoder.h15g.aimodelc"
+            "stt-aot-20260926/parakeet/01-parakeet-v2-coreai-192-fourier-decoder.h15g.aimodelc"
           ],
           "source_hash": "35bc1d0d1882c3430291555db1286b1c73f63d4cb99efcd749c628ce3e4630df",
           "source_bytes": 23975392,
@@ -3517,7 +3517,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-decoder-wide.aimodel",
+            "parakeet-decoder-wide.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3527,7 +3527,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/parakeet/02-parakeet-v2-coreai-192-fourier-decoder_batch.h15g.aimodelc"
+            "stt-aot-20260926/parakeet/02-parakeet-v2-coreai-192-fourier-decoder_batch.h15g.aimodelc"
           ],
           "source_hash": "f61ce1aa1dba265c77954045b690296b13d414c5fc0d5589403479994c225dd7",
           "source_bytes": 12030073,
@@ -3594,7 +3594,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-v2-coreai-192-fourier/encoder.aimodel",
+            "parakeet-v2-coreai-192-fourier/encoder.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3604,7 +3604,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/parakeet/03-parakeet-v2-coreai-192-fourier-encoder.h15g.aimodelc"
+            "stt-aot-20260926/parakeet/03-parakeet-v2-coreai-192-fourier-encoder.h15g.aimodelc"
           ],
           "source_hash": "2b0f189d66f33d2fa4ae7f450e36bb06fd6a44ed22bc0edf644135533d9333d3",
           "source_bytes": 627523352,
@@ -3689,7 +3689,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-conv-chain4/baseline-chain0-4-s192/model.aimodel",
+            "parakeet-conv-chain4/baseline-chain0-4-s192/model.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3699,7 +3699,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/glu-controls/00-baseline-chain0-4-s192-model.h15g.aimodelc"
+            "stt-aot-20260926/glu-controls/00-baseline-chain0-4-s192-model.h15g.aimodelc"
           ],
           "source_hash": "0cbeba3c9b56282bf8bb812d75eaf2a6f6de921e6c92abea3a28c78b36449449",
           "source_bytes": 104704101,
@@ -3764,7 +3764,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-conv-chain4/split-glu-chain0-4-s192/model.aimodel",
+            "parakeet-conv-chain4/split-glu-chain0-4-s192/model.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3774,7 +3774,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/glu-controls/01-split-glu-chain0-4-s192-model.h15g.aimodelc"
+            "stt-aot-20260926/glu-controls/01-split-glu-chain0-4-s192-model.h15g.aimodelc"
           ],
           "source_hash": "51db06e50888c79af562bd118794cf7128431f5963201d9547a698ad103a31c1",
           "source_bytes": 104705759,
@@ -3834,7 +3834,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/parakeet-v2-coreai-192-fourier-split-glu/encoder.aimodel",
+            "parakeet-v2-coreai-192-fourier-split-glu/encoder.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3844,7 +3844,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/parakeet-full-split-glu/00-parakeet-v2-coreai-192-fourier-split-glu-encoder.h15g.aimodelc"
+            "stt-aot-20260926/parakeet-full-split-glu/00-parakeet-v2-coreai-192-fourier-split-glu-encoder.h15g.aimodelc"
           ],
           "source_hash": "c337cd78ed5688fe80855d34ddc47a6c07d9ba31f8e08089e5e8825330f98ac9",
           "source_bytes": 627551434,
@@ -3904,7 +3904,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/granite5-fourier-aot-probe/stage_0.aimodel",
+            "granite5-fourier-aot-probe/stage_0.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3914,7 +3914,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/granite5-split-partition/00-granite5-fourier-aot-probe-stage_0.h15g.aimodelc"
+            "stt-aot-20260926/granite5-split-partition/00-granite5-fourier-aot-probe-stage_0.h15g.aimodelc"
           ],
           "source_hash": "87c90cf6859e948b323cbc81a63d0980aa21acf02b3ac7f17a97e6f431611299",
           "source_bytes": 524797502,
@@ -3974,7 +3974,7 @@
             "xcrun",
             "coreai-build",
             "compile",
-            "/private/tmp/granite5-fourier-aot-full/stage_0.aimodel",
+            "granite5-fourier-aot-full/stage_0.aimodel",
             "--platform",
             "macOS",
             "--min-deployment-version",
@@ -3984,7 +3984,7 @@
             "--architecture",
             "h15g",
             "--output",
-            "/private/tmp/stt-aot-20260926/granite5-full-split-partition/00-granite5-fourier-aot-full-stage_0.h15g.aimodelc"
+            "stt-aot-20260926/granite5-full-split-partition/00-granite5-fourier-aot-full-stage_0.h15g.aimodelc"
           ],
           "source_hash": "b480e4d294d44539acf4cb45357fcace9c724e642dfb7cb76ebbd3fb4f022140",
           "source_bytes": 532023849,
@@ -8779,7 +8779,7 @@
     "nar_import_cli_smokes_passed": true,
     "python_files_parsed": 121
   },
-  "archive": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26",
+  "archive": "lexeme-granite-coreai/long-context-aot-2026-09-26",
   "storage": {
     "removed_intermediate_artifact_bytes": 3166604150,
     "portable_bundles": [

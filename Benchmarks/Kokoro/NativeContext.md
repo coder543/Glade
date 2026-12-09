@@ -139,7 +139,7 @@ Tiling did not overcome this compiler failure and made fallback execution
 slower. No candidate warrants replacing the qualified frontend or another
 full-pass benchmark. The selected complete pass remains **34.44 seconds**.
 This does not establish an SRAM capacity limit or identify the failing operator.
-Experiment sources, graphs and logs are retained on private aiscratch; rejected
+Experiment sources, graphs and logs are retained in private scratch storage; rejected
 tiling code is excluded from the implementation. Raw measurements are in
 [tiling results](tiling-results-2026-10-08.json).
 
@@ -168,4 +168,4 @@ python Benchmarks/Kokoro/analyze_placement.py --directory /path/to/trace-directo
 
 The benchmark now rejects insufficient acoustic capacity instead of silently
 recutting a supplied chunk. Raw source, weights, generated audio, diagnostics
-and traces are retained on private aiscratch. No bundles have been uploaded.
+and traces are retained in private scratch storage. No bundles have been uploaded.

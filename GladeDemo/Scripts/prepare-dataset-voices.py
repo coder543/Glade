@@ -2,11 +2,14 @@
 """Extract two CC-BY-4.0 example utterances from the official LibriSpeech corpus."""
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 import tarfile
 import urllib.request
 
-root = Path('/Volumes/aiscratch/glade-demo-voices')
+root = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get(
+    'GLADE_DEMO_VOICES', Path(__file__).resolve().parent.parent / 'DatasetVoices'))
 root.mkdir(parents=True, exist_ok=True)
 source = 'https://www.openslr.org/resources/12/test-clean.tar.gz'
 selected = []
@@ -40,4 +43,4 @@ with urllib.request.urlopen(source, timeout=60) as response:
                     break
 (root / 'provenance.json').write_text(json.dumps(selected, indent=2)+'\n')
 assert len(selected) == 2
-print('Example samples saved on aiscratch.', flush=True)
+print(f'Example samples saved in {root}.', flush=True)

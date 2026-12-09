@@ -1551,7 +1551,7 @@ allocations; it is not total system memory.
 Raw artifacts: `swift-tiled-fp16-full-jfk.json`,
 `swift-tiled-{fp16,w8a16}-segmented-jfk.json`,
 `tiled-{fp16,w8a16}-signpost-placement.json`, and
-`length-evaluation/` under `/Volumes/aiscratch/lexeme-granite-coreai`.
+`length-evaluation/` under `lexeme-granite-coreai`.
 Readable transcripts are `length-evaluation/jfk-ane-{fp16,w8a16}-transcript.txt`.
 Stock transcribe.cpp rejects this full context at its configured context gate;
 its frame-level vocabulary allocation would also be impractical here. No valid
@@ -1670,7 +1670,7 @@ memory of the complete model. Full-model shape and memory tests are in progress.
 - Calibration: three separate 12-second JFK excerpts starting at 60, 180, and
   420 seconds, with hashes in `calibration-audio/manifest.json`.
 - Raw outputs, timings, export assets, and reference tensors are under
-  `/Volumes/aiscratch/lexeme-granite-coreai`; none are committed model files.
+  `lexeme-granite-coreai`; none are committed model files.
 
 Apple's [quantization guidance](https://apple.github.io/coremltools/docs-guides/source/opt-quantization-perf.html)
 identifies increased INT8×INT8 throughput on A17 Pro and M4. It does not establish

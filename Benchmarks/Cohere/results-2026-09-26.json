@@ -308,7 +308,7 @@
       }
     ]
   },
-  "archive": "/Volumes/aiscratch/lexeme-granite-coreai/cohere-2026-09-26",
+  "archive": "lexeme-granite-coreai/cohere-2026-09-26",
   "placement": {
     "calls": 185,
     "ane_predictions": 756,
@@ -389,11 +389,11 @@
     "command": [
       ".build/release/sttcoreai",
       "--model",
-      "/Users/joshleverette/workspace/sttcoreai-models/cohere-transcribe-w8a16",
+      "cohere-transcribe-w8a16",
       "--language",
       "en",
       "--json",
-      "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav"
+      "jfk_rice_16k.wav"
     ],
     "scope": "New CLI process per run; includes cached preparation, file decode, chunk planning, frontend, encoder, decoder, tokenization and JSON output",
     "runs": [
@@ -452,7 +452,7 @@
       }
     ],
     "bytes": 5852949778,
-    "retained_bundle": "/Users/joshleverette/workspace/sttcoreai-models/cohere-transcribe-w8a16",
-    "archive": "/Volumes/aiscratch/lexeme-granite-coreai/cohere-2026-09-26"
+    "retained_bundle": "cohere-transcribe-w8a16",
+    "archive": "lexeme-granite-coreai/cohere-2026-09-26"
   }
 }

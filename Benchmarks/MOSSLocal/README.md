@@ -129,5 +129,5 @@ measured independently.
 - [Earlier MOSS-TTS-v1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5): `cdd3b911b1585e3f2dbc7775ef10f9926f58850a`.
 
 Native fixtures explicitly disable the upstream codec's BF16 autocast.
-Retained checkpoints, generated audio, fixtures and traces remain on aiscratch;
+Retained checkpoints, generated audio, fixtures and traces remain in private scratch storage;
 the repository contains code and measurement summaries.

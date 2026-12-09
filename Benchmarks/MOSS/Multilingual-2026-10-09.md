@@ -51,5 +51,5 @@ not tested.
 Original language revision: `cdd3b911b1585e3f2dbc7775ef10f9926f58850a`.
 Original codec revision: `3cd226ba2947efa357ef453bcad111b6eafba782`.
 Raw inputs, WAVs, transcripts, storage measurements and the consolidated report
-are retained on aiscratch. Model-free tests cover the storage guard; no model
+are retained in private scratch storage. Model-free tests cover the storage guard; no model
 tests run during routine verification.

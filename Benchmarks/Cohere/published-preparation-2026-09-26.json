@@ -1,6 +1,6 @@
 {
   "first": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "audio": "jfk_rice_16k_20s.wav",
     "batch_size": 8,
     "chunks": [
       {
@@ -10,7 +10,7 @@
     ],
     "decoder_placement": "ane",
     "encoder_concurrency": 2,
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/cohere",
+    "model": "releases/cohere",
     "precision": "w8a16",
     "preparation_asset_seconds": {
       "decoder_cross": 0.375147583312355,
@@ -321,7 +321,7 @@
     "timing_scope": "Prepared runtime, frontend plus encoder and decoder; excludes file reading and chunk planning"
   },
   "cached": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "audio": "jfk_rice_16k_20s.wav",
     "batch_size": 8,
     "chunks": [
       {
@@ -331,7 +331,7 @@
     ],
     "decoder_placement": "ane",
     "encoder_concurrency": 2,
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/cohere",
+    "model": "releases/cohere",
     "precision": "w8a16",
     "preparation_asset_seconds": {
       "decoder_cross": 0.004551375051960349,

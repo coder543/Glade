@@ -98,5 +98,5 @@ which test much larger human-annotated datasets. Their corpus, scoring and model
 settings differ, so their absolute numbers are not interchangeable with this pilot.
 
 Raw results, model provenance, corpus construction, scoring and runner scripts
-are retained on aiscratch in `sttcoreai-work/research/cheap-alignment`. Nothing
+are retained in private scratch storage in `sttcoreai-work/research/cheap-alignment`. Nothing
 has been committed, pushed or uploaded from this experiment.

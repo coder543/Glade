@@ -1,6 +1,6 @@
 {
   "subsampling-2272-manifest": {
-    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "asset": "parakeet-v3-quality-tiled/subsampling.aimodel",
     "inputs": {
       "mel": {
         "path": "subsampling-2272-mel.f16",
@@ -63,7 +63,7 @@
     "encoder_context_changed": false
   },
   "subsampling-3776-manifest": {
-    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "asset": "parakeet-v3-quality-tiled/subsampling.aimodel",
     "inputs": {
       "mel": {
         "path": "subsampling-3776-mel.f16",
@@ -126,7 +126,7 @@
     "encoder_context_changed": false
   },
   "subsampling-768-manifest": {
-    "asset": "/private/tmp/parakeet-v3-quality-tiled/subsampling.aimodel",
+    "asset": "parakeet-v3-quality-tiled/subsampling.aimodel",
     "inputs": {
       "mel": {
         "path": "subsampling-768-mel.f16",

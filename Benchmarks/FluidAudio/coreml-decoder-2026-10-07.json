@@ -187,5 +187,5 @@
     "batched_arguments": "--coreml-batched-decoder",
     "single_thread_arguments": "--coreml-batched-decoder --coreml-single-threaded-blas"
   },
-  "raw_evidence_directory": "/Volumes/aiscratch/sttcoreai-work/experiments/coreml-decoder-batching-2026-10-07"
+  "raw_evidence_directory": "sttcoreai-work/experiments/coreml-decoder-batching-2026-10-07"
 }

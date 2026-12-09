@@ -74,7 +74,7 @@ The benchmark uses a 2,048-token context, F16 KV and disabled speculation:
   foreground run is rejected rather than reported as a qualified benchmark.
 
 Use the instructions in [the device harness README](../Device/README.md#watch-gguf-experiment).
-The raw model, logs and completed JSON report are on aiscratch, outside Git,
+The raw model, logs and completed JSON report are in private scratch storage, outside Git,
 under `sttcoreai-work/experiments/watch-llama-2026-10-06/`.
 ## Structured title follow-up
 

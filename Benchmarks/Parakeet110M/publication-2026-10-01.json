@@ -389,7 +389,7 @@
     "repo_id": "coder543/parakeet-tdt-ctc-110m-coreai",
     "repo_type": "model",
     "checked": 55,
-    "path": "/private/tmp/parakeet110-publication-20261001"
+    "path": "parakeet110-publication-20261001"
   },
   "hub_collection": "coder543/stt-core-ai-6ab9c1c4380cbd8c03fd58f0"
 }

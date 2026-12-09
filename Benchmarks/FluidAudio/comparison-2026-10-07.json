@@ -474,7 +474,7 @@
     "Our targeted Core AI runtime requires OS 27. FluidAudio covers older OS versions and additional options. No conclusion about developers' skill or priorities is justified.",
     "Mac speed ratios do not predict iPhone/Watch ratios."
   ],
-  "raw_evidence_directory": "/Volumes/aiscratch/sttcoreai-work/experiments/fluidaudio-analysis-2026-10-07",
+  "raw_evidence_directory": "sttcoreai-work/experiments/fluidaudio-analysis-2026-10-07",
   "raw_result_hashes": {
     "coreai-v2-fixed.json": "0edc8b52670aaac1e6431d4c485762a166d5df50296e0b540017715833c53aa3",
     "remote-load-aborted.json": "84f779ee5dc24400b10f58bad88ad274240451f30087a187f7bae7c4d549da62",

@@ -138,7 +138,7 @@ Machine-readable records: [`aot-2026-09-26.json`](aot-2026-09-26.json) and
 [`Parakeet/long-context-2026-09-26.json`](Parakeet/long-context-2026-09-26.json).
 Portable source/compiled bundles, complete native reports, compiler logs and
 traces are archived under
-`/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26`.
+`lexeme-granite-coreai/long-context-aot-2026-09-26`.
 
 ## Distribution decision
 

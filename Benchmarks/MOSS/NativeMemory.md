@@ -125,5 +125,5 @@ Further scaling measurements should keep the codec unloaded during generation
 and record compression, paging and total weight residency alongside task memory.
 
 Raw measurements, generated audio and checkpoint copies are retained on
-aiscratch. The [Swift interface](../../Models/MOSS/Swift.md) documents the mapped
+private scratch storage. The [Swift interface](../../Models/MOSS/Swift.md) documents the mapped
 export, residency policies and ordered streaming callbacks.

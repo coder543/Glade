@@ -136,7 +136,7 @@ input. `Models/Kokoro/export.py --only-stage vocoder --vocoder-batch 4` exports 
 batched generator; the other three assets are unchanged copies of the compact
 bundle. `score_roundtrip.py` scores `cohere-coreai-bench --runs 1` reports against
 the complete source transcript. Actual weights and generated WAVs remain outside
-Git on aiscratch. No models or code were published by this experiment.
+Git in private scratch storage. No models or code were published by this experiment.
 
 [Machine-readable summary](long-form-results-2026-10-08.json) records exact
 timings, memory, provenance, WER counts and numerical comparisons.

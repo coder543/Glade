@@ -1,6 +1,6 @@
 {
   "dual_short": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "audio": "jfk_rice_16k_20s.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -58,7 +58,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/experiments/parakeet-v2-quality-dual",
+    "model": "experiments/parakeet-v2-quality-dual",
     "precision": "w8a16",
     "preparation_seconds": 694.7954760416178,
     "preparation_stage_seconds": {
@@ -593,7 +593,7 @@
     "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
   },
   "dual_long": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+    "audio": "jfk_rice_16k.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -663,7 +663,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/experiments/parakeet-v2-quality-dual",
+    "model": "experiments/parakeet-v2-quality-dual",
     "precision": "w8a16",
     "preparation_seconds": 0.03637783334124833,
     "preparation_stage_seconds": {
@@ -18329,7 +18329,7 @@
     "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
   },
   "single_short": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "audio": "jfk_rice_16k_20s.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -18386,7 +18386,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+    "model": "releases/parakeet-v2/quality",
     "precision": "w8a16",
     "preparation_seconds": 607.4785088333301,
     "repository": "nvidia/parakeet-tdt-0.6b-v2",
@@ -18853,7 +18853,7 @@
     "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
   },
   "single_long": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+    "audio": "jfk_rice_16k.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -18922,7 +18922,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/parakeet-v2/quality",
+    "model": "releases/parakeet-v2/quality",
     "precision": "w8a16",
     "preparation_seconds": 0.03670887497719377,
     "repository": "nvidia/parakeet-tdt-0.6b-v2",
@@ -36493,7 +36493,7 @@
     "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
   },
   "three_shape_short": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k_20s.wav",
+    "audio": "jfk_rice_16k_20s.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -36552,7 +36552,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/experiments/parakeet-v2-quality-1m3m5m",
+    "model": "experiments/parakeet-v2-quality-1m3m5m",
     "precision": "w8a16",
     "preparation_seconds": 1015.0774631666718,
     "preparation_stage_seconds": {
@@ -37093,7 +37093,7 @@
     "timing_scope": "Prepared runtime; includes CPU frontend and all model stages; file reading and chunk planning excluded"
   },
   "three_shape_long": {
-    "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+    "audio": "jfk_rice_16k.wav",
     "backend": "Core AI, ANE preferred",
     "chunk_overlap_seconds": 0,
     "chunk_policy": "fixed",
@@ -37164,7 +37164,7 @@
       }
     },
     "memory_scope": "Current public task ledgers, sampled every 20 ms. Client plus neural no-footprint sums simultaneous nonoverlapping attribution; excludes unattributed compiler/driver/system memory. Per-field peaks must not be added.",
-    "model": "/Users/joshleverette/workspace/sttcoreai-models/experiments/parakeet-v2-quality-1m3m5m",
+    "model": "experiments/parakeet-v2-quality-1m3m5m",
     "precision": "w8a16",
     "preparation_seconds": 0.03818216675426811,
     "preparation_stage_seconds": {

@@ -42,7 +42,7 @@ The matched exports use the same checkpoint and authoring configuration;
 the additional published single control distinguishes re-export differences
 from shape-count differences. See [compact observations and graph hashes](specialization-2026-09-29.json).
 Raw measurement reports are archived under
-`/Volumes/aiscratch/sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
+`sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
 
 ```sh
 python3 Benchmarks/Nemotron/measure_specialization.py \

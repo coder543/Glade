@@ -124,6 +124,6 @@ Detailed timings, input-plan hashes, model hashes, memory, thermal states and
 agreement counts are in [the aggregate JSON](qwen-specialization-2026-09-28.json).
 Raw phone reports, the hardware trace, and the checked staging package are
 archived outside Git under
-`/Volumes/aiscratch/sttcoreai/experiments/qwen-aligner/qualification-2026-09-28`.
+`sttcoreai/experiments/qwen-aligner/qualification-2026-09-28`.
 The [publication record](../../Models/PENDING_UPLOADS.md) records the selected
 bundle and model-card publication.

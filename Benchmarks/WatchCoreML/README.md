@@ -16,7 +16,7 @@ All retained checkpoints, audio, packages, compiled assets and measurement
 evidence live under:
 
 ```text
-/Volumes/aiscratch/sttcoreai-work/experiments/watch-coreml-2026-10-05
+sttcoreai-work/experiments/watch-coreml-2026-10-05
 ```
 
 The resident Watch bundles are published in [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade/tree/main/coreml-watch), [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-glade/tree/main/coreml-watch) and [Parakeet V2](https://huggingface.co/coder543/parakeet-v2-glade/tree/main/coreml-watch). Uploaded archive sizes and SHA-256 values were verified against Hub metadata. Source revisions below record
@@ -342,7 +342,7 @@ Repository code:
 - [Device harness](../Device/run_device.py). Self-contained Core ML bundles are
   selected through `--model`; `--cpu-only` requests the alternate CPU policy.
 
-Files below are relative to the aiscratch experiment root above:
+Files below are relative to the private scratch storage experiment root above:
 
 | Evidence | Retained location |
 | --- | --- |

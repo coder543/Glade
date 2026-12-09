@@ -33,7 +33,7 @@ one generation each; stochastic implementations/precisions produce different
 durations, so their RTFx is not an isolated controlled speedup attribution.
 The longer control spends 35.36 seconds generating and 1.87 seconds decoding.
 Its median post-prefill update is 52.4 ms; prefill takes 1.50 seconds. Bundle
-loading/conditioning preparation from aiscratch takes about 42 seconds and is
+loading/conditioning preparation from private scratch storage takes about 42 seconds and is
 not a measurement of local-SSD loading. Warm-up occurs before synthesis timing.
 
 The directly measured hybrid uses the **same 605 generated code frames** as the
@@ -110,4 +110,4 @@ physical utilization. It nevertheless suggests limited single-stream headroom
 from simple arithmetic-kernel improvements after projection/dispatch cleanup.
 
 Weights, generated audio, original fixtures, traces and exact measurements are
-retained privately on aiscratch. Nothing has been committed or uploaded.
+retained privately in private scratch storage. Nothing has been committed or uploaded.

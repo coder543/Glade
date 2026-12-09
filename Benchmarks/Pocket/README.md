@@ -168,4 +168,4 @@ python Benchmarks/Pocket/analyze_placement.py --directory /path/to/trace-directo
 and voice paths. Tracing waits for Instruments' recording-start notification
 before releasing timed work and records only a minimal runtime environment.
 Retained inputs, weights, audio, source snapshots and raw captures are stored on
-private aiscratch outside Git; [results](results-2026-10-08.json) record provenance.
+private scratch storage outside Git; [results](results-2026-10-08.json) record provenance.

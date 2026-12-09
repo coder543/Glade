@@ -96,7 +96,7 @@ app handoff measurement.
 
 Retained raw evidence, commands, source hashes, tests and install receipts:
 
-`/Volumes/aiscratch/sttcoreai-work/experiments/watch-final-memory-2026-10-06/`.
+`sttcoreai-work/experiments/watch-final-memory-2026-10-06/`.
 
 The crash evidence and benchmark JSON remain outside Git. No commits, pushes
 or model uploads were performed for this change.

@@ -171,7 +171,7 @@ and public `MLModel.prediction` without modifying the SDK. Its independently
 generated unit-Gaussian noise is for timing/output-validity checks; it is not
 used to claim waveform identity with the SDK RNG.
 
-Raw numerical/performance evidence and WAVs are retained privately on aiscratch;
+Raw numerical/performance evidence and WAVs are retained privately in private scratch storage;
 weights and generated audio are excluded from Git. No HF bundle publication,
 phone run or app integration is included.
 

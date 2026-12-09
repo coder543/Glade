@@ -73,7 +73,7 @@ The source checkpoint is `inclusionAI/Ming-3.0-tts-tiny` revision
 `b170071302cb0b06435ea784787b119f40a08be8`; source implementation revision is
 `e999c39fa676722aaa9ea29b5aa19a90525b271f`. Original reports, waveforms,
 build/source fingerprints, numerical controls and placement exports are
-retained under `/Volumes/aiscratch/glade-ming-tiny-2026-10-20/`.
+retained under `glade-ming-tiny-2026-10-20/`.
 
 `analyze_placement.py` validates measured call counts before attributing hardware
 intervals. Its model-free tests cover incomplete/nested scopes and missing or

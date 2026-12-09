@@ -24,7 +24,7 @@ The complete 2,201-word “We choose to go to the Moon” transcript is one inpu
 request with 90 native chunks. Mac: 641.68 seconds of output in 30.31 seconds,
 21.2×. Phone: 642.16 seconds in a 40.71-second median, 15.8×; 409 MiB sampled
 client peak including output PCM. All phone repetitions match PCM hashes and
-remain nominal thermally. Full audio and traces are retained on aiscratch.
+remain nominal thermally. Full audio and traces are retained in private scratch storage.
 
 Initial observed phone preparation is 10.2–11.1 seconds/profile; no public or
 underlying compiler cache was invalidated. Cached English/Anna uses the same

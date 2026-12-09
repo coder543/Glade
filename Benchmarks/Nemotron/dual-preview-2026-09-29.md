@@ -63,7 +63,7 @@ copy improvement; host timings from that trace are not the final timings.
 Placement evidence does not measure DRAM bandwidth or ALU occupancy.
 
 Raw measurement reports and trace exports are archived under
-`/Volumes/aiscratch/sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
+`sttcoreai-work/archives/local-cleanup-2026-10-03/reports/nemotron-preview-2026-09-29/`.
 
 ## iPhone qualification
 

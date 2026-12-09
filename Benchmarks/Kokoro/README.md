@@ -196,7 +196,7 @@ alone does not realize the architecture's full ANE potential.
 
 No approximate activation, waveform chunking, or incorrect generator variant is
 used by the qualified runtime. Diagnostic scripts/assets remain outside Git on
-private aiscratch storage.
+private scratch storage storage.
 
 ## Reproduce
 

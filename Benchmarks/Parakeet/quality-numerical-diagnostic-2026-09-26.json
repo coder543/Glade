@@ -5,7 +5,7 @@
   "padding_control": "Valid native tensors identical for capacities 576 and 3008",
   "normalization_controls": "Native LayerNorm and bounded variance rewrites produced identical native output",
   "layer_diagnostic": {
-    "asset": "/private/tmp/parakeet-v2-layer-diagnostic/model.aimodel",
+    "asset": "parakeet-v2-layer-diagnostic/model.aimodel",
     "diagnostic_only": true,
     "finite": true,
     "note": "One diagnostic prediction. No qualification decision or performance measurement.",
@@ -45,7 +45,7 @@
     ]
   },
   "block20_exact_native_input": {
-    "asset": "/private/tmp/parakeet-v2-block20-diagnostic/model.aimodel",
+    "asset": "parakeet-v2-block20-diagnostic/model.aimodel",
     "diagnostic_only": true,
     "finite": true,
     "note": "One diagnostic prediction. No qualification decision or performance measurement.",
@@ -66,7 +66,7 @@
     ]
   },
   "convolution20_exact_native_input": {
-    "asset": "/private/tmp/parakeet-v2-conv20-diagnostic/model.aimodel",
+    "asset": "parakeet-v2-conv20-diagnostic/model.aimodel",
     "diagnostic_only": true,
     "finite": true,
     "note": "One diagnostic prediction. No qualification decision or performance measurement.",
@@ -89,7 +89,7 @@
     ]
   },
   "activation_formulas": {
-    "asset": "/private/tmp/parakeet-v2-activation-diagnostic/model.aimodel",
+    "asset": "parakeet-v2-activation-diagnostic/model.aimodel",
     "diagnostic_only": true,
     "finite": true,
     "note": "One diagnostic prediction. No qualification decision or performance measurement.",

@@ -30,7 +30,7 @@ code; fourteen multilingual/normalization inputs matched native token IDs exactl
 Cohere recovered the expected words exactly from the phone output. This is a
 controlled intelligibility check, not a multilingual speech-quality score.
 
-Raw fixtures, audio and traces are retained on aiscratch, outside Git. The public
+Raw fixtures, audio and traces are retained in private scratch storage, outside Git. The public
 [bundle](https://huggingface.co/coder543/moss-tts-nano-100m-glade) includes the runtime
 metadata, tokenizer/tables, six Core AI assets, optional FP32 voice encoder and
 licenses. The [exporter documentation](../../Models/MOSSNano/README.md) includes the

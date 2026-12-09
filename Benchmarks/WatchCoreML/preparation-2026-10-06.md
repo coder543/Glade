@@ -86,7 +86,7 @@ temporary path and removes that copy after the probe; it does not invalidate
 existing model caches or replace application models.
 
 Raw results, invocation manifests, fixtures, source candidates and logs are
-retained on aiscratch under
+retained in private scratch storage under
 `sttcoreai-work/experiments/watch-preparation-2026-10-06`. One interrupted
 fastPrediction attempt overlapped another run's post-timing plan query and is
 excluded; the reported serial fastPrediction result is the uncontended rerun.
@@ -128,7 +128,7 @@ The trace driver now resolves CoreDevice identifiers to hardware UDIDs before
 calling Instruments. Instruments does not accept the CoreDevice service UUID.
 
 Evidence: `strategy-summary.json`, `default-placement-summary.json` and the
-per-run directories in `/Volumes/aiscratch/sttcoreai-work/experiments/watch-preparation-2026-10-06`.
+per-run directories in `sttcoreai-work/experiments/watch-preparation-2026-10-06`.
 The retained Watch bundles now declare default in runtime.json and carry
 updated loading.json estimates. Publication remains pending.
 

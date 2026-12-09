@@ -168,7 +168,7 @@
           },
           "cached_placement_evidence": {
             "decoder_batch.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "batch_128_SLr2AXk6lP6ddmSX3UWZGA_0",
@@ -179,7 +179,7 @@
               "status": "fullyNeuralEngine"
             },
             "decoder.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata contains no Neural Engine region payload. The fallback may use CPU or GPU.",
               "functions": [
                 "joint_C-FlO6I9DcOAm1ivaMP0RA_0",
@@ -198,7 +198,7 @@
               "status": "unknown"
             },
             "encoder_2.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/1d9441eb043f51f35fa9356f30ec2cefa80f496e3aefbf3dccf2a5c21fc4def1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/1d9441eb043f51f35fa9356f30ec2cefa80f496e3aefbf3dccf2a5c21fc4def1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -211,7 +211,7 @@
               "status": "unknown"
             },
             "encoder_4.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/66cfdf9b83a45ea0543d4f3eebcde3ee6152fa86289ebda7452e15d7545b12b1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/66cfdf9b83a45ea0543d4f3eebcde3ee6152fa86289ebda7452e15d7545b12b1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -219,7 +219,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_5.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/df7cf1fb421f16c1874c2025bca2909050de33186c02f6df47b8884165e637e8/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/df7cf1fb421f16c1874c2025bca2909050de33186c02f6df47b8884165e637e8/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -363,7 +363,7 @@
               "status": "unknown"
             },
             "decoder.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata contains no Neural Engine region payload. The fallback may use CPU or GPU.",
               "functions": [
                 "joint_C-FlO6I9DcOAm1ivaMP0RA_0",
@@ -372,7 +372,7 @@
               "status": "noNeuralEngineRegions"
             },
             "encoder_0.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/ddaf6819de77794203196868a907000a3cc5150bfd55b68fb1c53da2661224e0/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/ddaf6819de77794203196868a907000a3cc5150bfd55b68fb1c53da2661224e0/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -380,7 +380,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_1.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0442dd9b2339bbc191c8dd516d8e3048962c678dfc7af7458d3f9337b9b1fdab/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0442dd9b2339bbc191c8dd516d8e3048962c678dfc7af7458d3f9337b9b1fdab/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -388,7 +388,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_2.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/1d9441eb043f51f35fa9356f30ec2cefa80f496e3aefbf3dccf2a5c21fc4def1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/1d9441eb043f51f35fa9356f30ec2cefa80f496e3aefbf3dccf2a5c21fc4def1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -396,7 +396,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_3.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/a6a0128de0b1633214c202237ff774c627014c0e39dfaee115d56fbd3dcc1f16/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/a6a0128de0b1633214c202237ff774c627014c0e39dfaee115d56fbd3dcc1f16/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -404,7 +404,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_4.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/66cfdf9b83a45ea0543d4f3eebcde3ee6152fa86289ebda7452e15d7545b12b1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/66cfdf9b83a45ea0543d4f3eebcde3ee6152fa86289ebda7452e15d7545b12b1/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -412,7 +412,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_5.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/df7cf1fb421f16c1874c2025bca2909050de33186c02f6df47b8884165e637e8/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/df7cf1fb421f16c1874c2025bca2909050de33186c02f6df47b8884165e637e8/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -420,7 +420,7 @@
               "status": "fullyNeuralEngine"
             },
             "subsampling.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -664,7 +664,7 @@
           },
           "cached_placement_evidence": {
             "decoder_batch.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "batch_128_SLr2AXk6lP6ddmSX3UWZGA_0",
@@ -685,7 +685,7 @@
               "status": "unknown"
             },
             "encoder_1.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d7e032a3450646c93f80775558bf7db6086a7d9f515a5beba58647308a943c2a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d7e032a3450646c93f80775558bf7db6086a7d9f515a5beba58647308a943c2a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -693,7 +693,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_2.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d0f634acf76fca3381b965d0910cbdbd8f490478619f0f38d50acbf3f9408843/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d0f634acf76fca3381b965d0910cbdbd8f490478619f0f38d50acbf3f9408843/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -701,7 +701,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_3.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0b2eb9b157c02c51cc81df29b5ab5a1008ac768839cca095bfc77c3539828c07/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0b2eb9b157c02c51cc81df29b5ab5a1008ac768839cca095bfc77c3539828c07/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -719,7 +719,7 @@
               "status": "unknown"
             },
             "subsampling.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -853,7 +853,7 @@
           },
           "cached_placement_evidence": {
             "decoder_batch.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/0feec2630f9d1a9853aadf4d21236d8c28470467597d674bf24b4f9b0015466f/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "batch_128_SLr2AXk6lP6ddmSX3UWZGA_0",
@@ -864,7 +864,7 @@
               "status": "fullyNeuralEngine"
             },
             "decoder.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/5e98e335888949b5812ad0f46f77d87dd82dded8b88d819ba38b14e44aee2726/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata contains no Neural Engine region payload. The fallback may use CPU or GPU.",
               "functions": [
                 "joint_C-FlO6I9DcOAm1ivaMP0RA_0",
@@ -873,7 +873,7 @@
               "status": "noNeuralEngineRegions"
             },
             "encoder_0.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/c98b5e2cd12e9b1db72fe89efe82658389f76d84fbe92c7d640e4d9bb80a2d1a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/c98b5e2cd12e9b1db72fe89efe82658389f76d84fbe92c7d640e4d9bb80a2d1a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -881,7 +881,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_1.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d7e032a3450646c93f80775558bf7db6086a7d9f515a5beba58647308a943c2a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d7e032a3450646c93f80775558bf7db6086a7d9f515a5beba58647308a943c2a/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -889,7 +889,7 @@
               "status": "fullyNeuralEngine"
             },
             "encoder_2.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d0f634acf76fca3381b965d0910cbdbd8f490478619f0f38d50acbf3f9408843/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/d0f634acf76fca3381b965d0910cbdbd8f490478619f0f38d50acbf3f9408843/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"
@@ -912,7 +912,7 @@
               "status": "unknown"
             },
             "subsampling.aimodel": {
-              "cachedArtifact": "file:///var/mobile/Containers/Data/Application/6D6E751D-DE58-4B34-A9E1-3A94F640B9FD/Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
+              "cachedArtifact": "Library/Caches/coreai-cache/24A446/zeropascals.GraniteBenchmark/2097b9c506dc786e5bedeb83f9633f78b10a112fdc640e51cc7e59d7a96c3272/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/",
               "detail": "Cached compiler metadata marks every function fully on the Neural Engine with no GPU activity.",
               "functions": [
                 "frames_448__8-DQ-XZJJ6TIX1Hu0QFxw_0"

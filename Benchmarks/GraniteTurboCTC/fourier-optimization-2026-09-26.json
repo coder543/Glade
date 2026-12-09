@@ -148,7 +148,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/fourier-w1-r16-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 124178274,
         "compiled_cache_bytes": 119719929,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -161,7 +161,7 @@
             "cache_bytes": 119719929,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 167,
@@ -241,7 +241,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/fourier-w2-r16-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 123652176,
         "compiled_cache_bytes": 119114664,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -254,7 +254,7 @@
             "cache_bytes": 119114664,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 167,
@@ -334,7 +334,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/fourier-w4-r16-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 123478757,
         "compiled_cache_bytes": 118885899,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -347,7 +347,7 @@
             "cache_bytes": 118885899,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 167,
@@ -427,7 +427,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/fourier-w8-r16-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 123298840,
         "compiled_cache_bytes": 118658048,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -440,7 +440,7 @@
             "cache_bytes": 118658048,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 167,
@@ -520,7 +520,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/gather-w4-r16-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 123613908,
         "compiled_cache_bytes": 118988704,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -533,7 +533,7 @@
             "cache_bytes": 118988704,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 166,
@@ -613,7 +613,7 @@
       "thermal_end": 0,
       "placement": {
         "bundle": "/tmp/granite5-fourier-probes/gather-w4-r8-l2-6-s3072",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration",
+        "cache": "Caches/coreai-cache/26A428/stt-graph-calibration",
         "source_bundle_bytes": 123486702,
         "compiled_cache_bytes": 118861619,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -626,7 +626,7 @@
             "cache_bytes": 118861619,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 166,
@@ -684,7 +684,7 @@
       ],
       "cache": {
         "bundle": "/tmp/granite5-fourier-w4-long",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+        "cache": "Caches/coreai-cache/26A428/turboctc-coreai-bench",
         "source_bundle_bytes": 514819739,
         "compiled_cache_bytes": 511720726,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -697,7 +697,7 @@
             "cache_bytes": 511720726,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 669,
@@ -756,7 +756,7 @@
       ],
       "cache": {
         "bundle": "/tmp/granite5-fourier-w8-long",
-        "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+        "cache": "Caches/coreai-cache/26A428/turboctc-coreai-bench",
         "source_bundle_bytes": 513335052,
         "compiled_cache_bytes": 509801954,
         "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -769,7 +769,7 @@
             "cache_bytes": 509801954,
             "specializations": [
               {
-                "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+                "manifest": "Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
                 "version": "7.0.63",
                 "gpu_adapter_present": "NO",
                 "unique_constant_resources": 669,
@@ -1031,7 +1031,7 @@
   },
   "cache": {
     "bundle": "/tmp/granite5-coreai-fourier",
-    "cache": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench",
+    "cache": "Caches/coreai-cache/26A428/turboctc-coreai-bench",
     "source_bundle_bytes": 517235759,
     "compiled_cache_bytes": 517040866,
     "scope": "Source assets and this process's Core AI cache only; not private driver storage or resident memory",
@@ -1044,7 +1044,7 @@
         "cache_bytes": 517040866,
         "specializations": [
           {
-            "manifest": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
+            "manifest": "Caches/coreai-cache/26A428/turboctc-coreai-bench/3707a3829fdc2b0449239386f405ee74efc64e5b6361b695935bb683fd83afe2/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0/model.aimodelx/main-this-delegates/MPSGraph/mpsExecutable.mpsgraphpackage/manifest.plist",
             "version": "7.0.63",
             "gpu_adapter_present": "NO",
             "unique_constant_resources": 669,
@@ -1121,48 +1121,48 @@
   "storage": {
     "package_bytes": 516257187,
     "local_package": "/tmp/granite5-fourier-release",
-    "archived_package": "/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26",
+    "archived_package": "lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26",
     "archive_sha256_verified": true,
     "checksum_manifest_sha256": "1f6f0ceb6a1a69ac31258efa7a9a7d62a5d2bbfd5da3481a268fb346b6746831",
     "cleanup": {
       "removed": [
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/05a240d8265ee3a9b82e0a4a9a9ad6d7d6b0202533c863d83bfe4983ba2b21ae",
           "bytes": 119719929,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/ee81744e4f8758ec3050ecb6a8f0ab41e4a14056fc1b26ad40e1d84255580046",
           "bytes": 118988704,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/eb07516efeac70f51c12b945f32113d609a88f43f13968694cbe87418021b565",
           "bytes": 118658048,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/25c99720b227321aaedba7a368d7f6ab185f177082d3357f613b51761cbb5e42",
           "bytes": 119114664,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/c30766ce12a9cac354b36d9896ccc076bc0c6c983753979ac4fddaf8a88ee085",
           "bytes": 118885899,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6",
+          "path": "Caches/coreai-cache/26A428/stt-graph-calibration/56d81fe2fad4f9703faac0d001affe33b5f33c03be6561f16cabe80ed27f30a6",
           "bytes": 118861619,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa",
+          "path": "Caches/coreai-cache/26A428/turboctc-coreai-bench/d8d0299b0901cdb0d098b5e5bcf5dd427c23a9a50ce35734c49120047f86b9fa",
           "bytes": 511720726,
           "kind": "temporary public Core AI cache"
         },
         {
-          "path": "/Users/joshleverette/Library/Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e",
+          "path": "Caches/coreai-cache/26A428/turboctc-coreai-bench/4287ff88d1ddea77c8c1817ebe71b3a40caaaa0208cf9d441e479fbb4f31df5e",
           "bytes": 509801954,
           "kind": "temporary public Core AI cache"
         },
@@ -1202,7 +1202,7 @@
         "/tmp/granite5-coreai-final",
         "/tmp/granite5-coreai-fourier",
         "/tmp/granite5-fourier-release",
-        "/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26"
+        "lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26"
       ],
       "archive_verified": true
     }

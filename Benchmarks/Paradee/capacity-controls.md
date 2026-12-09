@@ -187,7 +187,7 @@ Checkpoint: `sahilmahendrakar/Paradee-8M-v1.1` revision
 `330617ad1f097b4f6b02c103e54b39006c090b45`.
 Author source: `606e16e12f53bc6dfb814fe89fef338726687161`.
 Raw reports, source/checkpoint inventories, exact executables, metadata snapshots,
-trace and generated WAVs are retained on aiscratch. The v1.0 control uses its
+trace and generated WAVs are retained in private scratch storage. The v1.0 control uses its
 archived Release executable and bundle; the v1.1 candidate uses the updated
 Release runtime. Weights, full-model authoring fixtures and generated audio remain outside Git.
 Model weights, generated audio and compiled caches are not stored in Git.

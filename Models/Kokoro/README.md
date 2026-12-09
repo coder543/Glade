@@ -125,7 +125,7 @@ than silently making additional cuts.
 `--fixture` uses the source Gaussian samples and durations for comparisons;
 normal performance reports do not use that override. Graph fixtures and audio
 are research artifacts, not required distribution files. Retained assets and
-measurements live on aiscratch, outside Git.
+measurements live in private scratch storage, outside Git.
 
 Weights and upstream Kokoro code use Apache-2.0; see [UPSTREAM-LICENSE](UPSTREAM-LICENSE).
 Kokoro acknowledges StyleTTS2/iSTFTNet in its upstream documentation.

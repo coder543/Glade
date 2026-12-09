@@ -122,7 +122,7 @@ system dylib addresses during symbolication. Raw event labels and the
 complete application/recording scopes remain available.
 
 Evidence is retained at
-`/Volumes/aiscratch/sttcoreai-work/experiments/watch-ultra-coreml-2026-10-06`:
+`sttcoreai-work/experiments/watch-ultra-coreml-2026-10-06`:
 `native-20s.json`, `full-vad-source.json`,
 `vad-chunk-plan-comparison.json`, `mac-full.json`, and
 `mac-qualification-summary.json`, plus `watch-20s/`, `watch-full/`,

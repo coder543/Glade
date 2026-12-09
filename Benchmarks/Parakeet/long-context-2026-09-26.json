@@ -7,7 +7,7 @@
   "model_revision": "ae9ad07059c7c739ffaf932226a8fe64ae2620b0",
   "configurations": {
     "five-minute-c1-cpu": {
-      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "audio": "jfk_rice_16k.wav",
       "backend": "Core AI, ANE preferred",
       "chunk_overlap_seconds": 0,
       "chunk_policy": "fixed",
@@ -246,7 +246,7 @@
       "raw_report": "parakeet-five-minute-c1-cpu.json"
     },
     "five-minute-tiled-c1-cpu": {
-      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "audio": "jfk_rice_16k.wav",
       "backend": "Core AI, ANE preferred",
       "chunk_overlap_seconds": 0,
       "chunk_policy": "fixed",
@@ -485,7 +485,7 @@
       "raw_report": "parakeet-five-minute-tiled-c1-cpu.json"
     },
     "long-c4-cpu": {
-      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "audio": "jfk_rice_16k.wav",
       "backend": "Core AI, ANE preferred",
       "chunk_overlap_seconds": 0,
       "chunk_policy": "fixed",
@@ -724,7 +724,7 @@
       "raw_report": "parakeet-long-c4-cpu.json"
     },
     "long-c4-ane": {
-      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "audio": "jfk_rice_16k.wav",
       "backend": "Core AI, ANE preferred",
       "chunk_overlap_seconds": 0,
       "chunk_policy": "fixed",
@@ -969,7 +969,7 @@
       "raw_report": "parakeet-long-c4-ane.json"
     },
     "short-memory": {
-      "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+      "audio": "jfk_rice_16k.wav",
       "backend": "Core AI, ANE preferred",
       "chunk_overlap_seconds": 0,
       "chunk_policy": "fixed",
@@ -2271,5 +2271,5 @@
     ]
   },
   "scope": "Separate short and long artifacts. All audio retained, no overlap. Full attention across each chunk. Warm timing includes all inference stages; excludes IO, chunk planning, preparation and warmup. Memory sums simultaneous client footprint and neural no-footprint ledgers; excludes unattributed system memory.",
-  "archive": "/Volumes/aiscratch/lexeme-granite-coreai/long-context-aot-2026-09-26"
+  "archive": "lexeme-granite-coreai/long-context-aot-2026-09-26"
 }

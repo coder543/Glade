@@ -50,4 +50,4 @@ before a retry replaces the current diagnostic. A later cancellation or
 successful run no longer erases that interrupted pass's last phase.
 
 Private OS reports and raw benchmark evidence are retained outside Git under
-`/Volumes/aiscratch/sttcoreai-work/experiments/watch-title-crash-2026-10-07/`.
+`sttcoreai-work/experiments/watch-title-crash-2026-10-07/`.

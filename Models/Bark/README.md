@@ -21,7 +21,7 @@ documented in their cards.
 
 Use an authoring venv with Transformers 5.19.0, PyTorch 2.9.0, constriction
 0.5.0, NumPy 2.4.6, SentencePiece, SoundFile and Core AI Torch 0.4.2. Retain
-checkpoints and generated bundles outside Git, on aiscratch.
+checkpoints and generated bundles outside Git, in private scratch storage.
 
 ```sh
 python Models/Bark/download.py --variant plus --output CHECKPOINT

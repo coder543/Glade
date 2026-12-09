@@ -1,5 +1,5 @@
 {
-  "audio": "/Users/joshleverette/workspace/Lexeme/jfk_rice_16k.wav",
+  "audio": "jfk_rice_16k.wav",
   "batch_size": 8,
   "chunks": [
     {
@@ -149,7 +149,7 @@
   ],
   "decoder_placement": "ane",
   "encoder_concurrency": 2,
-  "model": "/Users/joshleverette/workspace/sttcoreai-models/releases/cohere",
+  "model": "releases/cohere",
   "precision": "w8a16",
   "preparation_asset_seconds": {
     "decoder_cross": 0.0043344583828002214,

@@ -70,7 +70,7 @@ and the reproduction command. Earlier measurements below describe the original
 gather implementation.
 
 The optimized package is archived with verified SHA256 checksums at
-`/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26`.
+`lexeme-granite-coreai/granite5-turboctc/fourier-release-2026-09-26`.
 The local package is `/tmp/granite5-fourier-release`. About 4.46 GB of temporary
 probe models, losing variants, checkpoint copies and their public caches were
 removed after preserving the reports. Both the original control and optimized
@@ -189,7 +189,7 @@ running inference.
 
 The checkpoint, attributed release, four-stage control and raw Mac reports are
 archived with verified SHA256 hashes under
-`/Volumes/aiscratch/lexeme-granite-coreai/granite5-turboctc`. Superseded local
+`lexeme-granite-coreai/granite5-turboctc`. Superseded local
 exports and their exact source-hash caches were removed. The selected source
 bundle and caches remain available locally; user audio was preserved.
 

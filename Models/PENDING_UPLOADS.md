@@ -16,7 +16,7 @@
 The [Ming receipt](Distribution/publication-ming-2026-10-20.json) preserves
 revisions, exact bytes and staging identities. Verification did not redownload
 or rerun model weights. Redundant publication copies were removed after checks;
-qualified sources and useful measurement evidence remain on aiscratch.
+qualified sources and useful measurement evidence remain in private scratch storage.
 
 [Paradee v1.1 and v1.0](https://huggingface.co/coder543/paradee-8m-glade/commit/ad4eae429708ab02854e4aeee526f71a32186867)
 are published at the root and `v1.0/`. Both use full 510-phoneme context and
