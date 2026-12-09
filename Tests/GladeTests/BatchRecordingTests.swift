@@ -294,3 +294,27 @@ private func batchFixture(seconds: Int, firstValue: Float, secondValue: Float) t
   #expect(await runtime.batchSizes == [2])
   #expect(await runtime.unloads == 1)
 }
+
+private actor FractionBox {
+  var values: [Double] = []
+  func append(_ value: Double) { values.append(value) }
+}
+
+@Test func largeRecordingBatchReportsProgressPerFlushGroup() async throws {
+  let url = try batchFixture(seconds: 20, firstValue: 0.1, secondValue: 0.1)
+  defer { try? FileManager.default.removeItem(at: url) }
+  let runtime = BatchRuntime(seconds: 1, batch: 64, fixed: true)
+  let fractions = FractionBox()
+  let segments = BatchSegments()
+  let session = try STTRecordingTranscriber(runtime: runtime)
+  try await session.transcribe(fileURL: url, onProgress: { update in
+    // Ignore the terminal 1.0 from the session wrapper itself.
+    if update.fractionCompleted < 1 { await fractions.append(update.fractionCompleted) }
+  }, onSegment: { await segments.append($0) })
+  // One 64-chunk batch would flush once at the end; grouping by 8
+  // surfaces progress at 40% and 80% before completion.
+  #expect(await runtime.batchSizes == [8, 8, 4])
+  let values = await fractions.values
+  #expect(values.contains { abs($0 - 0.4) < 0.001 })
+  #expect(values.contains { abs($0 - 0.8) < 0.001 })
+}

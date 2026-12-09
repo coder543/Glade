@@ -95,6 +95,11 @@ enum STTBatchRecording {
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     let batchSize = interleaved ? 1 : runtime.recordingBatchSize
+    // Flush in bounded groups so progress (and per-segment
+    // publication) advances inside very large recording batches:
+    // a 64-chunk batch over a 21-minute note otherwise reports
+    // nothing until the single final flush.
+    let flushGroupSize = min(batchSize, 8)
     guard (1...128).contains(batchSize) else {
       throw STTError.invalidInput("invalid recording batch size")
     }
@@ -145,25 +150,29 @@ enum STTBatchRecording {
     }
     await onPrepared()
     func flush() async throws {
-      guard let last = pending.last else { return }
-      try Task.checkCancellation()
-      let results = try await recognize(pending[...], runtime: runtime)
-      for segment in results {
+      guard !pending.isEmpty else { return }
+      for groupStart in stride(from: 0, to: pending.count, by: flushGroupSize) {
         try Task.checkCancellation()
-        try await onSegment(segment)
-        completed += 1
-        completedSamples += Int64(segment.sampleCount)
+        let group = pending[groupStart..<min(groupStart + flushGroupSize, pending.count)]
+        let results = try await recognize(group, runtime: runtime)
+        for segment in results {
+          try Task.checkCancellation()
+          try await onSegment(segment)
+          completed += 1
+          completedSamples += Int64(segment.sampleCount)
+        }
+        // The runtime finishes these chunks together. Report one throughput
+        // sample per group instead of a burst of apparent individual advances.
+        let last = group.last!
+        let end = last.startSample + Int64(last.pcm.count)
+        let fraction =
+          plannedSamples.map { Double(completedSamples) / Double($0) }
+          ?? (Double(end) / 16_000 / duration)
+        await onProgress(
+          .init(
+            phase: .transcribing, completedChunks: completed, totalChunks: nil,
+            fractionCompleted: min(1, fraction)))
       }
-      // The runtime finishes these chunks together. Report one throughput
-      // sample for the batch instead of a burst of apparent individual advances.
-      let end = last.startSample + Int64(last.pcm.count)
-      let fraction =
-        plannedSamples.map { Double(completedSamples) / Double($0) }
-        ?? (Double(end) / 16_000 / duration)
-      await onProgress(
-        .init(
-          phase: .transcribing, completedChunks: completed, totalChunks: nil,
-          fractionCompleted: min(1, fraction)))
       pending.removeAll(keepingCapacity: true)
     }
     func enqueue(_ chunk: STTAudioChunk) async throws {

@@ -44,14 +44,21 @@ extension STTForcedAligning {
 /// Lazy construction avoids loading alignment weights for text-only or native-timing requests.
 public struct STTForcedAlignment: Sendable {
   public let language: GladeLanguage
-  let makeAligner: @Sendable () async throws -> any STTForcedAligning
+  let alignerFactory: @Sendable () async throws -> any STTForcedAligning
 
   public init(
     language: GladeLanguage = .english,
     makeAligner: @escaping @Sendable () async throws -> any STTForcedAligning
   ) {
     self.language = language
-    self.makeAligner = makeAligner
+    self.alignerFactory = makeAligner
+  }
+
+  /// Build the aligner for staged pipelines that align after the
+  /// recognition weights have been released (model-order processing
+  /// across segments): the caller owns prepare/unload.
+  public func makeAligner() async throws -> any STTForcedAligning {
+    try await alignerFactory()
   }
 }
 
