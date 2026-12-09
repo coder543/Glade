@@ -105,7 +105,7 @@ import Synchronization
           "complete": true, "prepare_only": true, "load_seconds": loadSeconds,
           "load_memory": loadMemory, "bundle_metadata": metadata,
         ], to: URL(fileURLWithPath: output))
-      await base.unload()
+      try? await base.unload()
       return
     }
     func run(_ path: String) async throws -> [String: Any] {
@@ -143,7 +143,7 @@ import Synchronization
       runs.append(result)
       print("Run", index + 1, result["seconds"]!, "seconds;", result["rtfx"]!, "RTFx")
     }
-    await base.unload()
+    try? await base.unload()
     let isCoreML = isCoreMLParakeet || option("--coreml-hybrid") != nil
     let report: [String: Any] = [
       "backend": isCoreML

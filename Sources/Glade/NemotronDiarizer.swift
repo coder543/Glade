@@ -100,7 +100,8 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
-      guard !busy, !finished, !failed else {
+      guard !busy else { throw STTError.busy }
+      guard !finished, !failed else {
         throw STTError.invalidState("diarizer requires reset")
       }
       busy = true
@@ -127,7 +128,8 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func finish() async throws -> [NemotronDiarizationUpdate] {
-      guard !busy, !failed else { throw STTError.invalidState("diarizer requires reset") }
+      guard !busy else { throw STTError.busy }
+      guard !failed else { throw STTError.invalidState("diarizer requires reset") }
       if finished { return [] }
       busy = true
       defer { busy = false }

@@ -48,7 +48,7 @@ import os
       maximumSeconds: min(maximum, await runtime.maximumChunkSeconds))
     var segments: [[String: Any]] = []
     var capacityRetries = 0
-    await vad?.reset()
+    try await vad?.reset()
     let scope = signposter.beginInterval("GraniteNAR recording", id: signposter.makeSignpostID())
     defer { signposter.endInterval("GraniteNAR recording", scope) }
     let start = ProcessInfo.processInfo.systemUptime
@@ -239,7 +239,7 @@ import os
       try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
         .write(to: URL(fileURLWithPath: output))
       print(report)
-      await runtime.unload()
+      try? await runtime.unload()
       return
     }
     if let referencePath = option("--transition-reference") {
@@ -269,11 +269,11 @@ import os
       let first = try await runtime.transcribe(pcm: short)
       let fallback = try await runtime.transcribe(pcm: long)
       let last = try await runtime.transcribe(pcm: short)
-      await runtime.unload()
+      try? await runtime.unload()
       let reference = try GraniteNARModelBundle(directory: URL(fileURLWithPath: referencePath))
         .makeTranscriber()
       let expected = try await reference.transcribe(pcm: long)
-      await reference.unload()
+      try? await reference.unload()
       let matches = first.tokenIDs == last.tokenIDs && fallback.tokenIDs == expected.tokenIDs
       let report: [String: Any] = [
         "short_long_short_tokens_match": first.tokenIDs == last.tokenIDs,
@@ -376,7 +376,7 @@ import os
         .write(to: URL(fileURLWithPath: output))
     }
     if option("--trace-delay") != nil { try await Task.sleep(for: .seconds(2)) }
-    await runtime.unload()
+    try? await runtime.unload()
     await vad?.unload()
     memoryLog?.record("runtime.unloaded")
     if memoryLog != nil {

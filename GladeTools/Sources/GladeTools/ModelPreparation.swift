@@ -44,7 +44,7 @@ public enum ModelPreparation {
       let backend = try await TTSRuntime.makeSynthesizer(directory: directory)
       do {
         try await backend.prepare()
-        try await backend.unload()
+        try? await backend.unload()
       } catch {
         try? await backend.unload()
         throw error
@@ -53,7 +53,7 @@ public enum ModelPreparation {
       let backend = MFAForcedAligner(bundle: try MFAForcedAlignerBundle(directory: directory))
       do {
         try await backend.prepare()
-        try await backend.unload()
+        try? await backend.unload()
       } catch {
         try? await backend.unload()
         throw error
@@ -64,7 +64,7 @@ public enum ModelPreparation {
           bundle: NemotronModelBundle(directory: directory), lowLatencyPreview: true)
         do {
           try await backend.prepare()
-          try await backend.unload()
+          try? await backend.unload()
         } catch {
           try? await backend.unload()
           throw error
@@ -77,7 +77,7 @@ public enum ModelPreparation {
         let backend = try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
         do {
           try await backend.prepare()
-          try await backend.unload()
+          try? await backend.unload()
         } catch {
           try? await backend.unload()
           throw error
@@ -91,7 +91,7 @@ public enum ModelPreparation {
           bundle: NemotronDiarizationModelBundle(directory: directory))
         do {
           try await backend.prepare()
-          try await backend.unload()
+          try? await backend.unload()
         } catch {
           try? await backend.unload()
           throw error
@@ -104,7 +104,7 @@ public enum ModelPreparation {
         let backend = try SileroVAD(directory: directory)
         do {
           try await backend.prepare()
-          try await backend.unload()
+          try? await backend.unload()
         } catch {
           try? await backend.unload()
           throw error
@@ -118,7 +118,7 @@ public enum ModelPreparation {
       let backend = try ASRRuntime.makeRecognizer(directory: directory, options: options)
       do {
         try await backend.prepare()
-        try await backend.unload()
+        try? await backend.unload()
       } catch {
         try? await backend.unload()
         throw error

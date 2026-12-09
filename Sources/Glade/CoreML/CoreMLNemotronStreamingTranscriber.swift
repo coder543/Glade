@@ -213,7 +213,7 @@ public actor CoreMLNemotronStreamingTranscriber {
   }
 
   public func reset() async throws {
-    guard !busy else { throw STTError.invalidBundle("cannot reset active streaming ASR") }
+    guard !busy else { throw STTError.busy }
     try resetState()
   }
 
@@ -244,7 +244,7 @@ public actor CoreMLNemotronStreamingTranscriber {
   }
 
   public func unload() async throws {
-    guard !busy else { throw STTError.invalidBundle("cannot unload active streaming ASR") }
+    guard !busy else { throw STTError.busy }
     resident.removeAll()
     prepared = false
     keys.removeAll()
@@ -265,7 +265,7 @@ public actor CoreMLNemotronStreamingTranscriber {
   /// decoder's immutable weights remain resident until a full unload.
   /// Callers must stop delivering PCM while suspended; prepare resumes loading.
   public func suspend() throws {
-    guard !busy else { throw STTError.invalidBundle("cannot suspend active streaming ASR") }
+    guard !busy else { throw STTError.busy }
     let nextKeys = try keys.map { try $0.detached() }
     let nextValues = try values.map { try $0.detached() }
     let nextConvolutions = try convolutions.map { try $0.detached() }

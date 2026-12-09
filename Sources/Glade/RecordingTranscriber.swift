@@ -203,8 +203,8 @@ public actor STTRecordingTranscriber {
           onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
         await onProgress(
           .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-        try await runtime.unload()
-        try await vad?.unload()
+        try? await runtime.unload()
+        try? await vad?.unload()
         return
       }
       if let batched {
@@ -221,8 +221,8 @@ public actor STTRecordingTranscriber {
             onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
           await onProgress(
             .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-          if !retainsRuntime { try await runtime.unload() }
-          if pauseTrimmingDirectory == nil { try await vad?.unload() }
+          if !retainsRuntime { try? await runtime.unload() }
+          if pauseTrimmingDirectory == nil { try? await vad?.unload() }
           return
         }
       }
@@ -258,8 +258,8 @@ public actor STTRecordingTranscriber {
         .init(
           phase: .finalizing, completedChunks: completed, totalChunks: completed,
           fractionCompleted: 1))
-      if !retainsRuntime { try await runtime.unload() }
-      try await vad?.unload()
+      if !retainsRuntime { try? await runtime.unload() }
+      try? await vad?.unload()
     } catch {
       if !retainsRuntime { try? await runtime.unload() }
       try? await vad?.unload()

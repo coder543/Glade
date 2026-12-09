@@ -56,7 +56,8 @@ public actor EarlybirdStreamingTranscriber {
 
   public func reset() async throws {
     try Task.checkCancellation()
-    guard let network, !busy else {
+    guard !busy else { throw STTError.busy }
+    guard let network else {
       throw STTError.invalidState("Earlybird requires preparation")
     }
     try perform { network.reset() }
@@ -86,7 +87,8 @@ public actor EarlybirdStreamingTranscriber {
   /// fixed 80 ms inference cadence. Updates include provisional revisions.
   public func process(pcm: [Float]) async throws -> [EarlybirdStreamingUpdate] {
     try Task.checkCancellation()
-    guard let network, !finished, !failed, !busy else {
+    guard !busy else { throw STTError.busy }
+    guard let network, !finished, !failed else {
       throw STTError.invalidState("Earlybird requires a prepared/reset session")
     }
     guard pcm.allSatisfy(\.isFinite), pcm.count <= bundle.maximumAudioSamples - accepted else {
@@ -118,7 +120,8 @@ public actor EarlybirdStreamingTranscriber {
 
   public func finish() async throws -> EarlybirdStreamingUpdate {
     try Task.checkCancellation()
-    guard let network, !failed, !busy else {
+    guard !busy else { throw STTError.busy }
+    guard let network, !failed else {
       throw STTError.invalidState("Earlybird requires a prepared/reset session")
     }
     if finished { return network.update() }

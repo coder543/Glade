@@ -193,7 +193,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   /// TDT predictor state is private to each chunk; no recording state remains.
   public func reset() async throws {
     guard !busy else {
-      throw STTError.invalidBundle("cannot reset active Parakeet transcription")
+      throw STTError.busy
     }
   }
 
@@ -213,10 +213,11 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   }
 
   public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
-    guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize,
+    guard !busy else { throw STTError.busy }
+    guard !pcm.isEmpty, pcm.count <= recordingBatchSize,
       pcm.allSatisfy({ !$0.isEmpty && $0.count <= Int(maximumAudioSeconds * 16000) })
     else {
-      throw STTError.invalidBundle("invalid or overlapping Core ML TDT batch")
+      throw STTError.invalidInput("invalid or overlapping Core ML TDT batch")
     }
     busy = true
     defer { finishOperation() }

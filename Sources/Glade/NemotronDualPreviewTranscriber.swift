@@ -92,7 +92,8 @@
       pcm: [Float], policy: NemotronPreviewPolicy = .live,
       onUpdate: (@Sendable (NemotronDualPreviewUpdate) async -> Void)? = nil
     ) async throws -> NemotronDualPreviewUpdate {
-      guard !busy, !failed, !ended else {
+      guard !busy else { throw STTError.busy }
+      guard !failed, !ended else {
         throw STTError.invalidState("dual preview requires reset")
       }
       guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
@@ -146,7 +147,8 @@
     }
 
     public func finish() async throws -> NemotronDualPreviewUpdate {
-      guard !busy, !failed else { throw STTError.invalidState("dual preview requires reset") }
+      guard !busy else { throw STTError.busy }
+      guard !failed else { throw STTError.invalidState("dual preview requires reset") }
       if let finalResult { return finalResult }
       busy = true
       defer { busy = false }

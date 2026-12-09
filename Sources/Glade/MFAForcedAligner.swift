@@ -169,7 +169,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     -> (MFAAlignmentText, [Range<Int>?], Int32, Double)
   {
     guard await isLanguageQualified(language) else {
-      throw STTError.invalidBundle("MFA English alignment requires English text")
+      throw STTError.unsupportedLanguage("MFA English alignment requires English text")
     }
     let text = MFAAlignmentText(transcript: transcript)
     if text.words.isEmpty { return (text, [], 0, Double(pcm.count) / 16000) }
@@ -179,7 +179,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     guard !pcm.isEmpty, pcm.count <= Int(bundle.maximumAudioSeconds * 16000),
       pcm.allSatisfy(\.isFinite)
     else {
-      throw STTError.invalidBundle(
+      throw STTError.invalidInput(
         "MFA audio must be finite 16 kHz PCM within its bounded alignment window")
     }
     try await prepare()

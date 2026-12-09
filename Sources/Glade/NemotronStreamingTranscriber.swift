@@ -166,7 +166,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func reset() async throws {
       guard !busy else {
-        throw STTError.invalidBundle("cannot reset an active Nemotron update")
+        throw STTError.busy
       }
       busy = true
       defer { busy = false }
@@ -208,7 +208,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func unload() async throws {
       guard !busy else {
-        throw STTError.invalidBundle("cannot unload an active Nemotron update")
+        throw STTError.busy
       }
       busy = true
       defer { busy = false }
@@ -234,9 +234,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
-      guard !busy, !ended, !failed else {
-        throw STTError.invalidBundle(
-          "Nemotron stream is busy, finished or failed; reset before reuse")
+      guard !busy else { throw STTError.busy }
+      guard !ended, !failed else {
+        throw STTError.invalidState("Nemotron stream is finished or failed; reset before reuse")
       }
       guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       busy = true
@@ -297,8 +297,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     func checkpoint() async throws -> State {
-      guard !busy, !ended, !failed, let keys, let values, let convolutions else {
-        throw STTError.invalidBundle("cannot fork an inactive or busy Nemotron stream")
+      guard !busy else { throw STTError.busy }
+      guard !ended, !failed, let keys, let values, let convolutions else {
+        throw STTError.invalidState("cannot fork an inactive Nemotron stream")
       }
       busy = true
       defer { busy = false }
@@ -311,7 +312,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     func restore(_ state: State) async throws {
-      guard !busy else { throw STTError.invalidBundle("cannot restore a busy Nemotron stream") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepareFunctions()

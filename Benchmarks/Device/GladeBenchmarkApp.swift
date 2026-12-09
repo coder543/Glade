@@ -162,7 +162,7 @@ private actor BenchmarkRuntime: STTTranscribing {
   var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
   func prepare() async throws { try await base.prepare() }
   func unload() {}  // Deliberate benchmark-only retention; release() really unloads.
-  func release() async { await base.unload() }
+  func release() async { try? await base.unload() }
   func reset() {
     predictions.removeAll()
     segments.removeAll()
@@ -1172,7 +1172,7 @@ enum DeviceBenchmark {
       try await checkpoint("Two-pass: finding speech boundaries")
       var begin = ProcessInfo.processInfo.systemUptime
       try await vad.prepare()
-      await vad.reset()
+      try await vad.reset()
       let reader = try STTAudioFileReader(url: root.appendingPathComponent(audioName))
       var chunker = try STTChunker(maximumSeconds: 60)
       var boundaries: [Boundary] = []

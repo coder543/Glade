@@ -44,7 +44,7 @@ import Foundation
     var chunker = try STTChunker(maximumSeconds: 60)
     var result: [Boundary] = []
     try await vad.prepare()
-    await vad.reset()
+    try await vad.reset()
     do {
       while let samples = try reader.read() {
         try Task.checkCancellation()

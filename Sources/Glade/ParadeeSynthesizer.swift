@@ -79,7 +79,8 @@ import Foundation
       phonemes: String, speed: Float = 1, seed: UInt64 = 42,
       gaussianNoise: [Float]? = nil, tokenDurations: [Int]? = nil
     ) async throws -> KokoroSynthesis {
-      guard !busy, speed.isFinite, speed > 0 else {
+      guard !busy else { throw KokoroError.busy }
+      guard speed.isFinite, speed > 0 else {
         throw KokoroError.invalidInput("invalid synthesis request")
       }
       busy = true
