@@ -151,48 +151,9 @@ actor STTRecordingAlignment {
           phase: .aligning, completedChunks: 0, totalChunks: segments.count,
           fractionCompleted: 0.8, passFractionCompleted: 0))
       try await aligner.prepare()
-      let reader = try STTAudioFileReader(url: fileURL)
-      var buffer: [Float] = []
-      var start: Int64 = 0
-      for (index, segment) in segments.enumerated() {
-        try Task.checkCancellation()
-        guard segment.startSample >= start, segment.sampleCount >= 0 else {
-          throw STTError.invalidInput("alignment segments must be in recording order")
-        }
-        let end = segment.startSample + Int64(segment.sampleCount)
-        // Skip gaps without retaining them; preserve the converter's state.
-        while start + Int64(buffer.count) < end {
-          guard let part = try reader.read() else {
-            throw STTError.invalidState("audio ended before its transcription segment")
-          }
-          buffer += part
-          let skip = min(buffer.count, Int(segment.startSample - start))
-          if skip > 0 {
-            buffer.removeFirst(skip)
-            start += Int64(skip)
-          }
-        }
-        let first = Int(segment.startSample - start)
-        var words = segment.wordTimings
-        if policy.needsAlignment(native: words, text: segment.text, languageIsQualified: qualified)
-        {
-          words = try await aligner.boundedWordTimings(
-            pcm: try STTMono16kPCM(samples: Array(buffer[first..<(first + segment.sampleCount)])),
-            transcript: segment.text, native: words, language: configuration.language)
-        }
-        try await onSegment(
-          STTTranscriptSegment(
-            text: segment.text, startSample: segment.startSample,
-            sampleCount: segment.sampleCount, draft: segment.draft, tokenIDs: segment.tokenIDs,
-            wordTimings: words, tokenTimings: segment.tokenTimings))
-        buffer.removeFirst(first + segment.sampleCount)
-        start = end
-        await onProgress(
-          .init(
-            phase: .aligning, completedChunks: index + 1, totalChunks: segments.count,
-            fractionCompleted: 0.8 + 0.2 * Double(index + 1) / Double(segments.count),
-            passFractionCompleted: Double(index + 1) / Double(segments.count)))
-      }
+      try await aligner.alignSegments(
+        fileURL: fileURL, segments: segments, policy: policy, language: configuration.language,
+        onProgress: onProgress, onSegment: onSegment)
       await onProgress(
         .init(
           phase: .finalizing, completedChunks: segments.count, totalChunks: segments.count,
@@ -208,6 +169,72 @@ actor STTRecordingAlignment {
 /// Use coarse native word bounds only to select bounded alignment windows.
 /// Recognition context, original transcript and recording offsets are preserved.
 extension STTForcedAligning {
+  /// Align one file's recording segments with this aligner, in
+  /// order. The caller owns prepare/unload; fallback aligners with
+  /// concurrent recording overlap dispatch to the concurrent path.
+  /// Emits per-segment progress scaled 0.8...1.0 like the recording
+  /// alignment pass.
+  public func alignSegments(
+    fileURL: URL, segments: [STTTranscriptSegment], policy: STTWordTimingPolicy,
+    language: GladeLanguage,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
+  ) async throws {
+    let qualified = isLanguageQualified(language)
+    if let concurrent = self as? STTFallbackWordAligner, concurrent.overlapsRecordingFallback {
+      try await STTConcurrentRecordingAlignment.run(
+        fileURL: fileURL, segments: segments, aligner: concurrent, policy: policy,
+        language: language, qualified: qualified, onProgress: onProgress, onSegment: onSegment)
+      return
+    }
+    let reader = try STTAudioFileReader(url: fileURL)
+    var buffer: [Float] = []
+    var start: Int64 = 0
+    for (index, segment) in segments.enumerated() {
+      try Task.checkCancellation()
+      guard segment.startSample >= start, segment.sampleCount >= 0,
+        segment.startSample <= Int64.max - Int64(segment.sampleCount)
+      else {
+        throw STTError.invalidInput("alignment segments must be in recording order")
+      }
+      let end = segment.startSample + Int64(segment.sampleCount)
+      // Skip gaps without retaining them; preserve the converter's state.
+      while start + Int64(buffer.count) < end {
+        guard let part = try reader.read() else {
+          throw STTError.invalidState("audio ended before its transcription segment")
+        }
+        buffer += part
+        let skip = min(buffer.count, Int(segment.startSample - start))
+        if skip > 0 {
+          buffer.removeFirst(skip)
+          start += Int64(skip)
+        }
+      }
+      let first = Int(segment.startSample - start)
+      guard first + segment.sampleCount <= buffer.count else {
+        throw STTError.invalidState("audio ended before its transcription segment")
+      }
+      var words = segment.wordTimings
+      if policy.needsAlignment(native: words, text: segment.text, languageIsQualified: qualified) {
+        words = try await boundedWordTimings(
+          pcm: try STTMono16kPCM(samples: Array(buffer[first..<(first + segment.sampleCount)])),
+          transcript: segment.text, native: words, language: language)
+      }
+      try await onSegment(
+        STTTranscriptSegment(
+          text: segment.text, startSample: segment.startSample,
+          sampleCount: segment.sampleCount, draft: segment.draft, tokenIDs: segment.tokenIDs,
+          wordTimings: words, tokenTimings: segment.tokenTimings))
+      buffer.removeFirst(first + segment.sampleCount)
+      start = end
+      await onProgress(
+        .init(
+          phase: .aligning, completedChunks: index + 1, totalChunks: segments.count,
+          fractionCompleted: 0.8 + 0.2 * Double(index + 1) / Double(segments.count),
+          passFractionCompleted: Double(index + 1) / Double(segments.count)))
+    }
+  }
+
   /// Align an existing recording transcript without repeating recognition.
   /// Returns recording-relative timings. Long native-timed segments are split
   /// into bounded windows; no other aligner's timings substitute for this pass.

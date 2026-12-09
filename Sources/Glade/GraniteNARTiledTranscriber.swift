@@ -20,6 +20,18 @@ struct GraniteNAREncodedChunk: Sendable {
   let sampleCount: Int
 }
 
+extension STTTranscribing {
+  /// Whether this runtime uses staged two-pass recording inference
+  /// (acoustic encode pass, then editor pass, weights released
+  /// between). Clients that retain runtimes across segments must
+  /// not force such runtimes into single-pass inference.
+  public var usesStagedRecordingInference: Bool {
+    get async {
+      await (self as? any GraniteNARStagedTranscribing)?.supportsStagedTranscription ?? false
+    }
+  }
+}
+
 protocol GraniteNARStagedTranscribing: STTTranscribing {
   var supportsStagedTranscription: Bool { get }
   func prepare(stage: GraniteNARExecutionStage) async throws
