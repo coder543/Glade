@@ -3,10 +3,14 @@ import Foundation
 
 /// Incremental decoding, downmixing and stateful resampling.
 /// The converter remains alive through EOF, including its final delayed samples.
+/// Seekable: `seek(toFrame:)`/`seek(toSeconds:)` reposition the input
+/// and recreate the converter, discarding priming state; the first
+/// read after a seek therefore starts cleanly at the seek point
+/// (within the resampler's own delay for rate-converting seeks).
 /// Confine each reader to one caller at a time (mutable converter state).
 public final class STTAudioFileReader {
   private let file: AVAudioFile
-  private let converter: AVAudioConverter
+  private var converter: AVAudioConverter
   private let format: AVAudioFormat
   private var ended = false
   public let channels: Int
@@ -34,6 +38,49 @@ public final class STTAudioFileReader {
     }
     duration = Double(file.length) / file.processingFormat.sampleRate
   }
+
+  private func makeConverter() throws -> AVAudioConverter {
+    guard let converter = AVAudioConverter(from: file.processingFormat, to: format) else {
+      throw STTError.audioConversionFailed("unable to convert audio to the requested format")
+    }
+    if channels == 1 {
+      converter.downmix = true
+    } else if file.processingFormat.channelCount == 1 {
+      converter.channelMap = [0, 0]
+    }
+    return converter
+  }
+
+  /// Total source frames in the file.
+  public var frameLength: Int64 { file.length }
+
+  /// Input-side position in seconds: source frames consumed by the
+  /// converter so far divided by the source rate. Rate conversion
+  /// may buffer input ahead of output, so this can run slightly
+  /// ahead of the samples already returned by `read`.
+  public var positionSeconds: Double {
+    Double(file.framePosition) / file.processingFormat.sampleRate
+  }
+
+  /// Reposition to a source frame (clamped to the file) and recreate
+  /// the converter so no priming/delayed samples from the previous
+  /// position leak into the next read. Clears the EOF latch.
+  public func seek(toFrame frame: Int64) throws {
+    file.framePosition = min(max(frame, 0), file.length)
+    converter = try makeConverter()
+    ended = false
+  }
+
+  /// Reposition to a time in seconds (clamped to the file).
+  public func seek(toSeconds seconds: Double) throws {
+    guard seconds.isFinite else {
+      throw STTError.invalidInput("seek position must be finite")
+    }
+    try seek(toFrame: Int64(seconds * file.processingFormat.sampleRate))
+  }
+
+  /// Reposition to the start of the file.
+  public func reset() throws { try seek(toFrame: 0) }
 
   /// Mono 16 kHz samples for STT entry points. Requires this reader
   /// to have been created with `sampleRate: 16_000, channels: 1`
