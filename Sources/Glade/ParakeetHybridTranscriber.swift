@@ -193,7 +193,7 @@
       guard let hidden = subsampling.remove("hidden")?.ndArray, hidden.scalarType == .float16,
         hidden.shape == [1, 512, 1, capacity]
       else { throw STTError.missingOutput("subsampling") }
-      if let diagnostic { try diagnostic("subsampling", Self.read(hidden)) }
+      if let diagnostic { try diagnostic("subsampling", try Self.read(hidden)) }
       // Own both result buffers for each concurrent request. CTC needs only
       // one head; relying on implicitly allocated multi-output storage caused
       // intermittent zero token outputs when the other head went unread.
@@ -218,7 +218,7 @@
           outputViews: consume outputs)
       }
       timing?("encoder", ProcessInfo.processInfo.systemUptime - encoderStart)
-      let values = mode == .tdt || diagnostic != nil ? Self.read(encoded) : []
+      let values = mode == .tdt || diagnostic != nil ? try Self.read(encoded) : []
       try diagnostic?("encoder", values)
       let ids: [Int] = try Self.read(ctc).prefix(valid).map {
         guard $0.isFinite, $0 >= 0, $0 <= 1024, $0.rounded() == $0 else {
@@ -244,27 +244,11 @@
     }
 
     private static func array(_ values: [Float16], shape: [Int]) -> NDArray {
-      var result = NDArray(shape: shape, scalarType: .float16)
-      var view = result.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return result
+
+      NDArray.float16Array(values, shape: shape)
     }
-    private static func read(_ array: NDArray) -> [Float] {
-      array.view(as: Float16.self).withUnsafePointer { p, shape, strides in
-        var result: [Float] = []
-        result.reserveCapacity(shape[0] * shape[1] * shape[2] * shape[3])
-        for n in 0..<shape[0] {
-          for c in 0..<shape[1] {
-            for h in 0..<shape[2] {
-              for t in 0..<shape[3] {
-                result.append(
-                  Float(p[n * strides[0] + c * strides[1] + h * strides[2] + t * strides[3]]))
-              }
-            }
-          }
-        }
-        return result
-      }
+    private static func read(_ array: NDArray) throws -> [Float] {
+      try array.float16Values()
     }
   }
 #endif

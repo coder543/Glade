@@ -265,10 +265,7 @@ import Foundation
       return result
     }
     private func array(_ values: [Float16], _ shape: [Int]) -> NDArray {
-      var result = NDArray(shape: shape, scalarType: .float16)
-      var view = result.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return result
+      NDArray.float16Array(values, shape: shape)
     }
     private func mask(_ count: Int, _ capacity: Int) -> [Float16] {
       (0..<capacity).map { $0 < count ? 1 : 0 }

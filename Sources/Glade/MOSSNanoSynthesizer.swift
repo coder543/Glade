@@ -320,10 +320,8 @@ import Foundation
       array([Float16](repeating: 0, count: shape.reduce(1, *)), shape)
     }
     private static func array(_ values: [Float16], _ shape: [Int]) -> NDArray {
-      var result = NDArray(shape: shape, scalarType: .float16)
-      var view = result.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return result
+
+      NDArray.float16Array(values, shape: shape)
     }
     private static func vector(_ source: NDArray, position: Int) -> [Float] {
       source.view(as: Float16.self).withUnsafePointer { values, shape, strides in

@@ -404,10 +404,8 @@ public enum MOSSCodecComputePolicy: String, Codable, Sendable {
       }
     }
     private static func array(_ values: [Float16], _ shape: [Int]) -> NDArray {
-      var array = NDArray(shape: shape, scalarType: .float16)
-      var view = array.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return array
+
+      NDArray.float16Array(values, shape: shape)
     }
     private static func values(_ array: NDArray) -> [Float16] {
       array.view(as: Float16.self).withUnsafePointer { p, shape, stride in

@@ -302,7 +302,7 @@
           input.hidden, capacity: input.capacity,
           valid: Self.array(mask, shape: [1, 1, 1, input.capacity]))
       }
-      let encoded = Self.read(hidden)
+      let encoded = try Self.read(hidden)
       try diagnostic?("encoder", encoded)
       return Encoded(
         values: encoded, frames: input.frames, capacity: input.capacity, samples: pcm.count)
@@ -467,7 +467,7 @@
           timing?("subsampling_rescale", ProcessInfo.processInfo.systemUptime - begin)
         }
         hidden = subsampled
-        if let diagnostic { try diagnostic("subsampling", Self.read(hidden)) }
+        if let diagnostic { try diagnostic("subsampling", try Self.read(hidden)) }
       }
       return EncoderInput(
         hidden: hidden, frames: validFrames, capacity: capacity, samples: pcm.count)
@@ -498,28 +498,12 @@
     }
 
     private static func array(_ values: [Float16], shape: [Int]) -> NDArray {
-      var array = NDArray(shape: shape, scalarType: .float16)
-      var view = array.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return array
+
+      NDArray.float16Array(values, shape: shape)
     }
 
-    private static func read(_ array: NDArray) -> [Float] {
-      array.view(as: Float16.self).withUnsafePointer { p, shape, strides in
-        var output: [Float] = []
-        output.reserveCapacity(shape[0] * shape[1] * shape[2] * shape[3])
-        for b in 0..<shape[0] {
-          for c in 0..<shape[1] {
-            for h in 0..<shape[2] {
-              for t in 0..<shape[3] {
-                output.append(
-                  Float(p[b * strides[0] + c * strides[1] + h * strides[2] + t * strides[3]]))
-              }
-            }
-          }
-        }
-        return output
-      }
+    private static func read(_ array: NDArray) throws -> [Float] {
+      try array.float16Values()
     }
   }
 #endif

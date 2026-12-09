@@ -352,10 +352,8 @@ import Foundation
     }
 
     private static func array(_ values: [Float16], shape: [Int]) -> NDArray {
-      var result = NDArray(shape: shape, scalarType: .float16)
-      var view = result.mutableView(as: Float16.self)
-      values.withUnsafeBufferPointer { view.copyElements(fromContentsOf: $0) }
-      return result
+
+      NDArray.float16Array(values, shape: shape)
     }
     private static func mask(_ frames: Int, capacity: Int) -> [Float16] {
       (0..<capacity).map { $0 < frames ? 1 : 0 }
