@@ -272,9 +272,4 @@ public enum GladeModelCatalog {
     models.first(where: { $0.id == id })
   }
 
-  /// Canonical catalog spelling of a language tag, folding bundle prompt
-  /// aliases (nb/no, fil/tl, cmn/zh) into the catalog's code.
-  public static func canonicalLanguageCode(_ tag: String) -> String {
-    canonicalCatalogLanguageCode(tag)
-  }
 }

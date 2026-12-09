@@ -902,7 +902,7 @@ enum DeviceBenchmark {
     } else if let cohereBundle {
       let batchSize = option("--batch-size").flatMap(Int.init)
       base = try CohereTranscriber(
-        bundle: cohereBundle, language: option("--language") ?? "en", batchSize: batchSize,
+        bundle: cohereBundle, language: option("--language").flatMap(GladeLanguage.init(identifier:)) ?? .english, batchSize: batchSize,
         preparationProgress: preparationProgress,
         stageTiming: { name, seconds in
           stageTimings.withLock { $0[name, default: []].append(seconds) }
@@ -914,7 +914,7 @@ enum DeviceBenchmark {
         throw STTError.invalidBundle("Qwen decoder must be ane or gpu")
       }
       base = try QwenASRTranscriber(
-        bundle: qwenASRBundle, language: option("--language"), decoderPlacement: decoderPlacement,
+        bundle: qwenASRBundle, language: option("--language").flatMap(GladeLanguage.init(identifier:)), decoderPlacement: decoderPlacement,
         preparationProgress: preparationProgress,
         stageTiming: { name, seconds in
           stageTimings.withLock { $0[name, default: []].append(seconds) }

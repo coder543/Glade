@@ -130,7 +130,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       observer = nil
     }
     let runtime = try QwenASRTranscriber(
-      bundle: bundle, language: option("--language"), decoderPlacement: placement,
+      bundle: bundle, language: option("--language").flatMap(GladeLanguage.init(identifier:)), decoderPlacement: placement,
       preparationProgress: { p in print(p.phase.rawValue, p.asset, p.seconds) },
       stageTiming: { name, time in stages.withLock { $0[name, default: []].append(time) } },
       diagnosticOutput: observer,

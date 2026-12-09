@@ -65,7 +65,7 @@ public struct MFAForcedAlignerBundle: Sendable {
   }
 
   public func alignment() -> STTForcedAlignment {
-    STTForcedAlignment(language: "en") {
+    STTForcedAlignment(language: .english) {
       STTFallbackWordAligner(
         primary: MFAForcedAligner(bundle: self), overlapsRecordingFallback: true)
     }
@@ -118,8 +118,8 @@ public actor MFAForcedAligner: STTForcedAligning {
   private var engine: MFANativeEngine?
   private let logger = Logger(subsystem: "Glade", category: "MFAAlignment")
   public init(bundle: MFAForcedAlignerBundle) { self.bundle = bundle }
-  public nonisolated func isLanguageQualified(_ language: String) -> Bool {
-    language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first == "en"
+  public nonisolated func isLanguageQualified(_ language: GladeLanguage) -> Bool {
+    language.code == "en"
   }
   public func prepare() async throws {
     try Task.checkCancellation()
@@ -127,7 +127,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     try Task.checkCancellation()
   }
   public func unload() async { engine = nil }
-  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
+  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage = .english) async throws
     -> [STTWordTiming]
   {
     let pcm = pcm16k.samples
@@ -152,7 +152,7 @@ public actor MFAForcedAligner: STTForcedAligning {
   }
   /// The supplied transcript may continue beyond the end of this audio.
   /// Returns only complete words on the best acoustic path; no tail interpolation.
-  public func alignedPrefix(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
+  public func alignedPrefix(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage = .english) async throws
     -> MFAAlignedPrefix
   {
     let pcm = pcm16k.samples
@@ -164,7 +164,7 @@ public actor MFAForcedAligner: STTForcedAligning {
       words: words, sourceEndUTF16: words.isEmpty ? 0 : text.words[words.count - 1].sourceEndUTF16)
   }
   private func align(
-    pcm: [Float], transcript: String, language: String, prefix: Bool, wide: Bool = false
+    pcm: [Float], transcript: String, language: GladeLanguage, prefix: Bool, wide: Bool = false
   ) async throws
     -> (MFAAlignmentText, [Range<Int>?], Int32, Double)
   {

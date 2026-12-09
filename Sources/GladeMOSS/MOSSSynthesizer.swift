@@ -225,7 +225,7 @@ public actor MOSSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
       )
     }
     return try await synthesize(
-      texts: [text], language: request.language ?? "English", seed: request.seed
+      texts: [text], language: request.language?.englishName ?? "English", seed: request.seed
     ).audio
   }
 

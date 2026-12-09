@@ -89,7 +89,7 @@ import Glade
       }
       if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return (text, []) }
       let words = try await aligner!.wordTimings(
-        pcm: try STTMono16kPCM(samples: pcm), transcript: text, language: "en")
+        pcm: try STTMono16kPCM(samples: pcm), transcript: text, language: .english)
       guard !words.isEmpty else {
         throw STTError.invalidBundle(
           "forced alignment returned no words for a nonempty transcript")

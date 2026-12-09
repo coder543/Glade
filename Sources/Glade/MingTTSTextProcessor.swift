@@ -64,11 +64,11 @@ final class MingTTSTextProcessor {
     chineseTagger = try Transducer(directory.appending(path: "zh_tn_tagger.fst"))
     chineseVerbalizer = try Transducer(directory.appending(path: "zh_tn_verbalizer.fst"))
   }
-  func fragments(_ text: String, task: MingTTSTask, language: String?) throws -> [String] {
+  func fragments(_ text: String, task: MingTTSTask, language: GladeLanguage?) throws -> [String] {
     let target = try MingTTSPrompt.language(language)
     let bypass =
       target != nil && target != "Chinese" && target != "English"
-      || ["yue", "zh-yue", "cantonese"].contains(language?.lowercased() ?? "")
+      || language?.code == "yue" || language?.identifier == "zh-yue"
     let clean = Self.preprocess(text)
     let units: [String]
     if bypass {

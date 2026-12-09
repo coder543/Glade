@@ -12,7 +12,7 @@
     /// loading or evaluating the speculative runtime. When true, bundles without
     /// preview entrypoints still use quality-only transcription.
     public init(
-      bundle: NemotronModelBundle, language: String = "auto",
+      bundle: NemotronModelBundle, language: GladeLanguage = .automatic,
       wordTimings: STTWordTimingPolicy = .notRequested,
       lowLatencyPreview: Bool = true
     ) throws {

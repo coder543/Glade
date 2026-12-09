@@ -35,7 +35,7 @@
     public nonisolated var recordingPauseDetectorDirectory: URL? { bundle.directory }
 
     public init(
-      bundle: QwenASRModelBundle, language: String? = nil,
+      bundle: QwenASRModelBundle, language: GladeLanguage? = nil,
       decoderPlacement: QwenASRDecoderPlacement = .ane,
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
@@ -43,7 +43,7 @@
       memoryCheckpoint: (@Sendable (String) -> Void)? = nil
     ) throws {
       self.bundle = bundle
-      self.language = language
+      self.language = language.map { $0.code == "tl" ? "fil" : $0.code }
       placement = decoderPlacement
       guard !bundle.gpuSDPADecoder || decoderPlacement == .gpu else {
         throw STTError.invalidBundle("this experimental Qwen decoder requires GPU placement")
@@ -72,7 +72,7 @@
         prompts.languages.values.flatMap({ $0 }).allSatisfy({
           (0..<bundle.vocabularySize).contains($0)
         }),
-        language == nil || prompts.languages[language!] != nil
+        self.language == nil || prompts.languages[self.language!] != nil
       else {
         throw STTError.invalidBundle("invalid Qwen embeddings, prompt or language hint")
       }

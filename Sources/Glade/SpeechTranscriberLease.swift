@@ -7,16 +7,16 @@ import Foundation
 /// pass register its runtime for reuse while failed or superseded
 /// candidates are discarded.
 ///
-/// The lease is locale-scoped: a retained runtime serves only the locale
-/// it was prepared for. Callers needing several locales concurrently
-/// should hold one lease per locale.
+/// The lease is language-scoped: a retained runtime serves only the
+/// language it was prepared for. Callers needing several languages
+/// concurrently should hold one lease per language.
 public actor SpeechTranscriberLease {
-  private let makeRuntime: @Sendable (Locale) throws -> any STTTranscribing
+  private let makeRuntime: @Sendable (GladeLanguage) throws -> any STTTranscribing
   private let prepareRuntime: @Sendable (any STTTranscribing) async throws -> Void
 
   private var retainedRuntime: (any STTTranscribing)?
   private var retainedRuntimeGeneration: UUID?
-  private var retainedRuntimeLocaleIdentifier: String?
+  private var retainedLanguageIdentifier: String?
   /// Reentrancy guard: while a retained runtime is being prepared or used
   /// by a pass, `requestUnload()` only records a deferred unload instead
   /// of unloading underneath in-flight work. The last user to finish
@@ -36,12 +36,12 @@ public actor SpeechTranscriberLease {
   private var deferredUnloadUnscoped = false
 
   /// - Parameters:
-  ///   - makeRuntime: creates an unprepared runtime for a locale.
+  ///   - makeRuntime: creates an unprepared runtime for a language.
   ///   - prepareRuntime: prepares a created runtime (specialization,
   ///     placement checks, and `prepare()`), serialized by the caller
   ///     if its runtime requires exclusivity.
   public init(
-    makeRuntime: @escaping @Sendable (Locale) throws -> any STTTranscribing,
+    makeRuntime: @escaping @Sendable (GladeLanguage) throws -> any STTTranscribing,
     prepareRuntime: @escaping @Sendable (any STTTranscribing) async throws -> Void = {
       try await $0.prepare()
     }
@@ -51,13 +51,13 @@ public actor SpeechTranscriberLease {
   }
 
   /// Lease backed by a catalog model and bundle directory. The options'
-  /// locale is overridden per preparation/pass locale.
+  /// language is overridden per preparation/pass language.
   public init(
     model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init()
   ) {
-    self.makeRuntime = { locale in
+    self.makeRuntime = { language in
       var options = options
-      options.locale = locale
+      options.language = language
       return try model.makeSpeechTranscriber(at: directory, options: options)
     }
     self.prepareRuntime = { try await $0.prepare() }
@@ -65,14 +65,14 @@ public actor SpeechTranscriberLease {
 
   /// Catalog lease with a caller-supplied preparation step (for example
   /// exclusive-access preparation); the make-runtime half still comes
-  /// from the catalog factory with the per-locale options override.
+  /// from the catalog factory with the per-language options override.
   public init(
     model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init(),
     prepareRuntime: @escaping @Sendable (any STTTranscribing) async throws -> Void
   ) {
-    self.makeRuntime = { locale in
+    self.makeRuntime = { language in
       var options = options
-      options.locale = locale
+      options.language = language
       return try model.makeSpeechTranscriber(at: directory, options: options)
     }
     self.prepareRuntime = prepareRuntime
@@ -82,7 +82,7 @@ public actor SpeechTranscriberLease {
   /// runtime for one session (the lease keeps ownership/unload duty)
   /// and returns the collected segments via both callback and result.
   public func transcribeRecording(
-    fileURL: URL, locale: Locale,
+    fileURL: URL, language: GladeLanguage,
     wordTimings: STTWordTimingPolicy = .notRequested,
     alignment: STTForcedAlignment? = nil,
     handoffStorage: STTHandoffStorage = .memory,
@@ -91,7 +91,7 @@ public actor SpeechTranscriberLease {
     onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
     onSegment: @escaping @Sendable (STTTranscriptSegment) async -> Void = { _ in }
   ) async throws -> [STTTranscriptSegment] {
-    try await withRetainedRuntime(locale: locale) { runtime in
+    try await withRetainedRuntime(language: language) { runtime in
       let session = try STTRecordingTranscriber(
         runtime: runtime, handoffStorage: handoffStorage,
         wordTimings: wordTimings, alignment: alignment,
@@ -108,17 +108,17 @@ public actor SpeechTranscriberLease {
     }
   }
 
-  /// Whether a runtime for this locale is currently retained.
-  public func isPrepared(for locale: Locale) -> Bool {
-    retainedRuntime != nil && retainedRuntimeLocaleIdentifier == locale.identifier
+  /// Whether a runtime for this language is currently retained.
+  public func isPrepared(for language: GladeLanguage) -> Bool {
+    retainedRuntime != nil && retainedLanguageIdentifier == language.identifier
   }
 
-  /// Specialize and load the runtime once for `locale`.
-  public func prepareRetained(locale: Locale) async throws {
+  /// Specialize and load the runtime once for `language`.
+  public func prepareRetained(language: GladeLanguage) async throws {
     // Another caller may already be preparing; wait (cancellably) for
     // that preparation to register instead of preparing a second
     // runtime. After honoring a deferred unload or clearing a
-    // locale-mismatched runtime, loop back and re-check the preparing
+    // language-mismatched runtime, loop back and re-check the preparing
     // flag so concurrent preparers cannot both proceed.
     preparationLoop: while true {
       try Task.checkCancellation()
@@ -126,10 +126,10 @@ public actor SpeechTranscriberLease {
         try await Task.sleep(for: .milliseconds(20))
       }
       if retainedRuntime != nil {
-        guard retainedRuntimeLocaleIdentifier == locale.identifier else {
+        guard retainedLanguageIdentifier == language.identifier else {
           if retainedRuntimeUseCount > 0 {
             // In use by another pass (necessarily for a different
-            // locale); defer the unload and fail this attempt.
+            // language); defer the unload and fail this attempt.
             deferRetainedUnload()
             throw CancellationError()
           }
@@ -152,7 +152,7 @@ public actor SpeechTranscriberLease {
       var runtime: (any STTTranscribing)?
       do {
         try Task.checkCancellation()
-        let created = try makeRuntime(locale)
+        let created = try makeRuntime(language)
         runtime = created
         try await prepareRuntime(created)
         try Task.checkCancellation()
@@ -191,20 +191,20 @@ public actor SpeechTranscriberLease {
           deferredUnloadForPreparationToken = nil
         }
         await endRetainedUse()
-        // The kept registration may be for another locale (or was just
+        // The kept registration may be for another language (or was just
         // consumed by a deferred unload in endRetainedUse): loop back
         // through the retained-runtime handling above instead of
         // reporting success with an unsuitable runtime. Bounded: each
         // cycle requires a fresh mismatched registration from a
         // concurrent pass.
-        if retainedRuntimeLocaleIdentifier != locale.identifier {
+        if retainedLanguageIdentifier != language.identifier {
           continue preparationLoop
         }
         return
       }
       retainedRuntime = runtime
       retainedRuntimeGeneration = UUID()
-      retainedRuntimeLocaleIdentifier = locale.identifier
+      retainedLanguageIdentifier = language.identifier
       if let generation = retainedRuntimeGeneration {
         adoptDeferredUnload(forGeneration: generation, preparationToken: preparationToken)
       }
@@ -221,34 +221,34 @@ public actor SpeechTranscriberLease {
     }
   }
 
-  /// Runs `work` with a runtime for `locale`, retaining it for reuse on
+  /// Runs `work` with a runtime for `language`, retaining it for reuse on
   /// success. A pass that runs on a just-created runtime registers that
   /// runtime only after `work` succeeds; a cancelled pass leaves a
   /// previously retained runtime usable, a genuine failure unloads it,
   /// and a failed candidate is discarded without registering.
   public func withRetainedRuntime<T>(
-    locale: Locale,
+    language: GladeLanguage,
     _ work: @Sendable (any STTTranscribing) async throws -> T
   ) async throws -> T {
     try Task.checkCancellation()
     if retainedRuntime != nil,
-      retainedRuntimeLocaleIdentifier != locale.identifier, retainedRuntimeUseCount == 0
+      retainedLanguageIdentifier != language.identifier, retainedRuntimeUseCount == 0
     {
       await unloadRetainedNow()
     }
     let usesRetainedRuntime =
       retainedRuntime != nil
-      && retainedRuntimeLocaleIdentifier == locale.identifier
+      && retainedLanguageIdentifier == language.identifier
     let hasMismatchedRetainedRuntime =
       retainedRuntime != nil
-      && retainedRuntimeLocaleIdentifier != locale.identifier
+      && retainedLanguageIdentifier != language.identifier
     // Registration is deferred until the work completes successfully:
     // registering up front would let a concurrent prepareRetained waiter
     // treat a not-yet-prepared (or cancelled mid-prepare) runtime as
     // ready, and a cancelled first pass would strand it registered.
     // While a preparation is in flight this pass runs on an unregistered
     // local runtime instead of registering over (or being overwritten
-    // by) the prepared one; a locale-mismatched runtime still in use by
+    // by) the prepared one; a language-mismatched runtime still in use by
     // another pass must likewise not be overwritten.
     let candidateForRegistration =
       !usesRetainedRuntime
@@ -258,7 +258,7 @@ public actor SpeechTranscriberLease {
     if usesRetainedRuntime, let retainedRuntime {
       runtime = retainedRuntime
     } else {
-      runtime = try makeRuntime(locale)
+      runtime = try makeRuntime(language)
       if !candidateForRegistration { createdUnregisteredRuntime = true }
     }
     let runtimeGeneration = retainedRuntimeGeneration
@@ -287,7 +287,7 @@ public actor SpeechTranscriberLease {
       if retainedRuntime == nil {
         retainedRuntime = runtime
         retainedRuntimeGeneration = UUID()
-        retainedRuntimeLocaleIdentifier = locale.identifier
+        retainedLanguageIdentifier = language.identifier
         if let generation = retainedRuntimeGeneration {
           adoptDeferredUnload(forGeneration: generation, adoptPreparationDeferral: true)
         }
@@ -359,7 +359,7 @@ public actor SpeechTranscriberLease {
     let runtime = retainedRuntime
     retainedRuntime = nil
     retainedRuntimeGeneration = nil
-    retainedRuntimeLocaleIdentifier = nil
+    retainedLanguageIdentifier = nil
     deferredUnloadGeneration = nil
     deferredUnloadForPreparationToken = nil
     deferredUnloadUnscoped = false

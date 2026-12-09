@@ -795,7 +795,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return result
     }
     private func prefill(
-      text: String, language: String?, task: MingTTSTask, seed: UInt64, index: Int,
+      text: String, language: GladeLanguage?, task: MingTTSTask, seed: UInt64, index: Int,
       completedFrames: Int = 0
     )
       async throws -> Lane
@@ -917,12 +917,12 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       return try pcm.map { try TTSAudio(pcm: $0, sampleRate: 44100) }
     }
-    private func modelInput(text: String, language: String?, task: MingTTSTask) throws
+    private func modelInput(text: String, language: GladeLanguage?, task: MingTTSTask) throws
       -> MingTTSPrompt.Input
     {
       let speaker =
         self.speaker ?? (conditioning == nil && task.usesZeroSpeakerByDefault ? .zero : nil)
-      let targetLanguage: String? = if case .dialect = task { nil } else { language }
+      let targetLanguage: GladeLanguage? = if case .dialect = task { nil } else { language }
       return try prompt.input(
         text: text, language: targetLanguage, task: task,
         speakerCount: speaker == nil ? 0 : 1, referenceTranscript: conditioning?.transcript,
@@ -946,7 +946,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       if case .voice(let id) = task, !bundle.voices.contains(where: { $0.id == id }) {
         throw TTSError.invalidRequest("Unknown Ming built-in voice: \(id)")
       }
-      let language: String? = if case .dialect = task { nil } else { request.language }
+      let language: GladeLanguage? = if case .dialect = task { nil } else { request.language }
       func fit(_ unit: MingProsePlan.Unit) throws -> [MingProsePlan.Unit] {
         guard !unit.text.isEmpty else { throw TTSError.invalidRequest("Ming text is empty") }
         if try modelInput(text: unit.text, language: language, task: task).ids.count
@@ -1098,13 +1098,18 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return TTSWordAlignment.sourceMappingUnavailableReason(
         sourceText: request.alignmentText, spokenFragments: spoken)
     }
-    package func resolvedLanguage(for request: TTSRequest) throws -> String {
-      if case .dialect = request.voice.map(MingTTSTask.voice) ?? task { return "Chinese" }
-      if let language = try MingTTSPrompt.language(request.language) { return language }
+    package func resolvedLanguage(for request: TTSRequest) throws -> GladeLanguage {
+      if case .dialect = request.voice.map(MingTTSTask.voice) ?? task {
+        return GladeLanguage(identifier: "zh")!
+      }
+      if let language = request.language {
+        _ = try MingTTSPrompt.language(language)
+        return language
+      }
       guard case .text(let text) = request.input else {
         throw TTSError.unsupportedInput("Ming accepts ordinary text")
       }
-      return MingText.isChinese(text) ? "Chinese" : "English"
+      return GladeLanguage(identifier: MingText.isChinese(text) ? "zh" : "en")!
     }
     package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
       TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize, incrementalAudio: true)

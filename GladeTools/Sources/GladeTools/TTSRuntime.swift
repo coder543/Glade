@@ -10,7 +10,7 @@ public enum SynthesisMemory: String, CaseIterable, Codable, Sendable {
 public enum SynthesisDevice: String, CaseIterable, Codable, Sendable { case automatic, cpu, gpu }
 public struct SynthesisOptions: Sendable {
   public var voice: String?
-  public var language: String?
+  public var language: GladeLanguage?
   public var speed: Float = 1
   public var seed: UInt64 = 42
   /// Explicit diagnostic override; normal synthesis uses the model scheduler.
@@ -214,7 +214,7 @@ public enum TTSRuntime {
         let bundle = try KokoroModelBundle(directory: directory)
         let language: MisakiLanguage
         if let identifier = options.language {
-          language = try MisakiLanguage(identifier: identifier)
+          language = try MisakiLanguage(gladeLanguage: identifier)
         } else {
           guard let value = bundle.voiceLanguages[options.voice ?? bundle.defaultVoice] else {
             throw GladeCatalogError.invalid("Unknown Kokoro voice")
@@ -360,7 +360,7 @@ public enum TTSRuntime {
         throw GladeCatalogError.invalid("Choose a known native voice or a reference-conditioned Tiny task")
       }
       if let selected = options.language {
-        let normalized = selected.lowercased().replacingOccurrences(of: "_", with: "-")
+        let normalized = selected.identifier.lowercased()
         let expectedName = language == "en" ? "english" : "chinese"
         guard
           normalized == language || normalized.hasPrefix(language + "-")

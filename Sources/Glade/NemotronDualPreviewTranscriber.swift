@@ -29,7 +29,7 @@
     private let timing: (@Sendable (String, Double) -> Void)?
 
     public init(
-      bundle: NemotronModelBundle, language: String = "auto",
+      bundle: NemotronModelBundle, language: GladeLanguage = .automatic,
       wordTimings: STTWordTimingPolicy = .notRequested,
       reuseOutputs: Bool = true,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil

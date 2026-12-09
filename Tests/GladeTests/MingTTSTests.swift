@@ -62,7 +62,7 @@ private struct MingFrontendReference: Decodable {
   let tokenizer = try MingTTSPrompt(tokenizerData: Data(contentsOf: url))
   for row in try MingFrontendReference.load().prompts {
     let input = try tokenizer.input(
-      text: row.text, language: row.language, task: .speech,
+      text: row.text, language: GladeLanguage(identifier: row.language)!, task: .speech,
       speakerCount: row.num_speakers, referenceTranscript: row.prompt_text,
       referenceFrames: row.prompt_latent_steps)
     #expect(input.ids == row.ids, "\(row.language): \(row.text)")

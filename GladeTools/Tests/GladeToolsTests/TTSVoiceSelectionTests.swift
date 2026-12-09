@@ -33,7 +33,7 @@ import Testing
   let inventory = ["US_James": "en", "US_Stella": "en", "灵小柔": "zh"]
   var options = SynthesisOptions()
   options.voice = "US_Stella"
-  options.language = "English"
+  options.language = .english
   let resolved = try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   #expect(resolved.mingTinyTask == .voice("US_Stella"))
   #expect(resolved.voice == nil)
@@ -42,11 +42,11 @@ import Testing
   let request = TTSRuntime.requests(["Hello."], options: options, family: .mingTiny)[0]
   #expect(request.voice == nil)
   #expect(request.language == nil)
-  options.language = "fr"
+  options.language = GladeLanguage(identifier: "fr")!
   #expect(throws: GladeCatalogError.self) {
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   }
-  options.language = "zh"
+  options.language = GladeLanguage(identifier: "zh")!
   options.voice = "灵小柔"
   #expect(
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory).mingTinyTask == .voice("灵小柔"))
@@ -63,8 +63,8 @@ import Testing
   let reference = try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   #expect(reference.mingTinyTask == .speech)
   #expect(reference.voice == options.voice)
-  #expect(reference.language == "zh")
-  #expect(TTSRuntime.requests(["你好。"], options: reference, family: .mingTiny)[0].language == "zh")
+  #expect(reference.language == GladeLanguage(identifier: "zh")!)
+  #expect(TTSRuntime.requests(["你好。"], options: reference, family: .mingTiny)[0].language == GladeLanguage(identifier: "zh")!)
   options.voice = nil
   options.language = nil
   options.mingTinyTask = .voice("US_James")
@@ -87,7 +87,7 @@ import Testing
     automatic[0].audio.audioURL
       == ExampleVoices.all.first { $0.id == "example-reader-b" }?.audioURL)
   for language in ["en", "zh", "de", "es", "fr", "ko", "ja"] {
-    options.language = language
+    options.language = GladeLanguage(identifier: language)!
     let reference = try TTSRuntime.tinyReferences(options)
     #expect(reference[0].audio.audioURL == automatic[0].audio.audioURL)
     #expect(reference[0].transcript == automatic[0].transcript)

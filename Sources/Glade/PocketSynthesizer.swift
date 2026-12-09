@@ -48,7 +48,7 @@ import Foundation
 
     public init(
       bundle: PocketModelBundle, computePolicy: GladeComputePolicy = .automatic,
-      codecBatchSize: Int = 8, language: String? = nil, voice: String? = nil,
+      codecBatchSize: Int = 8, language: GladeLanguage? = nil, voice: String? = nil,
       referenceVoice: TTSVoiceReference? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
@@ -102,16 +102,17 @@ import Foundation
           "input-projection.f32", Float.self, count: m.hidden_size * m.latent_dimension),
         bos: try load("bos.f32", Float.self, count: m.latent_dimension))
     }
-    private func selection(language: String?, voice: String?) throws -> (
+    private func selection(language: GladeLanguage?, voice: String?) throws -> (
       language: PocketModelBundle.Language, voice: String
     ) {
       let effectiveVoice = voice ?? (language == nil ? activeVoice : nil)
       let effectiveLanguage =
         language
-        ?? (effectiveVoice.map { bundle.voices.contains($0) } == true ? bundle.language : nil)
+        ?? (effectiveVoice.map { bundle.voices.contains($0) } == true
+          ? GladeLanguage(identifier: bundle.language)! : nil)
       return try bundle.selection(language: effectiveLanguage, voice: effectiveVoice)
     }
-    private func select(language: String?, voice: String?) throws {
+    private func select(language: GladeLanguage?, voice: String?) throws {
       let selection = try selection(language: language, voice: voice)
       useReferenceVoice = referenceVoice != nil && voice == nil
       guard selection.language.id != bundle.language || selection.voice != activeVoice else {
@@ -133,18 +134,18 @@ import Foundation
       voiceKeys = resources.keys
       voiceValues = resources.values
     }
-    func requestLanguage(_ request: TTSRequest) throws -> String {
-      try selection(language: request.language, voice: request.voice).language.id
+    func requestLanguage(_ request: TTSRequest) throws -> GladeLanguage {
+      GladeLanguage(identifier: try selection(language: request.language, voice: request.voice).language.id)!
     }
     /// Resolve against the current selection without changing later requests' defaults.
     func plannedRequest(_ request: TTSRequest) throws -> TTSRequest {
       let selection = try selection(language: request.language, voice: request.voice)
       var result = request
-      result.language = selection.language.id
+      result.language = GladeLanguage(identifier: selection.language.id)!
       result.voice = referenceVoice != nil && request.voice == nil ? nil : selection.voice
       return result
     }
-    func textChunks(_ text: String, language: String? = nil, voice: String? = nil) throws
+    func textChunks(_ text: String, language: GladeLanguage? = nil, voice: String? = nil) throws
       -> [String]
     {
       guard !busy else { throw PocketError.busy }
@@ -200,7 +201,7 @@ import Foundation
     }
 
     public func synthesize(
-      text: String, language: String? = nil, voice: String? = nil, seed: UInt64 = 42,
+      text: String, language: GladeLanguage? = nil, voice: String? = nil, seed: UInt64 = 42,
       audioChunk: (@Sendable ([Float]) async throws -> Void)? = nil
     ) async throws -> PocketSynthesis {
       try requireIdle(&busy, PocketError.busy)

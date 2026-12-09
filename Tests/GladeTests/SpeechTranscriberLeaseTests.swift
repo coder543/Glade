@@ -74,9 +74,9 @@ struct SpeechTranscriberLeaseTests {
   @Test func prepareRetainedRegistersOnceUntilUnloaded() async throws {
     let runtime = FakeLeaseRuntime()
     let lease = lease(vending: [runtime])
-    let locale = Locale(identifier: "en_US")
-    try await lease.prepareRetained(locale: locale)
-    try await lease.prepareRetained(locale: locale)
+    let locale = GladeLanguage(identifier: "en-US")!
+    try await lease.prepareRetained(language: locale)
+    try await lease.prepareRetained(language: locale)
     #expect(await runtime.prepares == 1)
     #expect(await runtime.unloads == 0)
     #expect(await lease.isPrepared(for: locale))
@@ -89,10 +89,10 @@ struct SpeechTranscriberLeaseTests {
     let runtime = FakeLeaseRuntime()
     let spare = FakeLeaseRuntime()
     let lease = lease(vending: [runtime, spare])
-    let locale = Locale(identifier: "en_US")
-    try await lease.prepareRetained(locale: locale)
-    let first = try await lease.withRetainedRuntime(locale: locale) { $0 }
-    let second = try await lease.withRetainedRuntime(locale: locale) { $0 }
+    let locale = GladeLanguage(identifier: "en-US")!
+    try await lease.prepareRetained(language: locale)
+    let first = try await lease.withRetainedRuntime(language: locale) { $0 }
+    let second = try await lease.withRetainedRuntime(language: locale) { $0 }
     #expect((first as? FakeLeaseRuntime) === runtime)
     #expect((second as? FakeLeaseRuntime) === runtime)
     #expect(await spare.prepares == 0)
@@ -102,15 +102,15 @@ struct SpeechTranscriberLeaseTests {
     let failing = FakeLeaseRuntime()
     let succeeding = FakeLeaseRuntime()
     let lease = lease(vending: [failing, succeeding])
-    let locale = Locale(identifier: "en_US")
+    let locale = GladeLanguage(identifier: "en-US")!
     await #expect(throws: STTError.self) {
-      try await lease.withRetainedRuntime(locale: locale) { _async in
+      try await lease.withRetainedRuntime(language: locale) { _async in
         throw STTError.invalidBundle("pass failure")
       }
     }
     #expect(await failing.unloads == 1)
     #expect(await lease.isPrepared(for: locale) == false)
-    let used = try await lease.withRetainedRuntime(locale: locale) { $0 }
+    let used = try await lease.withRetainedRuntime(language: locale) { $0 }
     #expect((used as? FakeLeaseRuntime) === succeeding)
     #expect(await lease.isPrepared(for: locale))
   }
@@ -118,10 +118,10 @@ struct SpeechTranscriberLeaseTests {
   @Test func genuineFailureOnRetainedRuntimeUnloadsIt() async throws {
     let runtime = FakeLeaseRuntime()
     let lease = lease(vending: [runtime])
-    let locale = Locale(identifier: "en_US")
-    try await lease.prepareRetained(locale: locale)
+    let locale = GladeLanguage(identifier: "en-US")!
+    try await lease.prepareRetained(language: locale)
     await #expect(throws: STTError.self) {
-      try await lease.withRetainedRuntime(locale: locale) { _async in
+      try await lease.withRetainedRuntime(language: locale) { _async in
         throw STTError.invalidBundle("pass failure")
       }
     }
@@ -132,10 +132,10 @@ struct SpeechTranscriberLeaseTests {
   @Test func cancelledPassKeepsRetainedRuntimeUsable() async throws {
     let runtime = FakeLeaseRuntime()
     let lease = lease(vending: [runtime])
-    let locale = Locale(identifier: "en_US")
-    try await lease.prepareRetained(locale: locale)
+    let locale = GladeLanguage(identifier: "en-US")!
+    try await lease.prepareRetained(language: locale)
     await #expect(throws: CancellationError.self) {
-      try await lease.withRetainedRuntime(locale: locale) { _async in
+      try await lease.withRetainedRuntime(language: locale) { _async in
         throw CancellationError()
       }
     }
@@ -147,7 +147,7 @@ struct SpeechTranscriberLeaseTests {
     let runtime = FakeLeaseRuntime()
     await runtime.setGatePrepare(true)
     let lease = lease(vending: [runtime])
-    let preparing = Task { try await lease.prepareRetained(locale: Locale(identifier: "en_US")) }
+    let preparing = Task { try await lease.prepareRetained(language: GladeLanguage(identifier: "en-US")!) }
     await runtime.waitUntilPreparing()
     await lease.requestUnload()
     #expect(await runtime.unloads == 0)
@@ -169,10 +169,10 @@ struct SpeechTranscriberLeaseTests {
     let spare = FakeLeaseRuntime()
     let vendor = LeaseRuntimeVendor([candidateRuntime, prepRuntime, spare])
     let lease = SpeechTranscriberLease(makeRuntime: { _ in try vendor.next() })
-    let locale = Locale(identifier: "en_US")
+    let locale = GladeLanguage(identifier: "en-US")!
     let workGate = WorkGate()
     let candidate = Task {
-      try await lease.withRetainedRuntime(locale: locale) { _async in
+      try await lease.withRetainedRuntime(language: locale) { _async in
         await workGate.wait()
       }
     }
@@ -180,7 +180,7 @@ struct SpeechTranscriberLeaseTests {
       try await Task.sleep(for: .milliseconds(10))
     }
     #expect(vendor.vended == 1)
-    let preparing = Task { try await lease.prepareRetained(locale: locale) }
+    let preparing = Task { try await lease.prepareRetained(language: locale) }
     for _ in 0..<300 where vendor.vended < 2 {
       try await Task.sleep(for: .milliseconds(10))
     }
@@ -207,10 +207,10 @@ struct SpeechTranscriberLeaseTests {
     await prepRuntime.setPrepareError(STTError.invalidBundle("prepare failure"))
     let vendor = LeaseRuntimeVendor([candidateRuntime, prepRuntime])
     let lease = SpeechTranscriberLease(makeRuntime: { _ in try vendor.next() })
-    let locale = Locale(identifier: "en_US")
+    let locale = GladeLanguage(identifier: "en-US")!
     let workGate = WorkGate()
     let candidate = Task {
-      try await lease.withRetainedRuntime(locale: locale) { _async in
+      try await lease.withRetainedRuntime(language: locale) { _async in
         await workGate.wait()
       }
     }
@@ -218,7 +218,7 @@ struct SpeechTranscriberLeaseTests {
       try await Task.sleep(for: .milliseconds(10))
     }
     #expect(vendor.vended == 1)
-    let preparing = Task { try await lease.prepareRetained(locale: locale) }
+    let preparing = Task { try await lease.prepareRetained(language: locale) }
     await prepRuntime.waitUntilPreparing()
     await lease.requestUnload()
     await prepRuntime.releasePrepare()

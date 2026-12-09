@@ -144,7 +144,7 @@ private func footprint() -> UInt64 {
         results.append(
           try await runtime.align(
             pcm: try STTMono16kPCM(samples: samples), transcript: segment.text,
-            language: option("--language") ?? "en"))
+            language: GladeLanguage(identifier: option("--language") ?? "en")!))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - start
       capture.withLock { $0 = false }

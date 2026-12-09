@@ -14,7 +14,7 @@ private actor TimingFixture: TTSPrefixAligning {
   var largestWindow = 0, unloads = 0
   init(_ behavior: Behavior = .normal) { self.behavior = behavior }
   func unload() { unloads += 1 }
-  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) throws -> MFAAlignedPrefix
+  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) throws -> MFAAlignedPrefix
   {
     largestWindow = max(largestWindow, pcm.count)
     if behavior == .fails { throw TTSError.invalidRequest("Fixture cannot align") }
@@ -108,7 +108,7 @@ struct TTSWordAlignmentTests {
     for _ in 0..<10 {
       try await collector.append(
         try TTSAudio(pcm: Array(repeating: 0, count: 8000), sampleRate: 16000),
-        order: [0], text: text, language: "English", offset: 12)
+        order: [0], text: text, language: .english, offset: 12)
     }
     try await collector.endScope()
     await collector.close()
@@ -138,7 +138,7 @@ struct TTSWordAlignmentTests {
     let text = (0..<40).map { "word\($0)" }.joined(separator: " ")
     try await collector.append(
       try TTSAudio(pcm: Array(repeating: 0, count: 20 * 16000), sampleRate: 16000),
-      order: [2, 1], text: text, language: "en-US", offset: nil)
+      order: [2, 1], text: text, language: GladeLanguage(identifier: "en-US")!, offset: nil)
     try await collector.endScope()
     await collector.close()
     #expect(await log.updates.flatMap(\.words).count == 40)
@@ -152,8 +152,8 @@ struct TTSWordAlignmentTests {
     let collector = TTSWordTimingCollector(
       try TTSWordAlignment(engine: TimingFixture(), interval: 1) { await log.append($0) })
     let audio = try TTSAudio(pcm: Array(repeating: 0, count: 16000), sampleRate: 16000)
-    try await collector.append(audio, order: [0], text: "First phrase.", language: "en", offset: 0)
-    try await collector.append(audio, order: [1], text: "Next phrase.", language: "en", offset: 1)
+    try await collector.append(audio, order: [0], text: "First phrase.", language: .english, offset: 0)
+    try await collector.append(audio, order: [1], text: "Next phrase.", language: .english, offset: 1)
     try await collector.endScope()
     await collector.close()
     let updates = await log.updates
@@ -172,7 +172,7 @@ struct TTSWordAlignmentTests {
       try TTSWordAlignment(engine: TimingFixture(behavior), interval: 1) { await log.append($0) })
     try await collector.append(
       try TTSAudio(pcm: Array(repeating: 0, count: 4 * 16000), sampleRate: 16000),
-      order: [0], text: "Some words.", language: "en", offset: 0)
+      order: [0], text: "Some words.", language: .english, offset: 0)
     try await collector.endScope()
     await collector.close()
     #expect(await log.updates.flatMap(\.words).isEmpty)
@@ -188,7 +188,7 @@ struct TTSWordAlignmentTests {
       let collector = TTSWordTimingCollector(
         try TTSWordAlignment(engine: engine, interval: 1) { await log.append($0) })
       try await collector.append(
-        try TTSAudio(pcm: [0], sampleRate: 16000), order: [0], text: text, language: language, offset: 0
+        try TTSAudio(pcm: [0], sampleRate: 16000), order: [0], text: text, language: GladeLanguage(identifier: language)!, offset: 0
       )
       try await collector.endScope()
       await collector.close()

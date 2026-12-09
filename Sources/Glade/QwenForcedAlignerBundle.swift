@@ -35,7 +35,7 @@ public struct QwenForcedAlignerBundle: Sendable {
       }
   }
 
-  public func alignment(language: String = "en") -> STTForcedAlignment {
+  public func alignment(language: GladeLanguage = .english) -> STTForcedAlignment {
     STTForcedAlignment(language: language) {
       #if canImport(CoreAI)
         return try QwenForcedAligner(bundle: self)

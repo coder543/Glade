@@ -22,14 +22,17 @@ package enum MingTTSDiagnostics {
       case "STYLE": task = .voiceDesign(row.controls?["style"] ?? "")
       default: throw TTSError.invalidRequest("Unknown Ming frontend fixture task")
       }
-      let fragments = try frontend.fragments(row.text, task: task, language: row.language)
+      guard let language = GladeLanguage(identifier: row.language) else {
+        throw TTSError.invalidRequest("Invalid fixture language: \(row.language)")
+      }
+      let fragments = try frontend.fragments(row.text, task: task, language: language)
       guard fragments == row.fragments else {
         throw TTSError.invalidRequest(
           "Ming frontend differs for \(row.language) \(row.text): \(fragments) versus \(row.fragments)"
         )
       }
       let ids = try fragments.map {
-        try prompt.input(text: $0, language: row.language, task: task).ids
+        try prompt.input(text: $0, language: language, task: task).ids
       }
       guard ids == row.prompt_ids else {
         throw TTSError.invalidRequest(

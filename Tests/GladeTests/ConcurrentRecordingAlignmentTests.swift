@@ -65,7 +65,7 @@ private actor OverlapAligner: STTForcedAligning {
     await gate.event(backup ? "backup unload" : "primary unload")
     if failCleanup { throw Failure.mismatch }
   }
-  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
     -> [STTWordTiming]
   {
     if !backup && transcript == "Last!" && blockPreparation { try await gate.waitForBackup() }

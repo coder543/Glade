@@ -53,7 +53,7 @@ private actor NormalizedPrefixAligner: TTSPrefixAligning {
   nonisolated var maximumAudioSeconds: Double { 4 }
   var transcripts: [String] = []
   func unload() {}
-  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) -> MFAAlignedPrefix {
+  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) -> MFAAlignedPrefix {
     transcripts.append(transcript)
     let source = MFAAlignmentText(transcript: transcript)
     let availableUnits = pcm.count / 4000

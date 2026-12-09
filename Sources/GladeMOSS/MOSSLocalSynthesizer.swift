@@ -160,7 +160,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
       guard let text = try? validate(unit.request),
         let rows = try? processor.prompt(
           text: text,
-          language: unit.request.language ?? "English", referenceCodes: referenceCodes)
+          language: unit.request.language?.englishName ?? "English", referenceCodes: referenceCodes)
       else { break }
       guard let limit = try? limit(text) else { break }
       let positions = rows.count / 13
@@ -201,7 +201,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
     try load()
     let prompts = try requests.map { request in
       let rows = try processor.prompt(
-        text: validate(request), language: request.language ?? "English",
+        text: validate(request), language: request.language?.englishName ?? "English",
         referenceCodes: referenceCodes)
       guard try rows.count / 13 + limit(validate(request)) <= 32768 else {
         throw TTSError.invalidRequest("Local prompt exceeds native context")
@@ -357,7 +357,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
     defer { busy = false }
     let text = try validate(request)
     let rows = try processor.prompt(
-      text: text, language: request.language ?? "English", referenceCodes: referenceCodes)
+      text: text, language: request.language?.englishName ?? "English", referenceCodes: referenceCodes)
     let limit = try limit(text)
     guard rows.count / 13 + limit <= 32768,
       try budget.cacheBytes(promptPositions: [rows.count / 13], generationLimits: [limit])

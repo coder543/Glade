@@ -92,7 +92,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
 
   /// Accepts the complete text, including paragraphs. Chunk planning and capped
   /// utterance recovery are internal; callers do not need to size requests.
-  public func synthesize(text: String, language: String? = nil, seed: UInt64? = nil)
+  public func synthesize(text: String, language: GladeLanguage? = nil, seed: UInt64? = nil)
     async throws -> MingTinySynthesisResult
   {
     try requireIdle(&busy, TTSError.busy)
@@ -189,7 +189,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
 
   /// Explicit diagnostic tooling can inspect the exact prompt contract after
   /// preparation, without replacing any sampling or execution operation.
-  package func describePrompt(text: String, language: String?) throws -> (
+  package func describePrompt(text: String, language: GladeLanguage?) throws -> (
     request: MingTinyResolvedTask, input: MingTinyPrompt.Input
   ) {
     guard let preparedReference else { throw TTSError.invalidRequest("Prepare Tiny first") }
@@ -200,10 +200,10 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     )
   }
 
-  private func resolve(text: String, language: String?) throws -> MingTinyResolvedTask {
+  private func resolve(text: String, language: GladeLanguage?) throws -> MingTinyResolvedTask {
     try MingTinyResolvedTask.resolve(
       task: task, text: text.replacingOccurrences(of: "\r\n", with: "\n"),
-      targetLanguage: language ?? ((task == .speech || task == .paralinguistic) ? "English" : nil),
+      targetLanguage: language ?? ((task == .speech || task == .paralinguistic) ? .english : nil),
       referenceCount: references.count,
       referenceTranscripts: Self.needsAcoustic(task) ? references.map { $0.transcript ?? "" } : nil)
   }
@@ -222,7 +222,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
       ? references.indices.map { "speaker_\($0 + 1): Test." }.joined(separator: "\n") : "Test."
     _ = try MingTinyResolvedTask.resolve(
       task: task, text: probe,
-      targetLanguage: task == .speech || task == .paralinguistic ? "English" : nil,
+      targetLanguage: task == .speech || task == .paralinguistic ? .english : nil,
       referenceCount: references.count,
       referenceTranscripts: needsAcoustic(task) ? references.map { $0.transcript ?? "" } : nil)
   }
@@ -387,12 +387,14 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
       latentFrames: generated.count / 64, stopProbabilities: probabilities)
   }
 
-  package func resolvedLanguage(for request: TTSRequest) throws -> String {
+  package func resolvedLanguage(for request: TTSRequest) throws -> GladeLanguage {
     let resolved = try resolve(request)
-    if case .dialect = task { return "Chinese" }
-    return resolved.targetLanguage
-      ?? (resolved.text.unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) }
-        ? "Chinese" : "English")
+    if case .dialect = task { return GladeLanguage(identifier: "zh")! }
+    if let language = request.language { return language }
+    if task == .speech || task == .paralinguistic { return .english }
+    return GladeLanguage(
+      identifier: resolved.text.unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) }
+        ? "zh" : "en")!
   }
   package func sourceAlignmentUnavailableReason(for request: TTSRequest) throws -> String? {
     _ = try resolve(request)

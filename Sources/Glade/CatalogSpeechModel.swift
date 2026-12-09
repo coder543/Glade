@@ -10,9 +10,9 @@ import Foundation
 public struct STTSpeechTranscriberOptions: Sendable {
   /// Spoken language. Nil selects each bundle's own default (automatic
   /// detection where the model supports it). The factory validates the
-  /// locale against the model's declared languages; only families with
+  /// language against the model's declared languages; only families with
   /// a language parameter consume it beyond that check.
-  public var locale: Locale?
+  public var language: GladeLanguage?
   /// Cohere transcription style. Nil keeps the family default (`.clean`
   /// for Cohere Transcribe 2.x, verbatim for the legacy bundle). Setting
   /// this for a non-Cohere model is an error.
@@ -30,7 +30,7 @@ public struct STTSpeechTranscriberOptions: Sendable {
   public var preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
 
   public init(
-    locale: Locale? = nil,
+    language: GladeLanguage? = nil,
     style: SpeechTranscriptionStyle? = nil,
     includeWordTimings: Bool? = nil,
     encoderConcurrency: Int? = nil,
@@ -38,7 +38,7 @@ public struct STTSpeechTranscriberOptions: Sendable {
     retainAllShapes: Bool? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) {
-    self.locale = locale
+    self.language = language
     self.style = style
     self.includeWordTimings = includeWordTimings
     self.encoderConcurrency = encoderConcurrency
@@ -57,28 +57,30 @@ public struct STTSpeechTranscriberOptions: Sendable {
 /// "cmn" vs "zh-*"); every catalog language comparison normalizes
 /// through this table so the spellings can never drift apart again.
 func canonicalCatalogLanguageCode(_ tag: String) -> String {
-  let languageCode = Locale(identifier: tag).language.languageCode?.identifier ?? tag
-  return ["nb": "no", "fil": "tl", "cmn": "zh"][languageCode] ?? languageCode
+  if let language = GladeLanguage(identifier: tag) { return language.code }
+  return tag.split(separator: "-").first.map { $0.lowercased() } ?? tag
 }
 
-func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
-  guard let code = locale.language.languageCode?.identifier else { return nil }
-  let expanded = Locale(identifier: locale.language.maximalIdentifier)
-  let region = locale.region?.identifier ?? expanded.region?.identifier
-  let candidates = [
-    locale.identifier.replacingOccurrences(of: "_", with: "-"),
-    region.map { code + "-" + $0 } ?? code,
-    code,
-  ]
+func liveLanguageHint(for language: GladeLanguage, supported: [String]) -> String? {
+  guard !language.isAutomatic else { return nil }
+  var candidates = [language.identifier]
+  if let region = language.region { candidates.append(language.code + "-" + region) }
+  candidates.append(language.code)
   if let exact = candidates.first(where: supported.contains) { return exact }
-  let wanted = canonicalCatalogLanguageCode(code)
-  return supported.sorted().first { canonicalCatalogLanguageCode($0) == wanted }
+  return supported.sorted().first { canonicalCatalogLanguageCode($0) == language.code }
 }
 
 extension GladeCatalogModel {
-  public func supports(_ locale: Locale) -> Bool {
-    guard let code = locale.language.languageCode?.identifier else { return false }
-    return languageCodes?.contains(canonicalCatalogLanguageCode(code)) == true
+  public func supports(_ language: GladeLanguage) -> Bool {
+    guard !language.isAutomatic else { return false }
+    return languageCodes?.contains(language.code) == true
+  }
+
+  /// The model's declared languages as typed values, sorted by
+  /// identifier; empty when the catalog entry declares none.
+  public var languages: [GladeLanguage] {
+    (languageCodes ?? []).compactMap { GladeLanguage(identifier: $0) }
+      .sorted { $0.identifier < $1.identifier }
   }
 
   /// Core AI speech distributions that can use the shared native speech lifecycle.
@@ -253,8 +255,8 @@ extension GladeCatalogModel {
   public func makeSpeechTranscriber(
     at directory: URL, options: STTSpeechTranscriberOptions = .init()
   ) throws -> any STTTranscribing {
-    let code = options.locale?.language.languageCode?.identifier
-    if let locale = options.locale, !supports(locale), !supportsCohereTranscriptionModes {
+    let language = options.language
+    if let language, !supports(language), !supportsCohereTranscriptionModes {
       throw STTError.unsupportedLanguage("Unsupported speech language")
     }
     // Explicitly-set knobs a family cannot honor are errors, never silent
@@ -281,7 +283,7 @@ extension GladeCatalogModel {
         encoderConcurrency: options.encoderConcurrency ?? 2,
         preparationProgress: options.preparationProgress)
     case .cohere:
-      let language = code ?? (supportsCohereTranscriptionModes ? "auto" : "en")
+      let language = language ?? (supportsCohereTranscriptionModes ? .automatic : .english)
       // Only Cohere Transcribe 2.x bundles accept a style choice; the
       // legacy bundle rejects anything but verbatim, so the clean
       // default must not leak into it.
@@ -294,9 +296,11 @@ extension GladeCatalogModel {
     case .qwenASR:
       // Qwen prompt keys use upstream's "fil" spelling; the catalog
       // canonicalizes fil to tl, so map the canonical code back.
-      let language = code.map { canonicalCatalogLanguageCode($0) == "tl" ? "fil" : $0 }
+      let qwenLanguage = language.map {
+        $0.code == "tl" ? GladeLanguage(identifier: "fil")! : $0
+      }
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
-        language: language,
+        language: qwenLanguage,
         preparationProgress: options.preparationProgress)
     case .hybrid:
       return try ParakeetHybridModelBundle(directory: directory).makeTranscriber(
@@ -317,7 +321,7 @@ extension GladeCatalogModel {
   /// later inside the runtime's prompt validation.
   #if canImport(CoreAI)
     public func makeLiveTranscriber(
-      at directory: URL, locale: Locale? = nil,
+      at directory: URL, language: GladeLanguage? = nil,
       wordTimings: STTWordTimingPolicy = .notRequested,
       lowLatencyPreview: Bool = true
     ) throws -> any STTLiveTranscribing<NemotronStreamingUpdate> {
@@ -327,7 +331,7 @@ extension GladeCatalogModel {
       _ = try speechModelNames(at: directory)
       let bundle = try NemotronModelBundle(directory: directory)
       return try bundle.makeLiveTranscriber(
-        locale: locale, wordTimings: wordTimings, lowLatencyPreview: lowLatencyPreview)
+        language: language, wordTimings: wordTimings, lowLatencyPreview: lowLatencyPreview)
     }
   #endif
 
@@ -393,7 +397,7 @@ extension GladeCatalogModel {
 
   /// Live word aligner backed by this catalog model's forced aligner.
   public func makeLiveWordAligner(
-    at directory: URL, language: String = "en", windowSeconds: Double = 8
+    at directory: URL, language: GladeLanguage = .english, windowSeconds: Double = 8
   ) throws -> STTLiveWordAligner {
     try STTLiveWordAligner(
       aligner: makeForcedAligner(at: directory), language: language,
@@ -459,14 +463,14 @@ extension GladeCatalogModel {
   /// Specializes and loads the runtime once so a later first use does not
   /// pay compilation cost, then unloads it — retains nothing. For live
   /// models the live runtime is prepared; offline models use the catalog
-  /// factory with `options` (locale is overridden per call by the caller
+  /// factory with `options` (language is overridden per call by the caller
   /// if they set one).
   public func prepareForUse(
     at directory: URL, options: STTSpeechTranscriberOptions = .init()
   ) async throws {
     if task == .liveASR {
       #if canImport(CoreAI)
-        let runtime = try makeLiveTranscriber(at: directory, locale: options.locale)
+        let runtime = try makeLiveTranscriber(at: directory, language: options.language)
         do {
           try await runtime.prepare()
           try? await runtime.unload()

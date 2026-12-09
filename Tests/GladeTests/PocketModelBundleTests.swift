@@ -161,18 +161,18 @@ private func withPocketBundle(
         bundle: PocketModelBundle(directory: directory), voice: "anna")
       var requests = [
         TTSRequest(.text("Hello.")),
-        TTSRequest(.text("Bonjour."), language: "fr"),
+        TTSRequest(.text("Bonjour."), language: GladeLanguage(identifier: "fr")!),
         TTSRequest(.text("Hello again.")),
       ]
       for index in requests.indices {
         requests[index].alignmentLanguage = try await runtime.resolvedLanguage(for: requests[index])
       }
       let units = try await runtime.planRequests(requests)
-      #expect(units.map(\.request.language) == ["en", "fr", "en"])
+      #expect(units.map(\.request.language) == [.english, GladeLanguage(identifier: "fr")!, .english])
       #expect(units.map(\.request.voice) == ["anna", "estelle", "anna"])
-      #expect(units.map(\.request.alignmentLanguage) == ["en", "fr", "en"])
+      #expect(units.map(\.request.alignmentLanguage) == [.english, GladeLanguage(identifier: "fr")!, .english])
       let current = try await runtime.plannedRequest(TTSRequest(.text("Still English.")))
-      #expect(current.language == "en")
+      #expect(current.language == .english)
       #expect(current.voice == "anna")
       #expect(await runtime.bundle.language == "en")
     }
@@ -186,14 +186,14 @@ private func withPocketBundle(
         bundle: PocketModelBundle(directory: directory), referenceVoice: reference)
       let units = try await runtime.planRequests([
         TTSRequest(.text("Hello.")),
-        TTSRequest(.text("Bonjour."), language: "fr"),
+        TTSRequest(.text("Bonjour."), language: GladeLanguage(identifier: "fr")!),
         TTSRequest(.text("Anna speaks."), voice: "anna"),
         TTSRequest(.text("The reference speaks.")),
       ])
-      #expect(units.map(\.request.language) == ["en", "fr", "en", "en"])
+      #expect(units.map(\.request.language) == [.english, GladeLanguage(identifier: "fr")!, .english, .english])
       #expect(units.map(\.request.voice) == [nil, nil, "anna", nil])
       let current = try await runtime.plannedRequest(TTSRequest(.text("Same reference.")))
-      #expect(current.language == "en")
+      #expect(current.language == .english)
       #expect(current.voice == nil)
     }
   }
@@ -201,17 +201,17 @@ private func withPocketBundle(
   @Test func pocketSharedVoiceDefaultsStayInTheSelectedLanguage() async throws {
     try await withPocketPlanningBundle { directory in
       let runtime = try PocketSynthesizer(
-        bundle: PocketModelBundle(directory: directory), language: "fr", voice: "example-reader")
+        bundle: PocketModelBundle(directory: directory), language: GladeLanguage(identifier: "fr")!, voice: "example-reader")
       let requests = [
         TTSRequest(.text("Bonjour.")),
-        TTSRequest(.text("Hello."), voice: "anna", language: "en"),
+        TTSRequest(.text("Hello."), voice: "anna", language: .english),
         TTSRequest(.text("Bonjour encore."), voice: "example-reader"),
       ]
       let units = try await runtime.planRequests(requests)
-      #expect(units.map(\.request.language) == ["fr", "en", "fr"])
+      #expect(units.map(\.request.language) == [GladeLanguage(identifier: "fr")!, .english, GladeLanguage(identifier: "fr")!])
       #expect(units.map(\.request.voice) == ["example-reader", "anna", "example-reader"])
       let implicitFrench = try await runtime.resolvedLanguage(for: requests[2])
-      #expect(implicitFrench == "fr")
+      #expect(implicitFrench == GladeLanguage(identifier: "fr")!)
       #expect(await runtime.bundle.language == "fr")
     }
   }

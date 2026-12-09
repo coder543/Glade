@@ -5,14 +5,14 @@ import Foundation
 /// alignment remains a separate, higher-context pass over the saved recording.
 public actor STTLiveWordAligner {
   private let aligner: any STTForcedAligning
-  private let language: String
+  private let language: GladeLanguage
   private let windowSeconds: Double
   private var pcm: [Float] = []
   private var firstSample: Int64 = 0
   private var totalSamples: Int64 = 0
   private var cached: [STTWordTiming] = []
 
-  public init(aligner: any STTForcedAligning, language: String = "en", windowSeconds: Double = 8)
+  public init(aligner: any STTForcedAligning, language: GladeLanguage = .english, windowSeconds: Double = 8)
     throws
   {
     guard windowSeconds.isFinite, (2...30).contains(windowSeconds) else {

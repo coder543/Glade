@@ -6,7 +6,7 @@ struct CatalogFactoryTests {
   @Test func speechTranscriberOptionsDefaultToFamilyDefaults() {
     let options = STTSpeechTranscriberOptions()
     #expect(options.style == nil)
-    #expect(options.locale == nil)
+    #expect(options.language == nil)
     #expect(options.includeWordTimings == nil)
     #expect(options.encoderConcurrency == nil)
     #expect(options.hybridDecodingMode == nil)
@@ -30,14 +30,14 @@ struct CatalogFactoryTests {
     }
   }
 
-  @Test func makeSpeechTranscriberRejectsUnsupportedLocaleBeforeTouchingTheBundle() throws {
+  @Test func makeSpeechTranscriberRejectsUnsupportedLanguageBeforeTouchingTheBundle() throws {
     // Nemotron English declares English only; French must be refused by
     // the factory's language gate without needing a bundle on disk.
     let model = try GladeModelCatalog.model("nemotron-en")
     #expect(throws: STTError.self) {
       try model.makeSpeechTranscriber(
         at: URL(fileURLWithPath: "/nonexistent"),
-        options: .init(locale: Locale(identifier: "fr")))
+        options: .init(language: GladeLanguage(identifier: "fr")!))
     }
   }
 
@@ -108,18 +108,18 @@ struct CatalogFactoryTests {
 
   @Test func liveLanguageHintResolvesExactRegionalAndLanguageMatches() {
     let supported = ["en", "es", "sw-KE"]
-    #expect(liveLanguageHint(for: Locale(identifier: "es_ES"), supported: supported) == "es")
-    #expect(liveLanguageHint(for: Locale(identifier: "sw"), supported: supported) == "sw-KE")
-    #expect(liveLanguageHint(for: Locale(identifier: "en_GB"), supported: supported) == "en")
-    #expect(liveLanguageHint(for: Locale(identifier: "de"), supported: supported) == nil)
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "es-ES")!, supported: supported) == "es")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "sw")!, supported: supported) == "sw-KE")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "en-GB")!, supported: supported) == "en")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "de")!, supported: supported) == nil)
   }
 
   @Test func liveLanguageHintNormalizesCatalogAliases() {
     // Catalog codes and bundle prompt tags disagree on nb/no, cmn/zh,
     // and fil/tl; both directions must resolve.
-    #expect(liveLanguageHint(for: Locale(identifier: "no"), supported: ["nb-NO"]) == "nb-NO")
-    #expect(liveLanguageHint(for: Locale(identifier: "nb_NO"), supported: ["no"]) == "no")
-    #expect(liveLanguageHint(for: Locale(identifier: "cmn"), supported: ["zh-CN"]) == "zh-CN")
-    #expect(liveLanguageHint(for: Locale(identifier: "fil"), supported: ["tl-PH"]) == "tl-PH")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "no")!, supported: ["nb-NO"]) == "nb-NO")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "nb-NO")!, supported: ["no"]) == "no")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "cmn")!, supported: ["zh-CN"]) == "zh-CN")
+    #expect(liveLanguageHint(for: GladeLanguage(identifier: "fil")!, supported: ["tl-PH"]) == "tl-PH")
   }
 }

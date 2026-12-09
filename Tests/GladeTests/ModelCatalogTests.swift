@@ -9,12 +9,12 @@ import Testing
   #expect(Set(models.map(\.speechStorageDirectory)).count == models.count)
   #expect(models.allSatisfy { $0.languageCodes?.isEmpty == false })
   #expect(models.allSatisfy { $0.speechDownloadFiles.contains("metadata.json") })
-  #expect(try GladeModelCatalog.model("qwen-asr").supports(Locale(identifier: "fil_PH")))
+  #expect(try GladeModelCatalog.model("qwen-asr").supports(GladeLanguage(identifier: "fil-PH")!))
   for id in ["bark-plus", "bark-pro"] {
     let model = try GladeModelCatalog.model(id)
     #expect(model.languageCodes == ["en"])
-    #expect(model.supports(Locale(identifier: "en_AU")))
-    #expect(!model.supports(Locale(identifier: "fr_FR")))
+    #expect(model.supports(GladeLanguage(identifier: "en-AU")!))
+    #expect(!model.supports(GladeLanguage(identifier: "fr-FR")!))
     #expect(model.speechDownloadFiles.contains("decoder.bin"))
     #expect(!model.speechDownloadFiles.contains("decoder.f32"))
   }

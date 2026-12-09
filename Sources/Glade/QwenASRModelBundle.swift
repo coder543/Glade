@@ -126,7 +126,7 @@ public struct QwenASRModelBundle: Sendable {
   }
 
   public func makeTranscriber(
-    language: String? = nil, decoderPlacement: QwenASRDecoderPlacement = .ane,
+    language: GladeLanguage? = nil, decoderPlacement: QwenASRDecoderPlacement = .ane,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws -> any STTTranscribing {
     #if canImport(CoreAI)

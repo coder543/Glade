@@ -2,7 +2,7 @@ import Foundation
 import Glade
 
 public struct ASROptions: Sendable {
-  public var language = "en"
+  public var language: GladeLanguage = .english
   public var transcriptionStyle: SpeechTranscriptionStyle?
   public var wordTimings: STTWordTimingPolicy = .notRequested
   /// Include optional native times without requiring a second aligner if they are unavailable.
@@ -136,14 +136,14 @@ public enum ASRRuntime {
       )
     case "qwen3-asr-coreai-v1":
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
-        language: options.language == "auto" ? nil : options.language,
+        language: options.language.isAutomatic ? nil : options.language,
         decoderPlacement: options.qwenDecoder)
     default:
       return try GraniteNARModelBundle(directory: directory).makeTranscriber(
         computePolicy: options.compute)
     }
   }
-  public static func alignment(directory: URL, language: String) throws -> STTForcedAlignment {
+  public static func alignment(directory: URL, language: GladeLanguage) throws -> STTForcedAlignment {
     if FileManager.default.fileExists(atPath: directory.appending(path: "acoustic/meta.json").path)
     {
       return try MFAForcedAlignerBundle(directory: directory).alignment()

@@ -45,6 +45,30 @@ public enum MisakiLanguage: String, CaseIterable, Codable, Sendable, Identifiabl
     }
     return value
   }
+  public var gladeLanguage: GladeLanguage { GladeLanguage(identifier: rawValue)! }
+
+  public init(gladeLanguage language: GladeLanguage) throws {
+    switch language.identifier {
+    case "en-GB":
+      self = .britishEnglish
+    case "en", "en-US":
+      self = .americanEnglish
+    default:
+      switch language.code {
+      case "es": self = .spanish
+      case "fr": self = .french
+      case "hi": self = .hindi
+      case "it": self = .italian
+      case "pt": self = .brazilianPortuguese
+      case "ja": self = .japanese
+      case "zh": self = .mandarin
+      default:
+        throw TTSError.unsupportedInput(
+          "Unsupported Kokoro language: \(language.identifier)")
+      }
+    }
+  }
+
   public init(identifier: String) throws {
     switch identifier.lowercased().replacingOccurrences(of: "_", with: "-") {
     case "a", "en", "english", "en-us": self = .americanEnglish

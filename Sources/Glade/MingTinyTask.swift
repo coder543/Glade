@@ -53,7 +53,7 @@ package struct MingTinyResolvedTask: Sendable {
   /// Mirrors the pinned public task contract. `targetLanguage` is a model
   /// prompt control, distinct from an application's language-selection setting.
   package static func resolve(
-    task: MingTinyTask, text: String, targetLanguage: String?,
+    task: MingTinyTask, text: String, targetLanguage: GladeLanguage?,
     referenceCount: Int, referenceTranscripts: [String]?
   ) throws -> Self {
     _ = try required(text, name: "text")
@@ -181,19 +181,17 @@ package struct MingTinyResolvedTask: Sendable {
       as: UTF8.self)
   }
 
-  package static func normalizedLanguage(_ value: String?) throws -> String? {
+  package static func normalizedLanguage(_ value: GladeLanguage?) throws -> String? {
     guard let value else { return nil }
-    let key = try required(value, name: "target language").lowercased()
-      .replacingOccurrences(of: "_", with: "-")
-    switch key {
-    case "zh", "zh-cn", "chinese": return "Chinese"
-    case "en", "english": return "English"
-    case "de", "german": return "German"
-    case "es", "spanish": return "Spanish"
-    case "fr", "french": return "French"
-    case "ko", "korean": return "Korean"
-    case "ja", "japanese": return "Japanese"
-    default: throw invalid("Unsupported target language: \(value)")
+    switch value.code {
+    case "zh": return "Chinese"
+    case "en": return "English"
+    case "de": return "German"
+    case "es": return "Spanish"
+    case "fr": return "French"
+    case "ko": return "Korean"
+    case "ja": return "Japanese"
+    default: throw invalid("Unsupported target language: \(value.identifier)")
     }
   }
 

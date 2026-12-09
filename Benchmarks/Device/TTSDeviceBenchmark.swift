@@ -141,9 +141,9 @@
         throw TTSError.invalidRequest("Invalid synthesis seed")
       }
       let voice = DeviceBenchmark.option("--tts-voice")
-      let language = DeviceBenchmark.option("--tts-language")
+      let language = DeviceBenchmark.option("--tts-language").flatMap(GladeLanguage.init(identifier:))
       let sourceWords: Int? =
-        !args.contains("--tts-phonemes") && ["en", "English"].contains(language ?? "")
+        !args.contains("--tts-phonemes") && language?.code == "en"
         ? strings.reduce(0) { count, text in
           count
             + text.split(whereSeparator: \.isWhitespace).filter {
@@ -254,7 +254,7 @@
         let bundle = try KokoroModelBundle(directory: directory)
         let frontendLanguage: MisakiLanguage
         if let language {
-          frontendLanguage = try MisakiLanguage(identifier: language)
+          frontendLanguage = try MisakiLanguage(gladeLanguage: language)
         } else {
           guard let selected = bundle.voiceLanguages[voice ?? bundle.defaultVoice] else {
             throw TTSError.invalidRequest("Unknown Kokoro voice")
@@ -399,7 +399,7 @@
             "50 ms sampled task physical footprint and neural no-footprint ledgers. GPU allocations are included in task accounting. Clean mapped language weight pages can be resident without appearing in physical footprint. Compiler/service allocations are excluded.",
         ]
         report["memory_after_preparation"] = DeviceBenchmark.memorySnapshot()
-        if let language { report["requested_language"] = language }
+        if let language { report["requested_language"] = language.identifier }
         if let voice { report["requested_voice"] = voice }
         if case .pocket(let runtime) = backend {
           let selected = await runtime.bundle

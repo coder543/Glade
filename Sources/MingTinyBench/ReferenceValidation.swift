@@ -97,7 +97,7 @@ func verifyReference(directory: URL, bundle: URL, output: URL) async throws {
   let prompt = try MingTinyPrompt(
     tokenizerData: Data(contentsOf: bundle.appending(path: "tokenizer.json")))
   let resolved = try MingTinyResolvedTask.resolve(
-    task: .speech, text: request.text, targetLanguage: "English", referenceCount: 1,
+    task: .speech, text: request.text, targetLanguage: .english, referenceCount: 1,
     referenceTranscripts: [request.reference_transcript])
   let input = try prompt.input(resolved, referenceFrames: frames)
   let sourceIDs = try reference.tensor("prompt.ids").asArray(Int64.self)

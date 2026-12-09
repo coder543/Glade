@@ -292,7 +292,7 @@ public struct MisakiFrontendReference: Decodable, Sendable {
 
 enum MisakiTTSInput {
   static func language(_ request: TTSRequest) throws -> MisakiLanguage {
-    if let language = request.language { return try MisakiLanguage(identifier: language) }
+    if let language = request.language { return try MisakiLanguage(gladeLanguage: language) }
     return try MisakiLanguage.language(forVoice: request.voice ?? "af_heart")
   }
   static func phonemes(_ request: TTSRequest, frontend: MisakiPhonemizer) throws -> String {

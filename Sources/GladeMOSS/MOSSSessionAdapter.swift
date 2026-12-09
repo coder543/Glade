@@ -24,7 +24,7 @@ extension MOSSSynthesizer: TTSNativeSessionBackend {
           "Choose a MOSS reference voice when constructing the synthesizer; speed control is not supported."
         )
       }
-      let language = request.language ?? "English"
+      let language = request.language?.englishName ?? "English"
       if let last = groups.last, last.language == language, last.seed == request.seed {
         groups[groups.count - 1].texts.append(text)
       } else {

@@ -11,7 +11,7 @@ private func tinyPlanningPrompt() throws -> MingTinyPrompt {
 
 private func tinySpeech(_ text: String) throws -> MingTinyResolvedTask {
   try MingTinyResolvedTask.resolve(
-    task: .speech, text: text, targetLanguage: "en", referenceCount: 1,
+    task: .speech, text: text, targetLanguage: .english, referenceCount: 1,
     referenceTranscripts: ["A quiet path leads through the trees."])
 }
 

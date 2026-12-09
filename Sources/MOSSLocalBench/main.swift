@@ -188,7 +188,7 @@ import Synchronization
       fflush(stdout)
       try await waitForCapture()
       start = ProcessInfo.processInfo.systemUptime
-      let requests = texts.map { TTSRequest(.text($0), language: option("--language")) }
+      let requests = texts.map { TTSRequest(.text($0), language: option("--language").flatMap(GladeLanguage.init(identifier:))) }
       let execution: TTSExecutionPolicy =
         resident
         ? .overlapped

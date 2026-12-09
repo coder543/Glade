@@ -128,7 +128,7 @@ private struct QualityRecord: Encodable {
     }
     let runtime = try NemotronStreamingTranscriber(
       bundle: bundle,
-      language: option("--language") ?? "auto",
+      language: GladeLanguage(identifier: option("--language") ?? "auto")!,
       mode: lowLatency ? .lowLatency : .quality,
       decoderJointBatchSize: option("--joint-batch-size").flatMap(Int.init),
       reuseOutputs: reuseOutputs,

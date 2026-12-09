@@ -80,7 +80,7 @@ public struct TTSWordAlignment: Sendable {
 
 protocol TTSPrefixAligning: Actor {
   nonisolated var maximumAudioSeconds: Double { get }
-  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) async throws
+  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
     -> MFAAlignedPrefix
   func unload() async
 }
@@ -101,7 +101,7 @@ actor TTSWordTimingCollector {
   init(_ configuration: TTSWordAlignment) { self.configuration = configuration }
 
   func append(
-    _ audio: TTSAudio, order: [Int], text: String?, language: String,
+    _ audio: TTSAudio, order: [Int], text: String?, language: GladeLanguage,
     offset: Double?, unavailableReason: String? = nil
   ) async throws {
     if self.order != order {
@@ -118,9 +118,7 @@ actor TTSWordTimingCollector {
       speechEnded = false
       if text == nil || self.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         reason = "Original text is required to align phoneme input."
-      } else if !["en", "english"].contains(
-        language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(
-          String.init) ?? "")
+      } else if language.code != "en"
       {
         reason = "This MFA aligner supports English word timings."
       }
@@ -203,7 +201,7 @@ actor TTSWordTimingCollector {
       do {
         result = try await configuration.engine.alignedPrefix(
           pcm: STTMono16kPCM(trustedSamples: Array(pcm.prefix(count))), transcript: transcript,
-          language: "en")
+          language: .english)
         inferenceSeconds += ProcessInfo.processInfo.systemUptime - started
       } catch is CancellationError { throw CancellationError() } catch {
         inferenceSeconds += ProcessInfo.processInfo.systemUptime - started

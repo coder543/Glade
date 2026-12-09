@@ -62,7 +62,7 @@ import Synchronization
       let pcm = try reader.read(seconds: bundle.maximumAudioSeconds) ?? []
       let timings = try await aligner.wordTimings(
         pcm: try STTMono16kPCM(samples: pcm), transcript: transcript,
-        language: option("--language") ?? "en")
+        language: GladeLanguage(identifier: option("--language") ?? "en")!)
       try? await aligner.unload()
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -115,7 +115,7 @@ import Synchronization
     }
     defer { sampler.cancel() }
     let runtime = try CohereTranscriber(
-      bundle: bundle, language: option("--language") ?? "en", style: style, batchSize: batch,
+      bundle: bundle, language: GladeLanguage(identifier: option("--language") ?? "en")!, style: style, batchSize: batch,
       includeWordTimings: !args.contains("--no-word-timings"),
       encoderConcurrency: concurrency,
       decoderPlacement: CohereDecoderPlacement(rawValue: option("--decoder") ?? "ane") ?? .ane,

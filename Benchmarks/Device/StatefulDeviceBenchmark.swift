@@ -96,7 +96,7 @@ extension DeviceBenchmark {
     } else if useDual {
       dual = try NemotronDualPreviewTranscriber(
         bundle: NemotronModelBundle(directory: modelDirectory),
-        language: "en", stageTiming: callback)
+        language: .english, stageTiming: callback)
       asr = nil
       coreMLASR = nil
       diarizer = nil
@@ -104,7 +104,7 @@ extension DeviceBenchmark {
     } else {
       asr = try NemotronStreamingTranscriber(
         bundle: NemotronModelBundle(directory: modelDirectory),
-        language: "en", stageTiming: callback)
+        language: .english, stageTiming: callback)
       diarizer = nil
       coreMLDiarizer = nil
       coreMLASR = nil

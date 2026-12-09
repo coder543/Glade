@@ -177,10 +177,10 @@ public struct PocketModelBundle: Sendable {
       })
     else { throw PocketError.invalidBundle("invalid codec batches") }
   }
-  func selection(language requested: String?, voice: String?) throws -> (
+  func selection(language requested: GladeLanguage?, voice: String?) throws -> (
     language: Language, voice: String
   ) {
-    let identifier = requested.map(Self.identifier)
+    let identifier = requested?.code
     let profile: Language?
     if let identifier {
       profile = languages.first(where: { $0.id == identifier })
@@ -200,19 +200,4 @@ public struct PocketModelBundle: Sendable {
       directory: rootDirectory.appending(path: profile.directory), root: rootDirectory,
       languages: languages)
   }
-  private static func identifier(_ input: String) -> String {
-    switch input.lowercased().replacingOccurrences(of: "_", with: "-").split(separator: "-").first
-      .map(String.init) ?? input
-    {
-    case "en", "english": "en"
-    case "fr", "french": "fr"
-    case "de", "german": "de"
-    case "pt", "portuguese": "pt"
-    case "it", "italian": "it"
-    case "es", "spanish": "es"
-    case "nl", "dutch": "nl"
-    default: input
-    }
-  }
-
 }

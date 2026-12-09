@@ -272,7 +272,12 @@ import MLX
     -> ASROptions
   {
     var value = ASROptions()
-    value.language = args.values["--language"] ?? "en"
+    if let rawLanguage = args.values["--language"] {
+      guard let language = GladeLanguage(identifier: rawLanguage) else {
+        throw GladeCatalogError.invalid("Invalid --language: \(rawLanguage)")
+      }
+      value.language = language
+    }
     if let raw = args.values["--transcription-style"] {
       guard let style = SpeechTranscriptionStyle(rawValue: raw) else {
         throw GladeCatalogError.invalid("Transcription style must be verbatim or clean")
@@ -339,7 +344,12 @@ import MLX
   {
     var value = SynthesisOptions()
     value.voice = args.values["--voice"]
-    value.language = args.values["--language"]
+    value.language = try args.values["--language"].map { rawLanguage in
+      guard let language = GladeLanguage(identifier: rawLanguage) else {
+        throw GladeCatalogError.invalid("Invalid --language: \(rawLanguage)")
+      }
+      return language
+    }
     value.speed = Float(try args.number("--speed", default: 1, range: 0.25...4))
     guard let seed = UInt64(args.values["--seed"] ?? "42"),
       let memory = SynthesisMemory(rawValue: args.values["--memory"] ?? "phased")
@@ -533,7 +543,7 @@ import MLX
     #if canImport(CoreAI)
       let runtime = try NemotronLiveTranscriber(
         bundle: NemotronModelBundle(directory: await modelDirectory(args, store: store)),
-        language: args.values["--language"] ?? "en", wordTimings: .requested,
+        language: args.values["--language"].flatMap(GladeLanguage.init(identifier:)) ?? .english, wordTimings: .requested,
         lowLatencyPreview: !args.flags.contains("--quality-only"))
       let destination = try output(args, input: inputFile(args))
       do {
@@ -585,7 +595,7 @@ import MLX
       try await alignment.prepare()
       let words = try await alignment.wordTimings(
         pcm: try STTMono16kPCM(samples: pcm), transcript: ToolText.load(URL(filePath: args.require("--transcript"))),
-        language: args.values["--language"] ?? "en")
+        language: args.values["--language"].flatMap(GladeLanguage.init(identifier:)) ?? .english)
       try output(args, input: file).write(contentsOf: JSONEncoder().encode(words) + Data([10]))
       try await alignment.unload()
     } catch {

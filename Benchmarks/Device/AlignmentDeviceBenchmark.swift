@@ -128,7 +128,7 @@ extension DeviceBenchmark {
         results.append(
           try await runtime.align(
             pcm: try STTMono16kPCM(samples: samples), transcript: segment.text,
-            language: option("--language") ?? "en"))
+            language: option("--language").flatMap(GladeLanguage.init(identifier:)) ?? .english))
       }
       signposter.endInterval("Qwen recording", interval)
       let finish = ProcessInfo.processInfo.systemUptime

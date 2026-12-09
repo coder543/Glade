@@ -13,7 +13,7 @@ enum STTConcurrentRecordingAlignment {
 
   static func run(
     fileURL: URL, segments: [STTTranscriptSegment], aligner: STTFallbackWordAligner,
-    policy: STTWordTimingPolicy, language: String, qualified: Bool,
+    policy: STTWordTimingPolicy, language: GladeLanguage, qualified: Bool,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {

@@ -253,7 +253,7 @@ public struct CohereModelBundle: Sendable {
     }
   }
   public func makeTranscriber(
-    language: String = "en", style: SpeechTranscriptionStyle = .verbatim,
+    language: GladeLanguage = .english, style: SpeechTranscriptionStyle = .verbatim,
     includeWordTimings: Bool = true, encoderConcurrency: Int? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws -> any STTTranscribing {
@@ -279,18 +279,13 @@ public struct CohereModelBundle: Sendable {
     #endif
   }
 
-  public func alignment(language: String = "en") throws -> STTForcedAlignment {
+  public func alignment(language: GladeLanguage = .english) throws -> STTForcedAlignment {
     guard supportsNativeWordTimings else {
       throw STTError.invalidBundle("Cohere bundle does not provide forced alignment")
     }
     return STTForcedAlignment(language: language) { try makeForcedAligner() }
   }
 
-  static func languageCode(_ language: String) -> String {
-    if language == "auto" { return language }
-    let code = Locale(identifier: language).language.languageCode?.identifier ?? language
-    return code == "cmn" ? "zh" : code
-  }
 }
 
 /// Channels-first projected features. Enables encoding and decoding in separate

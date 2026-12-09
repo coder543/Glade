@@ -95,7 +95,7 @@ private actor BoundedTestAligner: STTForcedAligning {
   var calls: [(Int, String)] = []
   func prepare() {}
   func unload() {}
-  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) -> [STTWordTiming] {
     calls.append((pcm.count, transcript))
     return transcript.split(separator: " ").map {
       .init(text: String($0), startSeconds: 0.25, endSeconds: 0.5)
@@ -111,7 +111,7 @@ private actor BoundedTestAligner: STTForcedAligning {
   ]
   let words = try await aligner.boundedWordTimings(
     pcm: try STTMono16kPCM(samples: [Float](repeating: 0, count: 10 * 16000)),
-    transcript: "First! Last.", native: native, language: "en")
+    transcript: "First! Last.", native: native, language: .english)
   #expect(words.map(\.text) == ["First!", "Last."])
   #expect(words[0].startSeconds == 0.75)
   #expect(words[1].startSeconds == 7.75)

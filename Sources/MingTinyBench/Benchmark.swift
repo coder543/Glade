@@ -11,6 +11,7 @@ private struct TinyBenchmarkOptions {
   let model, output: URL
   let text, policy, voice: String
   let language, referenceTranscript: String?
+  var gladeLanguage: GladeLanguage? { language.flatMap(GladeLanguage.init(identifier:)) }
   let referenceAudio: URL?
   let compute: MOSSCodecComputePolicy
   let runs: Int
@@ -149,14 +150,14 @@ func renderTiny(arguments: [String]) async throws {
     try await runtime.prepare()
     let session = TTSSynthesisSession(runtime)
     let metrics = try await session.offline(
-      [TTSRequest(.text(options.text), language: options.language, seed: options.seed)],
+      [TTSRequest(.text(options.text), language: options.gladeLanguage, seed: options.seed)],
       execution: execution
     ) { chunk in
       guard case .text(let source) = chunk.input else {
         throw TTSError.unsupportedInput("Expected text")
       }
       let target = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-      let description = try await runtime.describePrompt(text: target, language: options.language)
+      let description = try await runtime.describePrompt(text: target, language: options.gladeLanguage)
       capture.withLock {
         $0.chunks.append(
           Chunk(
@@ -342,7 +343,7 @@ func benchmarkTiny(arguments: [String]) async throws {
     let warmStart = ProcessInfo.processInfo.systemUptime
     let beforeWarm = await runtime.generationStatistics
     let warm = try await runtime.synthesize(
-      text: options.text, language: options.language, seed: options.seed)
+      text: options.text, language: options.gladeLanguage, seed: options.seed)
     let warmGeneration = await runtime.generationStatistics.since(beforeWarm)
     let warmSeconds = ProcessInfo.processInfo.systemUptime - warmStart
     let warmMetrics = captureMetrics()
@@ -361,7 +362,7 @@ func benchmarkTiny(arguments: [String]) async throws {
       let cpuStart = tinyCPUSeconds()
       let started = ProcessInfo.processInfo.systemUptime
       let result = try await runtime.synthesize(
-        text: options.text, language: options.language, seed: options.seed)
+        text: options.text, language: options.gladeLanguage, seed: options.seed)
       let generation = await runtime.generationStatistics.since(beforeRun)
       let seconds = ProcessInfo.processInfo.systemUptime - started
       let cpuEnd = tinyCPUSeconds()
@@ -389,7 +390,7 @@ func benchmarkTiny(arguments: [String]) async throws {
       )
     }
     let language = try await runtime.resolvedLanguage(
-      for: TTSRequest(.text(options.text), language: options.language, seed: options.seed))
+      for: TTSRequest(.text(options.text), language: options.gladeLanguage, seed: options.seed))
     let metadataURL = options.model.appending(path: "metadata.json")
     let metadata = try JSONSerialization.jsonObject(with: Data(contentsOf: metadataURL))
     let referenceHash = try options.referenceAudio.map {
@@ -401,7 +402,7 @@ func benchmarkTiny(arguments: [String]) async throws {
         "model_metadata_sha256": try tinyFileSHA256(metadataURL),
         "language_manifest_sha256": try tinyFileSHA256(
           bundle.languageDirectory.appending(path: "mapped-weights.json")),
-        "text": options.text, "language": language, "voice": options.voice,
+        "text": options.text, "language": language.identifier, "voice": options.voice,
         "reference_audio": options.referenceAudio?.path as Any? ?? NSNull(),
         "reference_audio_sha256": referenceHash as Any? ?? NSNull(),
         "reference_transcript": options.referenceTranscript as Any? ?? NSNull(),

@@ -9,7 +9,7 @@ struct MingTTSSequencePlan {
     let task: MingTTSTask
     let prose: MingProsePlan.Unit
     var text: String { prose.text }
-    var language: String? { request.language }
+    var language: GladeLanguage? { request.language }
     var seed: UInt64 { request.seed }
   }
   private(set) var pending: [[Unit]]

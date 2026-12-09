@@ -4,9 +4,9 @@ import Testing
 @testable import Glade
 
 private actor AutomaticLanguageTTS: TTSSynthesizing, TTSLanguageResolving {
-  var targets: [String?] = []
-  var alignmentLanguages: [String?] = []
-  func resolvedLanguage(for request: TTSRequest) -> String { request.language ?? "Chinese" }
+  var targets: [GladeLanguage?] = []
+  var alignmentLanguages: [GladeLanguage?] = []
+  func resolvedLanguage(for request: TTSRequest) -> GladeLanguage { request.language ?? GladeLanguage(identifier: "zh")! }
   func prepare() {}
   func unload() {}
   func synthesize(_ request: TTSRequest) throws -> TTSAudio {
@@ -20,8 +20,8 @@ private actor AutomaticLanguageTTS: TTSSynthesizing, TTSLanguageResolving {
   let model = AutomaticLanguageTTS()
   let session = TTSSynthesisSession(model)
   _ = try await session.offline([
-    TTSRequest(.text("你好。")), TTSRequest(.text("こんにちは。"), language: "ja"),
+    TTSRequest(.text("你好。")), TTSRequest(.text("こんにちは。"), language: GladeLanguage(identifier: "ja")!),
   ]) { _ in }
-  #expect(await model.targets == [nil, "ja"])
-  #expect(await model.alignmentLanguages == ["Chinese", "ja"])
+  #expect(await model.targets == [nil, GladeLanguage(identifier: "ja")!])
+  #expect(await model.alignmentLanguages == [GladeLanguage(identifier: "zh")!, GladeLanguage(identifier: "ja")!])
 }

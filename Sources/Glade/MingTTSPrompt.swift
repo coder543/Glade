@@ -155,19 +155,18 @@ struct MingTTSPrompt: Sendable {
     return ids
   }
 
-  static func language(_ input: String?) throws -> String? {
+  static func language(_ input: GladeLanguage?) throws -> String? {
     guard let input else { return nil }
-    let code = input.lowercased().replacingOccurrences(of: "_", with: "-")
-    switch code {
-    case "chinese", "zh", "zh-cn": return "Chinese"
-    case "english", "en": return "English"
-    case "japanese", "ja": return "Japanese"
-    case "korean", "ko": return "Korean"
-    case "german", "de": return "German"
-    case "french", "fr": return "French"
-    case "spanish", "es": return "Spanish"
-    case "cantonese", "yue", "zh-yue": return "Chinese"
-    default: throw TTSError.invalidRequest("Unsupported Ming language: \(input)")
+    switch input.code {
+    case "zh", "yue": return "Chinese"
+    case "en": return "English"
+    case "ja": return "Japanese"
+    case "ko": return "Korean"
+    case "de": return "German"
+    case "fr": return "French"
+    case "es": return "Spanish"
+    default:
+      throw TTSError.invalidRequest("Unsupported Ming language: \(input.identifier)")
     }
   }
 
@@ -177,7 +176,7 @@ struct MingTTSPrompt: Sendable {
     let latentPosition: Int?
   }
   func input(
-    text: String, language: String?, task: MingTTSTask, speakerCount: Int = 0,
+    text: String, language: GladeLanguage?, task: MingTTSTask, speakerCount: Int = 0,
     referenceTranscript: String? = nil, referenceFrames: Int = 0
   ) throws -> Input {
     guard speakerCount >= 0, speakerCount <= 1, referenceFrames >= 0,

@@ -37,7 +37,7 @@
     private let signposter = OSSignposter(subsystem: "Glade", category: "Cohere")
 
     public init(
-      bundle: CohereModelBundle, language: String = "en",
+      bundle: CohereModelBundle, language: GladeLanguage = .english,
       style: SpeechTranscriptionStyle = .verbatim,
       batchSize: Int? = nil, includeWordTimings: Bool = true,
       encoderConcurrency: Int? = nil, decoderPlacement: CohereDecoderPlacement = .ane,
@@ -45,12 +45,16 @@
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
     ) throws {
-      let languageCode = bundle.isV2 ? CohereModelBundle.languageCode(language) : language
+      let languageCode = language.isAutomatic ? "auto" : language.code
+      guard CohereModelBundle.languages.contains(languageCode)
+        || (bundle.isV2 && languageCode == "auto")
+      else {
+        throw STTError.unsupportedLanguage(
+          "unsupported Cohere language \(language.identifier)")
+      }
       let requestedBatch = batchSize ?? bundle.recordingBatchSize
       let requestedConcurrency = encoderConcurrency ?? (bundle.isV2 ? 4 : 2)
       guard (1...32).contains(requestedBatch), (1...4).contains(requestedConcurrency),
-        CohereModelBundle.languages.contains(languageCode)
-          || (bundle.isV2 && languageCode == "auto"),
         bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim
       else {
         throw STTError.invalidBundle("invalid Cohere scheduling or language")
@@ -696,8 +700,8 @@
     let runtime: CohereTranscriber
     var maximumAudioSeconds: Double { runtime.maximumAudioSeconds }
 
-    func isLanguageQualified(_ language: String) -> Bool {
-      ["en", "fr", "nl"].contains(CohereModelBundle.languageCode(language))
+    func isLanguageQualified(_ language: GladeLanguage) -> Bool {
+      ["en", "fr", "nl"].contains(language.code)
     }
 
     func prepare() async throws {
@@ -708,11 +712,11 @@
       try await runtime.unloadAlignment()
     }
 
-    func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
+    func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
       -> [STTWordTiming]
     {
       let pcm = pcm16k.samples
-      let code = CohereModelBundle.languageCode(language)
+      let code = language.isAutomatic ? "auto" : language.code
       guard CohereModelBundle.languages.contains(code) || code == "auto" else {
         throw STTError.unsupportedLanguage("unsupported Cohere alignment language")
       }

@@ -74,8 +74,8 @@ final class MOSSNanoTextTests: XCTestCase {
   }
   func testSessionLanguageHintIsAcceptedAndUnsupportedControlsAreRejected() throws {
     let processor = MOSSNanoTextProcessor(tokenizer: try tokenizer())
-    XCTAssertEqual(try processor.validate(TTSRequest(.text("abc"), language: "English")), "abc")
-    XCTAssertEqual(try processor.validate(TTSRequest(.text("abc"), language: "French")), "abc")
+    XCTAssertEqual(try processor.validate(TTSRequest(.text("abc"), language: .english)), "abc")
+    XCTAssertEqual(try processor.validate(TTSRequest(.text("abc"), language: GladeLanguage(identifier: "fr")!)), "abc")
     XCTAssertThrowsError(try processor.validate(TTSRequest(.phonemes("abc"))))
     XCTAssertThrowsError(try processor.validate(TTSRequest(.text("abc"), voice: "unknown")))
     XCTAssertThrowsError(try processor.validate(TTSRequest(.text("abc"), speed: 2)))

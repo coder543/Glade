@@ -66,7 +66,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public init(
       bundle: NemotronModelBundle,
-      language: String = "auto",
+      language: GladeLanguage = .automatic,
       mode: NemotronStreamingMode = .quality,
       wordTimings: STTWordTimingPolicy = .notRequested,
       decoderJointBatchSize: Int? = nil,
@@ -90,14 +90,25 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       }
       vocabulary = pieces.map { Array($0.replacingOccurrences(of: "▁", with: " ").utf8) }
       if bundle.numberOfPrompts > 0 {
-        guard let id = bundle.promptDictionary[language] else {
-          throw STTError.unsupportedLanguage("unsupported Nemotron language prompt: \(language)")
+        let tag: String
+        if language.isAutomatic {
+          tag = "auto"
+        } else if let hint = liveLanguageHint(
+          for: language, supported: Array(bundle.promptDictionary.keys))
+        {
+          tag = hint
+        } else {
+          tag = language.identifier
+        }
+        guard let id = bundle.promptDictionary[tag] else {
+          throw STTError.unsupportedLanguage(
+            "unsupported Nemotron language prompt: \(language.identifier)")
         }
         var values = [Float16](repeating: 0, count: bundle.numberOfPrompts * 14)
         for frame in 0..<14 { values[id * 14 + frame] = 1 }
         prompt = Self.tensor([1, bundle.numberOfPrompts, 1, 14], values: values)
       } else {
-        guard ["auto", "en", "en-US"].contains(language) else {
+        guard language.isAutomatic || language.code == "en" else {
           throw STTError.invalidBundle("this Nemotron checkpoint supports English only")
         }
         prompt = nil

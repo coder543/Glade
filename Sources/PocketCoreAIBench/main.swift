@@ -58,7 +58,7 @@ import Synchronization
       }
       let runtime = try PocketSynthesizer(
         bundle: bundle, computePolicy: policy,
-        codecBatchSize: Int(option("--codec-batch") ?? "8") ?? 8, language: option("--language"),
+        codecBatchSize: Int(option("--codec-batch") ?? "8") ?? 8, language: option("--language").flatMap(GladeLanguage.init(identifier:)),
         voice: option("--voice"),
         referenceVoice: referenceVoice,
         stageTiming: { name, time in timings.withLock { $0[name, default: []].append(time) } })
@@ -90,7 +90,7 @@ import Synchronization
         let cpuStart = cpuSeconds()
         let start = ProcessInfo.processInfo.systemUptime
         let result = try await runtime.synthesize(
-          text: text, language: option("--language"), voice: option("--voice"))
+          text: text, language: option("--language").flatMap(GladeLanguage.init(identifier:)), voice: option("--voice"))
         let elapsed = ProcessInfo.processInfo.systemUptime - start
         let cpuEnd = cpuSeconds()
         let runMemory = peaks.withLock { state in

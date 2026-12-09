@@ -97,7 +97,7 @@ private func tinyFixtureData(_ name: String) throws -> Data {
     let request = sample.request
     let resolved = try MingTinyResolvedTask.resolve(
       task: request.nativeTask(), text: request.text,
-      targetLanguage: request.target_language,
+      targetLanguage: request.target_language.flatMap(GladeLanguage.init(identifier:)),
       referenceCount: request.prompt_wav?.values.count ?? 0,
       referenceTranscripts: request.prompt_text?.values)
     #expect(resolved.name == sample.resolved.task, "\(sample.id)")
@@ -147,7 +147,7 @@ private func tinyFixtureData(_ name: String) throws -> Data {
   for (task, language, count, transcripts) in invalid {
     #expect(throws: (any Error).self) {
       try MingTinyResolvedTask.resolve(
-        task: task, text: "Hello.", targetLanguage: language,
+        task: task, text: "Hello.", targetLanguage: language.flatMap(GladeLanguage.init(identifier:)),
         referenceCount: count, referenceTranscripts: transcripts)
     }
   }
@@ -184,7 +184,7 @@ private func tinyFixtureData(_ name: String) throws -> Data {
   let data = try tinyFixtureData("ming-tiny-tokenizer")
   let prompt = try MingTinyPrompt(tokenizerData: data)
   let speech = try MingTinyResolvedTask.resolve(
-    task: .speech, text: "Hello.", targetLanguage: "en",
+    task: .speech, text: "Hello.", targetLanguage: .english,
     referenceCount: 1, referenceTranscripts: ["Reference."])
   #expect(throws: (any Error).self) { try prompt.input(speech, referenceFrames: 0) }
   #expect(throws: (any Error).self) { try prompt.input(speech, referenceFrames: 4097) }

@@ -161,31 +161,30 @@ public struct NemotronModelBundle: Sendable {
 #if canImport(CoreAI)
   extension NemotronModelBundle {
     /// Creates the live transcriber for this bundle, resolving the
-    /// requested locale against the bundle's supported locales. A locale
-    /// with no matching supported language is rejected here instead of
-    /// failing later inside prompt validation; nil selects automatic
-    /// detection where the runtime supports it.
+    /// requested language against the bundle's supported locales. A
+    /// language with no matching supported tag is rejected here instead
+    /// of failing later inside prompt validation; nil (or automatic)
+    /// selects automatic detection where the runtime supports it.
     public func makeLiveTranscriber(
-      locale: Locale? = nil,
+      language: GladeLanguage? = nil,
       wordTimings: STTWordTimingPolicy = .notRequested,
       lowLatencyPreview: Bool = true
     ) throws -> any STTLiveTranscribing<NemotronStreamingUpdate> {
-      let language: String
       if promptDictionary.isEmpty, numberOfPrompts == 0 {
-        // Single-language bundles carry no language prompts; the locale
-        // cannot select anything, so use the bundle's only language
-        // instead of rejecting mismatched locales.
-        language = supportedLocales.first ?? "auto"
-      } else if let locale {
-        guard let hint = liveLanguageHint(for: locale, supported: supportedLocales) else {
-          throw STTError.unsupportedLanguage("Unsupported speech language")
-        }
-        language = hint
-      } else {
-        language = "auto"
+        // Single-language bundles carry no language prompts; the
+        // language cannot select anything, so run automatic instead
+        // of rejecting mismatched languages.
+        return try NemotronLiveTranscriber(
+          bundle: self, language: .automatic, wordTimings: wordTimings,
+          lowLatencyPreview: lowLatencyPreview)
+      }
+      if let language, !language.isAutomatic,
+        liveLanguageHint(for: language, supported: supportedLocales) == nil
+      {
+        throw STTError.unsupportedLanguage("Unsupported speech language")
       }
       return try NemotronLiveTranscriber(
-        bundle: self, language: language, wordTimings: wordTimings,
+        bundle: self, language: language ?? .automatic, wordTimings: wordTimings,
         lowLatencyPreview: lowLatencyPreview)
     }
   }

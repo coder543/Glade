@@ -22,32 +22,32 @@ public enum STTWordTimingPolicy: String, Sendable, Codable, CaseIterable {
 /// An independently loaded alignment pass. Tests can supply a model-free fake.
 public protocol STTForcedAligning: Sendable {
   /// Qualification coverage, not a restriction on best-effort alignment.
-  func isLanguageQualified(_ language: String) -> Bool
+  func isLanguageQualified(_ language: GladeLanguage) -> Bool
   var maximumAudioSeconds: Double { get }
   func prepare() async throws
   func unload() async throws
-  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
     -> [STTWordTiming]
   /// Native bounds are available for window selection or a failure fallback.
   func boundedWordTimings(
     pcm: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
-    language: String
+    language: GladeLanguage
   ) async throws -> [STTWordTiming]
 }
 
 extension STTForcedAligning {
-  public func isLanguageQualified(_ language: String) -> Bool { true }
+  public func isLanguageQualified(_ language: GladeLanguage) -> Bool { true }
   public var maximumAudioSeconds: Double { .infinity }
 
 }
 
 /// Lazy construction avoids loading alignment weights for text-only or native-timing requests.
 public struct STTForcedAlignment: Sendable {
-  public let language: String
+  public let language: GladeLanguage
   let makeAligner: @Sendable () async throws -> any STTForcedAligning
 
   public init(
-    language: String = "en",
+    language: GladeLanguage = .english,
     makeAligner: @escaping @Sendable () async throws -> any STTForcedAligning
   ) {
     self.language = language
@@ -205,7 +205,7 @@ extension STTForcedAligning {
   /// Returns recording-relative timings. Long native-timed segments are split
   /// into bounded windows; no other aligner's timings substitute for this pass.
   public func wordTimings(
-    fileURL: URL, segments: [STTTranscriptSegment], language: String,
+    fileURL: URL, segments: [STTTranscriptSegment], language: GladeLanguage,
     onProgress: @Sendable (Double) async -> Void = { _ in }
   ) async throws -> [STTWordTiming] {
     try Task.checkCancellation()
@@ -280,7 +280,7 @@ extension STTForcedAligning {
 
   public func boundedWordTimings(
     pcm pcm16k: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
-    language: String
+    language: GladeLanguage
   ) async throws -> [STTWordTiming] {
     let pcm = pcm16k.samples
     let maximum = maximumAudioSeconds

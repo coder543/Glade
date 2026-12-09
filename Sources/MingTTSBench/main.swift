@@ -10,7 +10,7 @@ import Synchronization
     let voice, language: String?
     let seed: UInt64
     var request: TTSRequest {
-      TTSRequest(.text(text), voice: voice, language: language, seed: seed)
+      TTSRequest(.text(text), voice: voice, language: language.flatMap(GladeLanguage.init(identifier:)), seed: seed)
     }
   }
   static func main() async {
@@ -71,7 +71,7 @@ import Synchronization
         ?? Array(
           repeating: Input(
             text: text, voice: option("--voice"),
-            language: option("--language") ?? "en", seed: seed), count: requestCount)
+            language: option("--language"), seed: seed), count: requestCount)
       guard !inputs.isEmpty, inputs.count <= 64 else {
         throw TTSError.invalidRequest("Invalid Ming input manifest")
       }

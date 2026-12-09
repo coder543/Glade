@@ -60,15 +60,15 @@
       diagnostic = output
     }
 
-    public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
+    public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
       -> [STTWordTiming]
     {
       let pcm = pcm16k.samples
-      if ["ja", "ko"].contains(language) {
+      if ["ja", "ko"].contains(language.code) {
         // Qwen accepts arbitrary supplied alignment units. Use Apple's
         // public word segmentation; do not claim it duplicates nagisa/soynlp.
         let tokenizer = NLTokenizer(unit: .word)
-        tokenizer.setLanguage(NLLanguage(rawValue: language))
+        tokenizer.setLanguage(NLLanguage(rawValue: language.identifier))
         tokenizer.string = transcript
         var ranges: [Range<String.Index>] = []
         tokenizer.enumerateTokens(in: transcript.startIndex..<transcript.endIndex) { range, _ in
@@ -97,8 +97,9 @@
       }
     }
 
-    public nonisolated func isLanguageQualified(_ language: String) -> Bool {
-      (bundle.supportedLocales + bundle.qualifiedAdditionalLocales).contains(language)
+    public nonisolated func isLanguageQualified(_ language: GladeLanguage) -> Bool {
+      let supported = bundle.supportedLocales + bundle.qualifiedAdditionalLocales
+      return supported.contains(language.identifier) || supported.contains(language.code)
     }
 
     public func prepare() async throws {
@@ -146,10 +147,10 @@
       }
     }
 
-    public func align(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
+    public func align(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage = .english) async throws
       -> QwenAlignmentResult
     {
-      guard !["ja", "ko"].contains(language) else {
+      guard !["ja", "ko"].contains(language.code) else {
         throw STTError.invalidBundle(
           "Japanese/Korean alignment requires explicitly segmented words")
       }
@@ -159,12 +160,12 @@
 
     /// Explicit words support language-specific segmentation chosen by the caller.
     /// Words are concatenated with Qwen's two timestamp markers, without spaces.
-    public func align(pcm pcm16k: STTMono16kPCM, words: [String], language: String = "en") async throws
+    public func align(pcm pcm16k: STTMono16kPCM, words: [String], language: GladeLanguage = .english) async throws
       -> QwenAlignmentResult
     {
       let pcm = pcm16k.samples
       guard !busy else { throw STTError.busy }
-      guard !language.isEmpty, !pcm.isEmpty,
+      guard !pcm.isEmpty,
         Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds,
         !words.isEmpty, words.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isWhitespace) })
       else {

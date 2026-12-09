@@ -32,7 +32,7 @@ private actor TimingAligner: STTForcedAligning {
     self.qualified = qualified
     self.progress = progress
   }
-  nonisolated func isLanguageQualified(_ language: String) -> Bool { qualified }
+  nonisolated func isLanguageQualified(_ language: GladeLanguage) -> Bool { qualified }
   func prepare() async {
     #expect(await !runtime.loaded)
     if let progress {
@@ -41,10 +41,10 @@ private actor TimingAligner: STTForcedAligning {
     }
   }
   func unload() { unloads += 1 }
-  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) async -> [STTWordTiming] {
     #expect(await !runtime.loaded)
     #expect(transcript == "Hello!")
-    #expect(language == "en")
+    #expect(language == .english)
     calls += 1
     samples.append(contentsOf: pcm.samples)
     return [.init(text: "Hello!", startSeconds: 0.03, endSeconds: 0.12)]
@@ -81,7 +81,7 @@ private actor FileTimingAligner: STTForcedAligning {
   var unloads = 0
   func prepare() {}
   func unload() { unloads += 1 }
-  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: GladeLanguage) -> [STTWordTiming] {
     inputs.append(pcm.samples)
     return transcript.split(separator: " ").map {
       .init(text: String($0), startSeconds: 0.1, endSeconds: 0.2)
@@ -113,7 +113,7 @@ private actor FileTimingAligner: STTForcedAligning {
   let segment = STTTranscriptSegment(
     text: "One two three four", startSample: 16000, sampleCount: 64000, wordTimings: native)
   let aligner = FileTimingAligner()
-  let words = try await aligner.wordTimings(fileURL: url, segments: [segment], language: "en")
+  let words = try await aligner.wordTimings(fileURL: url, segments: [segment], language: .english)
   #expect(words.map(\.text) == ["One", "two", "three", "four"])
   #expect(words.first?.startSeconds == 1.1)
   let windows = try STTAlignmentWindow.make(words: native, sampleCount: 64000, maximumSeconds: 2)

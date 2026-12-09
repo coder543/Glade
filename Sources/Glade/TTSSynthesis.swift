@@ -11,7 +11,7 @@ public struct TTSRequest: Sendable {
   public var input: TTSInput
   public var voice: String?
   /// Nil uses the voice's language, or the backend's default language.
-  public var language: String?
+  public var language: GladeLanguage?
   public var speed: Float
   public var seed: UInt64
   /// Original words for phoneme input, used for optional acoustic word timings.
@@ -19,12 +19,12 @@ public struct TTSRequest: Sendable {
   public var spokenText: String?
   /// Resolved for alignment independently of the model's optional target-language
   /// control. An automatic model prompt must not acquire a forced English token.
-  package var alignmentLanguage: String?
+  package var alignmentLanguage: GladeLanguage?
   /// Optional source-scoped timings can be unavailable even when audio synthesis succeeds.
   package var sourceAlignmentUnavailableReason: String?
   package var preparedPhonemes: String?
   public init(
-    _ input: TTSInput, voice: String? = nil, language: String? = nil,
+    _ input: TTSInput, voice: String? = nil, language: GladeLanguage? = nil,
     speed: Float = 1, seed: UInt64 = 42, spokenText: String? = nil
   ) {
     switch input {
@@ -111,7 +111,7 @@ public protocol TTSSynthesizing: Actor {
 }
 
 package protocol TTSLanguageResolving: Actor {
-  func resolvedLanguage(for request: TTSRequest) throws -> String
+  func resolvedLanguage(for request: TTSRequest) throws -> GladeLanguage
 }
 
 /// Validate model-specific controls before aligning the written source to PCM.
@@ -128,7 +128,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
 #if canImport(CoreAI)
   extension KokoroSynthesizer {
     func requestVoice(_ request: TTSRequest) throws -> String {
-      let language = try request.language.map(MisakiLanguage.init(identifier:))
+      let language = try request.language.map(MisakiLanguage.init(gladeLanguage:))
       if let voice = request.voice {
         guard bundle.voices.contains(voice),
           language == nil || bundle.voiceLanguages[voice] == language
@@ -150,13 +150,13 @@ package protocol TTSSourceAlignmentResolving: Actor {
     func requestLanguage(_ request: TTSRequest) throws -> MisakiLanguage {
       bundle.voiceLanguages[try requestVoice(request)]!
     }
-    package func resolvedLanguage(for request: TTSRequest) throws -> String {
-      try requestLanguage(request).rawValue
+    package func resolvedLanguage(for request: TTSRequest) throws -> GladeLanguage {
+      try requestLanguage(request).gladeLanguage
     }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
       let frontend = try ensureTextFrontend(language: requestLanguage(request))
       var normalized = request
-      normalized.language = frontend.language.rawValue
+      normalized.language = frontend.language.gladeLanguage
       return try await TTSBoundedRenderer.render(normalized) { [self] piece in
         let phonemes = try MisakiTTSInput.phonemes(piece, frontend: frontend)
         let result = try await synthesize(
@@ -187,7 +187,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
     }
   }
   extension PocketSynthesizer {
-    package func resolvedLanguage(for request: TTSRequest) throws -> String {
+    package func resolvedLanguage(for request: TTSRequest) throws -> GladeLanguage {
       try requestLanguage(request)
     }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {

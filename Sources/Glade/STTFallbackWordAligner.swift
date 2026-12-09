@@ -10,7 +10,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
   public nonisolated let overlapsRecordingFallback: Bool
   public nonisolated let maximumAudioSeconds: Double
   private let primary: any STTForcedAligning
-  private let isQualified: @Sendable (String) -> Bool
+  private let isQualified: @Sendable (GladeLanguage) -> Bool
   private let makeFallback: (@Sendable () async throws -> any STTForcedAligning)?
   private let onDiagnostic: @Sendable (String) -> Void
   private var prepared = false
@@ -30,7 +30,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
     self.onDiagnostic = onDiagnostic
   }
 
-  public nonisolated func isLanguageQualified(_ language: String) -> Bool {
+  public nonisolated func isLanguageQualified(_ language: GladeLanguage) -> Bool {
     isQualified(language)
   }
 
@@ -52,7 +52,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
     try await primary.unload()
   }
 
-  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
+  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: GladeLanguage) async throws
     -> [STTWordTiming]
   {
     try await boundedWordTimings(pcm: pcm16k, transcript: transcript, native: nil, language: language)
@@ -60,7 +60,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
 
   public func boundedWordTimings(
     pcm pcm16k: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
-    language: String
+    language: GladeLanguage
   ) async throws -> [STTWordTiming] {
     let pcm = pcm16k.samples
     try Task.checkCancellation()
@@ -154,7 +154,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
   // Recording orchestration owns the two independent workers and their audio
   // cursors. No failed window retains PCM while waiting for backup preparation.
   func recordingPrimary(
-    pcm: [Float], transcript: String, native: [STTWordTiming]?, language: String
+    pcm: [Float], transcript: String, native: [STTWordTiming]?, language: GladeLanguage
   ) async throws -> (words: [STTWordTiming]?, uncertainty: STTUncertainWordAlignment?) {
     do {
       try await prepare()

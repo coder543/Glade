@@ -255,7 +255,7 @@ public actor TTSSynthesisSession {
       if let resolver = backend as? any TTSLanguageResolving {
         result[index].alignmentLanguage = try await resolver.resolvedLanguage(for: requests[index])
       } else {
-        result[index].alignmentLanguage = requests[index].language ?? "English"
+        result[index].alignmentLanguage = requests[index].language ?? .english
       }
       result[index].sourceAlignmentUnavailableReason = nil
       if checkSourceMapping {

@@ -14,7 +14,7 @@ public struct AudioRegion: Identifiable, Codable, Sendable {
 public enum AudioAnalysis {
   /// A separate, explicitly named timing pass over the same ASR output.
   public static func align(
-    directory: URL, file: URL, segments: [STTTranscriptSegment], language: String,
+    directory: URL, file: URL, segments: [STTTranscriptSegment], language: GladeLanguage,
     progress: @escaping @Sendable (Double) async -> Void = { _ in }
   ) async throws -> [STTWordTiming] {
     let aligner: any STTForcedAligning
