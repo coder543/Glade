@@ -396,6 +396,86 @@ extension GladeCatalogModel {
       windowSeconds: windowSeconds)
   }
 
+  /// Resolves a complete download plan for this model from one Hub
+  /// snapshot: catalog-filtered files sorted largest-first, with the
+  /// declared runtime set and every .aimodel graph required to be
+  /// present. Transfer engines stay with the client; this owns only
+  /// the manifest decision both clients duplicated.
+  public func downloadPlan(
+    siblings: [(path: String, bytes: Int64)], sha: String
+  ) throws -> GladeDownloadPlan {
+    guard isCoreAISpeechModel else {
+      throw STTError.invalidInput("Download plans cover Core AI speech models")
+    }
+    guard !sha.isEmpty, sha.allSatisfy(\.isHexDigit) else {
+      throw STTError.invalidInput("Invalid Hub snapshot revision")
+    }
+    var files: [GladeDownloadPlan.File] = []
+    var seen = Set<String>()
+    for sibling in siblings where sibling.path.hasPrefix(prefix) {
+      let path = String(sibling.path.dropFirst(prefix.count))
+      guard !path.split(separator: "/", omittingEmptySubsequences: false)
+        .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
+        !path.contains("\\")
+      else { throw STTError.invalidInput("Unsafe path in model inventory: \(path)") }
+      guard includes(path) else { continue }
+      guard sibling.bytes > 0, seen.insert(path).inserted else {
+        throw STTError.invalidInput("Invalid or duplicate file in model inventory: \(path)")
+      }
+      files.append(.init(path: path, bytes: sibling.bytes))
+    }
+    let paths = Set(files.map(\.path))
+    let required = Set(speechDownloadFiles).subtracting(["LICENSE", "README.md", "NOTICE"])
+    let graphs = Set(
+      paths.compactMap { path -> String? in
+        guard let root = path.split(separator: "/").first, root.hasSuffix(".aimodel") else {
+          return nil
+        }
+        return String(root)
+      })
+    let graphFiles = graphs.flatMap { graph in
+      ["main.mlirb", "main.hash", "metadata.json"].map { graph + "/" + $0 }
+    }
+    guard !files.isEmpty, required.isSubset(of: paths), !graphs.isEmpty,
+      Set(graphFiles).isSubset(of: paths)
+    else { throw STTError.invalidBundle("Incomplete model download inventory") }
+    return GladeDownloadPlan(
+      revision: sha, files: files.sorted { $0.bytes > $1.bytes })
+  }
+
+  /// Specializes and loads the runtime once so a later first use does not
+  /// pay compilation cost, then unloads it — retains nothing. For live
+  /// models the live runtime is prepared; offline models use the catalog
+  /// factory with `options` (locale is overridden per call by the caller
+  /// if they set one).
+  public func prepareForUse(
+    at directory: URL, options: STTSpeechTranscriberOptions = .init()
+  ) async throws {
+    if task == .liveASR {
+      #if canImport(CoreAI)
+        let runtime = try makeLiveTranscriber(at: directory, locale: options.locale)
+        do {
+          try await runtime.prepare()
+          try await runtime.unload()
+        } catch {
+          try? await runtime.unload()
+          throw error
+        }
+      #else
+        throw STTError.unsupportedPlatform
+      #endif
+    } else {
+      let runtime = try makeSpeechTranscriber(at: directory, options: options)
+      do {
+        try await runtime.prepare()
+        try await runtime.unload()
+      } catch {
+        try? await runtime.unload()
+        throw error
+      }
+    }
+  }
+
   /// Verifies every runtime file the bundle declares is present under
   /// `directory`. Strict validation additionally requires regular,
   /// non-symlink files with nonzero size.

@@ -168,6 +168,17 @@ public actor STTRecordingTranscriber {
     }
   }
 
+  /// Convenience collecting form returning plain text: segment texts
+  /// joined with single spaces, trimmed. Empty segments are dropped.
+  public func transcribeText(
+    fileURL: URL,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+  ) async throws -> String {
+    let segments = try await transcribe(fileURL: fileURL, onProgress: onProgress)
+    return segments.map(\.text).filter { !$0.isEmpty }.joined(separator: " ")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   /// Convenience form of `transcribe(fileURL:onPrepared:onProgress:onSegment:)`
   /// for callers that want the collected segments rather than a callback.
   public func transcribe(

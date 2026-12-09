@@ -63,6 +63,47 @@ public actor SpeechTranscriberLease {
     self.prepareRuntime = { try await $0.prepare() }
   }
 
+  /// Catalog lease with a caller-supplied preparation step (for example
+  /// exclusive-access preparation); the make-runtime half still comes
+  /// from the catalog factory with the per-locale options override.
+  public init(
+    model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init(),
+    prepareRuntime: @escaping @Sendable (any STTTranscribing) async throws -> Void
+  ) {
+    self.makeRuntime = { locale in
+      var options = options
+      options.locale = locale
+      return try model.makeSpeechTranscriber(at: directory, options: options)
+    }
+    self.prepareRuntime = prepareRuntime
+  }
+
+  /// Retained-runtime recording transcription: borrows the retained
+  /// runtime for one session (the lease keeps ownership/unload duty)
+  /// and returns the collected segments via both callback and result.
+  public func transcribeRecording(
+    fileURL: URL, locale: Locale,
+    wordTimings: STTWordTimingPolicy = .notRequested,
+    alignment: STTForcedAlignment? = nil,
+    onPrepared: @escaping @Sendable () async -> Void = {},
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onSegment: @escaping @Sendable (STTTranscriptSegment) async -> Void = { _ in }
+  ) async throws -> [STTTranscriptSegment] {
+    try await withRetainedRuntime(locale: locale) { runtime in
+      let session = try STTRecordingTranscriber(
+        runtime: runtime, wordTimings: wordTimings, alignment: alignment,
+        retainsRuntime: true)
+      let collector = STTSegmentCollector()
+      try await session.transcribe(
+        fileURL: fileURL, onPrepared: onPrepared, onProgress: onProgress,
+        onSegment: { segment in
+          await collector.append(segment)
+          await onSegment(segment)
+        })
+      return await collector.segments
+    }
+  }
+
   /// Whether a runtime for this locale is currently retained.
   public func isPrepared(for locale: Locale) -> Bool {
     retainedRuntime != nil && retainedRuntimeLocaleIdentifier == locale.identifier
