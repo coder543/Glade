@@ -51,7 +51,10 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
       batches == Array(Set(batches)).sorted(),
       batches.allSatisfy({ (1...32).contains($0) }),
       (1...448).contains(frames), (16...maximumPositions).contains(cache),
-      sharedCacheBuckets.last == cache,
+      // V2 graphs size the cache at their largest bucket; published V1
+      // graphs declare cache=256 with buckets up to the 1024-position
+      // maximum, so V1 only requires the declared cache to be a bucket.
+      isV2 ? sharedCacheBuckets.last == cache : sharedCacheBuckets.contains(cache),
       isV2
         ? selfCacheChannels == layers * 512
           && crossCacheChannels == layers * 1024

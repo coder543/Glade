@@ -44,6 +44,29 @@ import Testing
   }
 }
 
+@Test func cohereV1GraphDecoderAcceptsPublishedCacheBuckets() throws {
+  // Published V1 bundles declare cache=256 with buckets up to the
+  // 1024-position maximum; the V2-era last==cache invariant must not
+  // reject them, but the declared cache must still be a bucket.
+  let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  func v1(cache: Int) throws -> CohereDecoderGraphConfiguration {
+    let metadata: [String: Any] = [
+      "batches": [1, 8], "frames": 448, "cache": cache, "precision": "w8a16",
+      "cache_layout": "time_contiguous", "sdpa": false,
+      "cache_buckets": [64, 128, 256, 512, 1024],
+    ]
+    try JSONSerialization.data(withJSONObject: metadata).write(
+      to: directory.appendingPathComponent("decoder-graph.json"))
+    return try CohereDecoderGraphConfiguration(
+      directory: directory, layers: 8, maximumPositions: 1024, isV2: false)
+  }
+  let published = try v1(cache: 256)
+  #expect(published.cacheBuckets(for: 8) == [64, 128, 256, 512, 1024])
+  #expect(throws: STTError.self) { try v1(cache: 384) }
+}
+
 #if canImport(CoreAI)
   import CoreAI
 
