@@ -38,7 +38,7 @@ private actor BatchRuntime: STTBatchTranscribing {
   func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     throw STTError.invalidBundle("expected batched path")
   }
-  func transcribeBatch(pcm: [STTMono16kPCM], onChunkEncoded: @Sendable (Int) async -> Void, onChunkCompleted: @Sendable (Int) async -> Void) async throws -> [STTTranscript] {
+  func transcribeBatch(pcm: [STTMono16kPCM], onChunkEncoded: @escaping @Sendable (Int) async -> Void, onChunkCompleted: @escaping @Sendable (Int) async -> Void) async throws -> [STTTranscript] {
     let results = try await transcribeBatch(pcm: pcm)
     for index in results.indices { await onChunkEncoded(index) }
     for index in results.indices { await onChunkCompleted(index) }

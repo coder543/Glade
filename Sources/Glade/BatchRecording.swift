@@ -15,8 +15,8 @@ public protocol STTBatchTranscribing: STTTranscribing {
   /// must not change scheduling for it.
   func transcribeBatch(
     pcm: [STTMono16kPCM],
-    onChunkEncoded: @Sendable (Int) async -> Void,
-    onChunkCompleted: @Sendable (Int) async -> Void
+    onChunkEncoded: @escaping @Sendable (Int) async -> Void,
+    onChunkCompleted: @escaping @Sendable (Int) async -> Void
   ) async throws -> [STTTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
@@ -24,8 +24,8 @@ public protocol STTBatchTranscribing: STTTranscribing {
 extension STTBatchTranscribing {
   public func transcribeBatch(
     pcm: [STTMono16kPCM],
-    onChunkEncoded: @Sendable (Int) async -> Void,
-    onChunkCompleted: @Sendable (Int) async -> Void
+    onChunkEncoded: @escaping @Sendable (Int) async -> Void,
+    onChunkCompleted: @escaping @Sendable (Int) async -> Void
   ) async throws -> [STTTranscript] {
     try await transcribeBatch(pcm: pcm)
   }
