@@ -19,7 +19,7 @@ private final class CacheExecutor: TaskExecutor {
     guard CommandLine.arguments.count == 2 else {
       throw STTError.invalidBundle("CacheWarmup BUNDLE")
     }
-    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
+    let bundle = try GraniteNARModelBundle(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
     guard bundle.tiles?.halo == 0, bundle.tiles?.fusedEditorOnly == true,
       bundle.specializedEncoderTiles, bundle.specializedEditor
     else {

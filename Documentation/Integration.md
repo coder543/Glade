@@ -17,7 +17,7 @@ Glade exposes `GladeModelCatalog` from the base library, including distribution 
 | Cohere Transcribe | `CohereModelBundle(directory:)` |
 | Qwen3-ASR | `QwenASRModelBundle(directory:)` |
 | Granite 5.0 TurboCTC | `TurboCTCModelBundle(directory:)` |
-| Granite 4.1 NAR | `STTModelBundle(directory:)` |
+| Granite 4.1 NAR | `GraniteNARModelBundle(directory:)` |
 
 Use the bundle's `makeTranscriber` method, then pass the recognizer to
 `STTRecordingTranscriber`. The 110M constructor accepts `mode: .tdt` or `.ctc`;

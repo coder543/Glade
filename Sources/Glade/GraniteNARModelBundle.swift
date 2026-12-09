@@ -1,6 +1,6 @@
 import Foundation
 
-public struct STTModelBundle: Sendable {
+public struct GraniteNARModelBundle: Sendable {
   public struct Tiles: Sendable {
     public let encoder: Int
     public let encoderBuckets: [Int]

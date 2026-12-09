@@ -27,7 +27,7 @@ import Testing
   #expect(zip(rounded, probes).allSatisfy { $0.bitPattern == Float16($1).bitPattern })
   #expect(STTFloatPacking.promote([]).isEmpty)
   #expect(STTFloatPacking.demote([]).isEmpty)
-  STTAttentionMerger.selfTest()
+  GraniteNARAttentionMerger.selfTest()
 }
 
 @Test func ctcKeepsRepeatedTokensSeparatedByBlank() {
@@ -64,34 +64,34 @@ import Testing
 
 @Test func shapeSelectionUsesSmallestWholeContextCapacity() throws {
   let buckets = [256, 512, 1024, 2048]
-  #expect(try STTModelBundle.capacity(for: 256, buckets: buckets) == 256)
-  #expect(try STTModelBundle.capacity(for: 257, buckets: buckets) == 512)
-  #expect(try STTModelBundle.capacity(for: 1600, buckets: buckets) == 2048)
+  #expect(try GraniteNARModelBundle.capacity(for: 256, buckets: buckets) == 256)
+  #expect(try GraniteNARModelBundle.capacity(for: 257, buckets: buckets) == 512)
+  #expect(try GraniteNARModelBundle.capacity(for: 1600, buckets: buckets) == 2048)
   #expect(throws: STTError.self) {
-    try STTModelBundle.capacity(for: 2049, buckets: buckets)
+    try GraniteNARModelBundle.capacity(for: 2049, buckets: buckets)
   }
-  #expect(throws: STTError.self) { try STTModelBundle.capacity(for: -1, buckets: buckets) }
+  #expect(throws: STTError.self) { try GraniteNARModelBundle.capacity(for: -1, buckets: buckets) }
 }
 
 @Test func shapeMetadataRejectsDuplicatesAndUnorderedCapacities() {
-  #expect(STTModelBundle.validBuckets([600, 1200, 3000], multiple: 200, maximum: 60_000))
-  #expect(!STTModelBundle.validBuckets([1200, 600], multiple: 200, maximum: 60_000))
-  #expect(!STTModelBundle.validBuckets([600, 600], multiple: 200, maximum: 60_000))
-  #expect(!STTModelBundle.validBuckets([601], multiple: 200, maximum: 60_000))
+  #expect(GraniteNARModelBundle.validBuckets([600, 1200, 3000], multiple: 200, maximum: 60_000))
+  #expect(!GraniteNARModelBundle.validBuckets([1200, 600], multiple: 200, maximum: 60_000))
+  #expect(!GraniteNARModelBundle.validBuckets([600, 600], multiple: 200, maximum: 60_000))
+  #expect(!GraniteNARModelBundle.validBuckets([601], multiple: 200, maximum: 60_000))
 }
 
 @Test func oversizedExportCannotExtendLearnedEditorContext() throws {
   for (positions, configured) in [(8192, 4096), (512, 8192)] {
     let url = try metadataFixture(frames: 1200, positions: positions, configured: configured)
     defer { try? FileManager.default.removeItem(at: url) }
-    #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+    #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
   }
 }
 
 @Test func audioPreflightAccountsForMinimumEditorSlots() throws {
   let url = try metadataFixture(frames: 60_000, positions: 4096, configured: 4096)
   defer { try? FileManager.default.removeItem(at: url) }
-  let bundle = try STTModelBundle(directory: url)
+  let bundle = try GraniteNARModelBundle(directory: url)
   #expect(bundle.maximumAudioSeconds == 408.8)
 }
 
@@ -136,7 +136,7 @@ import Testing
 @Test func fixedExportChunkLimitAccountsForWorstCaseDraft() throws {
   let url = try metadataFixture(frames: 1200, positions: 512, configured: 4096)
   defer { try? FileManager.default.removeItem(at: url) }
-  let bundle = try STTModelBundle(directory: url)
+  let bundle = try GraniteNARModelBundle(directory: url)
   let frames = Int(bundle.maximumChunkSeconds * 50)
   #expect(frames / 5 + 2 * ((frames + 3) / 4) + 1 <= 512)
   #expect(bundle.maximumChunkSeconds < bundle.maximumAudioSeconds)
@@ -164,12 +164,12 @@ import Testing
       try Data().write(to: model.appendingPathComponent(file))
     }
   }
-  let bundle = try STTModelBundle(directory: url)
+  let bundle = try GraniteNARModelBundle(directory: url)
   #expect(bundle.editorPositions == 4096)
   #expect(bundle.maximumChunkSeconds == 60)
   #expect(bundle.tiles?.fusedEditor == true)
   try FileManager.default.removeItem(at: url.appendingPathComponent("editor_39_finish.aimodel"))
-  #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+  #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
 }
 
 @Test func fusedOnlyBundleNeedsNoFallbackGraphsAndHonorsItsCapacity() throws {
@@ -191,7 +191,7 @@ import Testing
       try Data().write(to: model.appendingPathComponent(file))
     }
   }
-  let bundle = try STTModelBundle(directory: url)
+  let bundle = try GraniteNARModelBundle(directory: url)
   #expect(bundle.editorPositions == 1024)
   #expect(bundle.maximumChunkSeconds == 60)
   #expect(bundle.modelNames.count == 59)
@@ -202,13 +202,13 @@ import Testing
   ] as [[String: Any]] {
     let bad = metadata.merging(invalid) { _, value in value }
     try JSONSerialization.data(withJSONObject: bad).write(to: metadataURL)
-    #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+    #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
   }
   let shared = metadata.merging(["editor_position_buckets": [288, 704, 832, 928, 1024]]) {
     _, value in value
   }
   try JSONSerialization.data(withJSONObject: shared).write(to: metadataURL)
-  let shaped = try STTModelBundle(directory: url)
+  let shaped = try GraniteNARModelBundle(directory: url)
   #expect(shaped.modelNames == bundle.modelNames)
   #expect(shaped.editorPositions == 1024)
   #expect(shaped.preparationFunctions["editor_39"] == "main_positions_288")
@@ -220,11 +220,11 @@ import Testing
   ] as [[String: Any]] {
     try JSONSerialization.data(withJSONObject: shared.merging(invalid) { _, value in value }).write(
       to: metadataURL)
-    #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+    #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
   }
   let whole = shared.merging(["encoder_tile": 3000, "encoder_halo": 0]) { _, value in value }
   try JSONSerialization.data(withJSONObject: whole).write(to: metadataURL)
-  let wholeBundle = try STTModelBundle(directory: url)
+  let wholeBundle = try GraniteNARModelBundle(directory: url)
   #expect(wholeBundle.maximumAudioSeconds == 60)
   #expect(wholeBundle.maximumChunkSeconds == 60)
   #expect(wholeBundle.tiles?.halo == 0)
@@ -233,13 +233,13 @@ import Testing
   ] {
     try JSONSerialization.data(withJSONObject: whole.merging(invalid) { _, value in value }).write(
       to: metadataURL)
-    #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+    #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
   }
   let both = whole.merging([
     "encoder_tile": 3200, "encoder_tile_buckets": [1200, 2400, 2800, 3200],
   ]) { _, value in value }
   try JSONSerialization.data(withJSONObject: both).write(to: metadataURL)
-  let bothBundle = try STTModelBundle(directory: url)
+  let bothBundle = try GraniteNARModelBundle(directory: url)
   #expect(bothBundle.maximumAudioSeconds == 64)
   #expect(bothBundle.maximumChunkSeconds == 60)
   #expect(bothBundle.tiles?.projector == 1200)
@@ -247,7 +247,7 @@ import Testing
   #expect(bothBundle.preparationFunctions["projector"] == "main")
   #expect(bothBundle.preparationFunctions["editor_39"] == "main_positions_288")
   #expect(
-    try STTModelBundle.capacity(for: 2641, buckets: bothBundle.tiles!.encoderBuckets) == 2800)
+    try GraniteNARModelBundle.capacity(for: 2641, buckets: bothBundle.tiles!.encoderBuckets) == 2800)
   #expect(bothBundle.entrypoint(for: "encoder_15", capacity: 2800) == "frames_2800")
   for invalid in [
     ["encoder_tile_buckets": []], ["encoder_tile_buckets": [1200, 2800, 2400, 3200]],
@@ -256,7 +256,7 @@ import Testing
   ] as [[String: Any]] {
     try JSONSerialization.data(withJSONObject: both.merging(invalid) { _, value in value }).write(
       to: metadataURL)
-    #expect(throws: STTError.self) { try STTModelBundle(directory: url) }
+    #expect(throws: STTError.self) { try GraniteNARModelBundle(directory: url) }
   }
 }
 
@@ -267,7 +267,7 @@ private func metadataFixture(frames: Int, positions: Int, configured: Int) throw
     "stt-metadata-\(UUID())")
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   let metadata: [String: Any] = [
-    "format_version": 1, "revision": STTModelBundle.revision, "sample_rate": 16000,
+    "format_version": 1, "revision": GraniteNARModelBundle.revision, "sample_rate": 16000,
     "encoder_frames": frames, "editor_positions": positions, "head_positions": 32,
     "vocabulary_partition": 2048, "editor_layers_per_stage": 8,
     "weight_precision": "fp16", "activation_precision": "fp16",
@@ -283,7 +283,7 @@ private func metadataFixture(frames: Int, positions: Int, configured: Int) throw
   ]
   try JSONSerialization.data(withJSONObject: metadata).write(
     to: directory.appendingPathComponent("metadata.json"))
-  for name in STTModelBundle.componentNames {
+  for name in GraniteNARModelBundle.componentNames {
     let model = directory.appendingPathComponent(name + ".aimodel")
     try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
     for file in ["main.mlirb", "main.hash", "metadata.json"] {

@@ -6,7 +6,7 @@ import os
 #endif
 
 /// Stage ownership used by the recording scheduler and explicit benchmarks.
-enum STTExecutionStage: String, Sendable {
+enum GraniteNARExecutionStage: String, Sendable {
   case all, acoustic, editor
   func includes(_ name: String) -> Bool {
     let acoustic = name.hasPrefix("encoder_") || name == "ctc_head" || name == "projector"
@@ -22,7 +22,7 @@ struct STTEncodedChunk: Sendable {
 
 protocol STTStagedTranscribing: STTTranscribing {
   var supportsStagedTranscription: Bool { get async }
-  func prepare(stage: STTExecutionStage) async throws
+  func prepare(stage: GraniteNARExecutionStage) async throws
   func encodeChunk(pcm: [Float]) async throws -> STTEncodedChunk
   func editChunk(_ chunk: STTEncodedChunk) async throws -> STTTranscript
 }
@@ -30,9 +30,9 @@ protocol STTStagedTranscribing: STTTranscribing {
 /// Executes one bounded audio chunk using reusable fixed-size tiles. Encoder
 /// halos and full-key attention preserve the complete context within the chunk.
 #if canImport(CoreAI)
-  public actor STTTiledTranscriber: STTStagedTranscribing {
-    public let bundle: STTModelBundle
-    public let computePolicy: STTComputePolicy
+  public actor GraniteNARTiledTranscriber: STTStagedTranscribing {
+    public let bundle: GraniteNARModelBundle
+    public let computePolicy: GraniteNARComputePolicy
     private let encoderWidth: Int
     private let halo: Int
     private let projectorWidth: Int
@@ -55,7 +55,7 @@ protocol STTStagedTranscribing: STTTranscribing {
     private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let decoder: STTTokenDecoder
     private var embeddings: Data?
-    private var loadedStage: STTExecutionStage = .all
+    private var loadedStage: GraniteNARExecutionStage = .all
     private var functions: [String: InferenceFunction] = [:]
     private var prepared = false
     private var fallbackPrepared = false
@@ -78,12 +78,12 @@ protocol STTStagedTranscribing: STTTranscribing {
       editorShapeCounts.removeAll(keepingCapacity: true)
       encoderShapeCounts.removeAll(keepingCapacity: true)
     }
-    private let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Tiled")
+    private let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Tiled")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     public init(
-      bundle: STTModelBundle, computePolicy: STTComputePolicy = .ane,
+      bundle: GraniteNARModelBundle, computePolicy: GraniteNARComputePolicy = .ane,
       useComputeStream: Bool = true,
       maximumEnqueuedEditorLayers: Int = 40, maximumEnqueuedEncoderLayers: Int = 16,
       retainAllShapes: Bool? = nil,
@@ -138,7 +138,7 @@ protocol STTStagedTranscribing: STTTranscribing {
       try await prepare(stage: .all)
     }
 
-    func prepare(stage: STTExecutionStage) async throws {
+    func prepare(stage: GraniteNARExecutionStage) async throws {
       guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
       guard stage == .all || (halo == 0 && fusedEditorOnly && computePolicy == .ane) else {
         throw STTError.invalidBundle(
@@ -548,7 +548,7 @@ protocol STTStagedTranscribing: STTTranscribing {
       let encoderWidth =
         try benchmarkUsesMaximumEncoderShape
         ? self.encoderWidth
-        : STTModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
+        : GraniteNARModelBundle.capacity(for: initial.count, buckets: bundle.tiles!.encoderBuckets)
       try await selectShape(names: (0..<16).map { "encoder_\($0)" }, capacity: encoderWidth)
       encoderShapeCounts[encoderWidth, default: 0] += 1
       let interval = signposter.beginInterval(
@@ -730,7 +730,7 @@ protocol STTStagedTranscribing: STTTranscribing {
         var next = STTTileTensor(2048, length)
         for left in stride(from: 0, to: length, by: queryWidth) {
           let queryArray = query.arrayTile(left, queryWidth)
-          var merger = STTAttentionMerger(width: queryWidth)
+          var merger = GraniteNARAttentionMerger(width: queryWidth)
           if computePolicy == .hybridAttention && keys.count >= 2 {
             var first = keys[0]
             first["query"] = queryArray
@@ -794,7 +794,7 @@ protocol STTStagedTranscribing: STTTranscribing {
     ) async throws -> (STTTileTensor, [Double], [[String: Double]]) {
       let width =
         bundle.specializedEditor
-        ? try STTModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets)
+        ? try GraniteNARModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets)
         : queryWidth
       try await selectShape(names: (0..<40).map { "editor_\($0)" }, capacity: width)
       editorShapeCounts[width, default: 0] += 1

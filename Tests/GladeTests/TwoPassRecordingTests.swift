@@ -9,7 +9,7 @@ private actor StageFake: STTStagedTranscribing {
   let maximumAudioSeconds = 60.0, maximumChunkSeconds = 1.0
   let capacity: Int
   let failEditing: Bool
-  var stage: STTExecutionStage = .all
+  var stage: GraniteNARExecutionStage = .all
   var events: [String] = []
   var accepted: [[Float]] = []
   init(capacity: Int = 960_000, failEditing: Bool = false) {
@@ -17,7 +17,7 @@ private actor StageFake: STTStagedTranscribing {
     self.failEditing = failEditing
   }
   func prepare() { events.append("prepare.all") }
-  func prepare(stage: STTExecutionStage) {
+  func prepare(stage: GraniteNARExecutionStage) {
     self.stage = stage
     events.append("prepare.\(stage.rawValue)")
   }

@@ -17,7 +17,7 @@ extension ToolModel {
       return
     }
     switch family {
-    case .granite: _ = try STTModelBundle(directory: directory)
+    case .granite: _ = try GraniteNARModelBundle(directory: directory)
     case .turboCTC: _ = try TurboCTCModelBundle(directory: directory)
     case .parakeet: _ = try ParakeetModelBundle(directory: directory)
     case .hybrid: _ = try ParakeetHybridModelBundle(directory: directory)

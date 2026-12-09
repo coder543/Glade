@@ -128,7 +128,7 @@ struct STTTileTensor: Sendable {
 }
 
 // Online FP32 softmax across all key tiles. No attention-window approximation.
-struct STTAttentionMerger {
+struct GraniteNARAttentionMerger {
   let width: Int
   var mean: [Float] = []
   var maximum: [Float] = []
@@ -138,7 +138,7 @@ struct STTAttentionMerger {
     let keys = 7
     func score(_ h: Int, _ q: Int, _ k: Int) -> Float { sin(Float(h * 37 + q * 11 + k * 19)) * 3 }
     func value(_ h: Int, _ c: Int, _ k: Int) -> Float { cos(Float((h / 4) * 53 + c * 7 + k * 3)) }
-    var merger = STTAttentionMerger(width: width)
+    var merger = GraniteNARAttentionMerger(width: width)
     for left in stride(from: 0, to: keys, by: 3) {
       let positions = left..<min(left + 3, keys)
       var means = [Float16](repeating: 0, count: 2048 * width)

@@ -7,7 +7,7 @@ import os
 /// Explicit real-model benchmark of the same runtime and chunker used by Lexeme.
 /// Build with the Glade sources; not part of routine app/unit tests.
 @main struct ChunkedNative {
-  static let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Recording")
+  static let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Recording")
   static func memory() -> [String: UInt64] {
     var usage = rusage_info_v6()
     let status = withUnsafeMutablePointer(to: &usage) { pointer in
@@ -164,7 +164,7 @@ import os
       return
     }
     print("Validate bundle")
-    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: model))
+    let bundle = try GraniteNARModelBundle(directory: URL(fileURLWithPath: model))
     if args.contains("--delete-editor-cache") {
       for name in bundle.modelNames where name.hasPrefix("editor_") && name != "editor_head" {
         try AIModelCache.default.deleteEntries(
@@ -174,11 +174,11 @@ import os
       return
     }
     print("Create runtime")
-    let policy = STTComputePolicy(rawValue: option("--compute") ?? "ane")!
+    let policy = GraniteNARComputePolicy(rawValue: option("--compute") ?? "ane")!
     let runtime: any STTTranscribing =
       bundle.tiles == nil
       ? try bundle.makeTranscriber(computePolicy: policy)
-      : try STTTiledTranscriber(
+      : try GraniteNARTiledTranscriber(
         bundle: bundle, computePolicy: policy,
         useComputeStream: option("--editor-dispatch") != "host",
         maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40,
@@ -189,7 +189,7 @@ import os
             print("Preparation", progress.asset, progress.phase.rawValue, progress.seconds)
           }
         })
-    if let memoryLog, let tiled = runtime as? STTTiledTranscriber {
+    if let memoryLog, let tiled = runtime as? GraniteNARTiledTranscriber {
       try await tiled.setBenchmarkObserver { memoryLog.record($0) }
     }
     memoryLog?.record("runtime.created")
@@ -214,7 +214,7 @@ import os
     let load = ProcessInfo.processInfo.systemUptime - begin
     memoryLog?.record("runtime.prepared")
     if args.contains("--inspect-editor") {
-      guard let tiled = runtime as? STTTiledTranscriber else {
+      guard let tiled = runtime as? GraniteNARTiledTranscriber else {
         throw STTError.invalidBundle("inspection requires tiled bundle")
       }
       let source = try file(audio)
@@ -243,7 +243,7 @@ import os
       return
     }
     if let referencePath = option("--transition-reference") {
-      guard let tiled = runtime as? STTTiledTranscriber, bundle.tiles?.fusedEditor == true
+      guard let tiled = runtime as? GraniteNARTiledTranscriber, bundle.tiles?.fusedEditor == true
       else {
         throw STTError.invalidBundle("transition check requires a fused tiled bundle")
       }
@@ -270,7 +270,7 @@ import os
       let fallback = try await runtime.transcribe(pcm: long)
       let last = try await runtime.transcribe(pcm: short)
       await runtime.unload()
-      let reference = try STTModelBundle(directory: URL(fileURLWithPath: referencePath))
+      let reference = try GraniteNARModelBundle(directory: URL(fileURLWithPath: referencePath))
         .makeTranscriber()
       let expected = try await reference.transcribe(pcm: long)
       await reference.unload()
@@ -323,13 +323,13 @@ import os
     let thermal = ProcessInfo.processInfo.thermalState.rawValue
     let count = compareEncoder ? encoderModes.count : max(1, Int(option("--runs") ?? "3") ?? 3)
     for i in 0..<count {
-      if compareEncoder, let tiled = runtime as? STTTiledTranscriber {
+      if compareEncoder, let tiled = runtime as? GraniteNARTiledTranscriber {
         try await tiled.setBenchmarkMaximumEncoderShape(encoderModes[i])
         if let warmup = option("--warmup") {
           _ = try await transcribe(warmup, runtime: runtime, maximum: 60, vad: vad)
         }
       }
-      if let tiled = runtime as? STTTiledTranscriber { await tiled.resetShapeCounts() }
+      if let tiled = runtime as? GraniteNARTiledTranscriber { await tiled.resetShapeCounts() }
       let runThermal = ProcessInfo.processInfo.thermalState.rawValue
       memoryLog?.record("run.\(i).begin")
       runs.append(
@@ -342,7 +342,7 @@ import os
       if compareEncoder {
         runs[runs.count - 1]["encoder_shape_mode"] = encoderModes[i] ? "fixed" : "selected"
       }
-      if let tiled = runtime as? STTTiledTranscriber {
+      if let tiled = runtime as? GraniteNARTiledTranscriber {
         runs[runs.count - 1]["editor_shape_counts"] = await tiled.editorShapeCounts.reduce(
           into: [String: Int]()
         ) { $0[String($1.key)] = $1.value }

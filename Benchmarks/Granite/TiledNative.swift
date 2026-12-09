@@ -9,7 +9,7 @@ import os
 // Experimental whole-recording runtime. Compile with the STTCoreAI sources.
 // Tiles bound individual operations; every editor query still sees every key.
 private typealias Tensor = STTTileTensor
-private typealias AttentionMerger = STTAttentionMerger
+private typealias AttentionMerger = GraniteNARAttentionMerger
 
 private func processFootprint() -> UInt64 {
   var usage = rusage_info_v0()
@@ -35,7 +35,7 @@ private actor TiledRuntime {
   var functions: [String: InferenceFunction] = [:]
   var memory: [[String: Any]] = []
   var cacheRebuilds = 0
-  let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Tiled")
+  let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Tiled")
 
   init(root: URL) throws {
     self.root = root

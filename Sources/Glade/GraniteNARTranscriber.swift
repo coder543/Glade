@@ -4,79 +4,22 @@ import os
 #if canImport(CoreAI)
   import CoreAI
 #endif
-
-public struct STTTranscript: Sendable {
-  public let text: String
-  public let draft: String
-  public let tokenIDs: [Int]
-  public let audioSeconds: Double
-  /// Nil means the recognizer supplies no acoustic word alignment.
-  public let wordTimings: [STTWordTiming]?
-  public let tokenTimings: [STTTokenTiming]?
-
-  public init(
-    text: String, draft: String = "", tokenIDs: [Int] = [], audioSeconds: Double,
-    wordTimings: [STTWordTiming]? = nil, tokenTimings: [STTTokenTiming]? = nil
-  ) {
-    self.text = text
-    self.draft = draft
-    self.tokenIDs = tokenIDs
-    self.audioSeconds = audioSeconds
-    self.wordTimings = wordTimings
-    self.tokenTimings = tokenTimings
-  }
-}
-
-public protocol STTTranscribing: Sendable {
-  var maximumAudioSeconds: Double { get async }
-  var maximumChunkSeconds: Double { get async }
-  func prepare() async throws
-  func unload() async
-  func transcribe(pcm: [Float]) async throws -> STTTranscript
-}
-
-/// Asset-level progress, including every requested function within that asset.
-/// Durations include cache recovery when needed; they do not identify cache hits.
-public struct STTPreparationProgress: Sendable, Codable {
-  public enum Phase: String, Sendable, Codable { case starting, retrying, ready }
-  public let asset: String
-  public let completedAssets: Int
-  public let totalAssets: Int
-  public let functionCount: Int
-  public let phase: Phase
-  public let seconds: Double
-  public let detail: String?
-
-  init(
-    asset: String, completedAssets: Int, totalAssets: Int, functionCount: Int,
-    phase: Phase, seconds: Double, detail: String? = nil
-  ) {
-    self.asset = asset
-    self.completedAssets = completedAssets
-    self.totalAssets = totalAssets
-    self.functionCount = functionCount
-    self.phase = phase
-    self.seconds = seconds
-    self.detail = detail
-  }
-}
-
-extension STTModelBundle {
+extension GraniteNARModelBundle {
   public func makeTranscriber(
-    computePolicy: STTComputePolicy = .ane,
+    computePolicy: GraniteNARComputePolicy = .ane,
     retainAllShapes: Bool? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       if tiles != nil {
-        return try STTTiledTranscriber(
+        return try GraniteNARTiledTranscriber(
           bundle: self, computePolicy: computePolicy,
           retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
       }
       guard computePolicy == .ane else {
         throw STTError.invalidBundle("hybrid scheduling requires tiled assets")
       }
-      return try STTTranscriber(bundle: self, preparationProgress: preparationProgress)
+      return try GraniteNARTranscriber(bundle: self, preparationProgress: preparationProgress)
     #else
       throw STTError.unsupportedPlatform
     #endif
@@ -86,8 +29,8 @@ extension STTModelBundle {
 /// Final NAR inference retaining the entire supplied audio and editor context.
 /// Exported shapes currently limit capacity; input is never split or truncated.
 #if canImport(CoreAI)
-  public actor STTTranscriber: STTTranscribing {
-    public let bundle: STTModelBundle
+  public actor GraniteNARTranscriber: STTTranscribing {
+    public let bundle: GraniteNARModelBundle
     private let features = STTFeatures()
     private let decoder: STTTokenDecoder
     private let embeddings: Data
@@ -96,19 +39,19 @@ extension STTModelBundle {
     private var busy = false
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
-    private let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Inference")
+    private let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Inference")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     /// Diagnostic output materializes tensors on the host and must remain nil
     /// for latency and memory benchmarks.
     public init(
-      bundle: STTModelBundle,
+      bundle: GraniteNARModelBundle,
       diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)? = nil,
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) throws {
       guard bundle.tiles == nil else {
-        throw STTError.invalidBundle("use STTTiledTranscriber for tiled assets")
+        throw STTError.invalidBundle("use GraniteNARTiledTranscriber for tiled assets")
       }
       self.bundle = bundle
       self.diagnosticOutput = diagnosticOutput
@@ -244,7 +187,7 @@ extension STTModelBundle {
         return STTTranscript(
           text: "", draft: "", tokenIDs: [], audioSeconds: Double(pcm.count) / 16000)
       }
-      let capacity = try STTModelBundle.capacity(
+      let capacity = try GraniteNARModelBundle.capacity(
         for: frames, buckets: bundle.encoderFrameBuckets)
       var packed = [Float16](repeating: 0, count: 160 * capacity)
       var valid = [Float16](repeating: 0, count: capacity)
@@ -286,7 +229,7 @@ extension STTModelBundle {
         range: 0..<audioCount)
       let slots = STTCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
       let length = audioCount + slots.count
-      let positions = try STTModelBundle.capacity(
+      let positions = try GraniteNARModelBundle.capacity(
         for: length, buckets: bundle.editorPositionBuckets)
       var hidden = [Float16](repeating: 0, count: bundle.hiddenSize * positions)
       embeddings.withUnsafeBytes { raw in

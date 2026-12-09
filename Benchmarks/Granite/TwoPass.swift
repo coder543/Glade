@@ -124,8 +124,8 @@ import Foundation
       end = boundary.end
     }
     guard end == file.length else { throw STTError.invalidBundle("boundaries omit audio") }
-    let runtime = try STTTiledTranscriber(
-      bundle: STTModelBundle(directory: URL(fileURLWithPath: model)),
+    let runtime = try GraniteNARTiledTranscriber(
+      bundle: GraniteNARModelBundle(directory: URL(fileURLWithPath: model)),
       retainAllShapes: !args.contains("--active-shapes"),
       preparationProgress: { progress in
         if progress.phase == .ready || progress.phase == .retrying {

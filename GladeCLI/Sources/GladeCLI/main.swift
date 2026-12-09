@@ -288,7 +288,7 @@ import MLX
     if let compute = args.values["--compute"] {
       if compute == "cpu" {
         value.cpuOnly = true
-      } else if let policy = STTComputePolicy(rawValue: compute) {
+      } else if let policy = GraniteNARComputePolicy(rawValue: compute) {
         value.compute = policy
       } else {
         throw ToolError.invalid("Invalid compute policy")

@@ -778,7 +778,7 @@ enum DeviceBenchmark {
     let bundle =
       isTurboCTC || isNative || isCoreMLParakeet || parakeetBundle != nil || hybridBundle != nil
         || cohereBundle != nil || qwenASRBundle != nil
-      ? nil : try STTModelBundle(directory: modelDirectory)
+      ? nil : try GraniteNARModelBundle(directory: modelDirectory)
     let preparationEvents = Mutex<[STTPreparationProgress]>([])
     let preparationProgress: @Sendable (STTPreparationProgress) async -> Void = { event in
       let label: String
@@ -816,7 +816,7 @@ enum DeviceBenchmark {
       guard let bundle else {
         throw STTError.invalidBundle("TurboCTC has no editor or two-pass mode")
       }
-      let runtime = try STTTiledTranscriber(
+      let runtime = try GraniteNARTiledTranscriber(
         bundle: bundle, retainAllShapes: retainAllShapes,
         preparationProgress: preparationProgress)
       return try await runTwoPass(
@@ -901,7 +901,7 @@ enum DeviceBenchmark {
     } else {
       throw STTError.invalidBundle("missing model metadata")
     }
-    let activeShapes = bundle != nil && (base as? STTTiledTranscriber)?.retainAllShapes != true
+    let activeShapes = bundle != nil && (base as? GraniteNARTiledTranscriber)?.retainAllShapes != true
     let runtime = BenchmarkRuntime(base)
     let vad = try option("--vad").map { try SileroVAD(directory: root.appendingPathComponent($0)) }
     let recordingRuntime: any STTTranscribing
@@ -1104,7 +1104,7 @@ enum DeviceBenchmark {
   /// Same stage APIs and lossless handoff as the Mac experiment. This path
   /// intentionally benchmarks one complete recording per fresh app process.
   static func runTwoPass(
-    runtime: STTTiledTranscriber, bundle: STTModelBundle,
+    runtime: GraniteNARTiledTranscriber, bundle: GraniteNARModelBundle,
     state: borrowing Mutex<SampleState>, output: URL,
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
@@ -1273,7 +1273,7 @@ enum DeviceBenchmark {
       [
         "complete": true, "mode": "two-pass", "runs": [run], "model": option("--model")!,
         "shape_residency": runtime.retainAllShapes ? "all" : "selected", "audio": audioName,
-        "audio_seconds": Double(file.length) / 16000, "revision": STTModelBundle.revision,
+        "audio_seconds": Double(file.length) / 16000, "revision": GraniteNARModelBundle.revision,
         "weight_precision": bundle.weightPrecision,
         "activation_precision": bundle.activationPrecision,
         "os": ProcessInfo.processInfo.operatingSystemVersionString,

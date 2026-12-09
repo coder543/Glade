@@ -34,7 +34,7 @@ public enum ModelPreparation {
     case "qwen3-forced-aligner-coreai-v1": return .qwenAligner
     case "nemotron3-diarization-coreai-v1": return .diarizer
     default:
-      _ = try STTModelBundle(directory: directory)
+      _ = try GraniteNARModelBundle(directory: directory)
       return .granite
     }
   }

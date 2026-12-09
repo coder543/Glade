@@ -15,7 +15,7 @@ public struct ASROptions: Sendable {
   public var cpuOnly = false
   public var coreMLConcurrency: Int?
   public var fastPrediction = true
-  public var compute: STTComputePolicy = .ane
+  public var compute: GraniteNARComputePolicy = .ane
   public var qwenDecoder: QwenASRDecoderPlacement = .ane
   public var encoderConcurrency: Int?
   public var scheduling: STTRecordingScheduling = .automatic
@@ -139,7 +139,7 @@ public enum ASRRuntime {
         language: options.language == "auto" ? nil : options.language,
         decoderPlacement: options.qwenDecoder)
     default:
-      return try STTModelBundle(directory: directory).makeTranscriber(
+      return try GraniteNARModelBundle(directory: directory).makeTranscriber(
         computePolicy: options.compute)
     }
   }

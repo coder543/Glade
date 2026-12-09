@@ -109,7 +109,7 @@ extension ToolModel {
 
   public func speechModelNames(at directory: URL) throws -> [String] {
     switch family {
-    case .granite: return try STTModelBundle(directory: directory).modelNames
+    case .granite: return try GraniteNARModelBundle(directory: directory).modelNames
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).modelNames
     case .qwenASR: return try QwenASRModelBundle(directory: directory).modelNames
     case .cohere: return try cohereBundle(at: directory).modelNames
@@ -149,7 +149,7 @@ extension ToolModel {
   public func speechModelFiles(at directory: URL) throws -> [String] {
     let cohere = family == .cohere ? try cohereBundle(at: directory) : nil
     let names = try cohere?.modelNames ?? speechModelNames(at: directory)
-    if family == .granite { return try STTModelBundle(directory: directory).modelFiles }
+    if family == .granite { return try GraniteNARModelBundle(directory: directory).modelFiles }
     if family == .nemotron { return try NemotronModelBundle(directory: directory).modelFiles }
     let hostTiming =
       cohere?.usesHostTimestampProjection == true ? CohereModelBundle.hostTimestampFiles : []
@@ -171,7 +171,7 @@ extension ToolModel {
     }
     _ = try speechModelNames(at: directory)
     switch family {
-    case .granite: return try STTModelBundle(directory: directory).makeTranscriber()
+    case .granite: return try GraniteNARModelBundle(directory: directory).makeTranscriber()
     case .turboCTC: return try TurboCTCModelBundle(directory: directory).makeTranscriber()
     case .cohere:
       return try CohereModelBundle(directory: directory).makeTranscriber(

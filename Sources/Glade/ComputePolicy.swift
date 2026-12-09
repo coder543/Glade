@@ -1,6 +1,6 @@
 import Foundation
 
-public enum STTComputePolicy: String, Sendable {
+public enum GraniteNARComputePolicy: String, Sendable {
   /// Prefer the Neural Engine for every graph. Core AI may still fall back.
   case ane
   /// Experimental: run roughly one of each four independent encoder tiles on the GPU

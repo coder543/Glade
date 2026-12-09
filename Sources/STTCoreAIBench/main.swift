@@ -42,8 +42,8 @@ func footprint() -> UInt64 {
       guard let path = option("--model") else {
         throw STTError.invalidBundle("missing --model")
       }
-      let bundle = try STTModelBundle(directory: URL(fileURLWithPath: path))
-      for name in STTModelBundle.componentNames {
+      let bundle = try GraniteNARModelBundle(directory: URL(fileURLWithPath: path))
+      for name in GraniteNARModelBundle.componentNames {
         let url = bundle.directory.appendingPathComponent(name + ".aimodel")
         try STTModelCache.deleteEntries(for: url)
       }
@@ -89,7 +89,7 @@ func footprint() -> UInt64 {
     defer { sampler.cancel() }
     let clock = ContinuousClock()
     let start = clock.now
-    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: modelPath))
+    let bundle = try GraniteNARModelBundle(directory: URL(fileURLWithPath: modelPath))
     let diagnosticDirectory = option("--diagnostics").map { URL(fileURLWithPath: $0) }
     if let diagnosticDirectory {
       try FileManager.default.createDirectory(
@@ -105,7 +105,7 @@ func footprint() -> UInt64 {
     } else {
       observer = nil
     }
-    let transcriber = try STTTranscriber(bundle: bundle, diagnosticOutput: observer)
+    let transcriber = try GraniteNARTranscriber(bundle: bundle, diagnosticOutput: observer)
     try await transcriber.prepare()
     let load = seconds(start.duration(to: clock.now))
     let loadPeak = peak.withLock { $0 }
@@ -130,7 +130,7 @@ func footprint() -> UInt64 {
     let report: [String: Any] = [
       "backend": "Core AI, prefer Neural Engine", "weight_precision": bundle.weightPrecision,
       "diagnostic_output_enabled": diagnosticDirectory != nil,
-      "activation_precision": bundle.activationPrecision, "revision": STTModelBundle.revision,
+      "activation_precision": bundle.activationPrecision, "revision": GraniteNARModelBundle.revision,
       "audio": audioPath, "audio_seconds": Double(pcm.count) / 16000,
       "load_seconds": load, "inference_seconds": times, "texts": texts,
       "specialization_cache_rebuilds": await transcriber.specializationCacheRebuilds,
