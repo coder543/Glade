@@ -138,6 +138,8 @@ without real-time pauses. These include more host work than the Mac table above.
 | Parakeet 110M TDT, 15s | — | 0.849 s | 1,290× |
 | Parakeet 110M CTC, 15s | — | 0.700 s | 1,565× |
 | Phonon-2 LUT6 | 0.321 s | 3.075 s | 356.2× |
+| Bark 3.0 Plus, quiet cuts ≤60s | 0.393 s | 4.845 s | 226.1× |
+| Bark 3.0 Pro, quiet cuts ≤60s | 0.381 s | 5.106 s | 214.5× |
 | Qwen3-ASR 1.7B, 30s | — | 60.109 s | 18.2× |
 | Nemotron English, live 1.12s | 0.356 s | 18.894 s | 58.0× |
 | Nemotron 3.5, live 1.12s | 0.386 s | 21.785 s | 50.3× |

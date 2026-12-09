@@ -1,0 +1,664 @@
+{
+  "activation_precision" : "fp16",
+  "audio" : "jfk_rice_16k_20s.wav",
+  "audio_seconds" : 20,
+  "backend" : "Core AI, ANE preferred",
+  "bundle_metadata" : {
+    "accurate_silu" : true,
+    "blank_id" : 8192,
+    "bounded_norm_variance" : false,
+    "convolution_mask" : "before_bias_free_glu",
+    "decoder_defaults" : {
+      "do_sample" : false,
+      "provenance" : "https:\/\/huggingface.co\/ConwayResearch\/Underdog-Bark-3.0-Pro\/blob\/4b5c51e04aa8d16dda9ecdff71bc29f7360149e4\/runtime\/transcribe_bark_pro.py",
+      "strategy" : "greedy_tdt"
+    },
+    "decoder_graph_layout" : "batched-only",
+    "decoder_storage" : "packed-v1",
+    "depthwise_convolution" : "explicit_nine_taps",
+    "durations" : [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "encoder_batch_layout" : "height",
+    "encoder_batch_size" : 1,
+    "encoder_parameter_count" : 609535616,
+    "encoder_stage_boundaries" : [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "format" : "parakeet-tdt-coreai-v1",
+    "frame_buckets" : [
+      768
+    ],
+    "fused_qkv" : false,
+    "fused_subsampling" : false,
+    "languages" : [
+      "en"
+    ],
+    "leading_silence_samples" : 4000,
+    "maximum_symbols_per_frame" : 10,
+    "native_layer_norm" : false,
+    "palette_group_size" : null,
+    "parameter_count" : 627008134,
+    "precision" : "fp16",
+    "query_tile" : 0,
+    "relative_attention" : "fourier",
+    "repository" : "ConwayResearch\/Underdog-Bark-3.0-Pro",
+    "revision" : "4b5c51e04aa8d16dda9ecdff71bc29f7360149e4",
+    "split_glu" : false,
+    "subsampling_valid_mask" : true,
+    "vocabulary_size" : 8193,
+    "weight_conversion" : "BF16 to FP16",
+    "wide_spatial_projections" : false
+  },
+  "cached_placement_evidence" : {
+    "decoder_batch.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/076b1705da3ee3b2a052c3f2a2d3c6bb8939027932a7f129133e38845302afd3\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_0.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/e6899a59611e1dcdf62767d744f5de7b4d7f9aa2dc1c6d1ae5c8dd3fc4a5cbb3\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_1.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/9a6b4372d472b620d98a31f8fafb3912ce9e7b20a4adf329f990da73926b7102\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_2.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/f983a1d2108cac080248e57444f647efad50e25cf872ffb4e18746fb9abac652\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_3.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/dc08c83465a89faf4f616c7f103726e582177f5c9d36e6b6f1b2f62b8872ed0b\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_4.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/c24ce5a01194ab02ff21b6a5847ad031815a0b1f8024d75af71a2db61017c3d0\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_5.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/864c165311f1ed2687a1302dd831b2a0d03e37062df45ede78e5459373668f62\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "subsampling.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/cec77a395ce2e0999836c3bb8dacc043198b1b4ab4a86a11bfbbdb9672837113\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    }
+  },
+  "complete" : true,
+  "coreai_available_compute_units" : [
+    "cpu",
+    "gpu",
+    "neuralEngine"
+  ],
+  "decoding_mode" : "model-default",
+  "device_architecture" : "h16p",
+  "editor_position_buckets" : [
+
+  ],
+  "encoder_tile_buckets" : [
+
+  ],
+  "host_build_configuration" : "Release",
+  "invalidated_asset_cache" : null,
+  "load_instant_memory" : {
+    "available_app_bytes" : 4883773552,
+    "client_footprint_bytes" : 1558677392,
+    "client_peak_bytes" : 1558972304,
+    "neural_footprint_bytes" : 1298563072,
+    "neural_footprint_compressed_bytes" : 0,
+    "neural_nofootprint_bytes" : 0,
+    "neural_nofootprint_peak_bytes" : 0,
+    "neural_nofootprint_total_bytes" : 0
+  },
+  "load_lifecycle" : {
+    "events" : [
+
+    ],
+    "initial_state" : "active",
+    "uninterrupted_foreground" : true
+  },
+  "load_memory" : {
+    "minimum_available_app_bytes" : 5730039920,
+    "peak_client_footprint_bytes" : 712411024,
+    "peak_combined_attributed_bytes" : 712411024,
+    "peak_neural_nofootprint_total_bytes" : 0
+  },
+  "load_seconds" : 0.30057129166743835,
+  "low_power_mode" : false,
+  "model" : "bark-pro",
+  "os" : "Version 27.2.1 (Build 24B156)",
+  "parakeet_encoder_concurrency" : 2,
+  "physical_memory_bytes" : 8027389952,
+  "preparation_assets" : [
+    {
+      "asset" : "subsampling",
+      "completedAssets" : 1,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.006292291666795791,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_0",
+      "completedAssets" : 2,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.008095374999356864,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_1",
+      "completedAssets" : 3,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.0079117499999483698,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_2",
+      "completedAssets" : 4,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.008384916666727804,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_3",
+      "completedAssets" : 5,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.0083224583331684698,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_4",
+      "completedAssets" : 6,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.008416958333327784,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_5",
+      "completedAssets" : 7,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.008483249999699183,
+      "totalAssets" : 7
+    }
+  ],
+  "qwen_decoder_placement" : null,
+  "revision" : "4b5c51e04aa8d16dda9ecdff71bc29f7360149e4",
+  "runs" : [
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 4577933352,
+        "peak_client_footprint_bytes" : 1864517592,
+        "peak_combined_attributed_bytes" : 1864517592,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 4568463400,
+        "client_footprint_bytes" : 1873987544,
+        "client_peak_bytes" : 1874413528,
+        "neural_footprint_bytes" : 1440120832,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.38489054166620917,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+          "token_ids" : [
+            1784,
+            2762,
+            278,
+            581,
+            777,
+            282,
+            7871,
+            286,
+            1205,
+            1784,
+            2762,
+            7531,
+            1522,
+            294,
+            471,
+            3098,
+            561,
+            1317,
+            552,
+            313,
+            297,
+            1617,
+            2901,
+            328,
+            787,
+            7893,
+            575,
+            471,
+            3098,
+            561,
+            1317,
+            1932,
+            277,
+            282,
+            7871,
+            6049,
+            7886,
+            282,
+            7871,
+            302,
+            530,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            1282,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            312
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 4566530088,
+        "peak_client_footprint_bytes" : 1875920856,
+        "peak_combined_attributed_bytes" : 1875920856,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 4570544168,
+        "client_footprint_bytes" : 1871906776,
+        "client_peak_bytes" : 1875970008,
+        "neural_footprint_bytes" : 1440120832,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.37618791666682228,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+          "token_ids" : [
+            1784,
+            2762,
+            278,
+            581,
+            777,
+            282,
+            7871,
+            286,
+            1205,
+            1784,
+            2762,
+            7531,
+            1522,
+            294,
+            471,
+            3098,
+            561,
+            1317,
+            552,
+            313,
+            297,
+            1617,
+            2901,
+            328,
+            787,
+            7893,
+            575,
+            471,
+            3098,
+            561,
+            1317,
+            1932,
+            277,
+            282,
+            7871,
+            6049,
+            7886,
+            282,
+            7871,
+            302,
+            530,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            1282,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            312
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 4553652264,
+        "peak_client_footprint_bytes" : 1888798680,
+        "peak_combined_attributed_bytes" : 1888798680,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 4570544168,
+        "client_footprint_bytes" : 1871906776,
+        "client_peak_bytes" : 1899038680,
+        "neural_footprint_bytes" : 1440120832,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.38114949999999226,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+          "token_ids" : [
+            1784,
+            2762,
+            278,
+            581,
+            777,
+            282,
+            7871,
+            286,
+            1205,
+            1784,
+            2762,
+            7531,
+            1522,
+            294,
+            471,
+            3098,
+            561,
+            1317,
+            552,
+            313,
+            297,
+            1617,
+            2901,
+            328,
+            787,
+            7893,
+            575,
+            471,
+            3098,
+            561,
+            1317,
+            1932,
+            277,
+            282,
+            7871,
+            6049,
+            7886,
+            282,
+            7871,
+            302,
+            530,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            1282,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            312
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    }
+  ],
+  "scope" : "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
+  "shape_residency" : "all",
+  "turboctc_frame_buckets" : [
+
+  ],
+  "vad" : "none",
+  "verified_model_files" : 0,
+  "warmup" : {
+    "consumed_samples" : 320000,
+    "lifecycle" : {
+      "events" : [
+
+      ],
+      "initial_state" : "active",
+      "uninterrupted_foreground" : true
+    },
+    "memory" : {
+      "minimum_available_app_bytes" : 4656789544,
+      "peak_client_footprint_bytes" : 1785661400,
+      "peak_combined_attributed_bytes" : 1785661400,
+      "peak_neural_nofootprint_total_bytes" : 0
+    },
+    "memory_at_end" : {
+      "available_app_bytes" : 4652398632,
+      "client_footprint_bytes" : 1790052312,
+      "client_peak_bytes" : 1790478296,
+      "neural_footprint_bytes" : 1440120832,
+      "neural_footprint_compressed_bytes" : 0,
+      "neural_nofootprint_bytes" : 0,
+      "neural_nofootprint_peak_bytes" : 0,
+      "neural_nofootprint_total_bytes" : 0
+    },
+    "seconds" : 0.39130624999961583,
+    "segments" : [
+      {
+        "draft" : "",
+        "end_sample" : 320000,
+        "start_sample" : 0,
+        "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+        "token_ids" : [
+          1784,
+          2762,
+          278,
+          581,
+          777,
+          282,
+          7871,
+          286,
+          1205,
+          1784,
+          2762,
+          7531,
+          1522,
+          294,
+          471,
+          3098,
+          561,
+          1317,
+          552,
+          313,
+          297,
+          1617,
+          2901,
+          328,
+          787,
+          7893,
+          575,
+          471,
+          3098,
+          561,
+          1317,
+          1932,
+          277,
+          282,
+          7871,
+          6049,
+          7886,
+          282,
+          7871,
+          302,
+          530,
+          275,
+          350,
+          340,
+          398,
+          7870,
+          2802,
+          7392,
+          290,
+          1719,
+          1980,
+          365,
+          7870,
+          1282,
+          7410,
+          890,
+          575,
+          317,
+          340,
+          3478,
+          274,
+          312
+        ]
+      }
+    ],
+    "stage_timings" : {
+
+    },
+    "text" : "president pizza mr vice president governor congressman thomas senator wiley and congressman miller mr webb mr bell scientists distinguished guests uh ladies and gentlemen i",
+    "thermal_end" : 0,
+    "thermal_start" : 0
+  },
+  "weight_precision" : "fp16"
+}

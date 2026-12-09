@@ -221,8 +221,8 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | Cohere Transcribe, cuts ≤35s | 7.71 s · 142× | 16.03 s · 68× |
 | Fluid Speech Pro, clean, 30s chunks | 2.32 s · 471× | 3.56 s · 308× |
 | Parakeet Ultra, native VAD cuts ≤30s | 2.03 s · 541× | 3.45 s · 318× |
-| Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | — |
-| Bark 3.0 Pro, quiet cuts ≤60s | 2.58 s · 424× | — |
+| Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | 4.85 s · 226× |
+| Bark 3.0 Pro, quiet cuts ≤60s | 2.58 s · 424× | 5.11 s · 215× |
 | Parakeet V2 fast, 15s | 1.49 s · 733× | 2.42 s · 453× |
 | Parakeet V2 quality, 240s | — | 7.19 s · 152× |
 | Parakeet V3 fast, 15s | 1.50 s · 730× | 2.50 s · 439× |

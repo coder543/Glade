@@ -1,0 +1,724 @@
+{
+  "activation_precision" : "fp16",
+  "audio" : "jfk_rice_16k_20s.wav",
+  "audio_seconds" : 20,
+  "backend" : "Core AI, ANE preferred",
+  "bundle_metadata" : {
+    "accurate_silu" : true,
+    "blank_id" : 8192,
+    "bounded_norm_variance" : false,
+    "convolution_mask" : "before_bias_free_glu",
+    "decoder_defaults" : {
+      "do_sample" : false,
+      "provenance" : "https:\/\/huggingface.co\/ConwayResearch\/Underdog-Bark-3.0-Plus\/blob\/d4fab2f8b95681e5ad3cfb4e8c5f4e0c009b3deb\/bark_loader.py",
+      "strategy" : "greedy_tdt"
+    },
+    "decoder_graph_layout" : "batched-only",
+    "decoder_storage" : "packed-v1",
+    "depthwise_convolution" : "native",
+    "durations" : [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "encoder_batch_layout" : "height",
+    "encoder_batch_size" : 1,
+    "encoder_parameter_count" : 609535616,
+    "encoder_stage_boundaries" : [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "format" : "parakeet-tdt-coreai-v1",
+    "frame_buckets" : [
+      768
+    ],
+    "fused_qkv" : false,
+    "fused_subsampling" : false,
+    "languages" : [
+      "en"
+    ],
+    "leading_silence_samples" : 4000,
+    "maximum_symbols_per_frame" : 10,
+    "native_layer_norm" : false,
+    "palette_group_size" : 8,
+    "parameter_count" : 627008134,
+    "precision" : "lut6a16",
+    "query_tile" : 0,
+    "relative_attention" : "fourier",
+    "repository" : "ConwayResearch\/Underdog-Bark-3.0-Plus",
+    "revision" : "d4fab2f8b95681e5ad3cfb4e8c5f4e0c009b3deb",
+    "split_glu" : false,
+    "subsampling_valid_mask" : true,
+    "vocabulary_size" : 8193,
+    "weight_conversion" : "exact learned encoder row palettes; FP16 arithmetic",
+    "wide_spatial_projections" : false
+  },
+  "cached_placement_evidence" : {
+    "decoder_batch.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/eed1e15dd8d7ff8679aa6a6c9f3c042a425608882a2dec966551855f26edc1d2\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_0.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/23649d142ddd304d409437f0791289d881ef004cd03844af6d28f0c2ffb47f0f\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_1.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/4ab7992d5f85c27900c384986f1f1e0fd6b21e7421bb621ea429d339290f2fc9\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_2.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/81711f4cfa22f86c2fe7dd2adf32966cb10ef68c4dc9b255b040b84aaba56e21\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_3.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/cc4875a0475c1db378507407c120008d4fe207f29f0c7dbb2ca436bd26c36f67\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_4.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/d1b6ff2348a893e31fce5532a5c597fc34f98eea5351a001ffdd39fcbccd6874\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "encoder_5.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/efa1d36335b7e7d7711ebefdc046c5781c93963d9cc6e21f2ea6ea7bf3636b3c\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    },
+    "subsampling.aimodel" : {
+      "cachedArtifact" : "file:\/\/\/var\/mobile\/Containers\/Data\/Application\/4EF64B9A-AAA2-40A0-A1B4-CBEB83E8194E\/Library\/Caches\/coreai-cache\/24B156\/zeropascals.GladeBenchmark\/b70313bc7306dd18c0bbcfa7b7fdb71b0b034a61a217f4fc39abf0e31442506a\/6C51FA6919A4F15EAE6B61542CD93C721749E1FF8027D62A8EFB22E6C74D4BC0\/model.aimodelx\/",
+      "detail" : "Unrecognized compiler manifest",
+      "functions" : [
+
+      ],
+      "status" : "unknown"
+    }
+  },
+  "complete" : true,
+  "coreai_available_compute_units" : [
+    "cpu",
+    "gpu",
+    "neuralEngine"
+  ],
+  "decoding_mode" : "model-default",
+  "device_architecture" : "h16p",
+  "editor_position_buckets" : [
+
+  ],
+  "encoder_tile_buckets" : [
+
+  ],
+  "host_build_configuration" : "Release",
+  "invalidated_asset_cache" : null,
+  "load_instant_memory" : {
+    "available_app_bytes" : 5594265664,
+    "client_footprint_bytes" : 848185280,
+    "client_peak_bytes" : 849037248,
+    "neural_footprint_bytes" : 588300288,
+    "neural_footprint_compressed_bytes" : 0,
+    "neural_nofootprint_bytes" : 0,
+    "neural_nofootprint_peak_bytes" : 0,
+    "neural_nofootprint_total_bytes" : 0
+  },
+  "load_lifecycle" : {
+    "events" : [
+
+    ],
+    "initial_state" : "active",
+    "uninterrupted_foreground" : true
+  },
+  "load_memory" : {
+    "minimum_available_app_bytes" : 5687490624,
+    "peak_client_footprint_bytes" : 754960320,
+    "peak_combined_attributed_bytes" : 754960320,
+    "peak_neural_nofootprint_total_bytes" : 0
+  },
+  "load_seconds" : 0.61831520833311515,
+  "low_power_mode" : false,
+  "model" : "bark-plus",
+  "os" : "Version 27.2.1 (Build 24B156)",
+  "parakeet_encoder_concurrency" : 2,
+  "physical_memory_bytes" : 8027389952,
+  "preparation_assets" : [
+    {
+      "asset" : "subsampling",
+      "completedAssets" : 1,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.013101374999678228,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_0",
+      "completedAssets" : 2,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063223791667041951,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_1",
+      "completedAssets" : 3,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063491541666735429,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_2",
+      "completedAssets" : 4,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063234125000235508,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_3",
+      "completedAssets" : 5,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063479833333076385,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_4",
+      "completedAssets" : 6,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063843791665931349,
+      "totalAssets" : 7
+    },
+    {
+      "asset" : "encoder_5",
+      "completedAssets" : 7,
+      "functionCount" : 1,
+      "phase" : "ready",
+      "seconds" : 0.063473666666141071,
+      "totalAssets" : 7
+    }
+  ],
+  "qwen_decoder_placement" : null,
+  "revision" : "d4fab2f8b95681e5ad3cfb4e8c5f4e0c009b3deb",
+  "runs" : [
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 5333121016,
+        "peak_client_footprint_bytes" : 1109329928,
+        "peak_combined_attributed_bytes" : 1109329928,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 5324601336,
+        "client_footprint_bytes" : 1117849608,
+        "client_peak_bytes" : 1118275592,
+        "neural_footprint_bytes" : 677953536,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.38577620833257242,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+          "token_ids" : [
+            7096,
+            2762,
+            373,
+            301,
+            769,
+            289,
+            7877,
+            356,
+            7871,
+            7883,
+            444,
+            1205,
+            7096,
+            2762,
+            7877,
+            497,
+            353,
+            1522,
+            294,
+            7877,
+            417,
+            1870,
+            5476,
+            1317,
+            357,
+            1423,
+            297,
+            7877,
+            7329,
+            2901,
+            499,
+            787,
+            7893,
+            575,
+            417,
+            1870,
+            5476,
+            1317,
+            356,
+            6312,
+            7877,
+            356,
+            7871,
+            7883,
+            499,
+            666,
+            7886,
+            7877,
+            356,
+            7871,
+            7883,
+            426,
+            530,
+            7877,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            7877,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            7877,
+            575,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            7883
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 5289211896,
+        "peak_client_footprint_bytes" : 1153239048,
+        "peak_combined_attributed_bytes" : 1153239048,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 5324601336,
+        "client_footprint_bytes" : 1117849608,
+        "client_peak_bytes" : 1159432200,
+        "neural_footprint_bytes" : 677953536,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.39332791666674893,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+          "token_ids" : [
+            7096,
+            2762,
+            373,
+            301,
+            769,
+            289,
+            7877,
+            356,
+            7871,
+            7883,
+            444,
+            1205,
+            7096,
+            2762,
+            7877,
+            497,
+            353,
+            1522,
+            294,
+            7877,
+            417,
+            1870,
+            5476,
+            1317,
+            357,
+            1423,
+            297,
+            7877,
+            7329,
+            2901,
+            499,
+            787,
+            7893,
+            575,
+            417,
+            1870,
+            5476,
+            1317,
+            356,
+            6312,
+            7877,
+            356,
+            7871,
+            7883,
+            499,
+            666,
+            7886,
+            7877,
+            356,
+            7871,
+            7883,
+            426,
+            530,
+            7877,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            7877,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            7877,
+            575,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            7883
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    },
+    {
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 5281871864,
+        "peak_client_footprint_bytes" : 1160579080,
+        "peak_combined_attributed_bytes" : 1160579080,
+        "peak_neural_nofootprint_total_bytes" : 0
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 5275416568,
+        "client_footprint_bytes" : 1167034376,
+        "client_peak_bytes" : 1167460360,
+        "neural_footprint_bytes" : 677953536,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.4010534999997617,
+      "segments" : [
+        {
+          "draft" : "",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+          "token_ids" : [
+            7096,
+            2762,
+            373,
+            301,
+            769,
+            289,
+            7877,
+            356,
+            7871,
+            7883,
+            444,
+            1205,
+            7096,
+            2762,
+            7877,
+            497,
+            353,
+            1522,
+            294,
+            7877,
+            417,
+            1870,
+            5476,
+            1317,
+            357,
+            1423,
+            297,
+            7877,
+            7329,
+            2901,
+            499,
+            787,
+            7893,
+            575,
+            417,
+            1870,
+            5476,
+            1317,
+            356,
+            6312,
+            7877,
+            356,
+            7871,
+            7883,
+            499,
+            666,
+            7886,
+            7877,
+            356,
+            7871,
+            7883,
+            426,
+            530,
+            7877,
+            275,
+            350,
+            340,
+            398,
+            7870,
+            7877,
+            2802,
+            7392,
+            290,
+            1719,
+            1980,
+            365,
+            7870,
+            7877,
+            575,
+            7410,
+            890,
+            575,
+            317,
+            340,
+            3478,
+            274,
+            7883
+          ]
+        }
+      ],
+      "stage_timings" : {
+
+      },
+      "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0
+    }
+  ],
+  "scope" : "Public STTRecordingTranscriber with the selected model-specific runtime. Timing begins after preparation, includes bounded WAV conversion, chunking, inference and decoding; excludes JSON serialization. Benchmark wrapper retains runtime across runs. Footprint sampled every 50 ms, excluding external driver allocations; app headroom is os_proc_available_memory, not system free RAM. Cached placement describes compiler plans; executed device placement requires a separate trace.",
+  "shape_residency" : "all",
+  "turboctc_frame_buckets" : [
+
+  ],
+  "vad" : "none",
+  "verified_model_files" : 0,
+  "warmup" : {
+    "consumed_samples" : 320000,
+    "lifecycle" : {
+      "events" : [
+
+      ],
+      "initial_state" : "active",
+      "uninterrupted_foreground" : true
+    },
+    "memory" : {
+      "minimum_available_app_bytes" : 5413648376,
+      "peak_client_footprint_bytes" : 1028802568,
+      "peak_combined_attributed_bytes" : 1028802568,
+      "peak_neural_nofootprint_total_bytes" : 0
+    },
+    "memory_at_end" : {
+      "available_app_bytes" : 5410617336,
+      "client_footprint_bytes" : 1031833608,
+      "client_peak_bytes" : 1032259592,
+      "neural_footprint_bytes" : 677953536,
+      "neural_footprint_compressed_bytes" : 0,
+      "neural_nofootprint_bytes" : 0,
+      "neural_nofootprint_peak_bytes" : 0,
+      "neural_nofootprint_total_bytes" : 0
+    },
+    "seconds" : 0.38379137500032812,
+    "segments" : [
+      {
+        "draft" : "",
+        "end_sample" : 320000,
+        "start_sample" : 0,
+        "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+        "token_ids" : [
+          7096,
+          2762,
+          373,
+          301,
+          769,
+          289,
+          7877,
+          356,
+          7871,
+          7883,
+          444,
+          1205,
+          7096,
+          2762,
+          7877,
+          497,
+          353,
+          1522,
+          294,
+          7877,
+          417,
+          1870,
+          5476,
+          1317,
+          357,
+          1423,
+          297,
+          7877,
+          7329,
+          2901,
+          499,
+          787,
+          7893,
+          575,
+          417,
+          1870,
+          5476,
+          1317,
+          356,
+          6312,
+          7877,
+          356,
+          7871,
+          7883,
+          499,
+          666,
+          7886,
+          7877,
+          356,
+          7871,
+          7883,
+          426,
+          530,
+          7877,
+          275,
+          350,
+          340,
+          398,
+          7870,
+          7877,
+          2802,
+          7392,
+          290,
+          1719,
+          1980,
+          365,
+          7870,
+          7877,
+          575,
+          7410,
+          890,
+          575,
+          317,
+          340,
+          3478,
+          274,
+          7883
+        ]
+      }
+    ],
+    "stage_timings" : {
+
+    },
+    "text" : "President Pittson, Mr. Vice President, Governor, Congressman Thomas, Senator Wiley and Congressman Miller, Mr. Webb, Mr. Bell, scientists, distinguished guests, and ladies and gentlemen.",
+    "thermal_end" : 0,
+    "thermal_start" : 0
+  },
+  "weight_precision" : "lut6a16"
+}
