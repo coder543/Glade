@@ -56,6 +56,30 @@ public struct TTSAudio: Sendable {
     self.sampleRate = sampleRate
     self.channels = channels
   }
+
+  /// Channel-mean mono mixdown of the full waveform.
+  public var monoSamples: [Float] { downmixedMono(range: 0..<frameCount) }
+
+  /// Channel-mean mono mixdown of one frame range (half-open, clamped
+  /// to the waveform). Mono audio returns the slice unchanged.
+  public func downmixedMono(range: Range<Int>) -> [Float] {
+    let lower = max(0, range.lowerBound)
+    let upper = min(frameCount, range.upperBound)
+    guard lower < upper, channels > 0 else { return [] }
+    if channels == 1 {
+      return Array(pcm[lower..<upper])
+    }
+    var output: [Float] = []
+    output.reserveCapacity(upper - lower)
+    for frame in lower..<upper {
+      var value: Float = 0
+      for channel in 0..<channels {
+        value += pcm[frame * channels + channel]
+      }
+      output.append(value / Float(channels))
+    }
+    return output
+  }
 }
 
 public enum TTSError: Error, LocalizedError, Sendable {

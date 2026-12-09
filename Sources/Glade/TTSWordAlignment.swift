@@ -144,12 +144,9 @@ actor TTSWordTimingCollector {
       let count = min(16000, audio.frameCount - start)
       let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
       buffer.frameLength = buffer.frameCapacity
-      for frame in 0..<count {
-        var value: Float = 0
-        for channel in 0..<audio.channels {
-          value += audio.pcm[(start + frame) * audio.channels + channel]
-        }
-        buffer.floatChannelData![0][frame] = value / Float(audio.channels)
+      let mono = audio.downmixedMono(range: start..<(start + count))
+      mono.withUnsafeBufferPointer { source in
+        buffer.floatChannelData![0].update(from: source.baseAddress!, count: count)
       }
       pcm += try converter.convert(buffer)
       try await drain(final: false)

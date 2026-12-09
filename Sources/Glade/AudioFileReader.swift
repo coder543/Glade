@@ -1,31 +1,47 @@
 import AVFoundation
 import Foundation
 
-/// Incremental decoding, downmixing and stateful resampling to mono audio.
+/// Incremental decoding, downmixing and stateful resampling.
 /// The converter remains alive through EOF, including its final delayed samples.
+/// Confine each reader to one caller at a time (mutable converter state).
 public final class STTAudioFileReader {
   private let file: AVAudioFile
   private let converter: AVAudioConverter
   private let format: AVAudioFormat
   private var ended = false
+  public let channels: Int
   public let duration: Double
 
-  public init(url: URL, sampleRate: Double = 16_000) throws {
+  public init(url: URL, sampleRate: Double = 16_000, channels: Int = 1) throws {
     file = try AVAudioFile(forReading: url)
-    guard sampleRate.isFinite, (8000...192000).contains(sampleRate),
-      let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
+    guard sampleRate.isFinite, (8000...192000).contains(sampleRate), (1...2).contains(channels),
+      let format = AVAudioFormat(
+        standardFormatWithSampleRate: sampleRate, channels: AVAudioChannelCount(channels)),
       let converter = AVAudioConverter(from: file.processingFormat, to: format)
     else {
       throw STTError.audioConversionFailed(
-        "unable to convert audio to the requested mono sample rate")
+        "unable to convert audio to the requested format")
     }
     self.format = format
     self.converter = converter
-    converter.downmix = true
+    self.channels = channels
+    if channels == 1 {
+      converter.downmix = true
+    } else if file.processingFormat.channelCount == 1 {
+      converter.channelMap = [0, 0]
+    }
     duration = Double(file.length) / file.processingFormat.sampleRate
   }
 
+  /// First-channel samples (mono when `channels == 1`).
   public func read(seconds: Double = 15) throws -> [Float]? {
+    guard let interleaved = try readInterleaved(seconds: seconds) else { return nil }
+    if channels == 1 { return interleaved }
+    return stride(from: 0, to: interleaved.count, by: channels).map { interleaved[$0] }
+  }
+
+  /// All `channels` planes interleaved frame-major.
+  public func readInterleaved(seconds: Double = 15) throws -> [Float]? {
     guard seconds.isFinite, seconds > 0, seconds <= 60 else {
       throw STTError.invalidInput("audio read duration must be between 0 and 60 seconds")
     }
@@ -67,7 +83,17 @@ public final class STTAudioFileReader {
       if ended { return nil }
       throw STTError.invalidBundle("audio converter made no progress")
     }
-    return Array(
-      UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+    if channels == 1 {
+      return Array(
+        UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+    }
+    var output: [Float] = []
+    output.reserveCapacity(Int(buffer.frameLength) * channels)
+    for frame in 0..<Int(buffer.frameLength) {
+      for channel in 0..<channels {
+        output.append(buffer.floatChannelData![channel][frame])
+      }
+    }
+    return output
   }
 }

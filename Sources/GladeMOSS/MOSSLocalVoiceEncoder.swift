@@ -103,57 +103,24 @@ public actor MOSSLocalVoiceEncoder {
   }
 }
 
+/// Stereo 48 kHz reference reader for the v2 encoder. Thin adapter over
+/// the generalized `STTAudioFileReader` (mono sources are duplicated to
+/// stereo via channel map), preserving the mono/stereo input restriction
+/// and its error vocabulary.
 final class MOSSLocalReferenceReader {
-  private let file: AVAudioFile
-  private let converter: AVAudioConverter
-  private let output: AVAudioFormat
-  private var ended = false
+  private let reader: STTAudioFileReader
   init(_ url: URL) throws {
-    file = try AVAudioFile(forReading: url)
-    guard (1...2).contains(file.processingFormat.channelCount) else {
+    let probe = try AVAudioFile(forReading: url)
+    guard (1...2).contains(probe.processingFormat.channelCount) else {
       throw TTSError.invalidRequest("Use a mono or stereo voice reference")
     }
-    output = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
-    guard let value = AVAudioConverter(from: file.processingFormat, to: output) else {
+    do {
+      reader = try STTAudioFileReader(url: url, sampleRate: 48_000, channels: 2)
+    } catch {
       throw TTSError.invalidRequest("Unsupported reference audio")
     }
-    converter = value
-    converter.channelMap = file.processingFormat.channelCount == 1 ? [0, 0] : [0, 1]
   }
   func read() throws -> [Float]? {
-    if ended { return nil }
-    let input = AVAudioPCMBuffer(
-      pcmFormat: file.processingFormat,
-      frameCapacity: AVAudioFrameCount(file.processingFormat.sampleRate * 1.28))!
-    let remaining = file.length - file.framePosition
-    if remaining > 0 {
-      try file.read(
-        into: input, frameCount: AVAudioFrameCount(min(remaining, Int64(input.frameCapacity))))
-    }
-    let buffer = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: 61440 + 512)!
-    var supplied = false
-    var failure: NSError?
-    let status = converter.convert(to: buffer, error: &failure) { _, state in
-      if input.frameLength == 0 {
-        state.pointee = .endOfStream
-        return nil
-      }
-      if supplied {
-        state.pointee = .noDataNow
-        return nil
-      }
-      supplied = true
-      state.pointee = .haveData
-      return input
-    }
-    if let failure { throw failure }
-    guard status != .error else {
-      throw TTSError.invalidRequest("Reference audio conversion failed")
-    }
-    ended = status == .endOfStream
-    if buffer.frameLength == 0 { return ended ? nil : try read() }
-    return (0..<Int(buffer.frameLength)).flatMap {
-      [buffer.floatChannelData![0][$0], buffer.floatChannelData![1][$0]]
-    }
+    try reader.readInterleaved(seconds: 1.28)
   }
 }

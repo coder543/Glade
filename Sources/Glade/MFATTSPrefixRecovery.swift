@@ -28,17 +28,14 @@ public actor MFATTSPrefixRecovery {
     let converter = STTAudioBufferConverter()
     let format = AVAudioFormat(standardFormatWithSampleRate: Double(audio.sampleRate), channels: 1)!
     var pcm: [Float] = []
-    for first in stride(from: 0, to: audio.frameCount, by: 65536) {
+    let mono = audio.monoSamples
+    for first in stride(from: 0, to: mono.count, by: 65536) {
       try Task.checkCancellation()
-      let count = min(65536, audio.frameCount - first)
+      let count = min(65536, mono.count - first)
       let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
       buffer.frameLength = buffer.frameCapacity
-      for frame in 0..<count {
-        var value: Float = 0
-        for channel in 0..<audio.channels {
-          value += audio.pcm[(first + frame) * audio.channels + channel]
-        }
-        buffer.floatChannelData![0][frame] = value / Float(audio.channels)
+      mono.withUnsafeBufferPointer { source in
+        buffer.floatChannelData![0].update(from: source.baseAddress!.advanced(by: first), count: count)
       }
       pcm.append(contentsOf: try converter.convert(buffer))
     }
