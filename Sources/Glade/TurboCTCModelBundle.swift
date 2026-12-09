@@ -31,8 +31,7 @@ public struct TurboCTCModelBundle: Sendable {
       let weight_precision: String
       let activation_precision: String
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard m.format == "granite-turboctc-coreai-v1", m.repository == Self.repository,
       m.revision.count == 40,
       m.revision.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),

@@ -48,8 +48,7 @@ public struct KokoroModelBundle: Sendable {
     let frontend: MisakiFrontendReference
   }
   public init(directory: URL) throws {
-    let metadata = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard metadata.schema_version == 1, metadata.model_family == "kokoro",
       metadata.sample_rate == 24000, metadata.style_dimension == 256,
       metadata.normalization == "masked_full_utterance",

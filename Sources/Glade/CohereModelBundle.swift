@@ -43,10 +43,9 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
   }
 
   init(directory: URL, layers: Int, maximumPositions: Int, isV2: Bool) throws {
-    let decoder = JSONDecoder()
-    decoder.keyDecodingStrategy = .convertFromSnakeCase
-    self = try decoder.decode(
-      Self.self, from: Data(contentsOf: directory.appendingPathComponent("decoder-graph.json")))
+    self = try BundleJSON.decode(
+      Self.self, directory: directory, file: "decoder-graph.json",
+      convertFromSnakeCase: true)
     guard cacheLayout == "time_contiguous", !batches.isEmpty, !isV2 || batches.first == 1,
       batches.isStrictlyIncreasing,
       batches.allSatisfy({ (1...32).contains($0) }),
@@ -172,8 +171,7 @@ public struct CohereModelBundle: Sendable {
       let decoder_max_positions: Int
       let alignment: TimingConfiguration?
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     let isV2 = m.format == "cohere-transcribe-coreai-v2"
     let nano = m.repository == "CohereLabs/cohere-transcribe-2.0-nano"
     let stages = m.stage_boundaries

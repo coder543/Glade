@@ -71,9 +71,7 @@ public struct ParakeetModelBundle: Sendable {
       let frame_cleaner: FrameCleaner?
       let transcription_style: String?
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard m.format == "parakeet-tdt-coreai-v1",
       [
         "nvidia/parakeet-tdt-0.6b-v2": 1025, "nvidia/parakeet-tdt-0.6b-v3": 8193,

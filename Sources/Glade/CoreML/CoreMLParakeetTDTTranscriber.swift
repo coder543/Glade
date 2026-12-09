@@ -49,9 +49,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil,
     stageTiming: (@Sendable (String, Double) -> Void)? = nil
   ) throws {
-    let metadata = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     let expectedVocabulary = [
       "nvidia/parakeet-tdt-0.6b-v2": 1025, "moondream/parakeet-ultra": 8193,
     ]
@@ -88,9 +86,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     try CoreMLBundleValidation.requireGraphs(
       metadata.graphs,
       names: ["subsampling"] + metadata.encoder_stage_names + (metadata.vad == nil ? [] : ["vad"]))
-    let policy = try JSONDecoder().decode(
-      Policy.self,
-      from: Data(contentsOf: directory.appendingPathComponent("runtime.json")))
+    let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard policy.chunk_seconds.isFinite, policy.chunk_seconds >= 1,
       policy.chunk_seconds <= Double(capacity * 8 - 1) / 100,
       (1...4).contains(policy.encoder_concurrency), (1...4).contains(concurrency),

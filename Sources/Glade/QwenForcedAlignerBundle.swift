@@ -61,8 +61,7 @@ public struct QwenForcedAlignerBundle: Sendable {
       let maximum_audio_seconds, rope_theta: Double
       let causal_text_attention: Bool
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard m.format == "qwen3-forced-aligner-coreai-v1", ["fp16", "w8a16"].contains(m.precision),
       m.sample_rate == 16000, m.minimum_audio_samples == 8000, m.mel_bins == 128,
       m.fft_size == 400, m.hop_samples == 160, m.mel_chunk_frames == 100,

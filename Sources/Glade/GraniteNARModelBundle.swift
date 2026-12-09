@@ -114,10 +114,8 @@ public struct GraniteNARModelBundle: Sendable {
       let fusedEditor: Bool?
       let fusedEditorOnly: Bool?
     }
-    let decoder = JSONDecoder()
-    decoder.keyDecodingStrategy = .convertFromSnakeCase
-    let metadata = try decoder.decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let metadata = try BundleJSON.decode(
+      Metadata.self, directory: directory, convertFromSnakeCase: true)
     let text = metadata.config.textConfig
     let frameBuckets = metadata.encoderFrameBuckets ?? [metadata.encoderFrames]
     let positionBuckets = metadata.editorPositionBuckets ?? [metadata.editorPositions]

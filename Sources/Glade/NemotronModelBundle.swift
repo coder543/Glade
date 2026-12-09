@@ -79,9 +79,7 @@ public struct NemotronModelBundle: Sendable {
       let decoder_backend: String?
       let preview: NemotronStreamingGeometry?
     }
-    let metadata = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     let multilingual = metadata.repository == "nvidia/nemotron-3.5-asr-streaming-0.6b"
     guard metadata.format == "nemotron-rnnt-streaming-coreai-v1",
       multilingual || metadata.repository == "nvidia/nemotron-speech-streaming-en-0.6b",

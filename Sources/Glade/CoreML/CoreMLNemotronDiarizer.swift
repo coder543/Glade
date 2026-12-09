@@ -64,13 +64,9 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
     stageTiming: (@Sendable (String, Double) -> Void)? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws {
-    let bundle = try JSONDecoder().decode(
-      Bundle.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let bundle = try BundleJSON.decode(Bundle.self, directory: directory, file: "metadata.json")
     try bundle.validate()
-    let policy = try JSONDecoder().decode(
-      Policy.self,
-      from: Data(contentsOf: directory.appendingPathComponent("runtime.json")))
+    let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard policy.profile == "coreml", policy.compute_units == "cpuAndNeuralEngine",
       policy.prediction_api == "async",
       ["default", "fastPrediction"].contains(policy.specialization_strategy),

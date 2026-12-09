@@ -56,9 +56,7 @@ enum ParakeetPackedDecoderWeights {
       throw STTError.invalidBundle("unsupported packed Parakeet decoder format")
     }
     let phonon = storage == "phonon-int6-v1"
-    let metadata = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("decoder-packed.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "decoder-packed.json")
     let shapes = [
       "embedding": [8193, 640], "ih0": [2560, 640], "hh0": [2560, 640],
       "ih1": [2560, 640], "hh1": [2560, 640], "project": [640, 640], "head": [8198, 640],

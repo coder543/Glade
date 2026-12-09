@@ -61,9 +61,7 @@
       decoder = try STTTokenDecoder(
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
       memoryCheckpoint?("init_tokenizer")
-      prompts = try JSONDecoder().decode(
-        Prompts.self,
-        from: Data(contentsOf: bundle.directory.appendingPathComponent("prompts.json")))
+      prompts = try BundleJSON.decode(Prompts.self, directory: bundle.directory, file: "prompts.json")
       embeddings = try Data(
         contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"),
         options: .mappedIfSafe)

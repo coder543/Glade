@@ -47,8 +47,7 @@ public struct QwenASRModelBundle: Sendable {
       let text_decoder_assets: [String]?
       let text_block_size: Int?
     }
-    let m = try JSONDecoder().decode(
-      Spec.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Spec.self, directory: directory, file: "metadata.json")
     let contexts = m.decoder_context_buckets ?? [m.context_capacity]
     let textNames = (0..<max(0, m.text_stage_boundaries.count - 1)).map { "text_\($0)" }
     let decoderNames = m.text_decoder_assets ?? textNames

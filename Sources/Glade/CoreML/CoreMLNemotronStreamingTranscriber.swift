@@ -54,9 +54,7 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
     stageTiming: (@Sendable (String, Double) -> Void)? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws {
-    let metadata = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard metadata.format == "nemotron-rnnt-streaming-coreml-v1",
       metadata.repository == "nvidia/nemotron-speech-streaming-en-0.6b",
       ["fp16", "w8a16"].contains(metadata.precision), metadata.decoder_backend == "cpu",
@@ -87,9 +85,7 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
     guard wordTimings != .highQuality else {
       throw STTError.invalidBundle("streaming does not support forced alignment")
     }
-    let policy = try JSONDecoder().decode(
-      Policy.self,
-      from: Data(contentsOf: directory.appendingPathComponent("runtime.json")))
+    let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard ["resident", "one_stage_at_a_time"].contains(policy.encoder_loading),
       policy.decoder == "cpu", policy.compute_units == "cpuAndNeuralEngine",
       policy.prediction_api == "async",

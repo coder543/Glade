@@ -75,9 +75,7 @@ enum PhononEncoderWeights {
     }
 
     static func load(directory: URL, stages: [String]) throws -> [String: [String: NDArray]] {
-      let metadata = try JSONDecoder().decode(
-        Metadata.self,
-        from: Data(contentsOf: directory.appendingPathComponent("encoder-packed.json")))
+      let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "encoder-packed.json")
       guard metadata.format == "phonon-five-value-encoder-v1", metadata.tensors.count == 264,
         Set(metadata.stages.keys) == Set(stages)
       else {

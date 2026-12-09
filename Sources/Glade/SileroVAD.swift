@@ -70,8 +70,7 @@ public protocol VoiceActivityDetecting: Sendable {
         let samples_per_frame: Int
         let context: Int
       }
-      let metadata = try JSONDecoder().decode(
-        Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+      let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
       guard metadata.format_version == 1, metadata.model == "silero-vad-16k",
         !metadata.revision.isEmpty,
         (1...64).contains(metadata.frames), metadata.samples_per_frame == 512,

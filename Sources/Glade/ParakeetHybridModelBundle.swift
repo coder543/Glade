@@ -32,8 +32,7 @@ public struct ParakeetHybridModelBundle: Sendable {
       let encoder_concurrency, decoder_batch_size, cpu_decoder_max_batch_size: Int
       let mode: ParakeetDecodingMode
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard m.format == "parakeet-hybrid-coreai-v1", m.repository == "nvidia/parakeet-tdt_ctc-110m",
       m.frame_buckets.count == 1, let frames = m.frame_buckets.first,
       frames > 0, frames <= 4096, frames % 32 == 0,
@@ -46,8 +45,7 @@ public struct ParakeetHybridModelBundle: Sendable {
     else {
       throw STTError.invalidBundle("unsupported Parakeet 110M configuration")
     }
-    let policy = try JSONDecoder().decode(
-      Policy.self, from: Data(contentsOf: directory.appendingPathComponent("runtime.json")))
+    let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard policy.chunk_seconds.isFinite, policy.chunk_seconds >= 1,
       policy.chunk_seconds <= Double(frames * 8 - 1) / 100,
       (1...4).contains(policy.encoder_concurrency), (1...128).contains(policy.decoder_batch_size),

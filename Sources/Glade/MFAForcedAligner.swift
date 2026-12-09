@@ -31,9 +31,7 @@ public struct MFAForcedAlignerBundle: Sendable {
   }
 
   public init(directory: URL, maximumAudioSeconds: Double = 60) throws {
-    let metadata = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("acoustic/meta.json")))
+    let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "acoustic/meta.json")
     let f = metadata.features
     guard metadata.architecture == "gmm-hmm", metadata.oov_phone == "spn",
       metadata.optional_silence_phone == "sil",

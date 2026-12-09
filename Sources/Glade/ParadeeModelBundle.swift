@@ -95,8 +95,7 @@ public struct ParadeeModelBundle: Sendable {
     let frontend: MisakiFrontendReference
   }
   public init(directory: URL) throws {
-    let m = try JSONDecoder().decode(
-      Metadata.self, from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     let modelNames = m.head.architecture.modelNames
     guard m.schema_version == 2, m.model_family == "paradee",
       m.model_version == m.head.architecture.modelVersion,

@@ -24,9 +24,7 @@ public struct NemotronDiarizationModelBundle: Sendable {
       let prediction_score_threshold, latest_frames_score_boost: Float
       let strong_boost_rate, weak_boost_rate, min_positive_scores_rate: Float
     }
-    let m = try JSONDecoder().decode(
-      Metadata.self,
-      from: Data(contentsOf: directory.appendingPathComponent("metadata.json")))
+    let m = try BundleJSON.decode(Metadata.self, directory: directory, file: "metadata.json")
     guard m.format == "nemotron3-diarization-coreai-v1",
       m.repository == "nvidia/Nemotron-3-Diarization",
       ["fp16", "w8a16"].contains(m.precision),
