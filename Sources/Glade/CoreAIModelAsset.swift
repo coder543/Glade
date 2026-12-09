@@ -42,8 +42,7 @@ package enum CoreAIModelAsset {
       onLoad: (@Sendable (String) -> Void)? = nil,
       onRetry: @Sendable (String) async -> Void
     ) async throws -> [String: InferenceFunction] {
-      try await loadFunctions(asset: asset, options: options, onRetry: onRetry) { model in
-        onLoad?("specialized")
+      try await loadFunctions(asset: asset, options: options, onLoad: onLoad, onRetry: onRetry) { model in
         var result: [String: InferenceFunction] = [:]
         for name in names ?? Array(model.functionNames) {
           try Task.checkCancellation()
@@ -63,12 +62,14 @@ package enum CoreAIModelAsset {
     /// retry once, reporting through `onRetry` first.
     package static func loadFunctions(
       asset: URL, options: SpecializationOptions,
+      onLoad: (@Sendable (String) -> Void)? = nil,
       onRetry: @Sendable (String) async -> Void,
       load: @escaping @Sendable (AIModel) async throws -> [String: InferenceFunction]
     ) async throws -> [String: InferenceFunction] {
       func attempt() async throws -> [String: InferenceFunction] {
         do {
           let model = try await STTModelCache.load(contentsOf: asset, options: options)
+          onLoad?("specialized")
           return try await load(model)
         } catch {
           if !(error is CancellationError) {

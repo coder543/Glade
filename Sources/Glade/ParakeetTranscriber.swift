@@ -3,6 +3,27 @@
   import Foundation
   import os
 
+  /// Collects descriptor facts discovered inside the @Sendable load
+  /// closure; the actor adopts them only after a successful load, so a
+  /// failed attempt that recorded partial facts cannot leak them.
+  private final class DescriptorFacts: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _lengthsAreFloat32: Bool?
+    private var _usesMasks = false
+    var lengthsAreFloat32: Bool? {
+      lock.lock(); defer { lock.unlock() }; return _lengthsAreFloat32
+    }
+    var usesMasks: Bool {
+      lock.lock(); defer { lock.unlock() }; return _usesMasks
+    }
+    func recordLengthsAreFloat32(_ value: Bool) {
+      lock.lock(); _lengthsAreFloat32 = value; lock.unlock()
+    }
+    func recordUsesMasks() {
+      lock.lock(); _usesMasks = true; lock.unlock()
+    }
+  }
+
   /// FastConformer on Core AI, with Accelerate CPU or Core AI TDT decoding.
   public actor ParakeetTranscriber: STTBatchTranscribing {
     public nonisolated let bundle: ParakeetModelBundle
@@ -108,76 +129,80 @@
             asset: name, completedAssets: index, totalAssets: stages.count,
             functionCount: bundle.frameBuckets.count, phase: .starting, seconds: 0))
         let asset = try CoreAIModelAsset.required(in: bundle.directory, named: name)
-        for attempt in 0..<2 {
-          do {
-            let modelStart = ProcessInfo.processInfo.systemUptime
-            let model = try await STTModelCache.load(
-              contentsOf: asset,
-              options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
-            timing?("prepare_\(name)_model", ProcessInfo.processInfo.systemUptime - modelStart)
-            for frames in bundle.frameBuckets {
-              let functionStart = ProcessInfo.processInfo.systemUptime
-              guard let function = try model.loadFunction(named: "frames_\(frames)") else {
-                throw STTError.missingOutput(name)
-              }
-              if name == "subsampling" || bundle.fusedSubsampling,
-                case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?
-                  .inputDescriptor(of: "lengths")
-              {
-                lengthsAreFloat32 = descriptor.scalarType == .float32
-              }
-              if name == "subsampling" || bundle.fusedSubsampling,
-                case .ndArray = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(
-                  of: "mask1")
-              {
-                subsamplingUsesMasks = true
-              }
-              if name == "subsampling" {
-                let cleaner = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(
-                  of: "cleaner_mask")
-                if bundle.hasFrameCleaner {
-                  guard case .ndArray(let descriptor) = cleaner,
-                    descriptor.scalarType == .float16, descriptor.shape == [1, 1, 1, frames]
-                  else {
-                    throw STTError.invalidBundle(
-                      "FrameCleaner graph is missing its physical mask")
-                  }
-                  for (index, divisor) in [2, 4, 8].enumerated() {
-                    guard
-                      case .ndArray(let mask) = model.functionDescriptor(for: "frames_\(frames)")?
-                        .inputDescriptor(of: "mask\(index+1)"), mask.scalarType == .float16,
-                      mask.shape == [1, 1, frames * 8 / divisor, 1]
-                    else {
-                      throw STTError.invalidBundle(
-                        "FrameCleaner graph has an invalid subsampling mask")
-                    }
-                  }
-                } else if case .ndArray = cleaner {
-                  throw STTError.invalidBundle("unexpected FrameCleaner graph input")
-                }
-              }
-              functions["\(name)/\(frames)"] = function
-              timing?(
-                "prepare_\(name)_frames_\(frames)",
-                ProcessInfo.processInfo.systemUptime - functionStart)
-            }
-            executionLanes[name] = ParakeetExecutionLane()
-            break
-          } catch let error as STTError { throw error } catch {
-            guard attempt == 0 else { throw error }
-            try Task.checkCancellation()
+        let facts = DescriptorFacts()
+        let bundle = self.bundle
+        let timing = self.timing
+        let frameBuckets = bundle.frameBuckets
+        let loaded = try await CoreAIModelAsset.loadFunctions(
+          asset: asset,
+          options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine),
+          onLoad: { _ in
+            timing?("prepare_\(name)_model", ProcessInfo.processInfo.systemUptime - start)
+          },
+          onRetry: { detail in
             await progress?(
               .init(
                 asset: name, completedAssets: index, totalAssets: stages.count,
-                functionCount: bundle.frameBuckets.count, phase: .retrying,
+                functionCount: frameBuckets.count, phase: .retrying,
                 seconds: ProcessInfo.processInfo.systemUptime - start,
-                detail: error.localizedDescription))
-            for frames in bundle.frameBuckets { functions.removeValue(forKey: "\(name)/\(frames)") }
-            try STTModelCache.deleteEntry(
-              for: asset,
-              options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
+                detail: detail))
           }
+        ) { model in
+          var result: [String: InferenceFunction] = [:]
+          for frames in frameBuckets {
+            let functionStart = ProcessInfo.processInfo.systemUptime
+            guard let function = try model.loadFunction(named: "frames_\(frames)") else {
+              throw STTError.missingOutput(name)
+            }
+            if name == "subsampling" || bundle.fusedSubsampling,
+              case .ndArray(let descriptor) = model.functionDescriptor(for: "frames_\(frames)")?
+                .inputDescriptor(of: "lengths")
+            {
+              facts.recordLengthsAreFloat32(descriptor.scalarType == .float32)
+            }
+            if name == "subsampling" || bundle.fusedSubsampling,
+              case .ndArray = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(
+                of: "mask1")
+            {
+              facts.recordUsesMasks()
+            }
+            if name == "subsampling" {
+              let cleaner = model.functionDescriptor(for: "frames_\(frames)")?.inputDescriptor(
+                of: "cleaner_mask")
+              if bundle.hasFrameCleaner {
+                guard case .ndArray(let descriptor) = cleaner,
+                  descriptor.scalarType == .float16, descriptor.shape == [1, 1, 1, frames]
+                else {
+                  throw STTError.invalidBundle(
+                    "FrameCleaner graph is missing its physical mask")
+                }
+                for (maskIndex, divisor) in [2, 4, 8].enumerated() {
+                  guard
+                    case .ndArray(let mask) = model.functionDescriptor(for: "frames_\(frames)")?
+                      .inputDescriptor(of: "mask\(maskIndex + 1)"), mask.scalarType == .float16,
+                    mask.shape == [1, 1, frames * 8 / divisor, 1]
+                  else {
+                    throw STTError.invalidBundle(
+                      "FrameCleaner graph has an invalid subsampling mask")
+                  }
+                }
+              } else if case .ndArray = cleaner {
+                throw STTError.invalidBundle("unexpected FrameCleaner graph input")
+              }
+            }
+            result["\(name)/\(frames)"] = function
+            timing?(
+              "prepare_\(name)_frames_\(frames)",
+              ProcessInfo.processInfo.systemUptime - functionStart)
+          }
+          return result
         }
+        functions.merge(loaded) { _, new in new }
+        if let lengthsAreFloat32 = facts.lengthsAreFloat32 {
+          self.lengthsAreFloat32 = lengthsAreFloat32
+        }
+        if facts.usesMasks { subsamplingUsesMasks = true }
+        executionLanes[name] = ParakeetExecutionLane()
         await progress?(
           .init(
             asset: name, completedAssets: index + 1, totalAssets: stages.count,
