@@ -17,12 +17,12 @@ struct BenchmarkSheet: View {
   @State private var phased = false
   @State private var decoding: ParakeetDecodingMode = .tdt
   @FocusState private var focusedField: DemoTextField?
-  private var models: [ToolModel] {
+  private var models: [GladeCatalogModel] {
     GladeModelCatalog.models.filter {
       store.installed.contains($0.id) && (kind == .tts ? $0.task == .tts : $0.supportsRecorder)
     }
   }
-  private var model: ToolModel? { models.first { $0.id == selection } }
+  private var model: GladeCatalogModel? { models.first { $0.id == selection } }
   var body: some View {
     NavigationStack {
       ScrollView {

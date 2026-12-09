@@ -3,7 +3,7 @@ import Glade
 import GladeMOSS
 import GladeMingTiny
 
-extension ToolModel {
+extension GladeCatalogModel {
   public func validate(at directory: URL) throws {
     if isCoreAISpeechModel {
       let files = try speechModelFiles(at: directory)
@@ -12,7 +12,7 @@ extension ToolModel {
           FileManager.default.fileExists(atPath: directory.appending(path: $0).path)
         })
       else {
-        throw ToolError.invalid("Incomplete speech bundle")
+        throw GladeCatalogError.invalid("Incomplete speech bundle")
       }
       return
     }
@@ -33,7 +33,7 @@ extension ToolModel {
         FileManager.default.fileExists(
           atPath: directory.appending(path: "silero.aimodel/main.mlirb").path)
       else {
-        throw ToolError.invalid("Incomplete Silero bundle")
+        throw GladeCatalogError.invalid("Incomplete Silero bundle")
       }
     case .kokoro: _ = try KokoroModelBundle(directory: directory)
     case .paradee: _ = try ParadeeModelBundle(directory: directory)

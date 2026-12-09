@@ -5,9 +5,9 @@ import SwiftUI
 struct SettingsView: View {
   @Bindable var store: PlaygroundStore
   @State private var benchmark: ModelTask?
-  @State private var deletion: ToolModel?
+  @State private var deletion: GladeCatalogModel?
   @State private var notices = false
-  @State private var inspected: ToolModel?
+  @State private var inspected: GladeCatalogModel?
   var body: some View {
     DemoPage(title: "Settings", symbol: "slider.horizontal.3") {
       DemoCard {
@@ -107,7 +107,7 @@ struct SettingsView: View {
       }
     }
   }
-  private func modelRow(_ model: ToolModel) -> some View {
+  private func modelRow(_ model: GladeCatalogModel) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
@@ -254,7 +254,7 @@ struct NoticesView: View {
       }.navigationTitle("Notices & licenses").toolbar { Button("Done") { dismiss() } }
     }
   }
-  private func license(_ model: ToolModel) -> String {
+  private func license(_ model: GladeCatalogModel) -> String {
     let directory = store.models.directory(for: model)
     let files = [
       "LICENSE", "CODE-LICENSE", "NOTICE", "README.md",
@@ -274,7 +274,7 @@ struct NoticesView: View {
 
 struct ModelInfoView: View {
   @Bindable var store: PlaygroundStore
-  let model: ToolModel
+  let model: GladeCatalogModel
   @Environment(\.dismiss) private var dismiss
   @State private var metadata = ""
   var body: some View {
@@ -311,7 +311,7 @@ struct ModelInfoView: View {
 
 struct ModelLanguagesView: View {
   @Bindable var store: PlaygroundStore
-  let model: ToolModel
+  let model: GladeCatalogModel
   @Environment(\.dismiss) private var dismiss
   @State private var catalog: ModelLanguageDownloads?
   @State private var selected = Set<String>()

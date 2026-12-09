@@ -57,15 +57,15 @@ private func arguments(_ values: [String]) throws -> CommandArguments {
   let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: root) }
   let store = GladeModelStore(root: root)
-  await #expect(throws: ToolError.self) {
+  await #expect(throws: GladeCatalogError.self) {
     try await GladeCLI.synthesisOptions(
       arguments(["--ming-task", "podcast", "--emotion", "sad"]), store: store, family: .mingTiny)
   }
-  await #expect(throws: ToolError.self) {
+  await #expect(throws: GladeCatalogError.self) {
     try await GladeCLI.synthesisOptions(
       arguments(["--ming-task", "speech"]), store: store, family: .pocket)
   }
-  await #expect(throws: ToolError.self) {
+  await #expect(throws: GladeCatalogError.self) {
     try await GladeCLI.synthesisOptions(
       arguments(["--voice", "US_James", "--emotion", "sad"]), store: store, family: .mingTiny)
   }
@@ -109,7 +109,7 @@ private func arguments(_ values: [String]) throws -> CommandArguments {
     ["--volume", "unknown"],
     ["--delivery-speed", "unknown"],
   ] {
-    #expect(throws: ToolError.self) { try GladeCLI.mingTask(arguments(values)) }
+    #expect(throws: GladeCatalogError.self) { try GladeCLI.mingTask(arguments(values)) }
   }
 }
 

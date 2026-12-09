@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ToolError: Error, LocalizedError, Sendable {
+public enum GladeCatalogError: Error, LocalizedError, Sendable {
   case invalid(String)
   public var errorDescription: String? {
     if case .invalid(let message) = self { message } else { nil }
@@ -36,7 +36,7 @@ public enum ModelFamily: String, Codable, Sendable {
   public var trimsLongRecordingPauses: Bool { self == .cohere || self == .qwenASR }
 }
 
-public struct ToolModel: Identifiable, Hashable, Codable, Sendable {
+public struct GladeCatalogModel: Identifiable, Hashable, Codable, Sendable {
   public let id, name, repository, prefix: String
   public let task: ModelTask
   public let family: ModelFamily
@@ -101,7 +101,7 @@ public enum GladeModelCatalog {
       "coreml-macos/"
     #endif
   }
-  public static let models: [ToolModel] = [
+  public static let models: [GladeCatalogModel] = [
     .init(
       "fluid-speech-pro-clean", "Fluid Speech Pro · Clean", "coder543/fluid-speech-pro-glade",
       prefix: "clean/", task: .asr, family: .parakeet,
@@ -258,9 +258,9 @@ public enum GladeModelCatalog {
       prefix: "fast128/", task: .diarization, family: .diarizer),
     .init("silero", "Silero VAD", "coder543/silero-vad-glade", task: .vad, family: .silero),
   ]
-  public static func model(_ id: String) throws -> ToolModel {
+  public static func model(_ id: String) throws -> GladeCatalogModel {
     guard let model = models.first(where: { $0.id == id }) else {
-      throw ToolError.invalid("Unknown model: \(id). Use 'glade models list'.")
+      throw GladeCatalogError.invalid("Unknown model: \(id). Use 'glade models list'.")
     }
     return model
   }

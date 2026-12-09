@@ -19,15 +19,15 @@ public struct CommandArguments: Sendable {
         literal = true
       } else if !literal && allowedFlags.contains(argument) {
         guard flags.insert(argument).inserted else {
-          throw ToolError.invalid("Repeated option: \(argument)")
+          throw GladeCatalogError.invalid("Repeated option: \(argument)")
         }
       } else if !literal && allowedValues.contains(argument) {
         index += 1
         guard index < arguments.count, !arguments[index].hasPrefix("--"), values[argument] == nil
-        else { throw ToolError.invalid("Missing or repeated option: \(argument)") }
+        else { throw GladeCatalogError.invalid("Missing or repeated option: \(argument)") }
         values[argument] = arguments[index]
       } else if !literal && argument.hasPrefix("-") {
-        throw ToolError.invalid("Unknown option: \(argument)")
+        throw GladeCatalogError.invalid("Unknown option: \(argument)")
       } else {
         positions.append(argument)
       }
@@ -38,12 +38,12 @@ public struct CommandArguments: Sendable {
     self.flags = flags
   }
   public func require(_ key: String) throws -> String {
-    guard let value = values[key], !value.isEmpty else { throw ToolError.invalid("Missing \(key)") }
+    guard let value = values[key], !value.isEmpty else { throw GladeCatalogError.invalid("Missing \(key)") }
     return value
   }
   public func integer(_ key: String, default fallback: Int, range: ClosedRange<Int>) throws -> Int {
     guard let value = Int(values[key] ?? String(fallback)), range.contains(value) else {
-      throw ToolError.invalid("Invalid \(key); expected \(range)")
+      throw GladeCatalogError.invalid("Invalid \(key); expected \(range)")
     }
     return value
   }
@@ -51,7 +51,7 @@ public struct CommandArguments: Sendable {
     -> Double
   {
     guard let value = Double(values[key] ?? String(fallback)), value.isFinite, range.contains(value)
-    else { throw ToolError.invalid("Invalid \(key)") }
+    else { throw GladeCatalogError.invalid("Invalid \(key)") }
     return value
   }
 }

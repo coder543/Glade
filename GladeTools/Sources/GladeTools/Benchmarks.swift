@@ -59,7 +59,7 @@ public struct BenchmarkMeasurement: Identifiable, Codable, Sendable {
 public enum BenchmarkSelection {
   public static func median<T>(_ values: [T], duration: (T) -> Double) throws -> T {
     guard !values.isEmpty, values.allSatisfy({ duration($0).isFinite && duration($0) > 0 }) else {
-      throw ToolError.invalid("A benchmark needs successful, finite timing samples")
+      throw GladeCatalogError.invalid("A benchmark needs successful, finite timing samples")
     }
     let sorted = values.enumerated().sorted {
       duration($0.element) == duration($1.element)
@@ -70,7 +70,7 @@ public enum BenchmarkSelection {
   public static func batches(_ requested: [Int], capacity: Int) throws -> [Int] {
     guard !requested.isEmpty, capacity > 0, requested.allSatisfy({ (1...capacity).contains($0) })
     else {
-      throw ToolError.invalid("A requested batch size exceeds the model's capacity")
+      throw GladeCatalogError.invalid("A requested batch size exceeds the model's capacity")
     }
     return Array(Set(requested)).sorted()
   }
@@ -90,7 +90,7 @@ public enum GladeBenchmarks {
     model: String, directory: URL, file: URL, options: ASROptions = .init(), repetitions: Int = 3,
     progress: @escaping @Sendable (String) async -> Void = { _ in }
   ) async throws -> BenchmarkMeasurement {
-    guard (1...20).contains(repetitions) else { throw ToolError.invalid("Choose 1–20 repetitions") }
+    guard (1...20).contains(repetitions) else { throw GladeCatalogError.invalid("Choose 1–20 repetitions") }
     await progress("Warmup")
     _ = try await ASRRuntime.transcribe(directory: directory, file: file, options: options)
     var samples: [ASRResult] = []
@@ -117,7 +117,7 @@ public enum GladeBenchmarks {
     receive: @escaping @Sendable (BenchmarkMeasurement) async -> Void = { _ in }
   ) async throws -> [BenchmarkMeasurement] {
     guard !texts.isEmpty, (1...20).contains(repetitions), !policies.isEmpty, !modes.isEmpty else {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "Supply benchmark text, delivery/memory policies and 1–20 repetitions")
     }
     let family = try TTSRuntime.family(at: directory)
@@ -134,7 +134,7 @@ public enum GladeBenchmarks {
     let automatic = [1, 2, 4].filter { $0 <= actualCapacity && (mingBatches?.contains($0) ?? true) }
     let sizes = try BenchmarkSelection.batches(batches ?? automatic, capacity: actualCapacity)
     if let mingBatches, !sizes.allSatisfy(mingBatches.contains) {
-      throw ToolError.invalid("This Ming bundle supports batch sizes \(mingBatches)")
+      throw GladeCatalogError.invalid("This Ming bundle supports batch sizes \(mingBatches)")
     }
     var results: [BenchmarkMeasurement] = []
     // Identical text/voice/seed/request count for every configuration. The

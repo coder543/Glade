@@ -86,7 +86,7 @@ enum MingDemoMode: String, CaseIterable {
   var installed = Set<String>()
   var transfers: [String: TransferProgress] = [:]
   var downloading = Set<String>()
-  var languageModel: ToolModel?
+  var languageModel: GladeCatalogModel?
   var modelErrors: [String: String] = [:]
   var updates = Set<String>()
   var placements: [String: [ComponentPlacement]] = [:]
@@ -174,12 +174,12 @@ enum MingDemoMode: String, CaseIterable {
       ?? []
     try? FileManager.default.createDirectory(at: outputs, withIntermediateDirectories: true)
   }
-  var asrModel: ToolModel { GladeModelCatalog.models.first { $0.id == asrModelID }! }
-  var ttsModel: ToolModel { GladeModelCatalog.models.first { $0.id == ttsModelID }! }
-  var availableASR: [ToolModel] {
+  var asrModel: GladeCatalogModel { GladeModelCatalog.models.first { $0.id == asrModelID }! }
+  var ttsModel: GladeCatalogModel { GladeModelCatalog.models.first { $0.id == ttsModelID }! }
+  var availableASR: [GladeCatalogModel] {
     GladeModelCatalog.models.filter { $0.supportsRecorder && installed.contains($0.id) }
   }
-  var availableTTS: [ToolModel] {
+  var availableTTS: [GladeCatalogModel] {
     GladeModelCatalog.models.filter { $0.task == .tts && installed.contains($0.id) }
   }
   var recorderHeading: String {
@@ -381,7 +381,7 @@ enum MingDemoMode: String, CaseIterable {
     if ttsPlayer.isPlaying { ttsPlayer.toggle() }
     try voicePreviewPlayer.load(url, autoplay: true)
   }
-  func download(_ model: ToolModel, languages: Set<String>? = nil) {
+  func download(_ model: GladeCatalogModel, languages: Set<String>? = nil) {
     guard downloadTasks[model.id] == nil else { return }
     modelErrors[model.id] = nil
     downloading.insert(model.id)
@@ -415,7 +415,7 @@ enum MingDemoMode: String, CaseIterable {
       } catch { if !(error is CancellationError) { modelErrors[model.id] = Self.detail(error) } }
     }
   }
-  func removeLanguage(_ language: String, from model: ToolModel) async {
+  func removeLanguage(_ language: String, from model: GladeCatalogModel) async {
     guard !busy, downloadTasks[model.id] == nil else { return }
     do {
       try await models.removeLanguage(language, from: model)
@@ -423,8 +423,8 @@ enum MingDemoMode: String, CaseIterable {
       await refresh()
     } catch { modelErrors[model.id] = Self.detail(error) }
   }
-  func cancelDownload(_ model: ToolModel) { downloadTasks[model.id]?.cancel() }
-  func delete(_ model: ToolModel) {
+  func cancelDownload(_ model: GladeCatalogModel) { downloadTasks[model.id]?.cancel() }
+  func delete(_ model: GladeCatalogModel) {
     guard !busy, downloadTasks[model.id] == nil else { return }
     Task {
       do {
@@ -448,7 +448,7 @@ enum MingDemoMode: String, CaseIterable {
       } catch { modelErrors[model.id] = Self.detail(error) }
     }
   }
-  func clearCache(_ model: ToolModel) {
+  func clearCache(_ model: GladeCatalogModel) {
     guard !busy else { return }
     placements[model.id] = nil
     run("Clearing model preparation cache") { [models] in
@@ -458,7 +458,7 @@ enum MingDemoMode: String, CaseIterable {
       #endif
     }
   }
-  func prepare(_ model: ToolModel) {
+  func prepare(_ model: GladeCatalogModel) {
     run("Preparing \(model.name)") {
       self.placements[model.id] = try await ModelPreparation.prepare(
         directory: self.models.directory(for: model))
@@ -532,7 +532,7 @@ enum MingDemoMode: String, CaseIterable {
     if useVAD && canUseSileroPlanning {
       let model = try GladeModelCatalog.model("silero")
       guard installed.contains(model.id) else {
-        throw ToolError.invalid("Download Silero VAD in Settings")
+        throw GladeCatalogError.invalid("Download Silero VAD in Settings")
       }
       options.vadDirectory = models.directory(for: model)
     }
@@ -547,7 +547,7 @@ enum MingDemoMode: String, CaseIterable {
     }
     run("Preparing transcription") { try await self.recognize(file: file, model: model) }
   }
-  private func recognize(file: URL, model: ToolModel) async throws {
+  private func recognize(file: URL, model: GladeCatalogModel) async throws {
     let options = try recognitionOptions()
     clearASRResults()
     asrResult = try await asrServices.transcribe(
@@ -596,7 +596,7 @@ enum MingDemoMode: String, CaseIterable {
           await self.progress("Aligning words · \(model.name)", fraction)
         }
         guard !words.isEmpty else {
-          throw ToolError.invalid("The aligner returned no word timings")
+          throw GladeCatalogError.invalid("The aligner returned no word timings")
         }
         timingResults.append(
           .init(
@@ -621,7 +621,7 @@ enum MingDemoMode: String, CaseIterable {
     if useDiarization {
       let model = try GladeModelCatalog.model("diarizer-quality")
       guard installed.contains(model.id) else {
-        throw ToolError.invalid("Download Nemotron Diarization Quality in Settings")
+        throw GladeCatalogError.invalid("Download Nemotron Diarization Quality in Settings")
       }
       speakerRegions = try await AudioAnalysis.diarize(
         directory: models.directory(for: model), file: file
@@ -818,7 +818,7 @@ enum MingDemoMode: String, CaseIterable {
           }
           try Task.checkCancellation()
           guard self.installed.contains(aligner.id) else {
-            throw ToolError.invalid(
+            throw GladeCatalogError.invalid(
               self.modelErrors[aligner.id] ?? "English word timings could not be downloaded")
           }
         }
@@ -880,7 +880,7 @@ enum MingDemoMode: String, CaseIterable {
         start: offset + word.startSeconds, end: offset + word.endSeconds)
     }
   }
-  func runASRBenchmark(model: ToolModel, file: URL, decoding: ParakeetDecodingMode = .tdt) {
+  func runASRBenchmark(model: GladeCatalogModel, file: URL, decoding: ParakeetDecodingMode = .tdt) {
     var options = ASROptions()
     options.decoding = decoding
     let configuration = options
@@ -915,7 +915,7 @@ enum MingDemoMode: String, CaseIterable {
     }
   }
   func runTTSBenchmark(
-    model: ToolModel, text: String, batches: [Int]? = nil, policies: [SynthesisMemory],
+    model: GladeCatalogModel, text: String, batches: [Int]? = nil, policies: [SynthesisMemory],
     modes: [BenchmarkSynthesisMode]
   ) {
     let options = benchmarkSynthesisOptions(for: model)
@@ -928,7 +928,7 @@ enum MingDemoMode: String, CaseIterable {
         receive: { [self] result in await self.saveBenchmark(result) })
     }
   }
-  func benchmarkSynthesisOptions(for model: ToolModel) -> SynthesisOptions {
+  func benchmarkSynthesisOptions(for model: GladeCatalogModel) -> SynthesisOptions {
     var options = synthesisOptions()
     options.mfaDirectory = nil
     guard model.id != ttsModelID else { return options }

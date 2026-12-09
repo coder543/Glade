@@ -25,13 +25,13 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
   options.wordTimings = .requested
   try options.validateStreamingFileOptions()
   options.wordTimings = .highQuality
-  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
+  #expect(throws: GladeCatalogError.self) { try options.validateStreamingFileOptions() }
   options.wordTimings = .requested
   options.vadDirectory = URL(filePath: "/unused/fake-vad")
-  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
+  #expect(throws: GladeCatalogError.self) { try options.validateStreamingFileOptions() }
   options.vadDirectory = nil
   options.encoderConcurrency = 4
-  #expect(throws: ToolError.self) { try options.validateStreamingFileOptions() }
+  #expect(throws: GladeCatalogError.self) { try options.validateStreamingFileOptions() }
 }
 @Test func synthesisInputRejectsUnsupportedOrAmbiguousControlsBeforeLoading() throws {
   var options = SynthesisOptions()
@@ -39,14 +39,14 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
   options.referenceEncoder = URL(filePath: "/unused/encoder")
   try options.validateInput(for: .moss)
   try options.validateInput(for: .mossNano)
-  #expect(throws: ToolError.self) { try options.validateInput(for: .kokoro) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .kokoro) }
   options.voice = "example-reader-a"
-  #expect(throws: ToolError.self) { try options.validateInput(for: .moss) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .moss) }
   options.voice = nil
   options.referenceAudio = nil
   options.referenceEncoder = nil
   options.phonemes = true
-  #expect(throws: ToolError.self) { try options.validateInput(for: .pocket) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .pocket) }
   try options.validateInput(for: .paradee)
 }
 @Test func nanoMetadataRoutesSynthesisAndPreparationWithoutOpeningWeights() throws {
@@ -57,13 +57,13 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
     to: directory.appending(path: "metadata.json"))
   #expect(try TTSRuntime.family(at: directory) == .mossNano)
   #expect(try ModelPreparation.family(at: directory) == .mossNano)
-  let model = ToolModel("nano", "Nano", "unused/nano", task: .tts, family: .mossNano)
+  let model = GladeCatalogModel("nano", "Nano", "unused/nano", task: .tts, family: .mossNano)
   #expect(model.includes("global.aimodel/main.mlirb"))
   #expect(model.includes("codec/codec-1-0.aimodel/main.mlirb"))
   #expect(!model.includes("voice-encoder/projections.safetensors"))
 }
 @Test func emptySynthesisDoesNotOpenAModel() async {
-  await #expect(throws: ToolError.self) {
+  await #expect(throws: GladeCatalogError.self) {
     try await TTSRuntime.synthesize(
       directory: URL(filePath: "/unused/model"), texts: [], receive: { _ in })
   }
@@ -103,15 +103,15 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
 }
 
 @Test func parserRejectsMissingRepeatedAndUnknownOptions() throws {
-  #expect(throws: ToolError.self) { try CommandArguments(["--model"], values: ["--model"]) }
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) { try CommandArguments(["--model"], values: ["--model"]) }
+  #expect(throws: GladeCatalogError.self) {
     try CommandArguments(["--model", "one", "--model", "two"], values: ["--model"])
   }
-  #expect(throws: ToolError.self) { try CommandArguments(["--typo"], values: []) }
+  #expect(throws: GladeCatalogError.self) { try CommandArguments(["--typo"], values: []) }
   let parsed = try CommandArguments(["--model", "bundle", "--", "-audio.wav"], values: ["--model"])
   #expect(parsed.positionals == ["-audio.wav"])
   #expect(try parsed.require("--model") == "bundle")
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) {
     try CommandArguments(["--batch", "0"], values: ["--batch"]).integer(
       "--batch", default: 1, range: 1...64)
   }
@@ -126,8 +126,8 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
     duration: \.seconds)
   #expect(result.seconds == 2)
   #expect(result.audio == 20)
-  #expect(throws: ToolError.self) { try BenchmarkSelection.median([Double.nan], duration: { $0 }) }
-  #expect(throws: ToolError.self) { try BenchmarkSelection.batches([1, 4], capacity: 2) }
+  #expect(throws: GladeCatalogError.self) { try BenchmarkSelection.median([Double.nan], duration: { $0 }) }
+  #expect(throws: GladeCatalogError.self) { try BenchmarkSelection.batches([1, 4], capacity: 2) }
 }
 
 @Test func curatedVoicesHaveMatchingEncodedResources() throws {
@@ -216,7 +216,7 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
         audio: audio, codes: codes, codec: directory, family: family)
       #expect(loaded.map(Int.init) == payload["codes"] as? [Int])
       let other = try #require(ExampleVoices.all.first { $0.id != voice.id }?.audioURL)
-      #expect(throws: ToolError.self) {
+      #expect(throws: GladeCatalogError.self) {
         try TTSRuntime.loadFrameCodes(audio: other, codes: codes, codec: directory, family: family)
       }
       for change: [String: Any] in [
@@ -227,12 +227,12 @@ func barkCatalogUsesSharedParakeetASRAndIncludesNativePackedWeights(id: String) 
         invalid.merge(change) { _, changed in changed }
         let path = directory.appending(path: "invalid.json")
         try JSONSerialization.data(withJSONObject: invalid).write(to: path)
-        #expect(throws: ToolError.self) {
+        #expect(throws: GladeCatalogError.self) {
           try TTSRuntime.loadFrameCodes(audio: audio, codes: path, codec: directory, family: family)
         }
       }
       let otherFamily: ModelFamily = family == .mossLocal ? .mossNano : .mossLocal
-      #expect(throws: ToolError.self) {
+      #expect(throws: GladeCatalogError.self) {
         try TTSRuntime.loadFrameCodes(
           audio: audio, codes: codes, codec: directory, family: otherFamily)
       }

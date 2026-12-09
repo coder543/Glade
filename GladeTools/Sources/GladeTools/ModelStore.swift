@@ -25,7 +25,7 @@ public actor GladeModelStore {
     self.root = root
     downloads = HuggingFaceModelAssetManager(applicationSupportDirectory: root)
   }
-  public nonisolated func directory(for model: ToolModel) -> URL { root.appending(path: model.id) }
+  public nonisolated func directory(for model: GladeCatalogModel) -> URL { root.appending(path: model.id) }
 
   public func recordingVADDirectory(for modelDirectory: URL) async throws -> URL {
     #if canImport(CoreAI)
@@ -44,8 +44,8 @@ public actor GladeModelStore {
         (try? model.validate(at: directory(for: model))) != nil ? model.id : nil
       })
   }
-  public func delete(_ model: ToolModel) throws {
-    guard !active.contains(model.id) else { throw ToolError.invalid("This model is downloading") }
+  public func delete(_ model: GladeCatalogModel) throws {
+    guard !active.contains(model.id) else { throw GladeCatalogError.invalid("This model is downloading") }
     let directory = directory(for: model)
     #if canImport(CoreAI)
       try STTModelCache.deleteEntries(in: directory)
@@ -54,7 +54,7 @@ public actor GladeModelStore {
       try FileManager.default.removeItem(at: directory)
     }
   }
-  public func checkUpdate(_ model: ToolModel) async throws -> Bool {
+  public func checkUpdate(_ model: GladeCatalogModel) async throws -> Bool {
     let snapshot = try await HuggingFaceSnapshot.resolve(
       repository: model.repository, prefix: model.prefix)
     let manifest = try await languageCatalog(model, snapshot: snapshot)
@@ -71,12 +71,12 @@ public actor GladeModelStore {
         }.map(\.path)))
     return result.isAvailable
   }
-  public func languageCatalog(_ model: ToolModel) async throws -> ModelLanguageDownloads? {
+  public func languageCatalog(_ model: GladeCatalogModel) async throws -> ModelLanguageDownloads? {
     let snapshot = try await HuggingFaceSnapshot.resolve(
       repository: model.repository, prefix: model.prefix)
     return try await languageCatalog(model, snapshot: snapshot)
   }
-  private func languageCatalog(_ model: ToolModel, snapshot: HuggingFaceSnapshot) async throws
+  private func languageCatalog(_ model: GladeCatalogModel, snapshot: HuggingFaceSnapshot) async throws
     -> ModelLanguageDownloads?
   {
     guard let file = snapshot.files.first(where: { $0.path == ModelLanguageDownloads.filename })
@@ -89,11 +89,11 @@ public actor GladeModelStore {
     let manifest = try ModelLanguageDownloads.read(at: catalog)
     let sizes = Dictionary(uniqueKeysWithValues: snapshot.files.map { ($0.path, $0.size) })
     guard manifest.fileSizes.allSatisfy({ sizes[$0.key] == $0.value }) else {
-      throw ToolError.invalid("Language metadata does not match this repository snapshot")
+      throw GladeCatalogError.invalid("Language metadata does not match this repository snapshot")
     }
     return manifest
   }
-  public func installedLanguages(_ model: ToolModel) async throws -> Set<String> {
+  public func installedLanguages(_ model: GladeCatalogModel) async throws -> Set<String> {
     let directory = directory(for: model)
     if FileManager.default.fileExists(
       atPath: directory.appending(path: ModelLanguageDownloads.filename).path)
@@ -125,7 +125,7 @@ public actor GladeModelStore {
   /// Add languages, or update the installed selection. An initial download
   /// without a selection uses the publisher's default language.
   public func download(
-    _ model: ToolModel, languages: Set<String>? = nil,
+    _ model: GladeCatalogModel, languages: Set<String>? = nil,
     progress: @escaping @MainActor @Sendable (TransferProgress) -> Void = { _ in }
   ) async throws {
     let sharesTransfer = model.family == .silero && languages == nil
@@ -135,7 +135,7 @@ public actor GladeModelStore {
       return
     }
     guard active.insert(model.id).inserted else {
-      throw ToolError.invalid("This model is already downloading")
+      throw GladeCatalogError.invalid("This model is already downloading")
     }
     defer { active.remove(model.id) }
     guard sharesTransfer else {
@@ -153,7 +153,7 @@ public actor GladeModelStore {
   }
 
   private func performDownload(
-    _ model: ToolModel, languages: Set<String>?,
+    _ model: GladeCatalogModel, languages: Set<String>?,
     progress: @escaping @MainActor @Sendable (TransferProgress) -> Void
   ) async throws {
     let snapshot = try await HuggingFaceSnapshot.resolve(
@@ -170,13 +170,13 @@ public actor GladeModelStore {
       selected = try manifest.files(for: languageSelection).union([ModelLanguageDownloads.filename])
     } else {
       guard languages == nil else {
-        throw ToolError.invalid("This model has no separate language downloads")
+        throw GladeCatalogError.invalid("This model has no separate language downloads")
       }
       selected = nil
     }
     let files = snapshot.files.filter { selected?.contains($0.path) ?? model.includes($0.path) }
     guard !files.isEmpty else {
-      throw ToolError.invalid("Hugging Face returned no files for this profile")
+      throw GladeCatalogError.invalid("Hugging Face returned no files for this profile")
     }
     let fm = FileManager.default
     let stage = root.appending(path: ".\(model.id)-\(UUID().uuidString).download")
@@ -234,8 +234,8 @@ public actor GladeModelStore {
   }
   /// Remove only this language's exclusive files. Shared resources and other
   /// models remain intact; dropping the last language removes this model.
-  public func removeLanguage(_ language: String, from model: ToolModel) async throws {
-    guard !active.contains(model.id) else { throw ToolError.invalid("This model is downloading") }
+  public func removeLanguage(_ language: String, from model: GladeCatalogModel) async throws {
+    guard !active.contains(model.id) else { throw GladeCatalogError.invalid("This model is downloading") }
     let directory = directory(for: model)
     let manifest: ModelLanguageDownloads
     if FileManager.default.fileExists(
@@ -245,12 +245,12 @@ public actor GladeModelStore {
     } else if let fetched = try await languageCatalog(model) {
       manifest = fetched
     } else {
-      throw ToolError.invalid("This model has no separate language downloads")
+      throw GladeCatalogError.invalid("This model has no separate language downloads")
     }
-    guard !active.contains(model.id) else { throw ToolError.invalid("This model is downloading") }
+    guard !active.contains(model.id) else { throw GladeCatalogError.invalid("This model is downloading") }
     let installed = manifest.installed(at: directory)
     guard installed.contains(language) else {
-      throw ToolError.invalid("This language is not installed")
+      throw GladeCatalogError.invalid("This language is not installed")
     }
     let remaining = installed.subtracting([language])
     if remaining.isEmpty {

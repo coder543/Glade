@@ -119,7 +119,7 @@ struct WorkStatus: View {
 struct ModelPicker: View {
   let title: String
   @Binding var selection: String
-  let choices: [ToolModel]
+  let choices: [GladeCatalogModel]
   let installed: Set<String>
   var body: some View {
     Picker(title, selection: $selection) {
@@ -194,7 +194,7 @@ struct TimingList: View {
 
 struct ModelTransfer: View {
   @Bindable var store: PlaygroundStore
-  let model: ToolModel
+  let model: GladeCatalogModel
   var body: some View {
     if let progress = store.transfers[model.id] {
       VStack(alignment: .leading, spacing: 7) {

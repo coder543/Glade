@@ -136,7 +136,7 @@ import MLX
     case "cache": try await cache(arguments, store: store)
     case "voice":
       guard arguments.positionals == ["encode"] else {
-        throw ToolError.invalid("Use 'voice encode'")
+        throw GladeCatalogError.invalid("Use 'voice encode'")
       }
       let directory = try await modelDirectory(arguments, store: store)
       let root = URL(filePath: try arguments.require("--output"))
@@ -159,7 +159,7 @@ import MLX
           encoderDirectory: encoder, codecDirectory: directory.appending(path: "codec")
         )
         .encode(reference, cacheDirectory: root)
-      default: throw ToolError.invalid("Choose a MOSS model for reference voice encoding")
+      default: throw GladeCatalogError.invalid("Choose a MOSS model for reference voice encoding")
       }
       diagnostic("Encoded voice saved to \(root.path)")
     case "phonemize":
@@ -169,19 +169,19 @@ import MLX
       switch family {
       case .kokoro: frontend = try KokoroModelBundle(directory: directory).frontendDirectory
       case .paradee: frontend = try ParadeeModelBundle(directory: directory).frontendDirectory
-      default: throw ToolError.invalid("Choose a Kokoro or Paradee model")
+      default: throw GladeCatalogError.invalid("Choose a Kokoro or Paradee model")
       }
       let language =
         try arguments.values["--language"].map { try MisakiLanguage(identifier: $0) }
         ?? .americanEnglish
       let g2p = try MisakiPhonemizer(directory: frontend, language: language)
       for text in try texts(arguments) { print(try g2p.phonemize(text).phonemes) }
-    default: throw ToolError.invalid("Unknown command: \(command)\n\(help)")
+    default: throw GladeCatalogError.invalid("Unknown command: \(command)\n\(help)")
     }
   }
   static func models(_ args: CommandArguments, store: GladeModelStore) async throws {
     guard let action = args.positionals.first else {
-      throw ToolError.invalid("Specify a models action")
+      throw GladeCatalogError.invalid("Specify a models action")
     }
     let installed = await store.installed()
     if action == "list" || action == "status" {
@@ -192,7 +192,7 @@ import MLX
       }
       return
     }
-    guard args.positionals.count == 2 else { throw ToolError.invalid("Specify one model ID") }
+    guard args.positionals.count == 2 else { throw GladeCatalogError.invalid("Specify one model ID") }
     if ["voices", "prepare", "info"].contains(action) {
       let directory = try await resolve(args.positionals[1], store: store)
       if action == "voices" {
@@ -230,7 +230,7 @@ import MLX
         diagnostic("\(model.name): \(Int(update.fraction*100))%")
       }
     case "update":
-      guard installed.contains(model.id) else { throw ToolError.invalid("Model is not installed") }
+      guard installed.contains(model.id) else { throw GladeCatalogError.invalid("Model is not installed") }
       if try await store.checkUpdate(model) {
         try await store.download(model)
       } else {
@@ -244,7 +244,7 @@ import MLX
       } else {
         try await store.delete(model)
       }
-    default: throw ToolError.invalid("Unknown models action")
+    default: throw GladeCatalogError.invalid("Unknown models action")
     }
   }
   static func resolve(_ value: String, store: GladeModelStore) async throws -> URL {
@@ -255,7 +255,7 @@ import MLX
     }
     let url = URL(filePath: value)
     guard FileManager.default.fileExists(atPath: url.path) else {
-      throw ToolError.invalid("Model bundle does not exist; use 'models download MODEL_ID'")
+      throw GladeCatalogError.invalid("Model bundle does not exist; use 'models download MODEL_ID'")
     }
     return url
   }
@@ -264,7 +264,7 @@ import MLX
   }
   static func inputFile(_ args: CommandArguments, skip: Int = 0) throws -> URL {
     guard args.positionals.count == skip + 1 else {
-      throw ToolError.invalid("Specify one input audio file")
+      throw GladeCatalogError.invalid("Specify one input audio file")
     }
     return URL(filePath: args.positionals[skip])
   }
@@ -275,14 +275,14 @@ import MLX
     value.language = args.values["--language"] ?? "en"
     if let raw = args.values["--transcription-style"] {
       guard let style = SpeechTranscriptionStyle(rawValue: raw) else {
-        throw ToolError.invalid("Transcription style must be verbatim or clean")
+        throw GladeCatalogError.invalid("Transcription style must be verbatim or clean")
       }
       value.transcriptionStyle = style
     }
     guard
       let timing = STTWordTimingPolicy(rawValue: args.values["--word-timings"] ?? "notRequested"),
       let mode = ParakeetDecodingMode(rawValue: args.values["--decoding"] ?? "tdt")
-    else { throw ToolError.invalid("Invalid ASR timing or decoding policy") }
+    else { throw GladeCatalogError.invalid("Invalid ASR timing or decoding policy") }
     value.wordTimings = timing
     value.decoding = mode
     if let compute = args.values["--compute"] {
@@ -291,12 +291,12 @@ import MLX
       } else if let policy = GraniteNARComputePolicy(rawValue: compute) {
         value.compute = policy
       } else {
-        throw ToolError.invalid("Invalid compute policy")
+        throw GladeCatalogError.invalid("Invalid compute policy")
       }
     }
     if let raw = args.values["--qwen-decoder"] {
       guard let placement = QwenASRDecoderPlacement(rawValue: raw) else {
-        throw ToolError.invalid("Qwen decoder placement must be ane or gpu")
+        throw GladeCatalogError.invalid("Qwen decoder placement must be ane or gpu")
       }
       value.qwenDecoder = placement
     }
@@ -308,7 +308,7 @@ import MLX
     }
     if let strategy = args.values["--coreml-strategy"] {
       guard ["default", "fastPrediction"].contains(strategy) else {
-        throw ToolError.invalid("Invalid Core ML strategy")
+        throw GladeCatalogError.invalid("Invalid Core ML strategy")
       }
       value.fastPrediction = strategy == "fastPrediction"
     }
@@ -316,12 +316,12 @@ import MLX
     case "automatic": value.scheduling = .automatic
     case "interleaved": value.scheduling = .interleaved
     case "two-pass": value.scheduling = .twoPass
-    default: throw ToolError.invalid("Invalid recording scheduling")
+    default: throw GladeCatalogError.invalid("Invalid recording scheduling")
     }
     switch args.values["--handoff"] ?? "memory" {
     case "memory": value.handoffStorage = .memory
     case "disk": value.handoffStorage = .disk
-    default: throw ToolError.invalid("Invalid handoff storage")
+    default: throw GladeCatalogError.invalid("Invalid handoff storage")
     }
     value.maximumChunkSeconds = try args.number("--chunk-seconds", default: 300, range: 0.1...1200)
     if let source = args.values["--aligner"] {
@@ -343,7 +343,7 @@ import MLX
     value.speed = Float(try args.number("--speed", default: 1, range: 0.25...4))
     guard let seed = UInt64(args.values["--seed"] ?? "42"),
       let memory = SynthesisMemory(rawValue: args.values["--memory"] ?? "phased")
-    else { throw ToolError.invalid("Invalid seed or memory policy") }
+    else { throw GladeCatalogError.invalid("Invalid seed or memory policy") }
     value.seed = seed
     value.memory = memory
     value.maximumKVCacheBytes =
@@ -357,11 +357,11 @@ import MLX
     if family == .mingTiny {
       try configureMingTiny(args, options: &value)
     } else if args.values["--ming-task"] != nil || args.values["--voice-references"] != nil {
-      throw ToolError.invalid("These task/reference options require Ming Tiny")
+      throw GladeCatalogError.invalid("These task/reference options require Ming Tiny")
     }
     if args.flags.contains("--zero-speaker") {
       guard args.values["--speaker-embedding"] == nil else {
-        throw ToolError.invalid("Choose zero speaker conditioning or a speaker embedding")
+        throw GladeCatalogError.invalid("Choose zero speaker conditioning or a speaker embedding")
       }
       value.mingSpeaker = .zero
     } else if let path = args.values["--speaker-embedding"] {
@@ -370,7 +370,7 @@ import MLX
     }
     value.phonemes = args.flags.contains("--phonemes")
     guard let device = SynthesisDevice(rawValue: args.values["--device"] ?? "automatic") else {
-      throw ToolError.invalid("Device must be automatic, cpu or gpu")
+      throw GladeCatalogError.invalid("Device must be automatic, cpu or gpu")
     }
     value.device = device
     if let source = args.values["--mfa"] {
@@ -397,19 +397,19 @@ import MLX
     case .instruction(let text): options.mingTinyTask = .instruction(text)
     }
     if let mode = args.values["--ming-task"] {
-      guard task == .speech else { throw ToolError.invalid("Choose one Ming Tiny control task") }
+      guard task == .speech else { throw GladeCatalogError.invalid("Choose one Ming Tiny control task") }
       switch mode {
       case "speech": options.mingTinyTask = .speech
       case "paralinguistic": options.mingTinyTask = .paralinguistic
       case "podcast": options.mingTinyTask = .podcast
-      default: throw ToolError.invalid("Unknown Ming Tiny task")
+      default: throw GladeCatalogError.invalid("Unknown Ming Tiny task")
       }
     }
     if let voice = options.voice,
       !ExampleVoices.forModel(.mingTiny).contains(where: { $0.id == voice })
     {
       guard options.mingTinyTask == .speech else {
-        throw ToolError.invalid("Choose a native voice or a Ming Tiny control task")
+        throw GladeCatalogError.invalid("Choose a native voice or a Ming Tiny control task")
       }
       options.mingTinyTask = .voice(voice)
       options.voice = nil
@@ -422,7 +422,7 @@ import MLX
       let source = URL(filePath: path)
       let references = try JSONDecoder().decode([Reference].self, from: Data(contentsOf: source))
       guard (2...32).contains(references.count), options.mingTinyTask == .podcast else {
-        throw ToolError.invalid(
+        throw GladeCatalogError.invalid(
           "Ordered voice references are for Podcast with two or more speakers")
       }
       options.mingTinyReferences = try references.map {
@@ -440,7 +440,7 @@ import MLX
         "happy": .happy, "sad": .sad, "angry": .angry, "fearful": .fearful,
         "disgusted": .disgusted, "surprised": .surprised, "neutral": .neutral,
       ]
-      guard let choice = choices[emotion] else { throw ToolError.invalid("Invalid Ming emotion") }
+      guard let choice = choices[emotion] else { throw GladeCatalogError.invalid("Invalid Ming emotion") }
       tasks.append(.emotion(choice))
     }
     if let dialect = args.values["--dialect"] {
@@ -448,7 +448,7 @@ import MLX
         let choice: MingTTSTask.Dialect = [
           "cantonese": .cantonese, "sichuanese": .sichuanese,
         ][dialect]
-      else { throw ToolError.invalid("Invalid Ming dialect") }
+      else { throw GladeCatalogError.invalid("Invalid Ming dialect") }
       tasks.append(.dialect(choice))
     }
     if let text = args.values["--voice-description"] { tasks.append(.voiceDesign(text)) }
@@ -457,24 +457,24 @@ import MLX
       var speed: MingTTSTask.Speed?
       if let name = args.values["--delivery-speed"] {
         speed = ["slow": .slow, "medium": .medium, "fast": .fast][name]
-        guard speed != nil else { throw ToolError.invalid("Invalid Ming delivery speed") }
+        guard speed != nil else { throw GladeCatalogError.invalid("Invalid Ming delivery speed") }
       }
       func level(_ option: String) throws -> MingTTSTask.Level? {
         guard let name = args.values[option] else { return nil }
         guard let value: MingTTSTask.Level = ["low": .low, "medium": .medium, "high": .high][name]
-        else { throw ToolError.invalid("Invalid Ming \(option) level") }
+        else { throw GladeCatalogError.invalid("Invalid Ming \(option) level") }
         return value
       }
       tasks.append(
         .attributes(speed: speed, pitch: try level("--pitch"), volume: try level("--volume")))
     }
-    guard tasks.count <= 1 else { throw ToolError.invalid("Choose one Ming control task") }
+    guard tasks.count <= 1 else { throw GladeCatalogError.invalid("Choose one Ming control task") }
     return tasks.first ?? .speech
   }
   static func texts(_ args: CommandArguments) throws -> [String] {
     let sources = ["--text", "--text-file", "--texts-json"].filter { args.values[$0] != nil }
     guard sources.count == 1 else {
-      throw ToolError.invalid("Supply exactly one of --text, --text-file or --texts-json")
+      throw GladeCatalogError.invalid("Supply exactly one of --text, --text-file or --texts-json")
     }
     if let path = args.values["--texts-json"] {
       return try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(filePath: path)))
@@ -491,7 +491,7 @@ import MLX
     let configuration = try await synthesisOptions(
       args, store: store, family: TTSRuntime.family(at: directory))
     guard args.values["--timings-output"] == nil || configuration.mfaDirectory != nil else {
-      throw ToolError.invalid("TTS word timing output requires --mfa")
+      throw GladeCatalogError.invalid("TTS word timing output requires --mfa")
     }
     let timings = try output(args, input: destination, key: "--timings-output", defaultOutput: nil)
     let streaming = args.flags.contains("--stream")
@@ -575,7 +575,7 @@ import MLX
     let reader = try STTAudioFileReader(url: file)
     let maximum = await alignment.maximumAudioSeconds
     guard reader.duration <= maximum else {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "Standalone alignment requires an audio window of at most \(maximum)s; ASR alignment automatically works per segment"
       )
     }
@@ -648,7 +648,7 @@ import MLX
   }
   static func benchmark(_ args: CommandArguments, store: GladeModelStore) async throws {
     guard let task = args.positionals.first else {
-      throw ToolError.invalid("Specify benchmark asr or tts")
+      throw GladeCatalogError.invalid("Specify benchmark asr or tts")
     }
     let directory = try await modelDirectory(args, store: store)
     let runs = try args.integer("--runs", default: 3, range: 1...20)
@@ -664,13 +664,13 @@ import MLX
       let policies = try (args.values["--policies"] ?? "overlapped,phased").split(separator: ",")
         .map {
           guard let value = SynthesisMemory(rawValue: String($0)) else {
-            throw ToolError.invalid("Unknown memory policy")
+            throw GladeCatalogError.invalid("Unknown memory policy")
           }
           return value
         }
       let modes = try (args.values["--modes"] ?? "complete,streaming").split(separator: ",").map {
         guard let mode = BenchmarkSynthesisMode(rawValue: String($0)) else {
-          throw ToolError.invalid("Unknown delivery mode")
+          throw GladeCatalogError.invalid("Unknown delivery mode")
         }
         return mode
       }
@@ -684,7 +684,7 @@ import MLX
         diagnostic(String(format: "%@ batch %d: %.2f×", result.mode, result.batchSize, result.rtfx))
       }
     } else {
-      throw ToolError.invalid("Specify benchmark asr or tts")
+      throw GladeCatalogError.invalid("Specify benchmark asr or tts")
     }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -693,7 +693,7 @@ import MLX
   }
   static func csvIntegers(_ text: String) throws -> [Int] {
     try text.split(separator: ",", omittingEmptySubsequences: false).map {
-      guard let n = Int($0), n > 0 else { throw ToolError.invalid("Invalid batch list") }
+      guard let n = Int($0), n > 0 else { throw GladeCatalogError.invalid("Invalid batch list") }
       return n
     }
   }
@@ -710,7 +710,7 @@ import MLX
         diagnostic(
           "Compiler placement reports cover successful loads in this process, not measured hardware utilization."
         )
-      default: throw ToolError.invalid("Use cache inspect or clear")
+      default: throw GladeCatalogError.invalid("Use cache inspect or clear")
       }
     #else
       throw STTError.unsupportedPlatform
@@ -725,7 +725,7 @@ import MLX
     guard let path = args.values[key] else { return defaultOutput }
     let url = URL(filePath: path)
     guard url.standardizedFileURL != input?.standardizedFileURL else {
-      throw ToolError.invalid("Output must differ from input")
+      throw GladeCatalogError.invalid("Output must differ from input")
     }
     let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL, 0o644)
     guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }

@@ -22,6 +22,39 @@ public struct STTWordTiming: Sendable, Codable, Equatable {
       text: text, startSeconds: startSeconds + offset, endSeconds: endSeconds + offset,
       isEstimated: isEstimated)
   }
+
+  /// Matches timed words to successive fragments of transcript text:
+  /// each fragment spans from the previous match (or the start) through
+  /// its word, so leading separators stay with the following word.
+  /// Returns nil unless every word is found in order with only
+  /// whitespace between matches and after the last word.
+  public static func fragments(
+    in text: String, words: [STTWordTiming]
+  ) -> [STTWordFragment]? {
+    guard !words.isEmpty else { return nil }
+    var cursor = text.startIndex
+    var result: [STTWordFragment] = []
+    for word in words {
+      guard let match = text.range(of: word.text, range: cursor..<text.endIndex),
+        text[cursor..<match.lowerBound].allSatisfy(\.isWhitespace)
+      else { return nil }
+      result.append(
+        STTWordFragment(
+          text: String(text[cursor..<match.upperBound]),
+          range: NSRange(cursor..<match.upperBound, in: text), timing: word))
+      cursor = match.upperBound
+    }
+    guard text[cursor...].allSatisfy(\.isWhitespace) else { return nil }
+    return result
+  }
+}
+
+/// One timed word's slice of transcript text, including its leading
+/// separator whitespace. See `STTWordTiming.fragments(in:words:)`.
+public struct STTWordFragment: Sendable, Equatable {
+  public let text: String
+  public let range: NSRange
+  public let timing: STTWordTiming
 }
 
 public struct STTTokenTiming: Sendable, Codable, Equatable {

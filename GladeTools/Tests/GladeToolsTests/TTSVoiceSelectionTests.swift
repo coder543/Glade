@@ -43,7 +43,7 @@ import Testing
   #expect(request.voice == nil)
   #expect(request.language == nil)
   options.language = "fr"
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) {
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   }
   options.language = "zh"
@@ -51,12 +51,12 @@ import Testing
   #expect(
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory).mingTinyTask == .voice("灵小柔"))
   options.mingTinyTask = .emotion(.happy)
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) {
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   }
   options.mingTinyTask = .speech
   options.voice = "unknown-preset"
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) {
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   }
   options.voice = "example-kokoro-heart"
@@ -72,7 +72,7 @@ import Testing
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory).mingTinyTask
       == options.mingTinyTask)
   options.mingTinyTask = .voice("unknown-preset")
-  #expect(throws: ToolError.self) {
+  #expect(throws: GladeCatalogError.self) {
     try TTSRuntime.tinyOptions(options, builtinVoices: inventory)
   }
 }
@@ -102,12 +102,12 @@ import Testing
     #expect(TTSRuntime.requests(["Hello."], options: options, family: .mingTiny)[0].voice == nil)
   }
   options.mingTinyTask = .voiceDesign("A warm voice.")
-  #expect(throws: ToolError.self) { try TTSRuntime.tinyReferences(options) }
+  #expect(throws: GladeCatalogError.self) { try TTSRuntime.tinyReferences(options) }
   options.voice = nil
   #expect(try TTSRuntime.tinyReferences(options).isEmpty)
-  #expect(throws: ToolError.self) { try options.validateInput(for: .pocket) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .pocket) }
   options.mingTinyTask = .podcast
-  #expect(throws: ToolError.self) { try TTSRuntime.tinyReferences(options) }
+  #expect(throws: GladeCatalogError.self) { try TTSRuntime.tinyReferences(options) }
   options.mingTinyTask = .instruction("Speak warmly.")
   #expect(try TTSRuntime.tinyReferences(options).isEmpty)
 }
@@ -163,27 +163,27 @@ import Testing
 @Test func mingReferenceInputsAndTaskConflictsFailBeforeOpeningAWeightFile() throws {
   var options = SynthesisOptions()
   options.referenceAudio = URL(filePath: "/unused/reference.wav")
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.referenceTranscript = " \n"
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.referenceTranscript = "The words in the recording."
   try options.validateInput(for: .mingTTS)
   options.referenceAudio = nil
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.referenceTranscript = nil
   options.voice = "US_Emma"
   options.mingTask = .emotion(.happy)
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.voice = "example-reader-a"
   try options.validateInput(for: .mingTTS)
   #expect(TTSRuntime.requests(["Hello."], options: options, family: .mingTTS)[0].voice == nil)
   options.voice = nil
   options.mingTask = .instruction(" ")
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.mingTask = .speech
   options.mingSpeaker = .zero
   try options.validateInput(for: .mingTTS)
-  #expect(throws: ToolError.self) { try options.validateInput(for: .pocket) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .pocket) }
 }
 
 @Test func newTTSProfilesSelectOnlyTheirOwnDistribution() throws {
@@ -211,11 +211,11 @@ import Testing
   options.voice = "US_James"
   try options.validateInput(for: .mingTTS)
   options.voice = "example-reader-a"
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.voice = nil
   options.referenceAudio = URL(filePath: "/unused/reference.wav")
   options.referenceTranscript = "The words in the recording."
-  #expect(throws: ToolError.self) { try options.validateInput(for: .mingTTS) }
+  #expect(throws: GladeCatalogError.self) { try options.validateInput(for: .mingTTS) }
   options.mingSpeaker = try .init(embedding: [Float](repeating: 0, count: 192))
   try options.validateInput(for: .mingTTS)
 }

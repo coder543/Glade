@@ -108,7 +108,7 @@ actor RawPCMReader {
       let allowed = await AVCaptureDevice.requestAccess(for: .audio)
     #endif
     guard allowed else {
-      throw ToolError.invalid("Enable microphone access for GladeDemo in System Settings")
+      throw GladeCatalogError.invalid("Enable microphone access for GladeDemo in System Settings")
     }
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let url = directory.appending(path: "capture-\(UUID().uuidString).pcm")
@@ -121,7 +121,7 @@ actor RawPCMReader {
     let input = engine.inputNode
     let format = input.outputFormat(forBus: 0)
     guard format.sampleRate > 0, format.channelCount > 0 else {
-      throw ToolError.invalid("No microphone input is available")
+      throw GladeCatalogError.invalid("No microphone input is available")
     }
     try input.installAudioTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
       spool.consume(AVAudioPCMBuffer(copying: buffer))
@@ -150,7 +150,7 @@ actor RawPCMReader {
     #endif
   }
   func export(to url: URL) async throws {
-    guard let rawURL else { throw ToolError.invalid("No recording is available") }
+    guard let rawURL else { throw GladeCatalogError.invalid("No recording is available") }
     let reader = try RawPCMReader(url: rawURL)
     let writer = try AudioOutput(url: url)
     do {
@@ -297,7 +297,7 @@ struct StreamPlaybackDrain {
     guard streamRate == audio.sampleRate,
       node!.outputFormat(forBus: 0).channelCount == audio.channels
     else {
-      throw ToolError.invalid("Streaming audio changed format")
+      throw GladeCatalogError.invalid("Streaming audio changed format")
     }
     let format = AVAudioFormat(
       standardFormatWithSampleRate: Double(audio.sampleRate),

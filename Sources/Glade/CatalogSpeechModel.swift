@@ -1,6 +1,6 @@
 import Foundation
 
-/// Options for `ToolModel.makeSpeechTranscriber(at:options:)`. Every
+/// Options for `GladeCatalogModel.makeSpeechTranscriber(at:options:)`. Every
 /// typed bundle factory accepts preparation progress; the catalog
 /// factory forwards it (and the other shared knobs) instead of dropping
 /// them. Family-specific options not expressed here remain available on
@@ -56,7 +56,7 @@ func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
   }
 }
 
-extension ToolModel {
+extension GladeCatalogModel {
   public func supports(_ locale: Locale) -> Bool {
     guard let code = locale.language.languageCode?.identifier else { return false }
     return languageCodes?.contains(["nb": "no", "fil": "tl", "cmn": "zh"][code] ?? code) == true
@@ -75,6 +75,7 @@ extension ToolModel {
     case "cohere": return "CohereTranscribeCoreAI"
     case "qwen-asr": return "QwenASRCoreAI"
     case "parakeet-ultra": return "ParakeetUltraCoreAI"
+    case "silero": return "SileroVADCoreAI"
     case "nemotron-en": return "NemotronCoreAI/nemotronEnglish"
     case "nemotron-multilingual": return "NemotronCoreAI/nemotronMultilingual"
     case "parakeet-v2-fast": return "ParakeetV2CoreAI/fast"
@@ -278,6 +279,64 @@ extension ToolModel {
         locale: locale, wordTimings: wordTimings, lowLatencyPreview: lowLatencyPreview)
     }
   #endif
+
+  /// Verifies every runtime file the bundle declares is present under
+  /// `directory`. Strict validation additionally requires regular,
+  /// non-symlink files with nonzero size.
+  public func validate(at directory: URL, strict: Bool = false) throws {
+    for file in try speechModelFiles(at: directory) {
+      let url = directory.appending(path: file)
+      if strict {
+        let value = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard value.isRegularFile == true, value.isSymbolicLink != true, (value.fileSize ?? 0) > 0
+        else { throw STTError.invalidBundle("Missing model file: \(file)") }
+      } else {
+        guard FileManager.default.fileExists(atPath: url.path)
+        else { throw STTError.invalidBundle("Missing model file: \(file)") }
+      }
+    }
+  }
+
+  public func isInstalled(at directory: URL) -> Bool {
+    (try? validate(at: directory)) != nil
+  }
+
+  /// Top-level runtime roots (model names) for update checks.
+  public func runtimeRoots(at directory: URL) throws -> Set<String> {
+    Set(try speechModelFiles(at: directory).map { String($0.split(separator: "/")[0]) })
+  }
+
+  /// Loads (and unloads) the runtime once so a later first use does not
+  /// pay specialization cost. Preparation progress from the bundle
+  /// factories is forwarded when supplied.
+  public func prepare(
+    at directory: URL,
+    progress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) async throws {
+    if task == .liveASR {
+      #if canImport(CoreAI)
+        let runtime = try makeLiveTranscriber(at: directory)
+        do {
+          try await runtime.prepare()
+          try await runtime.unload()
+        } catch {
+          try? await runtime.unload()
+          throw error
+        }
+      #else
+        throw STTError.unsupportedPlatform
+      #endif
+    } else {
+      let runtime = try makeSpeechTranscriber(at: directory, options: .init(preparationProgress: progress))
+      do {
+        try await runtime.prepare()
+        await runtime.unload()
+      } catch {
+        await runtime.unload()
+        throw error
+      }
+    }
+  }
 
   public func warnsOnMissingANE(assetName: String) -> Bool {
     family != .parakeet || !["decoder.aimodel", "decoder.aimodelc"].contains(assetName)

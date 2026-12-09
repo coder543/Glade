@@ -23,6 +23,41 @@ public struct STTTranscriptSegment: Sendable, Codable {
   }
   public var startSeconds: Double { Double(startSample) / 16_000 }
   public var endSeconds: Double { Double(startSample + Int64(sampleCount)) / 16_000 }
+  public var durationSeconds: Double { Double(sampleCount) / 16_000 }
+
+  /// Word timings validated against this segment's audio bounds:
+  /// finite, ordered, and within the segment. Nil when the recognizer
+  /// supplied none or they fail validation — callers should fall back to
+  /// segment bounds rather than manufacturing timings.
+  public var validatedWordTimings: [STTWordTiming]? {
+    guard let wordTimings, !wordTimings.isEmpty,
+      wordTimings.allSatisfy({
+        $0.startSeconds.isFinite && $0.endSeconds.isFinite && $0.startSeconds >= 0
+          && $0.endSeconds >= $0.startSeconds && $0.endSeconds <= durationSeconds
+      }),
+      zip(wordTimings, wordTimings.dropFirst()).allSatisfy({ $0.startSeconds <= $1.startSeconds })
+    else { return nil }
+    return wordTimings
+  }
+
+  /// Validated word timings shifted into recording-absolute seconds
+  /// (plus any caller offset, such as a note's time base).
+  public func absoluteWordTimings(offsetBy offset: Double = 0) -> [STTWordTiming]? {
+    validatedWordTimings?.map { $0.shifted(by: startSeconds + offset) }
+  }
+}
+
+/// Collects emitted segments in order — the storage half of the
+/// callback-based recording API, shared by clients that need the full
+/// transcript after the pass.
+public actor STTSegmentCollector {
+  public private(set) var segments: [STTTranscriptSegment] = []
+
+  public init() {}
+
+  public func append(_ segment: STTTranscriptSegment) {
+    segments.append(segment)
+  }
 }
 
 public enum STTRecordingScheduling: Sendable { case automatic, interleaved, twoPass }
@@ -131,6 +166,19 @@ public actor STTRecordingTranscriber {
       await onProgress(
         .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
     }
+  }
+
+  /// Convenience form of `transcribe(fileURL:onPrepared:onProgress:onSegment:)`
+  /// for callers that want the collected segments rather than a callback.
+  public func transcribe(
+    fileURL: URL,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+  ) async throws -> [STTTranscriptSegment] {
+    let collector = STTSegmentCollector()
+    try await transcribe(fileURL: fileURL, onProgress: onProgress) { segment in
+      await collector.append(segment)
+    }
+    return await collector.segments
   }
 
   private func recognize(

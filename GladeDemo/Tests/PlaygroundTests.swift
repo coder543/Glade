@@ -306,7 +306,7 @@ private actor DemoASRFake {
   }
   private func align(_ id: String) throws -> [STTWordTiming] {
     alignments.append(id)
-    if failMFA && id == "mfa" { throw ToolError.invalid("Fake alignment failure") }
+    if failMFA && id == "mfa" { throw GladeCatalogError.invalid("Fake alignment failure") }
     return [.init(text: "Hello", startSeconds: id == "mfa" ? 1.2 : 1.3, endSeconds: 1.6)]
   }
   func failFirstAligner() { failMFA = true }

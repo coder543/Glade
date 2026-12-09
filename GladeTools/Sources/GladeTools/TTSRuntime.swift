@@ -33,71 +33,71 @@ public struct SynthesisOptions: Sendable {
   func validateInput(for family: ModelFamily) throws {
     let hasReference = referenceAudio != nil || referenceCodes != nil || referenceEncoder != nil
     guard family.acceptsReferenceAudio || !hasReference else {
-      throw ToolError.invalid("This bundle does not expose reference voice conditioning")
+      throw GladeCatalogError.invalid("This bundle does not expose reference voice conditioning")
     }
     guard !phonemes || [.kokoro, .paradee].contains(family) else {
-      throw ToolError.invalid("This model accepts ordinary text, not phonemes")
+      throw GladeCatalogError.invalid("This model accepts ordinary text, not phonemes")
     }
     guard speed == 1 || [.kokoro, .paradee].contains(family) else {
-      throw ToolError.invalid("This model does not expose speed control")
+      throw GladeCatalogError.invalid("This model does not expose speed control")
     }
     guard voice == nil || referenceAudio == nil else {
-      throw ToolError.invalid("Choose a named voice or reference audio, not both")
+      throw GladeCatalogError.invalid("Choose a named voice or reference audio, not both")
     }
     guard referenceAudio != nil || (referenceCodes == nil && referenceEncoder == nil) else {
-      throw ToolError.invalid("Voice conditioning needs its reference audio")
+      throw GladeCatalogError.invalid("Voice conditioning needs its reference audio")
     }
     guard referenceCodes == nil || referenceEncoder == nil else {
-      throw ToolError.invalid("Choose cached voice conditioning or a voice encoder")
+      throw GladeCatalogError.invalid("Choose cached voice conditioning or a voice encoder")
     }
     guard
       family == .mingTTS
         || (mingTask == .speech && mingSpeaker == nil
           && (referenceTranscript == nil || family == .mingTiny))
     else {
-      throw ToolError.invalid("Reference transcripts and Ming task controls require a Ming bundle")
+      throw GladeCatalogError.invalid("Reference transcripts and Ming task controls require a Ming bundle")
     }
     guard family == .mingTiny || (mingTinyTask == .speech && mingTinyReferences.isEmpty) else {
-      throw ToolError.invalid("Ming Tiny task controls require a Ming Tiny bundle")
+      throw GladeCatalogError.invalid("Ming Tiny task controls require a Ming Tiny bundle")
     }
     if family == .mingTiny, !mingTinyReferences.isEmpty,
       voice != nil || referenceAudio != nil || referenceTranscript != nil
     {
-      throw ToolError.invalid("Choose ordered Ming Tiny references or a single selected voice")
+      throw GladeCatalogError.invalid("Choose ordered Ming Tiny references or a single selected voice")
     }
     if family == .mingTTS, mingTask != .speech, let voice,
       !ExampleVoices.forModel(.mingTTS).contains(where: { $0.id == voice })
     {
-      throw ToolError.invalid("Choose a Ming control task or a built-in voice")
+      throw GladeCatalogError.invalid("Choose a Ming control task or a built-in voice")
     }
     if family == .mingTTS, mingSpeaker == .zero,
       referenceAudio != nil
         || ExampleVoices.forModel(.mingTTS).contains(where: { $0.id == voice })
     {
-      throw ToolError.invalid("Ming zero-speaker conditioning cannot use an acoustic reference")
+      throw GladeCatalogError.invalid("Ming zero-speaker conditioning cannot use an acoustic reference")
     }
     if case .instruction(let text) = mingTask,
       text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     {
-      throw ToolError.invalid("Supply a Ming speaking instruction")
+      throw GladeCatalogError.invalid("Supply a Ming speaking instruction")
     }
     if case .voiceDesign(let text) = mingTask,
       text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     {
-      throw ToolError.invalid("Describe the Ming voice to generate")
+      throw GladeCatalogError.invalid("Describe the Ming voice to generate")
     }
     guard referenceTranscript == nil || referenceAudio != nil else {
-      throw ToolError.invalid("Supply reference audio together with its transcript")
+      throw GladeCatalogError.invalid("Supply reference audio together with its transcript")
     }
     if family == .mingTTS, referenceAudio != nil,
       referenceTranscript?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
     {
-      throw ToolError.invalid("Ming reference audio requires its transcript")
+      throw GladeCatalogError.invalid("Ming reference audio requires its transcript")
     }
     if [.pocket, .mingTTS, .mingTiny].contains(family),
       referenceCodes != nil || referenceEncoder != nil
     {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "This bundle includes its native voice encoder; supply reference audio directly")
     }
   }
@@ -122,7 +122,7 @@ public enum TTSRuntime {
     guard let value = raw?["model_family"] as? String, let family = ModelFamily(rawValue: value),
       [.kokoro, .paradee, .pocket, .mossNano, .mingTTS].contains(family)
     else {
-      throw ToolError.invalid("Unknown synthesis bundle")
+      throw GladeCatalogError.invalid("Unknown synthesis bundle")
     }
     return family
   }
@@ -201,7 +201,7 @@ public enum TTSRuntime {
     async throws -> any TTSSynthesizing
   {
     if let size = options.benchmarkBatchSize, !(1...64).contains(size) {
-      throw ToolError.invalid("Choose a batch size between 1 and 64")
+      throw GladeCatalogError.invalid("Choose a batch size between 1 and 64")
     }
     let family = try family(at: directory)
     try options.validateInput(for: family)
@@ -217,7 +217,7 @@ public enum TTSRuntime {
           language = try MisakiLanguage(identifier: identifier)
         } else {
           guard let value = bundle.voiceLanguages[options.voice ?? bundle.defaultVoice] else {
-            throw ToolError.invalid("Unknown Kokoro voice")
+            throw GladeCatalogError.invalid("Unknown Kokoro voice")
           }
           language = value
         }
@@ -226,13 +226,13 @@ public enum TTSRuntime {
           maximumBatchSize: options.benchmarkBatchSize)
       case .paradee:
         guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
-          throw ToolError.invalid("Paradee has one synthesis lane")
+          throw GladeCatalogError.invalid("Paradee has one synthesis lane")
         }
         let bundle = try ParadeeModelBundle(directory: directory)
         return try ParadeeSynthesizer(bundle: bundle, computePolicy: device)
       case .pocket:
         guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
-          throw ToolError.invalid("Pocket has one synthesis lane")
+          throw GladeCatalogError.invalid("Pocket has one synthesis lane")
         }
         return try PocketSynthesizer(
           bundle: PocketModelBundle(directory: directory), computePolicy: device,
@@ -255,7 +255,7 @@ public enum TTSRuntime {
         guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1,
           options.device != .cpu
         else {
-          throw ToolError.invalid(
+          throw GladeCatalogError.invalid(
             "Ming Tiny has one GPU synthesis lane; its audio networks can use ANE or GPU")
         }
         let bundle = try MingTinyModelBundle(directory: directory)
@@ -272,7 +272,7 @@ public enum TTSRuntime {
           executionPolicy: options.memory.execution)
       case .moss:
         guard options.device == .automatic else {
-          throw ToolError.invalid("MOSS uses its GPU language backend and ANE codec scheduling")
+          throw GladeCatalogError.invalid("MOSS uses its GPU language backend and ANE codec scheduling")
         }
         let codec = directory.appending(path: "codec")
         var voice: MOSSVoiceConditioning?
@@ -285,7 +285,7 @@ public enum TTSRuntime {
                 TTSVoiceReference(audioURL: reference.audio),
                 cacheDirectory: directory.appending(path: ".voice-cache"))
           } else {
-            throw ToolError.invalid(
+            throw GladeCatalogError.invalid(
               "Reference audio requires encoded voice data or a voice encoder")
           }
         }
@@ -303,7 +303,7 @@ public enum TTSRuntime {
           prefillChunkSize: options.prefillChunkSize)
       case .mossNano:
         guard options.benchmarkBatchSize == nil || options.benchmarkBatchSize == 1 else {
-          throw ToolError.invalid("Nano has one synthesis lane")
+          throw GladeCatalogError.invalid("Nano has one synthesis lane")
         }
         let codec = directory.appending(path: "codec")
         let codes = try await frameCodes(reference, codec: codec, family: family)
@@ -312,7 +312,7 @@ public enum TTSRuntime {
           computePolicy: options.device == .gpu ? .gpu : options.device == .cpu ? .cpu : nil)
       case .mossLocal:
         guard options.device != .cpu else {
-          throw ToolError.invalid("Local Transformer requires GPU generation")
+          throw GladeCatalogError.invalid("Local Transformer requires GPU generation")
         }
         let codec = directory.appending(path: "codec")
         let codes = try await frameCodes(reference, codec: codec, family: family)
@@ -324,7 +324,7 @@ public enum TTSRuntime {
           referenceCodes: codes,
           weightResidency: options.memory == .phased ? .releaseForCodec : .resident,
           codecComputePolicy: options.device == .gpu ? .gpu : nil)
-      default: throw ToolError.invalid("This model does not synthesize speech")
+      default: throw GladeCatalogError.invalid("This model does not synthesize speech")
       }
     #else
       throw STTError.unsupportedPlatform
@@ -356,7 +356,7 @@ public enum TTSRuntime {
       guard options.mingTinyTask == .speech, let language = builtinVoices[voice],
         options.referenceAudio == nil, options.mingTinyReferences.isEmpty
       else {
-        throw ToolError.invalid("Choose a known native voice or a reference-conditioned Tiny task")
+        throw GladeCatalogError.invalid("Choose a known native voice or a reference-conditioned Tiny task")
       }
       if let selected = options.language {
         let normalized = selected.lowercased().replacingOccurrences(of: "_", with: "-")
@@ -365,7 +365,7 @@ public enum TTSRuntime {
           normalized == language || normalized.hasPrefix(language + "-")
             || normalized == expectedName
         else {
-          throw ToolError.invalid("The selected native voice belongs to a different language")
+          throw GladeCatalogError.invalid("The selected native voice belongs to a different language")
         }
       }
       result.mingTinyTask = .voice(voice)
@@ -374,7 +374,7 @@ public enum TTSRuntime {
     }
     if case .voice(let id) = result.mingTinyTask {
       guard builtinVoices[id] != nil, result.language == nil else {
-        throw ToolError.invalid(
+        throw GladeCatalogError.invalid(
           "Choose a known Tiny built-in voice without a target-language prompt")
       }
     }
@@ -393,12 +393,12 @@ public enum TTSRuntime {
     case .voice, .voiceDesign: requiresReference = false
     case .instruction: requiresReference = options.voice != nil || options.referenceAudio != nil
     case .podcast:
-      throw ToolError.invalid("Podcast requires ordered reference recordings and transcripts")
+      throw GladeCatalogError.invalid("Podcast requires ordered reference recordings and transcripts")
     default: requiresReference = true
     }
     guard requiresReference else {
       guard options.voice == nil, options.referenceAudio == nil else {
-        throw ToolError.invalid("This Ming Tiny task does not accept a reference voice")
+        throw GladeCatalogError.invalid("This Ming Tiny task does not accept a reference voice")
       }
       return []
     }
@@ -412,7 +412,7 @@ public enum TTSRuntime {
     let id = options.voice ?? "example-reader-b"
     guard let sample = ExampleVoices.forModel(.mingTiny).first(where: { $0.id == id }),
       let audio = sample.audioURL
-    else { throw ToolError.invalid("Unknown or missing Ming Tiny example voice") }
+    else { throw GladeCatalogError.invalid("Unknown or missing Ming Tiny example voice") }
     return [
       MingTinyVoiceReference(
         audio: try TTSVoiceReference(audioURL: audio), transcript: sample.transcript)
@@ -424,13 +424,13 @@ public enum TTSRuntime {
     {
       guard let audio = voice.audioURL, let transcript = voice.transcript,
         !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      else { throw ToolError.invalid("The example voice audio or transcript is unavailable") }
+      else { throw GladeCatalogError.invalid("The example voice audio or transcript is unavailable") }
       return MingReferenceInput(audio: audio, transcript: transcript)
     }
     guard let audio = options.referenceAudio else { return nil }
     guard let transcript = options.referenceTranscript,
       !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    else { throw ToolError.invalid("Ming reference audio requires its transcript") }
+    else { throw GladeCatalogError.invalid("Ming reference audio requires its transcript") }
     return MingReferenceInput(audio: audio, transcript: transcript)
   }
   private static func referenceInput(for family: ModelFamily, options: SynthesisOptions) throws
@@ -439,10 +439,10 @@ public enum TTSRuntime {
     guard [.moss, .mossLocal, .mossNano].contains(family) else { return nil }
     if let id = options.voice {
       guard let example = ExampleVoices.forModel(family).first(where: { $0.id == id }) else {
-        throw ToolError.invalid("Unknown example voice for this model")
+        throw GladeCatalogError.invalid("Unknown example voice for this model")
       }
       guard let audio = example.audioURL, let codes = example.codesURL(for: family) else {
-        throw ToolError.invalid("The example voice resources are unavailable")
+        throw GladeCatalogError.invalid("The example voice resources are unavailable")
       }
       return ReferenceInput(audio: audio, codes: codes, encoder: nil)
     }
@@ -459,7 +459,7 @@ public enum TTSRuntime {
       return try loadFrameCodes(audio: input.audio, codes: codes, codec: codec, family: family)
     }
     guard let encoder = input.encoder else {
-      throw ToolError.invalid("Reference audio requires its voice encoder or encoded reference")
+      throw GladeCatalogError.invalid("Reference audio requires its voice encoder or encoded reference")
     }
     switch family {
     case .mossNano:
@@ -468,7 +468,7 @@ public enum TTSRuntime {
     case .mossLocal:
       return try await MOSSLocalVoiceEncoder(encoderDirectory: encoder, codecDirectory: codec)
         .encode(reference)
-    default: throw ToolError.invalid("Unsupported reference codec")
+    default: throw GladeCatalogError.invalid("Unsupported reference codec")
     }
   }
   static func loadFrameCodes(audio: URL, codes: URL, codec: URL, family: ModelFamily) throws
@@ -481,7 +481,7 @@ public enum TTSRuntime {
     switch family {
     case .mossNano: (schema, books, maximumFrames, maximumSeconds) = (3, 16, 250, 20)
     case .mossLocal: (schema, books, maximumFrames, maximumSeconds) = (2, 12, 7500, 600)
-    default: throw ToolError.invalid("Unsupported reference codec")
+    default: throw GladeCatalogError.invalid("Unsupported reference codec")
     }
     let stored = try JSONDecoder().decode(EncodedVoice.self, from: Data(contentsOf: codes))
     let reference = try TTSVoiceReference(audioURL: audio)
@@ -495,7 +495,7 @@ public enum TTSRuntime {
       stored.codes.allSatisfy({ (0..<1024).contains($0) }), stored.audioSeconds.isFinite,
       (0.08...maximumSeconds).contains(stored.audioSeconds),
       stored.audioFingerprint == (try reference.audioFingerprint())
-    else { throw ToolError.invalid("Encoded reference does not match its audio or codec") }
+    else { throw GladeCatalogError.invalid("Encoded reference does not match its audio or codec") }
     return stored.codes
   }
   private static func loadVoice(audio: URL, codes: URL, codec: URL) throws -> MOSSVoiceConditioning
@@ -507,7 +507,7 @@ public enum TTSRuntime {
         with: Data(contentsOf: codec.appending(path: "metadata.json"))) as? [String: Any]
     guard cached.schemaVersion == 1, cached.audioFingerprint == (try reference.audioFingerprint()),
       cached.codecRevision == metadata?["revision"] as? String
-    else { throw ToolError.invalid("The encoded example voice does not match this codec or audio") }
+    else { throw GladeCatalogError.invalid("The encoded example voice does not match this codec or audio") }
     return try MOSSVoiceConditioning(
       voice: reference, audioCodes: cached.codes, codecRevision: cached.codecRevision,
       audioSeconds: cached.audioSeconds)
@@ -535,7 +535,7 @@ public enum TTSRuntime {
   ) async throws -> TTSRunMetrics {
     guard !texts.isEmpty,
       texts.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
-    else { throw ToolError.invalid("Supply nonempty synthesis text") }
+    else { throw GladeCatalogError.invalid("Supply nonempty synthesis text") }
     await progress("Loading synthesis model")
     let preparationStart = ProcessInfo.processInfo.systemUptime
     let family = try family(at: directory)
@@ -551,7 +551,7 @@ public enum TTSRuntime {
       let metrics: TTSRunMetrics
       if streaming {
         guard let buffer else {
-          throw ToolError.invalid("Streaming synthesis needs a playback buffer")
+          throw GladeCatalogError.invalid("Streaming synthesis needs a playback buffer")
         }
         metrics = try await session.online(
           requests(texts, options: options, family: family), buffer: buffer,

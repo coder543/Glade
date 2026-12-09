@@ -11,7 +11,7 @@ public actor AudioOutput {
   private var samples = 0
   public init(url: URL) throws {
     guard !FileManager.default.fileExists(atPath: url.path) else {
-      throw ToolError.invalid("Output file already exists: \(url.lastPathComponent)")
+      throw GladeCatalogError.invalid("Output file already exists: \(url.lastPathComponent)")
     }
     self.url = url
   }
@@ -21,7 +21,7 @@ public actor AudioOutput {
       audio.pcm.count.isMultiple(of: audio.channels), audio.pcm.allSatisfy(\.isFinite),
       rate == nil || rate == audio.sampleRate, channels == nil || channels == audio.channels
     else {
-      throw ToolError.invalid("Invalid or changing output audio format")
+      throw GladeCatalogError.invalid("Invalid or changing output audio format")
     }
     let format = AVAudioFormat(
       standardFormatWithSampleRate: Double(audio.sampleRate),
@@ -61,11 +61,11 @@ public actor AudioOutput {
 public enum ToolText {
   public static func load(_ url: URL, maximumBytes: Int = 16 * 1024 * 1024) throws -> String {
     let count = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-    guard count <= maximumBytes else { throw ToolError.invalid("The text file is too large") }
+    guard count <= maximumBytes else { throw GladeCatalogError.invalid("The text file is too large") }
     let data = try Data(contentsOf: url)
     guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16),
       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    else { throw ToolError.invalid("Choose a nonempty UTF-8 or UTF-16 text file") }
+    else { throw GladeCatalogError.invalid("Choose a nonempty UTF-8 or UTF-16 text file") }
     return text.replacingOccurrences(of: "\r\n", with: "\n")
   }
 }

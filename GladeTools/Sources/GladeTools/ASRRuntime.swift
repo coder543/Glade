@@ -24,19 +24,19 @@ public struct ASROptions: Sendable {
 
   func validateStreamingFileOptions() throws {
     guard wordTimings != .highQuality, alignerDirectory == nil else {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "Nemotron file replay provides native word timings; use standalone alignment for a separate forced-alignment pass"
       )
     }
     guard vadDirectory == nil else {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "Nemotron replay uses its streaming chunk policy, without VAD boundary planning")
     }
     guard !cpuOnly, compute == .ane, qwenDecoder == .ane, decoding == .tdt,
       encoderConcurrency == nil,
       coreMLConcurrency == nil, scheduling == .automatic, handoffStorage == .memory
     else {
-      throw ToolError.invalid("These scheduling controls do not apply to Nemotron file replay")
+      throw GladeCatalogError.invalid("These scheduling controls do not apply to Nemotron file replay")
     }
   }
 }
@@ -85,31 +85,31 @@ public enum ASRRuntime {
       "parakeet-tdt-coreml-v1",
     ]
     if options.transcriptionStyle != nil && format != "cohere-transcribe-coreai-v2" {
-      throw ToolError.invalid(
+      throw GladeCatalogError.invalid(
         "Runtime transcription style selection requires a Cohere Transcribe 2 bundle")
     }
     if options.cpuOnly && !format.hasSuffix("coreml-v1") {
-      throw ToolError.invalid("CPU-only scheduling is available here for Core ML bundles")
+      throw GladeCatalogError.invalid("CPU-only scheduling is available here for Core ML bundles")
     }
     if options.compute != .ane && fixedFormats.contains(format) {
-      throw ToolError.invalid("Hybrid scheduling requires a tiled STT bundle")
+      throw GladeCatalogError.invalid("Hybrid scheduling requires a tiled STT bundle")
     }
     if options.qwenDecoder != .ane && format != "qwen3-asr-coreai-v1" {
-      throw ToolError.invalid("Qwen decoder placement requires a Qwen3-ASR bundle")
+      throw GladeCatalogError.invalid("Qwen decoder placement requires a Qwen3-ASR bundle")
     }
     if options.decoding == .ctc
       && !["parakeet-hybrid-coreai-v1", "parakeet-hybrid-coreml-v1"].contains(format)
     {
-      throw ToolError.invalid("CTC decoding requires a hybrid TDT/CTC bundle")
+      throw GladeCatalogError.invalid("CTC decoding requires a hybrid TDT/CTC bundle")
     }
     if options.encoderConcurrency != nil
       && !["granite-turboctc-coreai-v1", "parakeet-tdt-coreai-v1", "parakeet-hybrid-coreai-v1"]
         .contains(format)
     {
-      throw ToolError.invalid("This bundle does not expose encoder concurrency")
+      throw GladeCatalogError.invalid("This bundle does not expose encoder concurrency")
     }
     if options.coreMLConcurrency != nil && !format.hasSuffix("coreml-v1") {
-      throw ToolError.invalid("Core ML concurrency requires a Core ML bundle")
+      throw GladeCatalogError.invalid("Core ML concurrency requires a Core ML bundle")
     }
     switch metadata?["format"] as? String {
     case "granite-turboctc-coreai-v1":

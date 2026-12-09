@@ -35,6 +35,60 @@ struct CatalogFactoryTests {
     }
   }
 
+  @Test func segmentWordTimingsValidateAndShift() {
+    let segment = STTTranscriptSegment(
+      text: "hello world", startSample: 16_000, sampleCount: 32_000,
+      wordTimings: [
+        .init(text: "hello", startSeconds: 0, endSeconds: 0.5),
+        .init(text: "world", startSeconds: 0.5, endSeconds: 1.25),
+      ])
+    #expect(segment.durationSeconds == 2)
+    #expect(segment.validatedWordTimings?.count == 2)
+    let absolute = segment.absoluteWordTimings(offsetBy: 10)
+    #expect(absolute?.map(\.startSeconds) == [11, 11.5])
+    #expect(absolute?.map(\.endSeconds) == [11.5, 12.25])
+
+    let outOfBounds = STTTranscriptSegment(
+      text: "late", startSample: 0, sampleCount: 16_000,
+      wordTimings: [.init(text: "late", startSeconds: 0.5, endSeconds: 1.5)])
+    #expect(outOfBounds.validatedWordTimings == nil)
+
+    let unordered = STTTranscriptSegment(
+      text: "b a", startSample: 0, sampleCount: 32_000,
+      wordTimings: [
+        .init(text: "b", startSeconds: 1, endSeconds: 1.5),
+        .init(text: "a", startSeconds: 0.5, endSeconds: 1),
+      ])
+    #expect(unordered.validatedWordTimings == nil)
+
+    let untimed = STTTranscriptSegment(text: "plain", startSample: 0, sampleCount: 16_000)
+    #expect(untimed.validatedWordTimings == nil)
+    #expect(untimed.absoluteWordTimings() == nil)
+  }
+
+  @Test func wordFragmentsMatchSequentiallyWithWhitespaceGaps() {
+    let words = [
+      STTWordTiming(text: "hello", startSeconds: 0, endSeconds: 0.5),
+      STTWordTiming(text: "world", startSeconds: 0.5, endSeconds: 1),
+    ]
+    let fragments = STTWordTiming.fragments(in: " hello world ", words: words)
+    #expect(fragments?.map(\.text) == [" hello", " world"])
+    #expect(fragments?.map(\.timing) == words)
+    #expect(STTWordTiming.fragments(in: "hello brave world", words: words) == nil)
+    #expect(STTWordTiming.fragments(in: "hello world!", words: words) == nil)
+    #expect(STTWordTiming.fragments(in: "hello world", words: []) == nil)
+  }
+
+  @Test func speechModelStoreUsesStorageDirectories() throws {
+    let store = SpeechModelStore(root: URL(fileURLWithPath: "/tmp/store-root"))
+    let silero = try GladeModelCatalog.model("silero")
+    #expect(store.directory(for: silero).path == "/tmp/store-root/SileroVADCoreAI")
+    let nemotron = try GladeModelCatalog.model("nemotron-en")
+    #expect(store.directory(for: nemotron).path.hasSuffix("NemotronCoreAI/nemotronEnglish"))
+    #expect(!store.isInstalled(silero))
+    #expect(throws: STTError.self) { try silero.validate(at: store.directory(for: silero)) }
+  }
+
   @Test func liveLanguageHintResolvesExactRegionalAndLanguageMatches() {
     let supported = ["en", "es", "sw-KE"]
     #expect(liveLanguageHint(for: Locale(identifier: "es_ES"), supported: supported) == "es")
