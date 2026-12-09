@@ -1,7 +1,9 @@
 @preconcurrency import AVFoundation
 import Foundation
-import Speech
 import Synchronization
+
+#if canImport(Speech)
+  import Speech
 
 /// How long the system keeps the speech model resident while the
 /// analyzer is alive. Mirrors `SpeechAnalyzer.Options.ModelRetention`.
@@ -546,3 +548,4 @@ public actor AppleSpeechTranscriber: STTTranscribing {
       language: language, timed: timed, retention: retention, assetPolicy: assetPolicy)
   }
 }
+#endif
