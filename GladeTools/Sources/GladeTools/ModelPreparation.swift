@@ -34,7 +34,7 @@ public enum ModelPreparation {
     case "qwen3-forced-aligner-coreai-v1": return .qwenAligner
     case "nemotron3-diarization-coreai-v1": return .diarizer
     default:
-      _ = try GraniteModelBundle(directory: directory)
+      _ = try STTModelBundle(directory: directory)
       return .granite
     }
   }
@@ -70,7 +70,7 @@ public enum ModelPreparation {
           throw error
         }
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     case .qwenAligner:
       #if canImport(CoreAI)
@@ -83,7 +83,7 @@ public enum ModelPreparation {
           throw error
         }
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     case .diarizer:
       #if canImport(CoreAI)
@@ -97,7 +97,7 @@ public enum ModelPreparation {
           throw error
         }
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     case .silero:
       #if canImport(CoreAI)
@@ -110,7 +110,7 @@ public enum ModelPreparation {
           throw error
         }
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     default:
       var options = ASROptions()

@@ -81,13 +81,13 @@ import os
       let model = try await AIModel(contentsOf: asset, options: options)
       let name = manifest.function ?? "main"
       guard let fn = try model.loadFunction(named: name) else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
       return fn
     }
     let fn: InferenceFunction
     var rebuiltCache = false
-    do { fn = try await load() } catch let error as GraniteError { throw error } catch {
+    do { fn = try await load() } catch let error as STTError { throw error } catch {
       try Task.checkCancellation()
       print("Rebuild public cache after load error:", error.localizedDescription)
       try AIModelCache.default.deleteEntry(for: asset, options: options)
@@ -109,7 +109,7 @@ import os
       let predictionSeconds = ProcessInfo.processInfo.systemUptime - start
       let name = manifest.output_name ?? "output"
       guard let output = result.remove(name)?.ndArray else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
       let actual = values(output)
       let completedSeconds = ProcessInfo.processInfo.systemUptime - start
@@ -122,7 +122,7 @@ import os
           }
         } ?? false
       if !alreadyVerified {
-        guard actual.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        guard actual.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         var error = 0.0
         var norm = 0.0
         let width = manifest.output_shape[3]
@@ -131,10 +131,10 @@ import os
           error += e * e
           norm += Double(expected[i]) * Double(expected[i])
         }
-        guard norm > 0 else { throw GraniteError.invalidBundle("zero calibration reference") }
+        guard norm > 0 else { throw STTError.invalidBundle("zero calibration reference") }
         let relative = sqrt(error / norm)
         guard relative < 0.1 else {
-          throw GraniteError.invalidBundle("calibration relative RMS error \(relative)")
+          throw STTError.invalidBundle("calibration relative RMS error \(relative)")
         }
         worstError = max(worstError, relative)
         verified = actual

@@ -49,13 +49,13 @@ import Foundation
       contentsOf: URL(fileURLWithPath: manifest.asset),
       options: SpecializationOptions(preferredComputeUnitKind: .neuralEngine))
     guard let function = try model.loadFunction(named: manifest.function ?? "main") else {
-      throw GraniteError.missingOutput("function")
+      throw STTError.missingOutput("function")
     }
     let prepare = ProcessInfo.processInfo.systemUptime - start
     print("Prepared", prepare)
     var result = try await function.run(inputs: inputs)
     guard let output = result.remove(manifest.output_name ?? "output")?.ndArray else {
-      throw GraniteError.missingOutput("output")
+      throw STTError.missingOutput("output")
     }
     let actual = output.view(as: Float16.self).withUnsafePointer { p, shape, strides in
       precondition((0..<shape.count).map { shape[$0] } == manifest.output_shape)
@@ -74,7 +74,7 @@ import Foundation
       return values
     }
     try actual.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: args[2] + ".f32")) }
-    guard actual.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard actual.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let height = manifest.output_shape[2]
     let width = manifest.output_shape[3]
     var errors = Array(repeating: 0.0, count: height)

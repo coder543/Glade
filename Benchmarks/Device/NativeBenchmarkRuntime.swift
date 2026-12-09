@@ -4,7 +4,7 @@ import TranscribeCpp
 
 /// Benchmark-only adapter for Lexeme's exact packaged transcribe.cpp build.
 /// Both engines receive the same recording chunker, samples and callbacks.
-actor NativeBenchmarkRuntime: GraniteTranscribing {
+actor NativeBenchmarkRuntime: STTTranscribing {
   private let url: URL
   private var session: TranscribeCpp.Session?
   var maximumAudioSeconds: Double { 60 }
@@ -17,11 +17,11 @@ actor NativeBenchmarkRuntime: GraniteTranscribing {
     session = try model.session(.init(nThreads: 4))
   }
   func unload() { session = nil }
-  func transcribe(pcm: [Float]) throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) throws -> STTTranscript {
     try Task.checkCancellation()
     try prepare()
     let result = try session!.run(pcm)
-    return GraniteTranscript(
+    return STTTranscript(
       text: result.text, tokenIDs: result.tokens.map { Int($0.id) },
       audioSeconds: Double(pcm.count) / 16000)
   }

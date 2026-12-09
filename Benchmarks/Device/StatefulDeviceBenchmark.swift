@@ -16,22 +16,22 @@ extension DeviceBenchmark {
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
     guard !DeviceBenchmark.arguments.contains("--two-pass"), option("--vad") == nil else {
-      throw GraniteError.invalidBundle("stateful models use their published streaming policy")
+      throw STTError.invalidBundle("stateful models use their published streaming policy")
     }
     guard option("--coreml-concurrency") == nil, option("--coreml-hybrid") == nil else {
-      throw GraniteError.invalidBundle("stateful models preserve their serial streaming cadence")
+      throw STTError.invalidBundle("stateful models preserve their serial streaming cadence")
     }
     let isCoreMLDiarization = metadata["format"] as? String == "nemotron3-diarization-coreml-v1"
     let isCoreMLASR = metadata["format"] as? String == "nemotron-rnnt-streaming-coreml-v1"
     let isCoreML = isCoreMLDiarization || isCoreMLASR
     let cpuOnly = DeviceBenchmark.arguments.contains("--cpu-only")
     guard !cpuOnly || isCoreML else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--cpu-only requires an experimental Core ML stateful bundle")
     }
     let stages = Mutex<[String: [Double]]>([:])
-    let preparationEvents = Mutex<[GranitePreparationProgress]>([])
-    let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
+    let preparationEvents = Mutex<[STTPreparationProgress]>([])
+    let preparationProgress: @Sendable (STTPreparationProgress) async -> Void = { event in
       if event.phase != .starting { preparationEvents.withLock { $0.append(event) } }
       let label =
         event.phase == .starting
@@ -58,10 +58,10 @@ extension DeviceBenchmark {
     let dual: NemotronDualPreviewTranscriber?
     let useDual = DeviceBenchmark.arguments.contains("--dual-preview")
     guard !isDiarization || !useDual else {
-      throw GraniteError.invalidBundle("--dual-preview requires Nemotron streaming ASR")
+      throw STTError.invalidBundle("--dual-preview requires Nemotron streaming ASR")
     }
     guard !isCoreMLASR || !useDual else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Core ML English ASR currently uses the 1.12-second quality tier")
     }
     let backend =
@@ -140,7 +140,7 @@ extension DeviceBenchmark {
     var reloadSeconds: [Double] = []
     if DeviceBenchmark.arguments.contains("--prepare-reload") {
       guard coreMLDiarizer != nil || coreMLASR != nil else {
-        throw GraniteError.invalidBundle("--prepare-reload requires a Core ML streaming bundle")
+        throw STTError.invalidBundle("--prepare-reload requires a Core ML streaming bundle")
       }
       if let coreMLDiarizer { try await coreMLDiarizer.unload() }
       if let coreMLASR { try await coreMLASR.unload() }
@@ -201,7 +201,7 @@ extension DeviceBenchmark {
       func consume(_ updates: [NemotronDiarizationUpdate]) throws {
         for update in updates {
           guard update.startFrame == probabilities.count / 8 else {
-            throw GraniteError.invalidBundle("noncontiguous diarization")
+            throw STTError.invalidBundle("noncontiguous diarization")
           }
           probabilities.append(contentsOf: update.probabilities)
         }
@@ -245,11 +245,11 @@ extension DeviceBenchmark {
       ]
       if let final {
         guard final.samplesReceived == samples else {
-          throw GraniteError.invalidBundle("streaming samples omitted")
+          throw STTError.invalidBundle("streaming samples omitted")
         }
         if phase != "Warmup" {
           guard expectedTokens == nil || expectedTokens == final.tokenIDs else {
-            throw GraniteError.invalidBundle("unstable streaming tokens")
+            throw STTError.invalidBundle("unstable streaming tokens")
           }
           expectedTokens = final.tokenIDs
         }
@@ -265,14 +265,14 @@ extension DeviceBenchmark {
         let firstSamples = ((newFrames + right) * 8 - 1) * 160 + 200
         let frames = samples < firstSamples ? samples / 160 : max(0, (samples - 256) / 160 + 1)
         guard probabilities.count == frames * 8, probabilities.allSatisfy(\.isFinite) else {
-          throw GraniteError.invalidBundle("incomplete or nonfinite speaker probabilities")
+          throw STTError.invalidBundle("incomplete or nonfinite speaker probabilities")
         }
         let hash = probabilities.withUnsafeBytes {
           SHA256.hash(data: Data($0)).map { String(format: "%02x", $0) }.joined()
         }
         if phase != "Warmup" {
           guard expectedProbabilityHash == nil || expectedProbabilityHash == hash else {
-            throw GraniteError.invalidBundle("unstable diarization")
+            throw STTError.invalidBundle("unstable diarization")
           }
           expectedProbabilityHash = hash
           try probabilities.withUnsafeBytes {

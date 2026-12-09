@@ -23,3 +23,6 @@ GladeCLI/.build/
 GladeCLI/.swiftpm/
 xcuserdata/
 *.xcuserstate
+
+build/
+Benchmarks/Device/build/

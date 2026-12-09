@@ -697,7 +697,7 @@ enum MingDemoMode: String, CaseIterable {
               throw error
             }
           #else
-            throw GraniteError.unsupportedPlatform
+            throw STTError.unsupportedPlatform
           #endif
         } else {
           self.progress("Recording")

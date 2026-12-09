@@ -52,7 +52,7 @@ func footprint() -> UInt64 {
     }
     guard let audioPath = option("--audio") else {
       print(
-        "Usage: granite-coreai-bench --model BUNDLE --audio MONO_16K_WAV [--runs 3] [--output result.json] [--features-output features.f32]"
+        "Usage: stt-coreai-bench --model BUNDLE --audio MONO_16K_WAV [--runs 3] [--output result.json] [--features-output features.f32]"
       )
       return
     }

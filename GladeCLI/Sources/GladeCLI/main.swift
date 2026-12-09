@@ -27,7 +27,7 @@ import MLX
     glade phonemize --model KOKORO_OR_PARADEE_BUNDLE (--text TEXT | --text-file FILE)
 
     ASR: --language en|auto, --transcription-style verbatim|clean (Cohere 2), --decoding tdt|ctc, --chunk-seconds N,
-         --compute ane|hybrid|hybrid-attention (Granite) or cpu (Core ML),
+         --compute ane|hybrid|hybrid-attention (STT) or cpu (Core ML),
          --qwen-decoder ane|gpu, --encoder-concurrency N,
          --coreml-concurrency N, --coreml-strategy default|fastPrediction,
          --scheduling automatic|interleaved|two-pass, --handoff memory|disk,
@@ -288,7 +288,7 @@ import MLX
     if let compute = args.values["--compute"] {
       if compute == "cpu" {
         value.cpuOnly = true
-      } else if let policy = GraniteComputePolicy(rawValue: compute) {
+      } else if let policy = STTComputePolicy(rawValue: compute) {
         value.compute = policy
       } else {
         throw ToolError.invalid("Invalid compute policy")
@@ -553,7 +553,7 @@ import MLX
         throw error
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   static func align(_ args: CommandArguments, store: GladeModelStore) async throws {
@@ -569,7 +569,7 @@ import MLX
       #if canImport(CoreAI)
         alignment = try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     }
     let reader = try STTAudioFileReader(url: file)
@@ -634,7 +634,7 @@ import MLX
         }
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   static func writeProbabilities(_ values: [SpeechProbability], to output: FileHandle) throws {
@@ -713,7 +713,7 @@ import MLX
       default: throw ToolError.invalid("Use cache inspect or clear")
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   static func output(_ args: CommandArguments, input: URL? = nil) throws -> FileHandle {

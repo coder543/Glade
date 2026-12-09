@@ -6,10 +6,10 @@ import Foundation
 import Synchronization
 import os
 
-// Experimental whole-recording runtime. Compile with the GraniteCoreAI sources.
+// Experimental whole-recording runtime. Compile with the STTCoreAI sources.
 // Tiles bound individual operations; every editor query still sees every key.
-private typealias Tensor = GraniteTileTensor
-private typealias AttentionMerger = GraniteAttentionMerger
+private typealias Tensor = STTTileTensor
+private typealias AttentionMerger = STTAttentionMerger
 
 private func processFootprint() -> UInt64 {
   var usage = rusage_info_v0()
@@ -30,12 +30,12 @@ private actor TiledRuntime {
   let queryWidth: Int
   let keyWidth: Int
   let splitEditorAssets: Bool
-  let decoder: GraniteTokenDecoder
+  let decoder: STTTokenDecoder
   let embeddings: Data
   var functions: [String: InferenceFunction] = [:]
   var memory: [[String: Any]] = []
   var cacheRebuilds = 0
-  let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Tiled")
+  let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Tiled")
 
   init(root: URL) throws {
     self.root = root
@@ -43,7 +43,7 @@ private actor TiledRuntime {
       try JSONSerialization.jsonObject(
         with: Data(contentsOf: root.appendingPathComponent("metadata.json"))) as! [String: Any]
     guard metadata["layout"] as? String == "tiled-v1" else {
-      throw GraniteError.invalidBundle("expected tiled-v1")
+      throw STTError.invalidBundle("expected tiled-v1")
     }
     encoderWidth = metadata["encoder_tile"] as! Int
     halo = metadata["encoder_halo"] as! Int
@@ -53,13 +53,13 @@ private actor TiledRuntime {
     splitEditorAssets = metadata["split_editor_assets"] as? Bool ?? false
     guard encoderWidth > 2 * halo, halo == 200, (encoderWidth - 2 * halo) % 200 == 0,
       projectorWidth % 15 == 0
-    else { throw GraniteError.invalidBundle("invalid tile boundaries") }
-    decoder = try GraniteTokenDecoder(
+    else { throw STTError.invalidBundle("invalid tile boundaries") }
+    decoder = try STTTokenDecoder(
       data: Data(contentsOf: root.appendingPathComponent("tokenizer.json")))
     embeddings = try Data(
       contentsOf: root.appendingPathComponent("embeddings.f16"), options: .mappedIfSafe)
     guard embeddings.count == 100352 * 2048 * 2 else {
-      throw GraniteError.invalidBundle("embedding size")
+      throw STTError.invalidBundle("embedding size")
     }
   }
 
@@ -74,7 +74,7 @@ private actor TiledRuntime {
         .write(
           to: root.deletingLastPathComponent().appendingPathComponent(
             "swift-tiled-memory-stop.json"))
-      throw GraniteError.stageFailed(phase, "memory or free-space guard")
+      throw STTError.stageFailed(phase, "memory or free-space guard")
     }
   }
 
@@ -111,9 +111,9 @@ private actor TiledRuntime {
   {
     try Task.checkCancellation()
     let interval = signposter.beginInterval(
-      "Granite tile", id: signposter.makeSignpostID(),
+      "STT tile", id: signposter.makeSignpostID(),
       "\(name, privacy: .public)/\(entry, privacy: .public)")
-    defer { signposter.endInterval("Granite tile", interval) }
+    defer { signposter.endInterval("STT tile", interval) }
     let key =
       splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
       ? name + "_" + entry + "/main" : name + "/" + entry
@@ -121,7 +121,7 @@ private actor TiledRuntime {
     var result = try await fn.run(inputs: inputs)
     var outputs: [String: Tensor] = [:]
     for key in fn.descriptor.outputNames {
-      guard let value = result.remove(key)?.ndArray else { throw GraniteError.missingOutput(key) }
+      guard let value = result.remove(key)?.ndArray else { throw STTError.missingOutput(key) }
       outputs[key] = Tensor(value)
     }
     return outputs
@@ -131,19 +131,19 @@ private actor TiledRuntime {
     var ids: [Int] = []
     for left in stride(from: 0, to: hidden.count, by: 32) {
       let result = try await run(name, ["hidden": hidden.tile(left, 32).array()])
-      let winners = try GraniteCTC.winners(
+      let winners = try STTCTC.winners(
         scores: result["scores"]!.values, indices: result["indices"]!.values,
         positions: 32, partitionSize: 2048, vocabularySize: 100352)
       ids.append(contentsOf: winners.prefix(min(32, hidden.count - left)))
     }
-    return GraniteCTC.collapse(ids, blank: 100257)
+    return STTCTC.collapse(ids, blank: 100257)
   }
 
   func encode(_ pcm: [Float]) async throws -> (Tensor, Tensor, [String: Double]) {
     var phase = ProcessInfo.processInfo.systemUptime
-    let mel = try GraniteFeatures().extract(pcm)
+    let mel = try STTFeatures().extract(pcm)
     let frames = mel.count / 160
-    guard frames > 0 else { throw GraniteError.invalidBundle("empty audio") }
+    guard frames > 0 else { throw STTError.invalidBundle("empty audio") }
     var hidden = Tensor(160, frames)
     for c in 0..<160 {
       for t in 0..<frames { hidden.values[c * frames + t] = Float16(mel[t * 160 + c]) }
@@ -277,7 +277,7 @@ private actor TiledRuntime {
         next.copy(outputs["output"]!, to: left, count: min(queryWidth, length - left))
         finishSeconds += ProcessInfo.processInfo.systemUptime - finishStart
       }
-      guard next.values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+      guard next.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       hidden = next
       times.append(ProcessInfo.processInfo.systemUptime - start)
       components.append([
@@ -312,7 +312,7 @@ private actor TiledRuntime {
     stats["projector"] = ProcessInfo.processInfo.systemUptime - phase
     phase = ProcessInfo.processInfo.systemUptime
     let audioCount = audio.count
-    let slots = GraniteCTC.editSlots(ctc, blank: 100257)
+    let slots = STTCTC.editSlots(ctc, blank: 100257)
     var input = Tensor(2048, audioCount + slots.count)
     input.copy(audio, to: 0, count: audioCount)
     audio = Tensor(0, 0)
@@ -345,7 +345,7 @@ private actor TiledRuntime {
       }
     }
     guard input.count <= 4096 || allowContextExtrapolation else {
-      throw GraniteError.stageFailed(
+      throw STTError.stageFailed(
         "editor context",
         "\(input.count) positions exceed the configured 4096. Use reviewed --segments; --allow-context-extrapolation reproduces the failed whole-context experiment only."
       )
@@ -378,7 +378,7 @@ private actor TiledRuntime {
       let buffer = AVAudioPCMBuffer(
         pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))
     else {
-      throw GraniteError.invalidBundle("requires mono 16 kHz audio")
+      throw STTError.invalidBundle("requires mono 16 kHz audio")
     }
     try file.read(into: buffer)
     return Array(
@@ -440,7 +440,7 @@ private actor TiledRuntime {
           try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: reference)))
           as! [String: Any]
         guard record["text"] as? String == expected["text"] as? String else {
-          throw GraniteError.stageFailed("warmup", "reference transcript mismatch")
+          throw STTError.stageFailed("warmup", "reference transcript mismatch")
         }
         print("Warmup validation passed")
       } else {
@@ -465,7 +465,7 @@ private actor TiledRuntime {
           let lower = segment["start_sample"] as! Int
           let upper = segment["end_sample"] as! Int
           guard lower == previous, upper > lower, upper <= audio.count else {
-            throw GraniteError.invalidBundle("segment coverage")
+            throw STTError.invalidBundle("segment coverage")
           }
           let data = try await runtime.transcribe(Array(audio[lower..<upper]))
           var result = try JSONSerialization.jsonObject(with: data) as! [String: Any]
@@ -476,7 +476,7 @@ private actor TiledRuntime {
           print("Segment", results.count, result["text"]!)
         }
         guard previous == audio.count else {
-          throw GraniteError.invalidBundle("segments do not cover complete audio")
+          throw STTError.invalidBundle("segments do not cover complete audio")
         }
         record = [
           "seconds": ProcessInfo.processInfo.systemUptime - start, "segments": results,

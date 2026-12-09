@@ -22,11 +22,11 @@ extension DeviceBenchmark {
     guard !DeviceBenchmark.arguments.contains("--two-pass"), option("--vad") == nil,
       (option("--text") != nil) != (option("--segments") != nil)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "alignment needs --text FILE or --segments JSON, without --two-pass or --vad")
     }
     let stages = Mutex<[String: [Double]]>([:])
-    let events = Mutex<[GranitePreparationProgress]>([])
+    let events = Mutex<[STTPreparationProgress]>([])
     let bundle = try QwenForcedAlignerBundle(directory: modelDirectory)
     let initialization = ProcessInfo.processInfo.systemUptime
     let runtime = try QwenForcedAligner(
@@ -100,13 +100,13 @@ extension DeviceBenchmark {
         segment.sampleCount <= pcm.count - end,
         !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "alignment plan must contain ordered, contiguous, nonempty segments")
       }
       end += segment.sampleCount
     }
     guard end == pcm.count else {
-      throw GraniteError.invalidBundle("alignment plan must cover every sample")
+      throw STTError.invalidBundle("alignment plan must cover every sample")
     }
     await progress("Prepared. Aligning supplied transcript…")
     var expected: [Int]?
@@ -133,7 +133,7 @@ extension DeviceBenchmark {
       let finish = ProcessInfo.processInfo.systemUptime
       let classes = results.flatMap(\.timestampClasses)
       guard expected == nil || expected == classes else {
-        throw GraniteError.invalidBundle("unstable alignment timestamp classes")
+        throw STTError.invalidBundle("unstable alignment timestamp classes")
       }
       expected = classes
       let objects = try results.map {

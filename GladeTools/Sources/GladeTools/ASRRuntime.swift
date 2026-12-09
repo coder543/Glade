@@ -15,7 +15,7 @@ public struct ASROptions: Sendable {
   public var cpuOnly = false
   public var coreMLConcurrency: Int?
   public var fastPrediction = true
-  public var compute: GraniteComputePolicy = .ane
+  public var compute: STTComputePolicy = .ane
   public var qwenDecoder: QwenASRDecoderPlacement = .ane
   public var encoderConcurrency: Int?
   public var scheduling: STTRecordingScheduling = .automatic
@@ -72,7 +72,7 @@ private actor ASRCollector {
 
 public enum ASRRuntime {
   public static func makeRecognizer(directory: URL, options: ASROptions = .init()) throws
-    -> any GraniteTranscribing
+    -> any STTTranscribing
   {
     let metadata =
       try JSONSerialization.jsonObject(
@@ -92,7 +92,7 @@ public enum ASRRuntime {
       throw ToolError.invalid("CPU-only scheduling is available here for Core ML bundles")
     }
     if options.compute != .ane && fixedFormats.contains(format) {
-      throw ToolError.invalid("Hybrid scheduling requires a tiled Granite bundle")
+      throw ToolError.invalid("Hybrid scheduling requires a tiled STT bundle")
     }
     if options.qwenDecoder != .ane && format != "qwen3-asr-coreai-v1" {
       throw ToolError.invalid("Qwen decoder placement requires a Qwen3-ASR bundle")
@@ -139,7 +139,7 @@ public enum ASRRuntime {
         language: options.language == "auto" ? nil : options.language,
         decoderPlacement: options.qwenDecoder)
     default:
-      return try GraniteModelBundle(directory: directory).makeTranscriber(
+      return try STTModelBundle(directory: directory).makeTranscriber(
         computePolicy: options.compute)
     }
   }
@@ -156,7 +156,7 @@ public enum ASRRuntime {
         try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   public static func transcribe(
@@ -199,7 +199,7 @@ public enum ASRRuntime {
           throw error
         }
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     } else {
       let runtime = try makeRecognizer(directory: directory, options: options)

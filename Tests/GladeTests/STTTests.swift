@@ -264,7 +264,7 @@ import Testing
 /// and must never be passed to AIModel or an inference test.
 private func metadataFixture(frames: Int, positions: Int, configured: Int) throws -> URL {
   let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-    "granite-metadata-\(UUID())")
+    "stt-metadata-\(UUID())")
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   let metadata: [String: Any] = [
     "format_version": 1, "revision": STTModelBundle.revision, "sample_rate": 16000,

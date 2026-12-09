@@ -16,7 +16,7 @@ extension DeviceBenchmark {
       !relative.split(separator: "/", omittingEmptySubsequences: false)
         .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
     else {
-      throw GraniteError.invalidBundle("Pass --probe-asset relative to Documents")
+      throw STTError.invalidBundle("Pass --probe-asset relative to Documents")
     }
     let preference = option("--probe-compute-unit") ?? "neuralEngine"
     let kind: ComputeUnitKind? =
@@ -25,12 +25,12 @@ extension DeviceBenchmark {
       case "cpu": .cpu
       case "gpu": .gpu
       case "neuralEngine": .neuralEngine
-      default: throw GraniteError.invalidBundle("Invalid probe compute unit")
+      default: throw STTError.invalidBundle("Invalid probe compute unit")
       }
     let options = kind.map { SpecializationOptions(preferredComputeUnitKind: $0) } ?? .default
     let iterations = Int(option("--probe-iterations") ?? "1") ?? 0
     guard (1...1_000).contains(iterations) else {
-      throw GraniteError.invalidBundle("--probe-iterations must be between 1 and 1000")
+      throw STTError.invalidBundle("--probe-iterations must be between 1 and 1000")
     }
     let sourceRoot: URL
     if ProcessInfo.processInfo.arguments.contains("--probe-group-asset") {
@@ -38,7 +38,7 @@ extension DeviceBenchmark {
         let group = FileManager.default.containerURL(
           forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
       else {
-        throw GraniteError.invalidBundle("benchmark shared model group unavailable")
+        throw STTError.invalidBundle("benchmark shared model group unavailable")
       }
       sourceRoot = group
     } else {
@@ -61,7 +61,7 @@ extension DeviceBenchmark {
     defer { if let staging { try? FileManager.default.removeItem(at: staging) } }
     let strategy = option("--probe-coreml-strategy") ?? "fastPrediction"
     guard ["default", "fastPrediction"].contains(strategy) else {
-      throw GraniteError.invalidBundle("--probe-coreml-strategy must be default or fastPrediction")
+      throw STTError.invalidBundle("--probe-coreml-strategy must be default or fastPrediction")
     }
     struct Fixtures: Decodable {
       struct Output: Decodable {
@@ -146,19 +146,19 @@ extension DeviceBenchmark {
         var inputValues: [String: MLFeatureValue] = [:]
         for (name, description) in model.modelDescription.inputDescriptionsByName {
           guard let constraint = description.multiArrayConstraint else {
-            throw GraniteError.invalidBundle("Core ML probe input shape missing")
+            throw STTError.invalidBundle("Core ML probe input shape missing")
           }
           let input = try MLMultiArray(shape: constraint.shape, dataType: constraint.dataType)
           if let fixtures, let fixtureDirectory {
-            guard let file = fixtures.inputs[name] else { throw GraniteError.missingOutput(name) }
+            guard let file = fixtures.inputs[name] else { throw STTError.missingOutput(name) }
             let values = try ParakeetFeatures.floats(fixtureDirectory.appendingPathComponent(file))
             guard values.count == input.count else {
-              throw GraniteError.invalidBundle("Fixture input size mismatch")
+              throw STTError.invalidBundle("Fixture input size mismatch")
             }
             for index in 0..<input.count { input[index] = NSNumber(value: values[index]) }
           } else {
             guard name == "x" else {
-              throw GraniteError.invalidBundle("Pass --probe-fixtures for this model")
+              throw STTError.invalidBundle("Pass --probe-fixtures for this model")
             }
             for index in 0..<input.count { input[index] = 1 }
           }
@@ -185,19 +185,19 @@ extension DeviceBenchmark {
           var metrics: [String: Any] = [:]
           for name in prediction.featureNames {
             guard let values = prediction.featureValue(for: name)?.multiArrayValue else {
-              throw GraniteError.missingOutput("Core ML probe output")
+              throw STTError.missingOutput("Core ML probe output")
             }
             if let expected, let target = expected[name],
               let specification = fixtures?.outputs[name]
             {
               guard values.count == target.count else {
-                throw GraniteError.invalidBundle("Fixture output size mismatch")
+                throw STTError.invalidBundle("Fixture output size mismatch")
               }
               let actual = (0..<values.count).map { values[$0].floatValue }
-              guard actual.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+              guard actual.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
               if specification.categorical {
                 guard actual.allSatisfy({ $0 >= 0 && $0 <= 1024 && $0.rounded() == $0 }) else {
-                  throw GraniteError.invalidBundle("Invalid CTC IDs")
+                  throw STTError.invalidBundle("Invalid CTC IDs")
                 }
                 metrics[name] = [
                   "different_frames": zip(actual, target).filter { $0 != $1 }.count,
@@ -214,7 +214,7 @@ extension DeviceBenchmark {
                 }
                 metrics[name] = ["relative_rms": relative, "output_sha256": hash]
                 guard relative < 0.1 else {
-                  throw GraniteError.invalidBundle(
+                  throw STTError.invalidBundle(
                     "Encoder fixture numerical mismatch: \(relative)")
                 }
               }
@@ -223,7 +223,7 @@ extension DeviceBenchmark {
                 (0..<values.count).allSatisfy({ values[$0].floatValue == 1.125 })
               else {
                 report["output_correct"] = false
-                throw GraniteError.invalidBundle("Core ML probe output mismatch")
+                throw STTError.invalidBundle("Core ML probe output mismatch")
               }
             }
           }
@@ -245,7 +245,7 @@ extension DeviceBenchmark {
         phase = "loading functions"
         for name in names {
           guard let function = try model.loadFunction(named: name) else {
-            throw GraniteError.missingOutput(name)
+            throw STTError.missingOutput(name)
           }
           withExtendedLifetime(function) {}
         }
@@ -278,13 +278,13 @@ extension DeviceBenchmark {
       let group = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
     else {
-      throw GraniteError.invalidBundle("Pass --cache-probe private|shared and --group-asset PATH")
+      throw STTError.invalidBundle("Pass --cache-probe private|shared and --group-asset PATH")
     }
     var asset = group.appendingPathComponent(relative).resolvingSymlinksInPath()
     guard asset.path.hasPrefix(group.resolvingSymlinksInPath().path + "/"),
       FileManager.default.fileExists(atPath: asset.path)
     else {
-      throw GraniteError.invalidBundle("Probe source is missing or outside the shared group")
+      throw STTError.invalidBundle("Probe source is missing or outside the shared group")
     }
     if ProcessInfo.processInfo.arguments.contains("--copy-probe-source") {
       let directory = URL.documentsDirectory.appendingPathComponent(
@@ -297,7 +297,7 @@ extension DeviceBenchmark {
     let cache: AIModelCache
     if mode == "shared" {
       guard let shared = AIModelCache(appGroup: "group.zeropascals.Models") else {
-        throw GraniteError.invalidBundle("Core AI could not open the entitled shared cache")
+        throw STTError.invalidBundle("Core AI could not open the entitled shared cache")
       }
       cache = shared
     } else {
@@ -335,7 +335,7 @@ extension DeviceBenchmark {
       sources.append(["path": name, "bytes": fileBytes, "sha256": digest])
     }
     guard !sources.isEmpty else {
-      throw GraniteError.invalidBundle("Probe source package is empty")
+      throw STTError.invalidBundle("Probe source package is empty")
     }
     let digest = hash.finalize().map { String(format: "%02x", $0) }.joined()
     let started = ProcessInfo.processInfo.systemUptime
@@ -374,7 +374,7 @@ extension DeviceBenchmark {
       let names = model.functionNames.sorted()
       for name in names {
         guard let function = try model.loadFunction(named: name) else {
-          throw GraniteError.missingOutput(name)
+          throw STTError.missingOutput(name)
         }
         withExtendedLifetime(function) {}
       }

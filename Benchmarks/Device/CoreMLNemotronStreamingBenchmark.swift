@@ -28,7 +28,7 @@ actor CoreMLNemotronStreamingBenchmark {
   private let cpuOnly: Bool
   private var features: NemotronFeatures
   private var decoder: NemotronCPUDecoder
-  private let progress: (@Sendable (GranitePreparationProgress) async -> Void)?
+  private let progress: (@Sendable (STTPreparationProgress) async -> Void)?
   private let timing: (@Sendable (String, Double) -> Void)?
   private var resident: [String: CoreMLStreamingGraph] = [:]
   private var prepared = false
@@ -48,7 +48,7 @@ actor CoreMLNemotronStreamingBenchmark {
   init(
     directory: URL, cpuOnly: Bool,
     stageTiming: (@Sendable (String, Double) -> Void)? = nil,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws {
     let metadata = try JSONDecoder().decode(
       Metadata.self,
@@ -72,7 +72,7 @@ actor CoreMLNemotronStreamingBenchmark {
       metadata.encoder_stage_names
         == (0..<metadata.encoder_stage_boundaries.count - 1).map({ "encoder_\($0)" })
     else {
-      throw GraniteError.invalidBundle("unsupported Core ML English Nemotron streaming contract")
+      throw STTError.invalidBundle("unsupported Core ML English Nemotron streaming contract")
     }
     let policy = try JSONDecoder().decode(
       Policy.self,
@@ -83,14 +83,14 @@ actor CoreMLNemotronStreamingBenchmark {
       policy.decoder_joint_batch_size == metadata.decoder_joint_batch_size,
       policy.streaming_cadence_milliseconds == metadata.chunk_milliseconds
     else {
-      throw GraniteError.invalidBundle("unsupported Core ML streaming scheduling")
+      throw STTError.invalidBundle("unsupported Core ML streaming scheduling")
     }
     for name in ["subsampling_first", "subsampling_subsequent"] + metadata.encoder_stage_names {
       guard
         FileManager.default.fileExists(
           atPath: directory.appendingPathComponent(name + ".mlmodelc").path)
       else {
-        throw GraniteError.invalidBundle("missing compiled Core ML graph \(name)")
+        throw STTError.invalidBundle("missing compiled Core ML graph \(name)")
       }
     }
     self.directory = directory
@@ -107,7 +107,7 @@ actor CoreMLNemotronStreamingBenchmark {
   }
 
   func prepare() async throws {
-    guard !busy else { throw GraniteError.invalidBundle("streaming ASR is busy") }
+    guard !busy else { throw STTError.invalidBundle("streaming ASR is busy") }
     busy = true
     defer { busy = false }
     try await prepareGraphs()
@@ -171,7 +171,7 @@ actor CoreMLNemotronStreamingBenchmark {
         "next_convolutions": [layers, 1024, 1, 8],
       ]
     } else {
-      throw GraniteError.invalidBundle("unknown Core ML streaming graph \(name)")
+      throw STTError.invalidBundle("unknown Core ML streaming graph \(name)")
     }
     return try CoreMLStreamingGraph(
       name: name, model: model, inputShapes: inputShapes,
@@ -184,7 +184,7 @@ actor CoreMLNemotronStreamingBenchmark {
   }
 
   func reset() throws {
-    guard !busy else { throw GraniteError.invalidBundle("cannot reset active streaming ASR") }
+    guard !busy else { throw STTError.invalidBundle("cannot reset active streaming ASR") }
     try resetState()
   }
 
@@ -214,7 +214,7 @@ actor CoreMLNemotronStreamingBenchmark {
   }
 
   func unload() throws {
-    guard !busy else { throw GraniteError.invalidBundle("cannot unload active streaming ASR") }
+    guard !busy else { throw STTError.invalidBundle("cannot unload active streaming ASR") }
     resident.removeAll()
     prepared = false
     keys.removeAll()
@@ -232,9 +232,9 @@ actor CoreMLNemotronStreamingBenchmark {
 
   func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
     guard !busy, !ended, !failed else {
-      throw GraniteError.invalidBundle("stream is busy, finished or failed; reset before reuse")
+      throw STTError.invalidBundle("stream is busy, finished or failed; reset before reuse")
     }
-    guard pcm.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     busy = true
     defer { busy = false }
     do {
@@ -256,7 +256,7 @@ actor CoreMLNemotronStreamingBenchmark {
 
   func finish() async throws -> NemotronStreamingUpdate {
     guard !busy, !failed else {
-      throw GraniteError.invalidBundle("stream is busy or failed; reset before reuse")
+      throw STTError.invalidBundle("stream is busy or failed; reset before reuse")
     }
     busy = true
     defer { busy = false }
@@ -307,7 +307,7 @@ actor CoreMLNemotronStreamingBenchmark {
       guard var hidden = subsamplingOutput["hidden"], let next0 = subsamplingOutput["next0"],
         let next1 = subsamplingOutput["next1"], let next2 = subsamplingOutput["next2"]
       else {
-        throw GraniteError.missingOutput("streaming subsampling state")
+        throw STTError.missingOutput("streaming subsampling state")
       }
       subsampling = [next0, next1, next2]
       var mask = [Float16](repeating: 0, count: 84)
@@ -326,7 +326,7 @@ actor CoreMLNemotronStreamingBenchmark {
         guard let encoded = output["encoded"], let nextKeys = output["next_keys"],
           let nextValues = output["next_values"], let nextConvolutions = output["next_convolutions"]
         else {
-          throw GraniteError.missingOutput("streaming encoder cache")
+          throw STTError.missingOutput("streaming encoder cache")
         }
         hidden = encoded
         keys[index] = nextKeys
@@ -369,7 +369,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
       shape.allSatisfy({ $0 > 0 }), strides.count == 4, strides.allSatisfy({ $0 >= 0 }),
       shape.reduce(1, *) == array.count
     else {
-      throw GraniteError.invalidBundle("unexpected Core ML streaming FP16 tensor layout")
+      throw STTError.invalidBundle("unexpected Core ML streaming FP16 tensor layout")
     }
     // Check that the largest logical offset is representable before any
     // pointer access. Singleton/broadcast dimensions may have zero stride.
@@ -379,7 +379,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
         by: strides[axis])
       let (next, addOverflow) = span.addingReportingOverflow(extent)
       guard !multiplyOverflow, !addOverflow, next < Int.max else {
-        throw GraniteError.invalidBundle("invalid Core ML streaming strides")
+        throw STTError.invalidBundle("invalid Core ML streaming strides")
       }
       span = next
     }
@@ -402,9 +402,9 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
 
   convenience init(values: [Float16], shape: [Int]) throws {
     guard shape.count == 4, shape.allSatisfy({ $0 > 0 }), shape.reduce(1, *) == values.count else {
-      throw GraniteError.invalidBundle("invalid Core ML streaming input tensor")
+      throw STTError.invalidBundle("invalid Core ML streaming input tensor")
     }
-    guard values.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let array = try MLMultiArray(shape: shape.map(NSNumber.init), dataType: .float16)
     try self.init(array: array, expectedShape: shape, validateFinite: false)
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)
@@ -445,18 +445,18 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)
     if contiguous {
       guard UnsafeBufferPointer(start: pointer, count: array.count).allSatisfy(\.isFinite) else {
-        throw GraniteError.nonfiniteOutput
+        throw STTError.nonfiniteOutput
       }
     } else {
       try visitOffsets { offset in
-        guard pointer[offset].isFinite else { throw GraniteError.nonfiniteOutput }
+        guard pointer[offset].isFinite else { throw STTError.nonfiniteOutput }
       }
     }
   }
 
   func floats(expectedShape: [Int]) throws -> [Float] {
     guard shape == expectedShape else {
-      throw GraniteError.invalidBundle("unexpected final Core ML streaming encoder shape")
+      throw STTError.invalidBundle("unexpected final Core ML streaming encoder shape")
     }
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)
     if contiguous { return UnsafeBufferPointer(start: pointer, count: array.count).map(Float.init) }
@@ -499,13 +499,13 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
       (model.modelDescription.outputDescriptionsByName, outputShapes),
     ] {
       guard Set(descriptions.keys) == Set(shapes.keys) else {
-        throw GraniteError.invalidBundle("Core ML streaming graph features \(name)")
+        throw STTError.invalidBundle("Core ML streaming graph features \(name)")
       }
       for (key, shape) in shapes {
         guard let constraint = descriptions[key]?.multiArrayConstraint,
           constraint.dataType == .float16, constraint.shape.map(\.intValue) == shape
         else {
-          throw GraniteError.invalidBundle("Core ML streaming graph contract \(name)/\(key)")
+          throw STTError.invalidBundle("Core ML streaming graph contract \(name)/\(key)")
         }
       }
     }
@@ -519,11 +519,11 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
   {
     try Task.checkCancellation()
     guard Set(inputs.keys) == Set(inputShapes.keys) else {
-      throw GraniteError.invalidBundle("Core ML streaming input features \(name)")
+      throw STTError.invalidBundle("Core ML streaming input features \(name)")
     }
     for (key, tensor) in inputs {
       guard tensor.shape == inputShapes[key] else {
-        throw GraniteError.invalidBundle("Core ML streaming input shape \(name)/\(key)")
+        throw STTError.invalidBundle("Core ML streaming input shape \(name)/\(key)")
       }
     }
     let provider = try CoreMLStreamingTensor.provider(inputs: inputs)
@@ -533,12 +533,12 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
       name.hasPrefix("subsampling") ? "subsampling" : name,
       ProcessInfo.processInfo.systemUptime - start)
     guard result.featureNames == Set(outputShapes.keys) else {
-      throw GraniteError.invalidBundle("Core ML streaming output features \(name)")
+      throw STTError.invalidBundle("Core ML streaming output features \(name)")
     }
     var outputs: [String: CoreMLStreamingTensor] = [:]
     for (key, shape) in outputShapes {
       guard let array = result.featureValue(for: key)?.multiArrayValue else {
-        throw GraniteError.missingOutput(key)
+        throw STTError.missingOutput(key)
       }
       outputs[key] = try CoreMLStreamingTensor(output: array, expectedShape: shape)
     }

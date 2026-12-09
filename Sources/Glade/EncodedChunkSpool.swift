@@ -15,7 +15,7 @@ struct STTEncodedChunkSpool: Sendable {
 
   init(parent: URL = FileManager.default.temporaryDirectory) throws {
     directory = parent.appendingPathComponent(
-      "granite-encoded-\(UUID().uuidString)", isDirectory: true)
+      "stt-encoded-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
   }
 

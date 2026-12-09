@@ -327,7 +327,7 @@ public enum TTSRuntime {
       default: throw ToolError.invalid("This model does not synthesize speech")
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   private struct EncodedVoice: Decodable {

@@ -25,7 +25,7 @@ public enum AudioAnalysis {
       #if canImport(CoreAI)
         aligner = try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
       #else
-        throw GraniteError.unsupportedPlatform
+        throw STTError.unsupportedPlatform
       #endif
     }
     return try await aligner.wordTimings(
@@ -76,7 +76,7 @@ public enum AudioAnalysis {
         throw error
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   public static func speech(directory: URL, file: URL) async throws -> [AudioRegion] {
@@ -109,7 +109,7 @@ public enum AudioAnalysis {
         throw error
       }
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
 }

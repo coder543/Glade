@@ -34,7 +34,7 @@ import Foundation
       let model = try await AIModel(
         contentsOf: url, options: cpu ? .cpuOnly : .init(preferredComputeUnitKind: .neuralEngine))
       guard let f = try model.loadFunction(named: entry) else {
-        throw GraniteError.missingOutput(entry)
+        throw STTError.missingOutput(entry)
       }
       return f
     }
@@ -58,11 +58,11 @@ import Foundation
     let prepare = ProcessInfo.processInfo.systemUptime - prepareBegin
     let reference = try await load(URL(fileURLWithPath: args[2]), cpu: true)
     var ref = try await reference.run(inputs: inputs)
-    let expected = GraniteTileTensor(ref.remove("output")!.ndArray!).values
+    let expected = STTTileTensor(ref.remove("output")!.ndArray!).values
     func run(_ mode: String) async throws -> [Float16] {
       if mode == "fused" {
         var out = try await fused.run(inputs: inputs)
-        return GraniteTileTensor(out.remove("output")!.ndArray!).values
+        return STTTileTensor(out.remove("output")!.ndArray!).values
       }
       if mode == "stream" {
         let stream = ComputeStream()
@@ -75,18 +75,18 @@ import Foundation
           ], to: stream)
         let f = try finish.encode(
           inputs: ["hidden": initial["hidden"]!, "attended": a["output"]!], to: stream)
-        return GraniteTileTensor(try await f["output"]!.ndArray!).values
+        return STTTileTensor(try await f["output"]!.ndArray!).values
       }
       var qkv = try await project.run(inputs: inputs.filter { $0.key != "mask" })
-      let q = GraniteTileTensor(qkv.remove("query")!.ndArray!).array()
-      let k = GraniteTileTensor(qkv.remove("key")!.ndArray!).array()
-      let v = GraniteTileTensor(qkv.remove("value")!.ndArray!).array()
+      let q = STTTileTensor(qkv.remove("query")!.ndArray!).array()
+      let k = STTTileTensor(qkv.remove("key")!.ndArray!).array()
+      let v = STTTileTensor(qkv.remove("value")!.ndArray!).array()
       var a = try await attention.run(inputs: [
         "query": q, "key": k, "value": v, "mask": inputs["mask"]!,
       ])
-      let attended = GraniteTileTensor(a.remove("output")!.ndArray!).array()
+      let attended = STTTileTensor(a.remove("output")!.ndArray!).array()
       var f = try await finish.run(inputs: ["hidden": inputs["hidden"]!, "attended": attended])
-      return GraniteTileTensor(f.remove("output")!.ndArray!).values
+      return STTTileTensor(f.remove("output")!.ndArray!).values
     }
     var times: [String: [Double]] = [:]
     var values: [String: [Float16]] = [:]
@@ -95,7 +95,7 @@ import Foundation
         let start = ProcessInfo.processInfo.systemUptime
         let out = try await run(mode)
         let elapsed = ProcessInfo.processInfo.systemUptime - start
-        guard out.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+        guard out.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         if iteration >= 3 { times[mode, default: []].append(elapsed) }
         values[mode] = out
       }

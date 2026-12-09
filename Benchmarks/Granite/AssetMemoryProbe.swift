@@ -4,8 +4,8 @@ import Foundation
 
 /// Isolate one fused editor or first encoder asset without tokenization or audio.
 /// This diagnoses resource lifetimes, not transcription quality or placement.
-enum GraniteAssetMemoryProbe {
-  static func run(url: URL, log: GraniteMemoryLog, allShapes: Bool, settle: Bool = false)
+enum STTAssetMemoryProbe {
+  static func run(url: URL, log: STTMemoryLog, allShapes: Bool, settle: Bool = false)
     async throws
   {
     let encoder = url.lastPathComponent == "encoder_0.aimodel"
@@ -19,7 +19,7 @@ enum GraniteAssetMemoryProbe {
     var functions: [Int: InferenceFunction] = [:]
     for size in allShapes ? sizes : [sizes[0]] {
       guard let fn = try model!.loadFunction(named: name(size)) else {
-        throw GraniteError.missingOutput(name(size))
+        throw STTError.missingOutput(name(size))
       }
       functions[size] = fn
       log.record("asset.function.\(size).loaded")
@@ -41,7 +41,7 @@ enum GraniteAssetMemoryProbe {
         let hash = try await predict(functions[size]!, size: size, encoder: encoder)
         log.record("asset.run.\(size).\(repeatIndex).end")
         if let expected = hashes[size], hash != expected {
-          throw GraniteError.invalidBundle(
+          throw STTError.invalidBundle(
             "editor probe output changed after repetition/shape switch")
         }
         hashes[size] = hash
@@ -86,11 +86,11 @@ enum GraniteAssetMemoryProbe {
     }
     var result = try await function.run(inputs: inputs)
     guard let output = result.remove("output")?.ndArray else {
-      throw GraniteError.missingOutput("output")
+      throw STTError.missingOutput("output")
     }
-    let values = GraniteTileTensor(output).values
+    let values = STTTileTensor(output).values
     guard values.count == (encoder ? 1024 : 2048) * size, values.allSatisfy(\.isFinite) else {
-      throw GraniteError.nonfiniteOutput
+      throw STTError.nonfiniteOutput
     }
     return values.withUnsafeBytes {
       SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()

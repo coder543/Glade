@@ -142,9 +142,9 @@ import os
 
 /// Retains the prepared runtime between benchmark repetitions, while the public
 /// recording API owns normal chunking, capacity retries, file reads and VAD.
-private actor BenchmarkRuntime: GraniteTranscribing {
+private actor BenchmarkRuntime: STTTranscribing {
   struct Segment: Sendable {
-    let transcript: GraniteTranscript
+    let transcript: STTTranscript
     let start: Int64
     let end: Int64
     var json: [String: Any] {
@@ -154,10 +154,10 @@ private actor BenchmarkRuntime: GraniteTranscribing {
       ]
     }
   }
-  let base: any GraniteTranscribing
-  var predictions: [GraniteTranscript] = []
+  let base: any STTTranscribing
+  var predictions: [STTTranscript] = []
   var segments: [STTTranscriptSegment] = []
-  init(_ base: any GraniteTranscribing) { self.base = base }
+  init(_ base: any STTTranscribing) { self.base = base }
   var maximumAudioSeconds: Double { get async { await base.maximumAudioSeconds } }
   var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
   func prepare() async throws { try await base.prepare() }
@@ -168,27 +168,27 @@ private actor BenchmarkRuntime: GraniteTranscribing {
     segments.removeAll()
   }
   func append(_ segment: STTTranscriptSegment) { segments.append(segment) }
-  func appendPredictions(_ values: [GraniteTranscript]) { predictions.append(contentsOf: values) }
-  func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+  func appendPredictions(_ values: [STTTranscript]) { predictions.append(contentsOf: values) }
+  func transcribe(pcm: [Float]) async throws -> STTTranscript {
     let result = try await base.transcribe(pcm: pcm)
     predictions.append(result)
     return result
   }
   func result(expectedSamples: Int64) throws -> [Segment] {
     guard predictions.count == segments.count else {
-      throw GraniteError.invalidBundle("segment/output count mismatch")
+      throw STTError.invalidBundle("segment/output count mismatch")
     }
     var consumed: Int64 = 0
     var rows: [Segment] = []
     for (segment, prediction) in zip(segments, predictions) {
       guard segment.startSample == consumed, prediction.text == segment.text else {
-        throw GraniteError.invalidBundle("noncontiguous or mismatched segment")
+        throw STTError.invalidBundle("noncontiguous or mismatched segment")
       }
       consumed += Int64(segment.sampleCount)
       rows.append(Segment(transcript: prediction, start: segment.startSample, end: consumed))
     }
     guard consumed == expectedSamples else {
-      throw GraniteError.invalidBundle("audio samples were omitted")
+      throw STTError.invalidBundle("audio samples were omitted")
     }
     return rows
   }
@@ -212,10 +212,10 @@ private actor BatchBenchmarkRuntime: STTBatchTranscribing {
   }
   func prepare() async throws { try await recorder.prepare() }
   func unload() {}  // The recorder releases the underlying model after all runs.
-  func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) async throws -> STTTranscript {
     try await recorder.transcribe(pcm: pcm)
   }
-  func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
     let results = try await base.transcribeBatch(pcm: pcm)
     await recorder.appendPredictions(results)
     return results
@@ -247,7 +247,7 @@ enum DeviceBenchmark {
     let summary = option("--output") ?? "benchmark-plan.json"
     func requireBasename(_ value: String) throws {
       guard !value.isEmpty, !value.contains("/"), value != ".", value != ".." else {
-        throw GraniteError.invalidBundle("Benchmark plan paths must be Documents basenames")
+        throw STTError.invalidBundle("Benchmark plan paths must be Documents basenames")
       }
     }
     try requireBasename(path)
@@ -256,15 +256,15 @@ enum DeviceBenchmark {
       Plan.self, from: Data(contentsOf: URL.documentsDirectory.appending(path: path)))
     guard (1...16).contains(plan.jobs.count), Set(plan.jobs.map(\.output)).count == plan.jobs.count
     else {
-      throw GraniteError.invalidBundle("Invalid or duplicate benchmark plan jobs")
+      throw STTError.invalidBundle("Invalid or duplicate benchmark plan jobs")
     }
     for job in plan.jobs {
       for value in [job.model, job.audio, job.output] { try requireBasename(value) }
       guard (1...100).contains(job.runs) else {
-        throw GraniteError.invalidBundle("Invalid benchmark repetition count")
+        throw STTError.invalidBundle("Invalid benchmark repetition count")
       }
       if let concurrency = job.encoderConcurrency, !(1...4).contains(concurrency) {
-        throw GraniteError.invalidBundle("Invalid encoder concurrency")
+        throw STTError.invalidBundle("Invalid encoder concurrency")
       }
       let metadata =
         try JSONSerialization.jsonObject(
@@ -272,7 +272,7 @@ enum DeviceBenchmark {
             contentsOf: URL.documentsDirectory.appending(path: job.model + "/metadata.json")))
         as? [String: Any]
       guard metadata?["format"] as? String == "parakeet-tdt-coreai-v1" else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "The recording plan currently supports Core AI TDT bundles")
       }
     }
@@ -292,7 +292,7 @@ enum DeviceBenchmark {
         !FileManager.default.fileExists(atPath: URL.documentsDirectory.appending(path: $0).path)
       })
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "Benchmark outputs must be new paths distinct from every input and report")
     }
     for job in plan.jobs {
@@ -331,14 +331,14 @@ enum DeviceBenchmark {
       async throws -> String
     {
       guard name.range(of: "^[A-Za-z0-9_-]{1,80}$", options: .regularExpression) != nil else {
-        throw GraniteError.invalidBundle("Invalid qualification queue name")
+        throw STTError.invalidBundle("Invalid qualification queue name")
       }
       let queue = URL.documentsDirectory.appending(path: name)
       try FileManager.default.createDirectory(at: queue, withIntermediateDirectories: true)
       let root = URL.documentsDirectory.resolvingSymlinksInPath().standardizedFileURL
       guard queue.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root.path + "/")
       else {
-        throw GraniteError.invalidBundle("Qualification queue escapes Documents")
+        throw STTError.invalidBundle("Qualification queue escapes Documents")
       }
       var processed: Set<String> = []
       while true {
@@ -458,7 +458,7 @@ enum DeviceBenchmark {
     let deadline = ProcessInfo.processInfo.systemUptime + 120
     while (try? String(contentsOf: url, encoding: .utf8)) != "Recording started\n" {
       guard ProcessInfo.processInfo.systemUptime < deadline else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "Instruments did not authorize the recording within 120 seconds")
       }
       try await Task.sleep(for: .milliseconds(100))
@@ -466,7 +466,7 @@ enum DeviceBenchmark {
     // devicectl reads destination metadata after writing it. Removing this
     // unique marker here races that acknowledgement and makes copy fail.
     guard lifecycle.withLock({ $0.last?.state }) == "active" else {
-      throw GraniteError.invalidBundle("benchmark lost foreground while waiting for Instruments")
+      throw STTError.invalidBundle("benchmark lost foreground while waiting for Instruments")
     }
     print("Trace recording acknowledged")
   }
@@ -475,7 +475,7 @@ enum DeviceBenchmark {
       !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: {
         $0.isEmpty || $0 == "." || $0 == ".."
       })
-    else { throw GraniteError.invalidBundle("Invalid benchmark relative path") }
+    else { throw STTError.invalidBundle("Invalid benchmark relative path") }
   }
   static func verify(_ directory: URL) throws -> Int {
     struct Entry: Decodable {
@@ -491,7 +491,7 @@ enum DeviceBenchmark {
       guard
         manifest.resolvingSymlinksInPath().path.hasPrefix(
           URL.documentsDirectory.resolvingSymlinksInPath().path + "/")
-      else { throw GraniteError.invalidBundle("Verification manifest escapes Documents") }
+      else { throw STTError.invalidBundle("Verification manifest escapes Documents") }
     } else {
       manifest = directory.appending(path: "SHA256.json")
     }
@@ -499,13 +499,13 @@ enum DeviceBenchmark {
     defer { try? handle.close() }
     let raw = try handle.read(upToCount: 16 * 1024 * 1024 + 1) ?? Data()
     guard raw.count <= 16 * 1024 * 1024 else {
-      throw GraniteError.invalidBundle("Verification manifest too large")
+      throw STTError.invalidBundle("Verification manifest too large")
     }
     let entries = try JSONDecoder().decode([Entry].self, from: raw)
     guard !entries.isEmpty, entries.count <= 4096,
       Set(entries.map { $0.path.precomposedStringWithCanonicalMapping.lowercased() }).count
         == entries.count
-    else { throw GraniteError.invalidBundle("Empty or duplicate verification manifest") }
+    else { throw STTError.invalidBundle("Empty or duplicate verification manifest") }
     for entry in entries {
       try requireRelativeBenchmarkPath(entry.path)
       let url = directory.appendingPathComponent(entry.path).resolvingSymlinksInPath()
@@ -513,7 +513,7 @@ enum DeviceBenchmark {
         entry.sha256.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
         url.path.hasPrefix(root.path + "/"),
         try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
-      else { throw GraniteError.invalidBundle("Invalid verification entry") }
+      else { throw STTError.invalidBundle("Invalid verification entry") }
       let file = try FileHandle(forReadingFrom: url)
       defer { try? file.close() }
       var hash = SHA256()
@@ -532,7 +532,7 @@ enum DeviceBenchmark {
       }
       let actual = hash.finalize().map { String(format: "%02x", $0) }.joined()
       guard count == entry.bytes, actual == entry.sha256 else {
-        throw GraniteError.invalidBundle("checksum mismatch: \(entry.path)")
+        throw STTError.invalidBundle("checksum mismatch: \(entry.path)")
       }
     }
     return entries.count
@@ -547,14 +547,14 @@ enum DeviceBenchmark {
     if let plan = option("--benchmark-plan") { return try await runPlan(plan, progress: progress) }
     guard ["default", "fastPrediction"].contains(option("--coreml-strategy") ?? "fastPrediction")
     else {
-      throw GraniteError.invalidBundle("--coreml-strategy must be default or fastPrediction")
+      throw STTError.invalidBundle("--coreml-strategy must be default or fastPrediction")
     }
     // A cached load can finish before SwiftUI's first active-scene event.
     // Keep startup animation out of both warmup and clean timing intervals.
     let foregroundDeadline = ProcessInfo.processInfo.systemUptime + 30
     while lifecycle.withLock({ $0.last?.state }) != "active" {
       guard ProcessInfo.processInfo.systemUptime < foregroundDeadline else {
-        throw GraniteError.invalidBundle("benchmark did not become active in the foreground")
+        throw STTError.invalidBundle("benchmark did not become active in the foreground")
       }
       try await Task.sleep(for: .milliseconds(100))
     }
@@ -586,7 +586,7 @@ enum DeviceBenchmark {
     guard let modelName = option("--group-model") ?? option("--model"),
       let audioName = option("--audio")
     else {
-      throw GraniteError.invalidBundle("Pass --model and --audio relative to Documents.")
+      throw STTError.invalidBundle("Pass --model and --audio relative to Documents.")
     }
     let root = URL.documentsDirectory
     var modelDirectory: URL
@@ -597,7 +597,7 @@ enum DeviceBenchmark {
         let group = FileManager.default.containerURL(
           forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
       else {
-        throw GraniteError.invalidBundle("Invalid shared model path")
+        throw STTError.invalidBundle("Invalid shared model path")
       }
       modelDirectory = group.appendingPathComponent(modelName)
     } else {
@@ -677,11 +677,11 @@ enum DeviceBenchmark {
     }
     if let name = option("--invalidate-asset-cache") {
       guard !name.isEmpty, !name.contains("/"), name.hasSuffix(".aimodel") else {
-        throw GraniteError.invalidBundle("cache invalidation needs one .aimodel basename")
+        throw STTError.invalidBundle("cache invalidation needs one .aimodel basename")
       }
       let asset = modelDirectory.appendingPathComponent(name)
       guard FileManager.default.fileExists(atPath: asset.path) else {
-        throw GraniteError.invalidBundle("cache invalidation asset does not exist: \(name)")
+        throw STTError.invalidBundle("cache invalidation asset does not exist: \(name)")
       }
       try AIModelCache.default.deleteEntry(
         for: asset,
@@ -697,7 +697,7 @@ enum DeviceBenchmark {
         as? [String: Any]
     let format = metadata?["format"] as? String
     if option("--qwen-decoder") != nil, format != "qwen3-asr-coreai-v1" {
-      throw GraniteError.invalidBundle("Decoder placement override requires Qwen3-ASR")
+      throw STTError.invalidBundle("Decoder placement override requires Qwen3-ASR")
     }
     if arguments.contains("--cpu-only"),
       ![
@@ -705,10 +705,10 @@ enum DeviceBenchmark {
         "nemotron-rnnt-streaming-coreml-v1", "nemotron3-diarization-coreml-v1",
       ].contains(format ?? "")
     {
-      throw GraniteError.invalidBundle("CPU-only control is unavailable for this model family")
+      throw STTError.invalidBundle("CPU-only control is unavailable for this model family")
     }
     if option("--encoder-concurrency") != nil, format != "parakeet-tdt-coreai-v1" {
-      throw GraniteError.invalidBundle("Encoder concurrency override requires a Core AI TDT bundle")
+      throw STTError.invalidBundle("Encoder concurrency override requires a Core AI TDT bundle")
     }
     if format == "qwen3-forced-aligner-coreai-v1" {
       return try await runAlignment(
@@ -736,7 +736,7 @@ enum DeviceBenchmark {
     let encoderConcurrency: Int?
     if let raw = option("--encoder-concurrency") {
       guard let value = Int(raw), (1...4).contains(value), parakeetBundle != nil else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "--encoder-concurrency requires a Core AI TDT bundle and a value from 1 through 4")
       }
       encoderConcurrency = value
@@ -752,7 +752,7 @@ enum DeviceBenchmark {
       (1...4).contains(coreMLConcurrency),
       isCoreMLAcoustic || option("--coreml-concurrency") == nil
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--coreml-concurrency requires a Core ML acoustic runtime and a value from 1 through 4")
     }
     if let coreMLHybrid {
@@ -760,13 +760,13 @@ enum DeviceBenchmark {
         !coreMLHybrid.split(separator: "/", omittingEmptySubsequences: false)
           .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
       else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "--coreml-hybrid needs a relative diagnostic directory and Parakeet hybrid bundle")
       }
     }
     let cpuOnly = arguments.contains("--cpu-only")
     if cpuOnly && hybridBundle == nil && !isCoreMLParakeet {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--cpu-only requires a Parakeet hybrid or experimental Core ML bundle")
     }
     let cohereBundle =
@@ -778,9 +778,9 @@ enum DeviceBenchmark {
     let bundle =
       isTurboCTC || isNative || isCoreMLParakeet || parakeetBundle != nil || hybridBundle != nil
         || cohereBundle != nil || qwenASRBundle != nil
-      ? nil : try GraniteModelBundle(directory: modelDirectory)
-    let preparationEvents = Mutex<[GranitePreparationProgress]>([])
-    let preparationProgress: @Sendable (GranitePreparationProgress) async -> Void = { event in
+      ? nil : try STTModelBundle(directory: modelDirectory)
+    let preparationEvents = Mutex<[STTPreparationProgress]>([])
+    let preparationProgress: @Sendable (STTPreparationProgress) async -> Void = { event in
       let label: String
       let suffix = isCoreMLAcoustic ? "mlmodelc" : "aimodel"
       if event.phase != .starting { preparationEvents.withLock { $0.append(event) } }
@@ -814,21 +814,21 @@ enum DeviceBenchmark {
       : (arguments.contains("--active-shapes") ? false : nil)
     if arguments.contains("--two-pass") {
       guard let bundle else {
-        throw GraniteError.invalidBundle("TurboCTC has no editor or two-pass mode")
+        throw STTError.invalidBundle("TurboCTC has no editor or two-pass mode")
       }
-      let runtime = try GraniteTiledTranscriber(
+      let runtime = try STTTiledTranscriber(
         bundle: bundle, retainAllShapes: retainAllShapes,
         preparationProgress: preparationProgress)
       return try await runTwoPass(
         runtime: runtime, bundle: bundle, state: state,
         output: output, progress: progress)
     }
-    let base: any GraniteTranscribing
+    let base: any STTTranscribing
     if isNative {
       #if os(iOS)
         base = NativeBenchmarkRuntime(url: modelDirectory)
       #else
-        throw GraniteError.invalidBundle("transcribe.cpp comparison is available only on iOS")
+        throw STTError.invalidBundle("transcribe.cpp comparison is available only on iOS")
       #endif
     } else if let turboBundle {
       base = try TurboCTCTranscriber(
@@ -838,7 +838,7 @@ enum DeviceBenchmark {
         })
     } else if isCoreMLParakeet {
       guard option("--decoding") == nil || option("--decoding") == "tdt" else {
-        throw GraniteError.invalidBundle("Parakeet V2 Core ML uses the TDT decoding head")
+        throw STTError.invalidBundle("Parakeet V2 Core ML uses the TDT decoding head")
       }
       base = try CoreMLParakeetTDTBenchmark(
         directory: modelDirectory, cpuOnly: cpuOnly,
@@ -854,7 +854,7 @@ enum DeviceBenchmark {
         let mode = ParakeetDecodingMode(
           rawValue: option("--decoding") ?? hybridBundle.defaultDecodingMode.rawValue)
       else {
-        throw GraniteError.invalidBundle("Parakeet 110M decoding must be tdt or ctc")
+        throw STTError.invalidBundle("Parakeet 110M decoding must be tdt or ctc")
       }
       if let coreMLHybrid {
         base = try CoreMLHybridBenchmark(
@@ -887,7 +887,7 @@ enum DeviceBenchmark {
       guard
         let decoderPlacement = QwenASRDecoderPlacement(rawValue: option("--qwen-decoder") ?? "ane")
       else {
-        throw GraniteError.invalidBundle("Qwen decoder must be ane or gpu")
+        throw STTError.invalidBundle("Qwen decoder must be ane or gpu")
       }
       base = try QwenASRTranscriber(
         bundle: qwenASRBundle, language: option("--language"), decoderPlacement: decoderPlacement,
@@ -899,12 +899,12 @@ enum DeviceBenchmark {
       base = try bundle.makeTranscriber(
         retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
     } else {
-      throw GraniteError.invalidBundle("missing model metadata")
+      throw STTError.invalidBundle("missing model metadata")
     }
-    let activeShapes = bundle != nil && (base as? GraniteTiledTranscriber)?.retainAllShapes != true
+    let activeShapes = bundle != nil && (base as? STTTiledTranscriber)?.retainAllShapes != true
     let runtime = BenchmarkRuntime(base)
     let vad = try option("--vad").map { try SileroVAD(directory: root.appendingPathComponent($0)) }
-    let recordingRuntime: any GraniteTranscribing
+    let recordingRuntime: any STTTranscribing
     if let batched = base as? any STTBatchTranscribing {
       recordingRuntime = BatchBenchmarkRuntime(base: batched, recorder: runtime)
     } else {
@@ -977,7 +977,7 @@ enum DeviceBenchmark {
       let file = try AVAudioFile(forReading: url)
       guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1
       else {
-        throw GraniteError.invalidBundle("benchmark expects mono 16 kHz WAV")
+        throw STTError.invalidBundle("benchmark expects mono 16 kHz WAV")
       }
       let begin = Mutex(0.0)
       let thermal = ProcessInfo.processInfo.thermalState.rawValue
@@ -1104,7 +1104,7 @@ enum DeviceBenchmark {
   /// Same stage APIs and lossless handoff as the Mac experiment. This path
   /// intentionally benchmarks one complete recording per fresh app process.
   static func runTwoPass(
-    runtime: GraniteTiledTranscriber, bundle: GraniteModelBundle,
+    runtime: STTTiledTranscriber, bundle: STTModelBundle,
     state: borrowing Mutex<SampleState>, output: URL,
     progress: @escaping @Sendable (String) async -> Void
   ) async throws -> String {
@@ -1113,14 +1113,14 @@ enum DeviceBenchmark {
       option("--trace-ready-file") == nil,
       let audioName = option("--audio"), let vadName = option("--vad")
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "two-pass benchmark needs --runs 1 and --vad; preparation-only and tracing are separate experiments"
       )
     }
     let root = URL.documentsDirectory
     let file = try AVAudioFile(forReading: root.appendingPathComponent(audioName))
     guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1 else {
-      throw GraniteError.invalidBundle("benchmark expects mono 16 kHz WAV")
+      throw STTError.invalidBundle("benchmark expects mono 16 kHz WAV")
     }
     struct Boundary {
       let start: Int64
@@ -1131,12 +1131,12 @@ enum DeviceBenchmark {
         let buffer = AVAudioPCMBuffer(
           pcmFormat: source.processingFormat, frameCapacity: AVAudioFrameCount(count))
       else {
-        throw GraniteError.invalidBundle("invalid two-pass audio boundary")
+        throw STTError.invalidBundle("invalid two-pass audio boundary")
       }
       source.framePosition = start
       try source.read(into: buffer, frameCount: AVAudioFrameCount(count))
       guard buffer.frameLength == count else {
-        throw GraniteError.invalidBundle("unexpected audio EOF")
+        throw STTError.invalidBundle("unexpected audio EOF")
       }
       return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: count))
     }
@@ -1163,18 +1163,18 @@ enum DeviceBenchmark {
         to: output.appendingPathExtension("stages.json"))
     }
     let vad = try SileroVAD(directory: root.appendingPathComponent(vadName), computePolicy: .cpu)
-    let spool = try GraniteEncodedChunkSpool()
+    let spool = try STTEncodedChunkSpool()
     defer { try? spool.remove() }
-    var records: [GraniteEncodedChunkSpool.Record] = []
+    var records: [STTEncodedChunkSpool.Record] = []
     var segments: [BenchmarkRuntime.Segment] = []
-    var warmRecord: GraniteEncodedChunkSpool.Record?
+    var warmRecord: STTEncodedChunkSpool.Record?
     do {
       try await checkpoint("Two-pass: finding speech boundaries")
       var begin = ProcessInfo.processInfo.systemUptime
       try await vad.prepare()
       await vad.reset()
       let reader = try STTAudioFileReader(url: root.appendingPathComponent(audioName))
-      var chunker = try GraniteChunker(maximumSeconds: 60)
+      var chunker = try STTChunker(maximumSeconds: 60)
       var boundaries: [Boundary] = []
       while let pcm = try reader.read() {
         try Task.checkCancellation()
@@ -1189,7 +1189,7 @@ enum DeviceBenchmark {
         boundaries.append(.init(start: chunk.startSample, count: chunk.samples.count))
       }
       guard chunker.consumedSamples == file.length else {
-        throw GraniteError.invalidBundle("VAD planning omitted audio")
+        throw STTError.invalidBundle("VAD planning omitted audio")
       }
       await vad.unload()
       times["vad_plan"] = ProcessInfo.processInfo.systemUptime - begin
@@ -1273,7 +1273,7 @@ enum DeviceBenchmark {
       [
         "complete": true, "mode": "two-pass", "runs": [run], "model": option("--model")!,
         "shape_residency": runtime.retainAllShapes ? "all" : "selected", "audio": audioName,
-        "audio_seconds": Double(file.length) / 16000, "revision": GraniteModelBundle.revision,
+        "audio_seconds": Double(file.length) / 16000, "revision": STTModelBundle.revision,
         "weight_precision": bundle.weightPrecision,
         "activation_precision": bundle.activationPrecision,
         "os": ProcessInfo.processInfo.operatingSystemVersionString,
@@ -1324,14 +1324,14 @@ extension DeviceBenchmark {
       let group = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
     else {
-      throw GraniteError.invalidBundle("Invalid preview installation source or unavailable group")
+      throw STTError.invalidBundle("Invalid preview installation source or unavailable group")
     }
     let source = URL.documentsDirectory.appendingPathComponent(name)
     let bundle = try NemotronModelBundle(directory: source)
     guard bundle.repository == "nvidia/nemotron-speech-streaming-en-0.6b",
       bundle.supportsLowLatencyPreview, bundle.usesANEDecoder
     else {
-      throw GraniteError.invalidBundle("Expected qualified dual-mode English bundle")
+      throw STTError.invalidBundle("Expected qualified dual-mode English bundle")
     }
     let client = SHA256.hash(data: Data("zeropascals.Lexeme".utf8)).map {
       String(format: "%02x", $0)
@@ -1351,7 +1351,7 @@ extension DeviceBenchmark {
         let files = manager.enumerator(
           at: directory, includingPropertiesForKeys: [.isRegularFileKey])
       else {
-        throw GraniteError.invalidBundle("Cannot enumerate staged bundle")
+        throw STTError.invalidBundle("Cannot enumerate staged bundle")
       }
       var result: [String: String] = [:]
       for case let file as URL in files {
@@ -1380,7 +1380,7 @@ extension DeviceBenchmark {
       try write(
         ["source": verified, "staged": copied],
         to: URL.documentsDirectory.appendingPathComponent("preview-install-mismatch.json"))
-      throw GraniteError.invalidBundle("Staged model hash mismatch; existing weights preserved")
+      throw STTError.invalidBundle("Staged model hash mismatch; existing weights preserved")
     }
     if manager.fileExists(atPath: target.path) {
       _ = try manager.replaceItemAt(target, withItemAt: staging)
@@ -1409,7 +1409,7 @@ extension DeviceBenchmark {
         guard !value.isEmpty, value != ".", value != "..", !value.contains("/"),
           !value.contains("\\")
         else {
-          throw GraniteError.invalidBundle("Invalid developer bundle name")
+          throw STTError.invalidBundle("Invalid developer bundle name")
         }
       }
       try component(name)
@@ -1429,7 +1429,7 @@ extension DeviceBenchmark {
           let candidate = URL.documentsDirectory.appendingPathComponent(ultra, isDirectory: true)
           let metadata = try object(candidate.appendingPathComponent("metadata.json"))
           guard metadata["repository"] as? String == "moondream/parakeet-ultra" else {
-            throw GraniteError.invalidBundle("Expected qualified Ultra source")
+            throw STTError.invalidBundle("Expected qualified Ultra source")
           }
           let staging = root.appendingPathComponent(".ultra-install-" + UUID().uuidString)
           defer { try? manager.removeItem(at: staging) }
@@ -1464,7 +1464,7 @@ extension DeviceBenchmark {
             seconds[URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent] != nil
           })
         else {
-          throw GraniteError.invalidBundle(
+          throw STTError.invalidBundle(
             "Policy update changes more than the qualified specialization strategy")
         }
         before[model] = original
@@ -1488,7 +1488,7 @@ extension DeviceBenchmark {
       guard
         let value = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
       else {
-        throw GraniteError.invalidBundle("Invalid policy metadata")
+        throw STTError.invalidBundle("Invalid policy metadata")
       }
       return value
     }
@@ -1542,7 +1542,7 @@ extension DeviceBenchmark {
       let group = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
     else {
-      throw GraniteError.invalidBundle("Invalid MFA installation source or unavailable group")
+      throw STTError.invalidBundle("Invalid MFA installation source or unavailable group")
     }
     let source = URL.documentsDirectory.appendingPathComponent(name, isDirectory: true)
     _ = try MFAForcedAlignerBundle(directory: source)
@@ -1587,7 +1587,7 @@ extension DeviceBenchmark {
 
   static func runMFA(progress: @escaping @Sendable (String) async -> Void) async throws -> String {
     guard let model = option("--mfa-model"), let corpus = option("--mfa-corpus") else {
-      throw GraniteError.invalidBundle("MFA benchmark needs --mfa-model DIR --mfa-corpus JSON")
+      throw STTError.invalidBundle("MFA benchmark needs --mfa-model DIR --mfa-corpus JSON")
     }
     let directory = URL.documentsDirectory.appendingPathComponent(model)
     let inputs = try JSONDecoder().decode(
@@ -1621,7 +1621,7 @@ extension DeviceBenchmark {
         let group = FileManager.default.containerURL(
           forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
       else {
-        throw GraniteError.invalidBundle("Watch speech shared storage is unavailable")
+        throw STTError.invalidBundle("Watch speech shared storage is unavailable")
       }
       let root = group.appendingPathComponent("CoreMLWatch/Models")
       let streaming = try CoreMLNemotronStreamingTranscriber(
@@ -1688,7 +1688,7 @@ extension DeviceBenchmark {
       return "Live MFA complete"
     }
     let runs = Int(option("--runs") ?? "3") ?? 3
-    guard (1...10).contains(runs) else { throw GraniteError.invalidBundle("Invalid MFA run count") }
+    guard (1...10).contains(runs) else { throw STTError.invalidBundle("Invalid MFA run count") }
     var rows: [[String: Any]] = []
     var live: [[String: Any]] = []
     for input in inputs {

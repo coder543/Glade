@@ -38,13 +38,13 @@ import os
     let root = url.deletingLastPathComponent()
     let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url))
     guard [2, 4].contains(manifest.layers) else {
-      throw GraniteError.invalidBundle("expected a 2- or 4-layer prefix")
+      throw STTError.invalidBundle("expected a 2- or 4-layer prefix")
     }
     var inputs: [String: NDArray] = [:]
     for (name, spec) in manifest.inputs {
       let data = try Data(contentsOf: root.appendingPathComponent(spec.path))
       guard data.count == spec.shape.reduce(1, *) * 2 else {
-        throw GraniteError.invalidBundle("input byte count")
+        throw STTError.invalidBundle("input byte count")
       }
       var array = NDArray(shape: spec.shape, scalarType: .float16)
       var view = array.mutableView(as: Float16.self)
@@ -54,7 +54,7 @@ import os
     let expectedData = try Data(contentsOf: root.appendingPathComponent(manifest.expected))
     let expected = expectedData.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
     guard expected.count == manifest.output_shape.reduce(1, *) else {
-      throw GraniteError.invalidBundle("oracle byte count")
+      throw STTError.invalidBundle("oracle byte count")
     }
     let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
     let splitAssets = (0..<manifest.layers).map {
@@ -75,7 +75,7 @@ import os
       let model = try await AIModel(contentsOf: asset, options: options)
       let modelReady = ProcessInfo.processInfo.systemUptime
       guard let fn = try model.loadFunction(named: "main") else {
-        throw GraniteError.missingOutput("main")
+        throw STTError.missingOutput("main")
       }
       let ready = ProcessInfo.processInfo.systemUptime
       preparation[label] = ready - start
@@ -114,17 +114,17 @@ import os
         var pending = inputs.mapValues(InferenceFunction.AsyncValue.init)
         for fn in mode == "split" ? split : [fused] {
           let output = try fn.encode(inputs: pending, to: stream)
-          guard let hidden = output["output"] else { throw GraniteError.missingOutput("output") }
+          guard let hidden = output["output"] else { throw STTError.missingOutput("output") }
           pending["hidden"] = hidden
         }
         guard let array = try await pending["hidden"]?.ndArray else {
-          throw GraniteError.missingOutput("output array")
+          throw STTError.missingOutput("output array")
         }
         let seconds = ProcessInfo.processInfo.systemUptime - start
         signposter.endInterval("Calibration graph", scope)
-        let actual = GraniteTileTensor(array).values
+        let actual = STTTileTensor(array).values
         guard actual.count == expected.count else {
-          throw GraniteError.invalidBundle("output shape")
+          throw STTError.invalidBundle("output shape")
         }
         let matches =
           verified[mode].map { old in
@@ -133,7 +133,7 @@ import os
             }
           } ?? false
         if !matches {
-          guard actual.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+          guard actual.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
           var squaredError = 0.0
           var squaredNorm = 0.0
           for i in actual.indices {
@@ -142,7 +142,7 @@ import os
           }
           let relative = sqrt(squaredError / squaredNorm)
           guard relative < 0.1 else {
-            throw GraniteError.invalidBundle("prefix oracle error \(relative)")
+            throw STTError.invalidBundle("prefix oracle error \(relative)")
           }
           errors[mode] = max(errors[mode] ?? 0, relative)
           verified[mode] = actual

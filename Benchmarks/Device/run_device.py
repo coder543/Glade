@@ -286,7 +286,7 @@ def main():
         subprocess.run(preflight,check=True)
         options = args.output/'trace-options.json'
         options.write_text(json.dumps({'os_signpost': {
-            'dynamicTracingEnabledSubsystems': ['Lexeme.GraniteCoreAI','Glade'],
+            'dynamicTracingEnabledSubsystems': ['Lexeme.STTCoreAI','Glade'],
             'recordAllProcessesInSingleProcessMode': False}}))
         notification = RecordingStarted()
         command = device_trace_command(args.device,args.trace_template,options,args.trace,

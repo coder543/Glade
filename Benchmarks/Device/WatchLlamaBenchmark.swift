@@ -19,14 +19,14 @@
       guard let name = DeviceBenchmark.option("--llm-model"), !name.contains("/"),
         !name.contains("..")
       else {
-        throw GraniteError.invalidBundle("Supply --llm-model with an installed GGUF filename")
+        throw STTError.invalidBundle("Supply --llm-model with an installed GGUF filename")
       }
       let shared = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")?
         .appendingPathComponent("CoreMLWatch/Models", isDirectory: true)
       let useShared = ProcessInfo.processInfo.arguments.contains("--llm-shared-watch-models")
       if useShared, shared == nil {
-        throw GraniteError.invalidBundle("Shared Watch model storage unavailable")
+        throw STTError.invalidBundle("Shared Watch model storage unavailable")
       }
       let model =
         useShared
@@ -51,14 +51,14 @@
       // Keeps unloaded speech wrappers alive to test the handoff contract.
       let reserveMiB = Int(DeviceBenchmark.option("--llm-client-reserve-mib") ?? "0") ?? -1
       guard (0...64).contains(reserveMiB) else {
-        throw GraniteError.invalidBundle("Invalid client reserve")
+        throw STTError.invalidBundle("Invalid client reserve")
       }
       let clientReserve = [UInt8](repeating: 0xa5, count: reserveMiB * 1024 * 1024)
       var releaseControl: [String: Any] = [:]
       var speechWrappers: (CoreMLNemotronStreamingTranscriber, CoreMLParakeetTDTTranscriber)?
       if ProcessInfo.processInfo.arguments.contains("--llm-speech-release-control") {
         guard let shared else {
-          throw GraniteError.invalidBundle("Shared Watch speech weights unavailable")
+          throw STTError.invalidBundle("Shared Watch speech weights unavailable")
         }
         releaseControl["before"] = DeviceBenchmark.memorySnapshot()
         let streaming = try CoreMLNemotronStreamingTranscriber(
@@ -69,7 +69,7 @@
         try await streaming.unload()
         await final.unload()
         guard await !streaming.hasLoadedCPUDecoder, await !final.hasLoadedCPUDecoder else {
-          throw GraniteError.invalidBundle("Speech unload retained CPU decoder weights")
+          throw STTError.invalidBundle("Speech unload retained CPU decoder weights")
         }
         releaseControl["after_unload"] = DeviceBenchmark.memorySnapshot()
         speechWrappers = (streaming, final)
@@ -81,7 +81,7 @@
       let benchmark = LlamaBenchmark()
       let context = Int(DeviceBenchmark.option("--llm-context") ?? "2048") ?? 2048
       guard [1024, 2048].contains(context) else {
-        throw GraniteError.invalidBundle("LLM context must be 1024 or 2048")
+        throw STTError.invalidBundle("LLM context must be 1024 or 2048")
       }
       let compactTitles = context == 1024
       let start = ProcessInfo.processInfo.systemUptime
@@ -95,14 +95,14 @@
           for repeatIndex in 0..<3 {
             try Task.checkCancellation()
             guard DeviceBenchmark.isActive else {
-              throw GraniteError.invalidBundle("LLM benchmark lost foreground")
+              throw STTError.invalidBundle("LLM benchmark lost foreground")
             }
             let measurements = try await benchmark.run(prefillTokens: tokens, decodeTokens: 0)
             for result in measurements {
               guard result.tokenCount == tokens, result.duration > 0,
                 result.tokensPerSecond.isFinite
               else {
-                throw GraniteError.invalidBundle("Invalid LLM prefill timing")
+                throw STTError.invalidBundle("Invalid LLM prefill timing")
               }
               runs.append([
                 "phase": "prefill", "tokens": result.tokenCount, "seconds": result.duration,
@@ -116,14 +116,14 @@
           _ = try await benchmark.run(prefillTokens: 1, decodeTokens: tokens)
           for repeatIndex in 0..<3 {
             guard DeviceBenchmark.isActive else {
-              throw GraniteError.invalidBundle("LLM benchmark lost foreground")
+              throw STTError.invalidBundle("LLM benchmark lost foreground")
             }
             for result in try await benchmark.run(prefillTokens: 1, decodeTokens: tokens)
             where !result.isPrefill {
               guard result.tokenCount == tokens, result.duration > 0,
                 result.tokensPerSecond.isFinite
               else {
-                throw GraniteError.invalidBundle("Invalid LLM decode timing")
+                throw STTError.invalidBundle("Invalid LLM decode timing")
               }
               runs.append([
                 "phase": "decode", "tokens": result.tokenCount, "seconds": result.duration,
@@ -158,7 +158,7 @@
         guard let filename = DeviceBenchmark.option("--llm-title-transcript"),
           !filename.contains("/"), !filename.contains("..")
         else {
-          throw GraniteError.invalidBundle(
+          throw STTError.invalidBundle(
             "Compact title qualification needs --llm-title-transcript")
         }
         prompts.append(
@@ -183,7 +183,7 @@
       for (index, transcript) in prompts.enumerated() {
         guard DeviceBenchmark.isActive else {
           await session.unloadModel()
-          throw GraniteError.invalidBundle("Title experiment lost foreground")
+          throw STTError.invalidBundle("Title experiment lost foreground")
         }
         await session.reset()
         let collected = Mutex(Collected())
@@ -203,7 +203,7 @@
             executeTools: { calls in
               collected.withLock { $0.calls = calls }
               guard calls.count == 1, let call = calls.first, call.name == "set_note_title" else {
-                throw GraniteError.invalidBundle(
+                throw STTError.invalidBundle(
                   "Expected one set_note_title call; received \(calls.count)")
               }
               guard
@@ -211,13 +211,13 @@
                   as? [String: Any],
                 Set(object.keys) == ["title"], let title = object["title"] as? String
               else {
-                throw GraniteError.invalidBundle(
+                throw STTError.invalidBundle(
                   "set_note_title arguments must contain only a string title")
               }
               guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 title.count <= 80
               else {
-                throw GraniteError.invalidBundle(
+                throw STTError.invalidBundle(
                   "Title has \(title.count) characters; expected 1–80")
               }
               collected.withLock { value in
@@ -250,7 +250,7 @@
             result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             result.phases["prefill"]?["tokens"] as? Int == prepared.promptTokens
           else {
-            throw GraniteError.invalidBundle(
+            throw STTError.invalidBundle(
               "Title request did not return a completed tool call with the expected prompt budget"
             )
           }
@@ -288,7 +288,7 @@
       let lifecycle = DeviceBenchmark.lifecycleReport(
         from: start, to: ProcessInfo.processInfo.systemUptime)
       guard lifecycle["uninterrupted_foreground"] as? Bool == true else {
-        throw GraniteError.invalidBundle("LLM benchmark was interrupted outside the foreground")
+        throw STTError.invalidBundle("LLM benchmark was interrupted outside the foreground")
       }
       try DeviceBenchmark.write(
         [
@@ -343,7 +343,7 @@
         }
       }
       if let best { return best }
-      throw GraniteError.invalidBundle("Title prompt did not fit context")
+      throw STTError.invalidBundle("Title prompt did not fit context")
     }
   }
 #endif

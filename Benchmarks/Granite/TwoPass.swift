@@ -5,7 +5,7 @@ import Foundation
 
 /// Explicit experiment; compile with Glade sources and MemoryLog.swift.
 /// The production recording API continues to use interleaved chunk inference.
-@main struct GraniteTwoPassBenchmark {
+@main struct STTTwoPassBenchmark {
   struct Boundary {
     let start: Int64
     let end: Int64
@@ -21,7 +21,7 @@ import Foundation
   static func audioFile(_ path: String) throws -> AVAudioFile {
     let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
     guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1 else {
-      throw GraniteError.invalidBundle("benchmark requires mono 16-kHz audio")
+      throw STTError.invalidBundle("benchmark requires mono 16-kHz audio")
     }
     return file
   }
@@ -31,17 +31,17 @@ import Foundation
       let buffer = AVAudioPCMBuffer(
         pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(count))
     else {
-      throw GraniteError.invalidBundle("invalid audio boundary")
+      throw STTError.invalidBundle("invalid audio boundary")
     }
     file.framePosition = boundary.start
     try file.read(into: buffer, frameCount: AVAudioFrameCount(count))
-    guard buffer.frameLength == count else { throw GraniteError.invalidBundle("unexpected EOF") }
+    guard buffer.frameLength == count else { throw STTError.invalidBundle("unexpected EOF") }
     return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(count)))
   }
 
   static func plan(_ path: String, vad: SileroVAD) async throws -> [Boundary] {
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: path))
-    var chunker = try GraniteChunker(maximumSeconds: 60)
+    var chunker = try STTChunker(maximumSeconds: 60)
     var result: [Boundary] = []
     try await vad.prepare()
     await vad.reset()
@@ -78,15 +78,15 @@ import Foundation
       let referencePath = option("--reference"),
       let output = option("--output"), let memoryPath = option("--memory-log")
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--model BUNDLE --audio WAV --reference JSON --output JSON --memory-log JSONL [--mode two-pass|interleaved] [--warmup WAV] [--vad BUNDLE] [--active-shapes]"
       )
     }
     let mode = option("--mode") ?? "two-pass"
     guard ["two-pass", "interleaved"].contains(mode) else {
-      throw GraniteError.invalidBundle("invalid mode")
+      throw STTError.invalidBundle("invalid mode")
     }
-    let log = try GraniteMemoryLog(path: memoryPath)
+    let log = try STTMemoryLog(path: memoryPath)
     log.record("process.begin")
     let sampler = Task.detached {
       while !Task.isCancelled {
@@ -119,13 +119,13 @@ import Foundation
     var end: Int64 = 0
     for boundary in boundaries {
       guard boundary.start == end, boundary.end > end, boundary.end - end <= 960_000 else {
-        throw GraniteError.invalidBundle("noncontiguous boundaries")
+        throw STTError.invalidBundle("noncontiguous boundaries")
       }
       end = boundary.end
     }
-    guard end == file.length else { throw GraniteError.invalidBundle("boundaries omit audio") }
-    let runtime = try GraniteTiledTranscriber(
-      bundle: GraniteModelBundle(directory: URL(fileURLWithPath: model)),
+    guard end == file.length else { throw STTError.invalidBundle("boundaries omit audio") }
+    let runtime = try STTTiledTranscriber(
+      bundle: STTModelBundle(directory: URL(fileURLWithPath: model)),
       retainAllShapes: !args.contains("--active-shapes"),
       preparationProgress: { progress in
         if progress.phase == .ready || progress.phase == .retrying {
@@ -133,13 +133,13 @@ import Foundation
         }
       })
     try await runtime.setBenchmarkObserver { log.record($0) }
-    let spool = try GraniteEncodedChunkSpool()
+    let spool = try STTEncodedChunkSpool()
     defer { try? spool.remove() }
-    var records: [GraniteEncodedChunkSpool.Record] = []
+    var records: [STTEncodedChunkSpool.Record] = []
     var segments: [[String: Any]] = []
-    var warmRecord: GraniteEncodedChunkSpool.Record?
+    var warmRecord: STTEncodedChunkSpool.Record?
     var warmupSeconds = 0.0
-    func emit(_ transcript: GraniteTranscript, boundary: Boundary) {
+    func emit(_ transcript: STTTranscript, boundary: Boundary) {
       segments.append([
         "text": transcript.text, "draft": transcript.draft, "token_ids": transcript.tokenIDs,
         "start_sample": boundary.start, "end_sample": boundary.end,
@@ -236,7 +236,7 @@ import Foundation
       "consumed_samples": end,
       "shape_residency": args.contains("--active-shapes") ? "selected" : "all",
       "thermal_start": thermalStart, "thermal_end": ProcessInfo.processInfo.thermalState.rawValue,
-      "memory_bytes": GraniteMemoryLog.snapshot(), "model": model, "audio": audio,
+      "memory_bytes": STTMemoryLog.snapshot(), "model": model, "audio": audio,
       "reference": referencePath, "vad": option("--vad") ?? "reference-boundary replay",
       "scope":
         "Fresh-process explicit benchmark. Lossless FP16 spool on local temporary storage. Same chunk context, quantization, graphs and ANE preference. Prediction includes bounded audio reads, spool reads/writes and text decoding. Total includes stage loads, optional VAD planning and final unload; warmups and final diagnostic settle excluded. Separate macOS client/neural counters must not be added as a total-system memory estimate.",
@@ -246,6 +246,6 @@ import Foundation
     try await Task.sleep(for: .seconds(1))
     log.record("runtime.unloaded.settled")
     print("Result", mode, times, "exact", exact)
-    guard exact else { throw GraniteError.invalidBundle("reference mismatch; report retained") }
+    guard exact else { throw STTError.invalidBundle("reference mismatch; report retained") }
   }
 }

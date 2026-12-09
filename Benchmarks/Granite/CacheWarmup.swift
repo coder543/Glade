@@ -17,13 +17,13 @@ private final class CacheExecutor: TaskExecutor {
   static func main() async throws {
     setbuf(stdout, nil)
     guard CommandLine.arguments.count == 2 else {
-      throw GraniteError.invalidBundle("CacheWarmup BUNDLE")
+      throw STTError.invalidBundle("CacheWarmup BUNDLE")
     }
-    let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
+    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: CommandLine.arguments[1]))
     guard bundle.tiles?.halo == 0, bundle.tiles?.fusedEditorOnly == true,
       bundle.specializedEncoderTiles, bundle.specializedEditor
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "cache probe requires the shared-shape whole-chunk fused bundle")
     }
     let executor = CacheExecutor()
@@ -52,7 +52,7 @@ private final class CacheExecutor: TaskExecutor {
             let model = try await AIModel(contentsOf: url, options: options)
             for entry in entries {
               guard try model.loadFunction(named: entry) != nil else {
-                throw GraniteError.missingOutput(entry)
+                throw STTError.missingOutput(entry)
               }
             }
           }

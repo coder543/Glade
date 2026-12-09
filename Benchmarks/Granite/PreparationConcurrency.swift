@@ -54,7 +54,7 @@ final class PreparationExecutor: TaskExecutor {
       contentsOf: asset, options: .init(preferredComputeUnitKind: .neuralEngine))
     let ready = ProcessInfo.processInfo.systemUptime
     guard let function = try model.loadFunction(named: "main") else {
-      throw GraniteError.missingOutput("main")
+      throw STTError.missingOutput("main")
     }
     let finish = ProcessInfo.processInfo.systemUptime
     print("Loaded", index, "seconds", finish - start)
@@ -69,14 +69,14 @@ final class PreparationExecutor: TaskExecutor {
     guard args.count >= 5, args[3] == "--concurrency", let limit = Int(args[4]),
       [1, 2, 4, 8, 16].contains(limit)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "PreparationConcurrency MANIFEST OUTPUT --concurrency 1|2|4|8|16 [--executor cooperative|dispatch] [--rebuild-cache] [--trace-delay SECONDS]"
       )
     }
     var executorName = "cooperative"
     if let i = args.firstIndex(of: "--executor") {
       guard i + 1 < args.count, ["cooperative", "dispatch"].contains(args[i + 1]) else {
-        throw GraniteError.invalidBundle("invalid executor")
+        throw STTError.invalidBundle("invalid executor")
       }
       executorName = args[i + 1]
     }
@@ -84,14 +84,14 @@ final class PreparationExecutor: TaskExecutor {
     let url = URL(fileURLWithPath: args[1])
     let root = url.deletingLastPathComponent()
     let spec = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url))
-    guard spec.layers == 4 else { throw GraniteError.invalidBundle("requires four-layer fixture") }
+    guard spec.layers == 4 else { throw STTError.invalidBundle("requires four-layer fixture") }
     let count = spec.preparation_layers ?? spec.layers
     guard [4, 16].contains(count), limit <= count else {
-      throw GraniteError.invalidBundle("invalid preparation count")
+      throw STTError.invalidBundle("invalid preparation count")
     }
     let iterations = spec.prediction_iterations ?? 13
     guard iterations >= 3 else {
-      throw GraniteError.invalidBundle("need at least three checked predictions")
+      throw STTError.invalidBundle("need at least three checked predictions")
     }
     let assets = (0..<count).map {
       URL(fileURLWithPath: spec.base).appendingPathComponent("encoder_\($0).aimodel")
@@ -100,7 +100,7 @@ final class PreparationExecutor: TaskExecutor {
     for (name, input) in spec.inputs {
       let data = try Data(contentsOf: root.appendingPathComponent(input.path))
       guard data.count == input.shape.reduce(1, *) * 2 else {
-        throw GraniteError.invalidBundle("input bytes")
+        throw STTError.invalidBundle("input bytes")
       }
       var array = NDArray(shape: input.shape, scalarType: .float16)
       var view = array.mutableView(as: Float16.self)
@@ -110,7 +110,7 @@ final class PreparationExecutor: TaskExecutor {
     let expectedData = try Data(contentsOf: root.appendingPathComponent(spec.expected))
     let expected = expectedData.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
     guard expected.count == spec.output_shape.reduce(1, *) else {
-      throw GraniteError.invalidBundle("oracle bytes")
+      throw STTError.invalidBundle("oracle bytes")
     }
     if args.contains("--rebuild-cache") {
       for asset in assets {
@@ -175,7 +175,7 @@ final class PreparationExecutor: TaskExecutor {
       var pooled: InferenceFunction.AsyncValue?
       for entry in loaded {
         let output = try entry.function.encode(inputs: pending, to: stream)
-        guard let hidden = output["output"] else { throw GraniteError.missingOutput("output") }
+        guard let hidden = output["output"] else { throw STTError.missingOutput("output") }
         pending["hidden"] = hidden
         if entry.index == spec.layers - 1 { prefix = hidden }
         if let auxiliary = output["aux"] {
@@ -187,23 +187,23 @@ final class PreparationExecutor: TaskExecutor {
         }
       }
       guard let array = try await pending["hidden"]?.ndArray else {
-        throw GraniteError.missingOutput("output array")
+        throw STTError.missingOutput("output array")
       }
       guard let prefixArray = try await prefix?.ndArray else {
-        throw GraniteError.missingOutput("prefix array")
+        throw STTError.missingOutput("prefix array")
       }
       let pooledArray = try await pooled?.ndArray
       let elapsed = ProcessInfo.processInfo.systemUptime - begin
       signposter.endInterval("Calibration graph", scope)
-      let actualPrefix = GraniteTileTensor(prefixArray).values
-      var actual = GraniteTileTensor(array).values
-      if let pooledArray { actual += GraniteTileTensor(pooledArray).values }
+      let actualPrefix = STTTileTensor(prefixArray).values
+      var actual = STTTileTensor(array).values
+      if let pooledArray { actual += STTTileTensor(pooledArray).values }
       guard actualPrefix.count == expected.count, actual.allSatisfy(\.isFinite),
         actualPrefix.allSatisfy(\.isFinite)
-      else { throw GraniteError.nonfiniteOutput }
+      else { throw STTError.nonfiniteOutput }
       if let verified {
         guard actual == verified else {
-          throw GraniteError.invalidBundle("nondeterministic repeated output")
+          throw STTError.invalidBundle("nondeterministic repeated output")
         }
       } else {
         var squaredError = 0.0
@@ -214,7 +214,7 @@ final class PreparationExecutor: TaskExecutor {
         }
         worstError = sqrt(squaredError / squaredNorm)
         guard worstError < 0.1 else {
-          throw GraniteError.invalidBundle("FP32 oracle error \(worstError)")
+          throw STTError.invalidBundle("FP32 oracle error \(worstError)")
         }
         verified = actual
       }

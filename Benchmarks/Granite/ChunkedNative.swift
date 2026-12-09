@@ -7,7 +7,7 @@ import os
 /// Explicit real-model benchmark of the same runtime and chunker used by Lexeme.
 /// Build with the Glade sources; not part of routine app/unit tests.
 @main struct ChunkedNative {
-  static let signposter = OSSignposter(subsystem: "Lexeme.GraniteCoreAI", category: "Recording")
+  static let signposter = OSSignposter(subsystem: "Lexeme.STTCoreAI", category: "Recording")
   static func memory() -> [String: UInt64] {
     var usage = rusage_info_v6()
     let status = withUnsafeMutablePointer(to: &usage) { pointer in
@@ -34,26 +34,26 @@ import os
   static func file(_ path: String) throws -> AVAudioFile {
     let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
     guard file.processingFormat.channelCount == 1, file.processingFormat.sampleRate == 16_000 else {
-      throw GraniteError.invalidBundle("benchmark requires mono 16 kHz audio")
+      throw STTError.invalidBundle("benchmark requires mono 16 kHz audio")
     }
     return file
   }
 
   static func transcribe(
-    _ path: String, runtime: any GraniteTranscribing, maximum: Double, vad: SileroVAD? = nil,
+    _ path: String, runtime: any STTTranscribing, maximum: Double, vad: SileroVAD? = nil,
     boundaries: [(Int64, Int64)]? = nil
   ) async throws -> [String: Any] {
     let file = try file(path)
-    var chunker = try GraniteChunker(
+    var chunker = try STTChunker(
       maximumSeconds: min(maximum, await runtime.maximumChunkSeconds))
     var segments: [[String: Any]] = []
     var capacityRetries = 0
     await vad?.reset()
-    let scope = signposter.beginInterval("Granite recording", id: signposter.makeSignpostID())
-    defer { signposter.endInterval("Granite recording", scope) }
+    let scope = signposter.beginInterval("STT recording", id: signposter.makeSignpostID())
+    defer { signposter.endInterval("STT recording", scope) }
     let start = ProcessInfo.processInfo.systemUptime
-    func infer(_ chunk: GraniteAudioChunk) async throws {
-      let result = try await GraniteChunkInference.transcribe(chunk, runtime: runtime)
+    func infer(_ chunk: STTAudioChunk) async throws {
+      let result = try await STTChunkInference.transcribe(chunk, runtime: runtime)
       capacityRetries += result.capacityRetries
       for segment in result.segments {
         segments.append([
@@ -72,11 +72,11 @@ import os
           let buffer = AVAudioPCMBuffer(
             pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(end - start))
         else {
-          throw GraniteError.invalidBundle("invalid benchmark boundaries")
+          throw STTError.invalidBundle("invalid benchmark boundaries")
         }
         try file.read(into: buffer, frameCount: AVAudioFrameCount(end - start))
         guard buffer.frameLength == end - start else {
-          throw GraniteError.invalidBundle("unexpected boundary audio EOF")
+          throw STTError.invalidBundle("unexpected boundary audio EOF")
         }
         try await infer(
           .init(
@@ -86,7 +86,7 @@ import os
             startSample: start))
       }
       guard file.framePosition == file.length else {
-        throw GraniteError.invalidBundle("benchmark boundaries omit audio")
+        throw STTError.invalidBundle("benchmark boundaries omit audio")
       }
       return [
         "text": segments.map {
@@ -101,10 +101,10 @@ import os
       let count = AVAudioFrameCount(min(15 * 16_000, file.length - file.framePosition))
       guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: count)
       else {
-        throw GraniteError.invalidBundle("audio buffer allocation")
+        throw STTError.invalidBundle("audio buffer allocation")
       }
       try file.read(into: buffer, frameCount: count)
-      guard buffer.frameLength > 0 else { throw GraniteError.invalidBundle("unexpected audio EOF") }
+      guard buffer.frameLength > 0 else { throw STTError.invalidBundle("unexpected audio EOF") }
       let samples = Array(
         UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
       chunker.append(samples)
@@ -135,7 +135,7 @@ import os
       guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
       return args[i + 1]
     }
-    let memoryLog = try option("--memory-log").map { try GraniteMemoryLog(path: $0) }
+    let memoryLog = try option("--memory-log").map { try STTMemoryLog(path: $0) }
     memoryLog?.record("process.begin")
     let sampler: Task<Void, Never>? = memoryLog.map { log in
       Task.detached {
@@ -148,9 +148,9 @@ import os
     defer { sampler?.cancel() }
     if let asset = option("--probe-asset") {
       guard let memoryLog else {
-        throw GraniteError.invalidBundle("--probe-asset requires --memory-log")
+        throw STTError.invalidBundle("--probe-asset requires --memory-log")
       }
-      try await GraniteAssetMemoryProbe.run(
+      try await STTAssetMemoryProbe.run(
         url: URL(fileURLWithPath: asset), log: memoryLog,
         allShapes: !args.contains("--active-shapes"), settle: args.contains("--probe-settle"))
       return
@@ -164,7 +164,7 @@ import os
       return
     }
     print("Validate bundle")
-    let bundle = try GraniteModelBundle(directory: URL(fileURLWithPath: model))
+    let bundle = try STTModelBundle(directory: URL(fileURLWithPath: model))
     if args.contains("--delete-editor-cache") {
       for name in bundle.modelNames where name.hasPrefix("editor_") && name != "editor_head" {
         try AIModelCache.default.deleteEntries(
@@ -174,11 +174,11 @@ import os
       return
     }
     print("Create runtime")
-    let policy = GraniteComputePolicy(rawValue: option("--compute") ?? "ane")!
-    let runtime: any GraniteTranscribing =
+    let policy = STTComputePolicy(rawValue: option("--compute") ?? "ane")!
+    let runtime: any STTTranscribing =
       bundle.tiles == nil
       ? try bundle.makeTranscriber(computePolicy: policy)
-      : try GraniteTiledTranscriber(
+      : try STTTiledTranscriber(
         bundle: bundle, computePolicy: policy,
         useComputeStream: option("--editor-dispatch") != "host",
         maximumEnqueuedEditorLayers: Int(option("--editor-batch") ?? "40") ?? 40,
@@ -189,7 +189,7 @@ import os
             print("Preparation", progress.asset, progress.phase.rawValue, progress.seconds)
           }
         })
-    if let memoryLog, let tiled = runtime as? GraniteTiledTranscriber {
+    if let memoryLog, let tiled = runtime as? STTTiledTranscriber {
       try await tiled.setBenchmarkObserver { memoryLog.record($0) }
     }
     memoryLog?.record("runtime.created")
@@ -198,7 +198,7 @@ import os
       for item in layers.split(separator: ",") {
         guard let index = Int(item), (0..<40).contains(index), bundle.tiles?.fusedEditor == true
         else {
-          throw GraniteError.invalidBundle("rebuild requires fused editor indices within 0...39")
+          throw STTError.invalidBundle("rebuild requires fused editor indices within 0...39")
         }
         let url = bundle.directory.appendingPathComponent("editor_\(index).aimodel")
           .resolvingSymlinksInPath()
@@ -214,15 +214,15 @@ import os
     let load = ProcessInfo.processInfo.systemUptime - begin
     memoryLog?.record("runtime.prepared")
     if args.contains("--inspect-editor") {
-      guard let tiled = runtime as? GraniteTiledTranscriber else {
-        throw GraniteError.invalidBundle("inspection requires tiled bundle")
+      guard let tiled = runtime as? STTTiledTranscriber else {
+        throw STTError.invalidBundle("inspection requires tiled bundle")
       }
       let source = try file(audio)
       guard source.length <= 60 * 16_000,
         let buffer = AVAudioPCMBuffer(
           pcmFormat: source.processingFormat, frameCapacity: AVAudioFrameCount(source.length))
       else {
-        throw GraniteError.inputTooLong
+        throw STTError.inputTooLong
       }
       try source.read(into: buffer)
       let pcm = Array(
@@ -231,7 +231,7 @@ import os
       let draft = try await tiled.head("ctc_head", pooled)
       let positions =
         multi.count / 5
-        + GraniteCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
+        + STTCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
       let report: [String: Any] = [
         "audio_positions": multi.count / 5, "draft_tokens": draft.count,
         "editor_positions": positions,
@@ -243,16 +243,16 @@ import os
       return
     }
     if let referencePath = option("--transition-reference") {
-      guard let tiled = runtime as? GraniteTiledTranscriber, bundle.tiles?.fusedEditor == true
+      guard let tiled = runtime as? STTTiledTranscriber, bundle.tiles?.fusedEditor == true
       else {
-        throw GraniteError.invalidBundle("transition check requires a fused tiled bundle")
+        throw STTError.invalidBundle("transition check requires a fused tiled bundle")
       }
       let source = try file(audio)
       guard source.length >= 80 * 16_000,
         let buffer = AVAudioPCMBuffer(
           pcmFormat: source.processingFormat, frameCapacity: 80 * 16_000)
       else {
-        throw GraniteError.invalidBundle("transition check needs at least 80 seconds of audio")
+        throw STTError.invalidBundle("transition check needs at least 80 seconds of audio")
       }
       try source.read(into: buffer, frameCount: 80 * 16_000)
       let long = Array(
@@ -262,15 +262,15 @@ import os
       let draft = try await tiled.head("ctc_head", pooled)
       let positions =
         long.count / 1600
-        + GraniteCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
+        + STTCTC.editSlots(draft, blank: bundle.blank, minimum: bundle.minimumEditLength).count
       guard positions > bundle.tiles!.query else {
-        throw GraniteError.invalidBundle("fixture did not exercise long-context fallback")
+        throw STTError.invalidBundle("fixture did not exercise long-context fallback")
       }
       let first = try await runtime.transcribe(pcm: short)
       let fallback = try await runtime.transcribe(pcm: long)
       let last = try await runtime.transcribe(pcm: short)
       await runtime.unload()
-      let reference = try GraniteModelBundle(directory: URL(fileURLWithPath: referencePath))
+      let reference = try STTModelBundle(directory: URL(fileURLWithPath: referencePath))
         .makeTranscriber()
       let expected = try await reference.transcribe(pcm: long)
       await reference.unload()
@@ -284,7 +284,7 @@ import os
       ]
       try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
         .write(to: URL(fileURLWithPath: output))
-      guard matches else { throw GraniteError.invalidBundle("editor transition token mismatch") }
+      guard matches else { throw STTError.invalidBundle("editor transition token mismatch") }
       print("Editor transitions passed", positions, "positions")
       return
     }
@@ -313,7 +313,7 @@ import os
     let encoderModes = [true, false, false, true, true, false]
     if compareEncoder {
       guard bundle.specializedEncoderTiles, boundaries == nil else {
-        throw GraniteError.invalidBundle(
+        throw STTError.invalidBundle(
           "encoder comparison requires shared shapes and normal chunking")
       }
       print("Warm all encoder shapes on the full recording")
@@ -323,13 +323,13 @@ import os
     let thermal = ProcessInfo.processInfo.thermalState.rawValue
     let count = compareEncoder ? encoderModes.count : max(1, Int(option("--runs") ?? "3") ?? 3)
     for i in 0..<count {
-      if compareEncoder, let tiled = runtime as? GraniteTiledTranscriber {
+      if compareEncoder, let tiled = runtime as? STTTiledTranscriber {
         try await tiled.setBenchmarkMaximumEncoderShape(encoderModes[i])
         if let warmup = option("--warmup") {
           _ = try await transcribe(warmup, runtime: runtime, maximum: 60, vad: vad)
         }
       }
-      if let tiled = runtime as? GraniteTiledTranscriber { await tiled.resetShapeCounts() }
+      if let tiled = runtime as? STTTiledTranscriber { await tiled.resetShapeCounts() }
       let runThermal = ProcessInfo.processInfo.thermalState.rawValue
       memoryLog?.record("run.\(i).begin")
       runs.append(
@@ -342,7 +342,7 @@ import os
       if compareEncoder {
         runs[runs.count - 1]["encoder_shape_mode"] = encoderModes[i] ? "fixed" : "selected"
       }
-      if let tiled = runtime as? GraniteTiledTranscriber {
+      if let tiled = runtime as? STTTiledTranscriber {
         runs[runs.count - 1]["editor_shape_counts"] = await tiled.editorShapeCounts.reduce(
           into: [String: Int]()
         ) { $0[String($1.key)] = $1.value }

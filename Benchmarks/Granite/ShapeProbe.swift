@@ -38,7 +38,7 @@ import os
     setbuf(stdout, nil)
     let args = CommandLine.arguments
     guard args.count >= 3 else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "ShapeProbe MANIFEST OUTPUT [--frequent] [--functions NAME,NAME] [--rebuild-cache] [--trace-delay SECONDS]"
       )
     }
@@ -48,15 +48,15 @@ import os
     var cases = manifest.cases
     if let index = args.firstIndex(of: "--functions") {
       guard index + 1 < args.count else {
-        throw GraniteError.invalidBundle("missing function list")
+        throw STTError.invalidBundle("missing function list")
       }
       let names = Set(args[index + 1].split(separator: ",").map(String.init))
       cases = cases.filter { names.contains($0.function ?? "main") }
       guard !cases.isEmpty, names == Set(cases.map { $0.function ?? "main" }) else {
-        throw GraniteError.invalidBundle("function selection does not match manifest")
+        throw STTError.invalidBundle("function selection does not match manifest")
       }
     }
-    guard !cases.isEmpty else { throw GraniteError.invalidBundle("manifest has no cases") }
+    guard !cases.isEmpty else { throw STTError.invalidBundle("manifest has no cases") }
     let initialAsset = cases[0].asset ?? manifest.asset
     var options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
     options.expectFrequentReshapes = args.contains("--frequent")
@@ -90,7 +90,7 @@ import os
       }
       let key = asset + "/" + name
       guard let fn = try loaded[key] ?? selectedModel.loadFunction(named: name) else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
       loaded[key] = fn
       functions[index] = fn
@@ -135,7 +135,7 @@ import os
         let seconds = ProcessInfo.processInfo.systemUptime - begin
         signposter.endInterval("Calibration graph", interval)
         guard let result = output.remove("output")?.ndArray else {
-          throw GraniteError.missingOutput("output")
+          throw STTError.missingOutput("output")
         }
         let expected = references[index]!
         let relative = result.view(as: Float16.self).withUnsafePointer {
@@ -157,7 +157,7 @@ import os
           return sqrt(squaredError / squaredNorm)
         }
         guard relative < 0.05 else {
-          throw GraniteError.invalidBundle("shape oracle failure: \(relative)")
+          throw STTError.invalidBundle("shape oracle failure: \(relative)")
         }
         records.append([
           "iteration": iteration, "size": test.size, "function": test.function ?? "main",

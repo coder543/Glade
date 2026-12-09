@@ -20,7 +20,7 @@ import Synchronization
       let count = Int(option("--runs") ?? "3"), count > 0,
       let concurrency = Int(option("--coreml-concurrency") ?? "1"), (1...4).contains(concurrency)
     else {
-      throw GraniteError.invalidBundle(
+      throw STTError.invalidBundle(
         "--model BUNDLE --audio WAV --output JSON [--coreml-hybrid GRAPHS] [--decoding ctc|tdt]")
     }
     let directory = URL(fileURLWithPath: model)
@@ -28,7 +28,7 @@ import Synchronization
       let metadata = try JSONSerialization.jsonObject(
         with: Data(contentsOf: directory.appendingPathComponent("metadata.json"))) as? [String: Any]
     else {
-      throw GraniteError.invalidBundle("Missing model metadata")
+      throw STTError.invalidBundle("Missing model metadata")
     }
     let cpuOnly = CommandLine.arguments.contains("--cpu-only")
     if metadata["format"] as? String == "nemotron-rnnt-streaming-coreml-v1" {
@@ -49,14 +49,14 @@ import Synchronization
     let batchedCPUDecoder = CommandLine.arguments.contains("--coreml-batched-decoder")
     let singleThreadedBLAS = CommandLine.arguments.contains("--coreml-single-threaded-blas")
     guard (!batchedCPUDecoder && !singleThreadedBLAS) || isCoreMLParakeet else {
-      throw GraniteError.invalidBundle("Core ML decoder options require a Core ML TDT bundle")
+      throw STTError.invalidBundle("Core ML decoder options require a Core ML TDT bundle")
     }
     guard
       let mode = ParakeetDecodingMode(
         rawValue: option("--decoding") ?? (isCoreMLParakeet ? "tdt" : "ctc")),
       !isCoreMLParakeet || mode == .tdt
     else {
-      throw GraniteError.invalidBundle("Parakeet V2 Core ML uses TDT decoding")
+      throw STTError.invalidBundle("Parakeet V2 Core ML uses TDT decoding")
     }
     let stages = Mutex<[String: [Double]]>([:])
     let peak = Mutex(memory())
@@ -68,7 +68,7 @@ import Synchronization
       }
     }
     defer { sampler.cancel() }
-    let progress: @Sendable (GranitePreparationProgress) async -> Void = { event in
+    let progress: @Sendable (STTPreparationProgress) async -> Void = { event in
       print("Prepare", event.asset, event.phase.rawValue, event.seconds)
     }
     let timing: @Sendable (String, Double) -> Void = { name, seconds in
@@ -113,7 +113,7 @@ import Synchronization
       let file = try AVAudioFile(forReading: url)
       guard file.processingFormat.sampleRate == 16000, file.processingFormat.channelCount == 1
       else {
-        throw GraniteError.invalidBundle("Expected mono 16 kHz audio")
+        throw STTError.invalidBundle("Expected mono 16 kHz audio")
       }
       await runtime.reset()
       stages.withLock { $0 = [:] }
@@ -219,11 +219,11 @@ import Synchronization
       let final = try await asr.finish()
       let seconds = ProcessInfo.processInfo.systemUptime - start
       guard samples == final.samplesReceived else {
-        throw GraniteError.invalidBundle("Streaming audio samples omitted")
+        throw STTError.invalidBundle("Streaming audio samples omitted")
       }
       if timed {
         guard expectedTokens == nil || expectedTokens == final.tokenIDs else {
-          throw GraniteError.invalidBundle("Unstable streaming tokens")
+          throw STTError.invalidBundle("Unstable streaming tokens")
         }
         expectedTokens = final.tokenIDs
       }
@@ -303,7 +303,7 @@ import Synchronization
       func consume(_ updates: [NemotronDiarizationUpdate]) throws {
         for update in updates {
           guard update.startFrame == probabilities.count / 8 else {
-            throw GraniteError.invalidBundle("Noncontiguous diarization output")
+            throw STTError.invalidBundle("Noncontiguous diarization output")
           }
           probabilities.append(contentsOf: update.probabilities)
         }
@@ -318,18 +318,18 @@ import Synchronization
       guard let chunk = metadata["chunk_frames"] as? Int,
         let right = metadata["right_context_frames"] as? Int
       else {
-        throw GraniteError.invalidBundle("Missing diarization cadence metadata")
+        throw STTError.invalidBundle("Missing diarization cadence metadata")
       }
       let firstSamples = ((chunk + right) * 8 - 1) * 160 + 200
       let frames = samples < firstSamples ? samples / 160 : max(0, (samples - 256) / 160 + 1)
       guard probabilities.count == frames * 8, probabilities.allSatisfy(\.isFinite) else {
-        throw GraniteError.invalidBundle("Incomplete or nonfinite diarization output")
+        throw STTError.invalidBundle("Incomplete or nonfinite diarization output")
       }
       let bytes = probabilities.withUnsafeBytes { Data($0) }
       let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
       if persist {
         guard expectedHash == nil || expectedHash == hash else {
-          throw GraniteError.invalidBundle("Unstable diarization probabilities")
+          throw STTError.invalidBundle("Unstable diarization probabilities")
         }
         expectedHash = hash
         try bytes.write(to: output.appendingPathExtension("probabilities.f32"), options: .atomic)
@@ -382,7 +382,7 @@ import Synchronization
 
 private actor HybridRecordingCollector: STTBatchTranscribing {
   struct Row: Sendable {
-    let transcript: GraniteTranscript
+    let transcript: STTTranscript
     let start, end: Int64
     var json: [String: Any] {
       var row: [String: Any] = [
@@ -409,7 +409,7 @@ private actor HybridRecordingCollector: STTBatchTranscribing {
     }
   }
   let base: any STTBatchTranscribing
-  var predictions: [GraniteTranscript] = []
+  var predictions: [STTTranscript] = []
   var segments: [STTTranscriptSegment] = []
   init(_ base: any STTBatchTranscribing) { self.base = base }
   var maximumAudioSeconds: Double { get async { await base.maximumAudioSeconds } }
@@ -426,29 +426,29 @@ private actor HybridRecordingCollector: STTBatchTranscribing {
     segments.removeAll()
   }
   func append(_ segment: STTTranscriptSegment) { segments.append(segment) }
-  func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) async throws -> STTTranscript {
     try await transcribeBatch(pcm: [pcm])[0]
   }
-  func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
     let result = try await base.transcribeBatch(pcm: pcm)
     predictions += result
     return result
   }
   func result(expectedSamples: Int64) throws -> [Row] {
     guard predictions.count == segments.count else {
-      throw GraniteError.invalidBundle("Output/segment count mismatch")
+      throw STTError.invalidBundle("Output/segment count mismatch")
     }
     var end: Int64 = 0
     var rows: [Row] = []
     for (segment, prediction) in zip(segments, predictions) {
       guard segment.startSample == end, segment.text == prediction.text else {
-        throw GraniteError.invalidBundle("Unordered output")
+        throw STTError.invalidBundle("Unordered output")
       }
       let start = end
       end += Int64(segment.sampleCount)
       rows.append(Row(transcript: prediction, start: start, end: end))
     }
-    guard end == expectedSamples else { throw GraniteError.invalidBundle("Audio samples omitted") }
+    guard end == expectedSamples else { throw STTError.invalidBundle("Audio samples omitted") }
     return rows
   }
 }

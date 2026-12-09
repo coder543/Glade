@@ -33,7 +33,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
   private let singleThreadedBLAS: Bool
   private let features: ParakeetFeatures
   private let decoder: ParakeetCPUDecoder
-  private let progress: @Sendable (GranitePreparationProgress) async -> Void
+  private let progress: @Sendable (STTPreparationProgress) async -> Void
   private let timing: @Sendable (String, Double) -> Void
   private var resident: [String: CoreMLTDTGraph] = [:]
   private var vadGraph: Glade.CoreMLTDTGraph?
@@ -48,7 +48,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
   init(
     directory: URL, cpuOnly: Bool, concurrency: Int = 1, batchedCPUDecoder: Bool = false,
     singleThreadedBLAS: Bool = false,
-    progress: @escaping @Sendable (GranitePreparationProgress) async -> Void,
+    progress: @escaping @Sendable (STTPreparationProgress) async -> Void,
     timing: @escaping @Sendable (String, Double) -> Void
   ) throws {
     let metadata = try JSONDecoder().decode(
@@ -73,7 +73,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
       metadata.encoder_stage_names
         == (0..<metadata.encoder_stage_boundaries.count - 1).map({ "encoder_\($0)" })
     else {
-      throw GraniteError.invalidBundle("unsupported Parakeet TDT Core ML configuration")
+      throw STTError.invalidBundle("unsupported Parakeet TDT Core ML configuration")
     }
     let policy = try JSONDecoder().decode(
       Policy.self,
@@ -84,15 +84,15 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
       (1...8).contains(policy.recording_batch_size), policy.decoder == "cpu",
       ["resident", "one_stage_at_a_time"].contains(policy.encoder_loading)
     else {
-      throw GraniteError.invalidBundle("unsupported Parakeet Core ML scheduling")
+      throw STTError.invalidBundle("unsupported Parakeet Core ML scheduling")
     }
     if metadata.repository == "moondream/parakeet-ultra" {
       guard let vad = metadata.vad, capacity >= 384, metadata.subsampling_valid_mask else {
-        throw GraniteError.invalidBundle("Ultra requires native VAD")
+        throw STTError.invalidBundle("Ultra requires native VAD")
       }
       try vad.validate()
     } else if metadata.vad != nil {
-      throw GraniteError.invalidBundle("unexpected native VAD")
+      throw STTError.invalidBundle("unexpected native VAD")
     }
     for name in ["subsampling"] + metadata.encoder_stage_names
       + (metadata.vad == nil ? [] : ["vad"])
@@ -101,7 +101,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
         FileManager.default.fileExists(
           atPath: directory.appendingPathComponent(name + ".mlmodelc").path)
       else {
-        throw GraniteError.invalidBundle("missing compiled Core ML graph \(name)")
+        throw STTError.invalidBundle("missing compiled Core ML graph \(name)")
       }
     }
     self.directory = directory
@@ -120,7 +120,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
     guard metadata.vad != nil else { return nil }
     try await prepare()
-    guard let vadGraph else { throw GraniteError.missingOutput("Ultra VAD") }
+    guard let vadGraph else { throw STTError.missingOutput("Ultra VAD") }
     return try CoreMLParakeetUltraChunker(
       directory: directory, capacity: metadata.frame_buckets[0],
       graph: vadGraph, maximumSeconds: min(maximumSeconds, maximumChunkSeconds))
@@ -178,15 +178,15 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     prepared = false
   }
 
-  func transcribe(pcm: [Float]) async throws -> GraniteTranscript {
+  func transcribe(pcm: [Float]) async throws -> STTTranscript {
     try await transcribeBatch(pcm: [pcm])[0]
   }
 
-  func transcribeBatch(pcm: [[Float]]) async throws -> [GraniteTranscript] {
+  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize,
       pcm.allSatisfy({ !$0.isEmpty && $0.count <= Int(maximumAudioSeconds * 16000) })
     else {
-      throw GraniteError.invalidBundle("invalid or overlapping Core ML TDT batch")
+      throw STTError.invalidBundle("invalid or overlapping Core ML TDT batch")
     }
     busy = true
     defer { busy = false }
@@ -225,7 +225,7 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     // before returning the actor's executor thread to other work.
     let previousThreading = BLASGetThreading()
     if singleThreadedBLAS && BLASSetThreading(BLAS_THREADING_SINGLE_THREADED) != 0 {
-      throw GraniteError.invalidBundle("single-threaded BLAS is unavailable")
+      throw STTError.invalidBundle("single-threaded BLAS is unavailable")
     }
     defer { if singleThreadedBLAS { _ = BLASSetThreading(previousThreading) } }
     let decodeIndices = pcm.indices.filter { !hidden[$0].isEmpty }
@@ -235,12 +235,12 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
       : try decodeIndices.map {
         try decoder.decode(encoded: hidden[$0], frames: valid[$0], capacity: capacity)
       }
-    var transcripts: [GraniteTranscript] = []
+    var transcripts: [STTTranscript] = []
     var decodedIndex = 0
     for index in pcm.indices {
       if hidden[index].isEmpty {
         transcripts.append(
-          GraniteTranscript(text: "", tokenIDs: [], audioSeconds: Double(pcm[index].count) / 16000))
+          STTTranscript(text: "", tokenIDs: [], audioSeconds: Double(pcm[index].count) / 16000))
       } else {
         transcripts.append(
           try decoder.transcript(decoded[decodedIndex], sampleCount: pcm[index].count))
@@ -310,7 +310,7 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
     -> [Float]
   {
     let physical = mel.count / melBins
-    guard physical <= capacity * 8 else { throw GraniteError.inputTooLong }
+    guard physical <= capacity * 8 else { throw STTError.inputTooLong }
     let array = try MLMultiArray(
       shape: [1, 1, NSNumber(value: melBins), NSNumber(value: capacity * 8)], dataType: .float16)
     let p = array.dataPointer.assumingMemoryBound(to: Float16.self)
@@ -333,7 +333,7 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
 
   func encode(hidden: [Float], valid: Int, capacity: Int) async throws -> [Float] {
     guard hidden.count == 1024 * capacity else {
-      throw GraniteError.invalidBundle("unexpected TDT stage input")
+      throw STTError.invalidBundle("unexpected TDT stage input")
     }
     return try await run(
       [
@@ -358,7 +358,7 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
     guard let value = result.featureValue(for: outputName)?.multiArrayValue,
       value.dataType == .float16, value.shape.count == 4
     else {
-      throw GraniteError.missingOutput("Core ML TDT hidden")
+      throw STTError.missingOutput("Core ML TDT hidden")
     }
     let shape = value.shape.map(\.intValue)
     let strides = value.strides.map(\.intValue)
@@ -375,13 +375,13 @@ private final class CoreMLTDTGraph: @unchecked Sendable {
         }
       }
     }
-    guard output.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard output.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     return output
   }
 
   private static func array(_ values: [Float], shape: [Int]) throws -> MLMultiArray {
     guard values.count == shape.reduce(1, *) else {
-      throw GraniteError.invalidBundle("invalid TDT array size")
+      throw STTError.invalidBundle("invalid TDT array size")
     }
     let result = try MLMultiArray(shape: shape.map(NSNumber.init), dataType: .float16)
     let p = result.dataPointer.assumingMemoryBound(to: Float16.self)
@@ -414,7 +414,7 @@ func coreMLBenchmarkConfiguration(cpuOnly: Bool) throws -> MLModelConfiguration 
       arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil
     } ?? "fastPrediction"
   guard ["default", "fastPrediction"].contains(strategy) else {
-    throw GraniteError.invalidBundle("unsupported Core ML benchmark strategy")
+    throw STTError.invalidBundle("unsupported Core ML benchmark strategy")
   }
   let configuration = MLModelConfiguration()
   configuration.computeUnits = cpuOnly ? .cpuOnly : .cpuAndNeuralEngine

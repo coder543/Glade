@@ -3,7 +3,7 @@ import Foundation
 
 /// Optional explicit-benchmark diagnostics. Uses public process/task accounting;
 /// neural and client ledgers overlap differently on macOS/iOS and are not added.
-final class GraniteMemoryLog: @unchecked Sendable {
+final class STTMemoryLog: @unchecked Sendable {
   private let lock = NSLock()
   private let file: FileHandle
   private let start = ProcessInfo.processInfo.systemUptime

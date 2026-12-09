@@ -12,12 +12,12 @@
         let group = FileManager.default.containerURL(
           forSecurityApplicationGroupIdentifier: "group.zeropascals.Models")
       else {
-        throw GraniteError.invalidBundle("Watch catch-up comparison needs audio and shared models")
+        throw STTError.invalidBundle("Watch catch-up comparison needs audio and shared models")
       }
       let seconds = Double(DeviceBenchmark.option("--max-audio-seconds") ?? "120") ?? 120
       let runs = Int(DeviceBenchmark.option("--runs") ?? "3") ?? 3
       guard (20...300).contains(seconds), (1...5).contains(runs) else {
-        throw GraniteError.invalidBundle("Invalid catch-up comparison length or run count")
+        throw STTError.invalidBundle("Invalid catch-up comparison length or run count")
       }
       let root = group.appendingPathComponent("CoreMLWatch/Models")
       let streaming = try CoreMLNemotronStreamingTranscriber(
@@ -58,7 +58,7 @@
               row["word_timing_sha256"] as! String, row["diarization_sha256"] as! String
             )
             if let expected, expected != hashes {
-              throw GraniteError.invalidBundle(
+              throw STTError.invalidBundle(
                 "Scheduling changed words/timings or diarization probabilities")
             }
             expected = hashes
@@ -124,7 +124,7 @@
       let maximum = Int(seconds * 16000)
       while delivered < maximum, let chunk = try reader.read(seconds: 1.12) {
         guard DeviceBenchmark.isActive else {
-          throw GraniteError.invalidBundle("Catch-up comparison lost foreground")
+          throw STTError.invalidBundle("Catch-up comparison lost foreground")
         }
         let pcm = Array(chunk.prefix(maximum - delivered))
         try await liveAlignment.append(pcm: pcm)
@@ -153,7 +153,7 @@
         var cursor = 0
         while cursor < delivered, let chunk = try replay.read(seconds: 1.12) {
           guard DeviceBenchmark.isActive else {
-            throw GraniteError.invalidBundle("Catch-up comparison lost foreground")
+            throw STTError.invalidBundle("Catch-up comparison lost foreground")
           }
           let pcm = Array(chunk.prefix(delivered - cursor))
           let diarStart = ProcessInfo.processInfo.systemUptime
@@ -164,12 +164,12 @@
           cursor += pcm.count
         }
         guard cursor == delivered else {
-          throw GraniteError.invalidBundle("Diarization replay omitted audio")
+          throw STTError.invalidBundle("Diarization replay omitted audio")
         }
       }
       let end = ProcessInfo.processInfo.systemUptime
       guard DeviceBenchmark.isActive else {
-        throw GraniteError.invalidBundle("Catch-up comparison lost foreground")
+        throw STTError.invalidBundle("Catch-up comparison lost foreground")
       }
       let encoder = JSONEncoder()
       encoder.outputFormatting = .sortedKeys

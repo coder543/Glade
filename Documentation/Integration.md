@@ -39,8 +39,8 @@ try await recording.transcribe(
 )
 ```
 
-`STTTranscribing` is the common offline recognizer protocol, despite its
-model-specific name. It and `VoiceActivityDetecting` allow model-free fakes.
+`STTTranscribing` is the common offline recognizer protocol shared by
+every Core AI speech model. It and `VoiceActivityDetecting` allow model-free fakes.
 Direct `transcribe(pcm:)` requests accept a bounded mono 16 kHz Float PCM chunk;
 callers using that interface manage model preparation and unloading themselves.
 For long files, use the recording API rather than retaining the whole waveform.

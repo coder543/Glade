@@ -35,7 +35,7 @@ public actor GladeModelStore {
       if (try? model.validate(at: directory)) == nil { try await download(model) }
       return directory
     #else
-      throw GraniteError.unsupportedPlatform
+      throw STTError.unsupportedPlatform
     #endif
   }
   public func installed() -> Set<String> {

@@ -7,20 +7,20 @@ import Foundation
   static func load(_ url: URL, _ options: SpecializationOptions) async throws -> InferenceFunction {
     let model = try await AIModel(contentsOf: url, options: options)
     guard let function = try model.loadFunction(named: "main") else {
-      throw GraniteError.missingOutput("main")
+      throw STTError.missingOutput("main")
     }
     return function
   }
   static func run(_ fn: InferenceFunction, _ inputs: [String: NDArray]) async throws -> [String:
-    GraniteTileTensor]
+    STTTileTensor]
   {
     var outputs = try await fn.run(inputs: inputs)
-    var result: [String: GraniteTileTensor] = [:]
+    var result: [String: STTTileTensor] = [:]
     for name in fn.descriptor.outputNames {
       guard let array = outputs.remove(name)?.ndArray else {
-        throw GraniteError.missingOutput(name)
+        throw STTError.missingOutput(name)
       }
-      result[name] = GraniteTileTensor(array)
+      result[name] = STTTileTensor(array)
     }
     return result
   }
@@ -52,7 +52,7 @@ import Foundation
     ]
   }
   static func compare(_ asset: URL, _ inputs: [String: NDArray], dump: URL? = nil) async throws -> (
-    [String: GraniteTileTensor], [String: Any]
+    [String: STTTileTensor], [String: Any]
   ) {
     let ane = try await load(asset, .init(preferredComputeUnitKind: .neuralEngine))
     let gpu = try await load(asset, .init(preferredComputeUnitKind: .gpu))
@@ -72,7 +72,7 @@ import Foundation
         }
       }
       for (name, array) in inputs where name != "mask" {
-        try GraniteTileTensor(array).values.withUnsafeBytes {
+        try STTTileTensor(array).values.withUnsafeBytes {
           try Data($0).write(to: dump.appendingPathExtension("input." + name + ".f16"))
         }
       }
@@ -89,7 +89,7 @@ import Foundation
       ]
       guard av.allSatisfy(\.isFinite), gv.allSatisfy(\.isFinite), rv.allSatisfy(\.isFinite),
         pa[name]!.values == av, pg[name]!.values == gv
-      else { throw GraniteError.nonfiniteOutput }
+      else { throw STTError.nonfiniteOutput }
     }
     return (a, record)
   }
@@ -103,20 +103,20 @@ import Foundation
     let root = URL(fileURLWithPath: args[1])
     let reader = try STTAudioFileReader(url: URL(fileURLWithPath: args[2]))
     let pcm = try reader.read()!
-    let features = try GraniteFeatures().extract(pcm)
+    let features = try STTFeatures().extract(pcm)
     let count = min(features.count / 160, 1000)
     let width = 1200
-    var hidden = GraniteTileTensor(160, width)
+    var hidden = STTTileTensor(160, width)
     for c in 0..<160 {
       for t in 0..<count { hidden.values[c * width + t + 200] = Float16(features[t * 160 + c]) }
     }
-    var valid = GraniteTileTensor(1, width)
-    var mask = GraniteTileTensor(width, 200)
+    var valid = STTTileTensor(1, width)
+    var mask = STTTileTensor(width, 200)
     for t in 0..<width {
       valid.values[t] = (200..<(200 + count)).contains(t) ? 1 : 0
       if valid.values[t] == 0 { for j in 0..<200 { mask.values[t * 200 + j] = -40000 } }
     }
-    var importance = GraniteTileTensor(1, width)
+    var importance = STTTileTensor(1, width)
     var records: [String: Any] = [:]
     for layer in 0..<(args.count == 6 ? Int(args[5])! : 16) {
       let (output, report) = try await compare(

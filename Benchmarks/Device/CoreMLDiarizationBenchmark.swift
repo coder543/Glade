@@ -30,7 +30,7 @@ actor CoreMLDiarizationBenchmark {
         weak_boost_rate == 1.5, min_positive_scores_rate == 0.5,
         silence_frames_per_speaker == 1
       else {
-        throw GraniteError.invalidBundle("unsupported Core ML Nemotron 3 Diarization contract")
+        throw STTError.invalidBundle("unsupported Core ML Nemotron 3 Diarization contract")
       }
     }
   }
@@ -47,13 +47,13 @@ actor CoreMLDiarizationBenchmark {
   private var failed = false
   private var busy = false
   private let timing: (@Sendable (String, Double) -> Void)?
-  private let preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)?
+  private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
   private let signposter = OSSignposter(subsystem: "Glade", category: "WatchCoreMLDiarization")
 
   init(
     directory: URL, cpuOnly: Bool,
     stageTiming: (@Sendable (String, Double) -> Void)? = nil,
-    preparationProgress: (@Sendable (GranitePreparationProgress) async -> Void)? = nil
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws {
     let bundle = try JSONDecoder().decode(
       Bundle.self,
@@ -67,7 +67,7 @@ actor CoreMLDiarizationBenchmark {
     frontend = try NemotronFeatures(directory: directory)
     let silence = try ParakeetFeatures.floats(directory.appendingPathComponent("silence.f32"))
     guard silence.count == 512, silence.allSatisfy(\.isFinite) else {
-      throw GraniteError.invalidBundle("invalid diarization silence embedding")
+      throw STTError.invalidBundle("invalid diarization silence embedding")
     }
     cache = NemotronDiarizationCache(
       capacity: bundle.speaker_cache_frames,
@@ -75,7 +75,7 @@ actor CoreMLDiarizationBenchmark {
   }
 
   func prepare() async throws {
-    guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
     busy = true
     defer { busy = false }
     try await loadGraphs()
@@ -108,12 +108,12 @@ actor CoreMLDiarizationBenchmark {
   }
 
   func unload() throws {
-    guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
     graphs = nil
   }
 
   func reset() throws {
-    guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
     frontend.reset()
     cache.reset()
     pending.removeAll(keepingCapacity: true)
@@ -124,7 +124,7 @@ actor CoreMLDiarizationBenchmark {
 
   func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
     guard !busy, !finished, !failed else {
-      throw GraniteError.invalidBundle("diarizer requires reset")
+      throw STTError.invalidBundle("diarizer requires reset")
     }
     busy = true
     defer { busy = false }
@@ -146,7 +146,7 @@ actor CoreMLDiarizationBenchmark {
   }
 
   func finish() async throws -> [NemotronDiarizationUpdate] {
-    guard !busy, !failed else { throw GraniteError.invalidBundle("diarizer requires reset") }
+    guard !busy, !failed else { throw STTError.invalidBundle("diarizer requires reset") }
     if finished { return [] }
     busy = true
     defer { busy = false }
@@ -164,7 +164,7 @@ actor CoreMLDiarizationBenchmark {
       if pending.count > remaining { pending.removeLast(pending.count - remaining) }
       let valid = max(0, remaining - pending.count)
       guard valid <= mel.count else {
-        throw GraniteError.invalidBundle("diarization frontend length")
+        throw STTError.invalidBundle("diarization frontend length")
       }
       pending.append(contentsOf: mel.prefix(valid))
       timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
@@ -178,7 +178,7 @@ actor CoreMLDiarizationBenchmark {
   }
 
   private func drain(final: Bool) async throws -> [NemotronDiarizationUpdate] {
-    guard let graphs else { throw GraniteError.missingOutput("Core ML diarization graphs") }
+    guard let graphs else { throw STTError.missingOutput("Core ML diarization graphs") }
     var result: [NemotronDiarizationUpdate] = []
     let target = bundle.embedding_capacity * 8
     while pending.count / 128 >= target || (final && !pending.isEmpty) {
@@ -221,7 +221,7 @@ actor CoreMLDiarizationBenchmark {
 
   /// Numerical fixture replay without altering the recording's cache state.
   func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-    guard !busy else { throw GraniteError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
     busy = true
     defer { busy = false }
     try await loadGraphs()
@@ -254,13 +254,13 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
   func project(_ values: [Float16], positions: Int) async throws -> [Float] {
     guard (1...embeddingCapacity).contains(positions), values.count == 1024 * embeddingCapacity
     else {
-      throw GraniteError.invalidBundle("invalid diarization stacked features")
+      throw STTError.invalidBundle("invalid diarization stacked features")
     }
     let array = try Self.array(values, shape: [1, 1024, 1, embeddingCapacity])
     let result = try await embedding.prediction(
       from: MLDictionaryFeatureProvider(dictionary: ["stacked": array]))
     guard let hidden = result.featureValue(for: "hidden")?.multiArrayValue else {
-      throw GraniteError.missingOutput("diarization embedding")
+      throw STTError.missingOutput("diarization embedding")
     }
     return try Self.timeMajor(hidden, shape: [1, 512, 1, embeddingCapacity], positions: positions)
   }
@@ -271,7 +271,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
     guard input.count.isMultiple(of: 512), (1...capacity).contains(count),
       input.allSatisfy(\.isFinite)
     else {
-      throw GraniteError.invalidBundle("invalid diarization embeddings")
+      throw STTError.invalidBundle("invalid diarization embeddings")
     }
     var packed = [Float16](repeating: 0, count: 512 * capacity)
     for t in 0..<count {
@@ -285,7 +285,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
         "valid": Self.array(mask, shape: [1, 1, 1, capacity]),
       ]))
     guard let logits = result.featureValue(for: "logits")?.multiArrayValue else {
-      throw GraniteError.missingOutput("diarization logits")
+      throw STTError.missingOutput("diarization logits")
     }
     return try Self.timeMajor(logits, shape: [1, 8, 8, capacity], positions: count)
   }
@@ -298,13 +298,13 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
       (model.modelDescription.outputDescriptionsByName, outputs),
     ] {
       guard Set(features.keys) == Set(expected.keys) else {
-        throw GraniteError.invalidBundle("unexpected Core ML diarization features")
+        throw STTError.invalidBundle("unexpected Core ML diarization features")
       }
       for (name, shape) in expected {
         guard let constraint = features[name]?.multiArrayConstraint,
           constraint.dataType == .float16, constraint.shape.map(\.intValue) == shape
         else {
-          throw GraniteError.invalidBundle("unexpected Core ML diarization shape/type for \(name)")
+          throw STTError.invalidBundle("unexpected Core ML diarization shape/type for \(name)")
         }
       }
     }
@@ -333,7 +333,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
     -> [Float]
   {
     guard array.dataType == .float16, array.shape.map(\.intValue) == shape else {
-      throw GraniteError.invalidBundle("unexpected Core ML diarization output layout")
+      throw STTError.invalidBundle("unexpected Core ML diarization output layout")
     }
     let strides = array.strides.map(\.intValue)
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)
@@ -347,7 +347,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
         }
       }
     }
-    guard result.allSatisfy(\.isFinite) else { throw GraniteError.nonfiniteOutput }
+    guard result.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     return result
   }
 }
