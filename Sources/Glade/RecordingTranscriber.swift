@@ -158,7 +158,7 @@ public actor STTRecordingTranscriber {
           passFractionCompleted: value.passFractionCompleted))
     }
     try await recognize(
-      fileURL: fileURL, onPrepared: onPrepared, onProgress: progress, onSegment: emit)
+      source: .file(fileURL), onPrepared: onPrepared, onProgress: progress, onSegment: emit)
     if let pending {
       try await pending.finish(
         fileURL: fileURL, policy: wordTimings, configuration: alignment,
@@ -192,8 +192,55 @@ public actor STTRecordingTranscriber {
     return await collector.segments
   }
 
+  /// In-memory form of `transcribe(fileURL:...)`: the same
+  /// chunking, batching, VAD guidance, and progress, fed from a
+  /// PCM window instead of a file. Two limitations follow from
+  /// the source: the staged two-pass file path and the
+  /// word-alignment pass (which re-reads the source) do not run
+  /// for PCM, so `wordTimings` must be `.notRequested`.
+  public func transcribe(
+    pcm: STTMono16kPCM,
+    onPrepared: @Sendable () async -> Void = {},
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
+  ) async throws {
+    guard wordTimings == .notRequested else {
+      throw STTError.unsupportedConfiguration(
+        "PCM recording transcription does not run the alignment pass; use a file source")
+    }
+    guard !busy else {
+      throw STTError.busy
+    }
+    busy = true
+    defer { busy = false }
+    try await recognize(
+      source: .pcm(pcm), onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
+  }
+
+  /// Convenience collecting form returning plain text.
+  public func transcribeText(
+    pcm: STTMono16kPCM,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+  ) async throws -> String {
+    let segments = try await transcribe(pcm: pcm, onProgress: onProgress)
+    return segments.map(\.text).filter { !$0.isEmpty }.joined(separator: " ")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// Convenience collecting form returning segments.
+  public func transcribe(
+    pcm: STTMono16kPCM,
+    onProgress: @Sendable (STTRecordingProgress) async -> Void = { _ in }
+  ) async throws -> [STTTranscriptSegment] {
+    let collector = STTSegmentCollector()
+    try await transcribe(pcm: pcm, onProgress: onProgress) { segment in
+      await collector.append(segment)
+    }
+    return await collector.segments
+  }
+
   private func recognize(
-    fileURL: URL, onPrepared: @Sendable () async -> Void,
+    source: STTRecordingSource, onPrepared: @Sendable () async -> Void,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
@@ -207,7 +254,9 @@ public actor STTRecordingTranscriber {
         throw STTError.unsupportedConfiguration(
           "this runtime does not support two-pass recording inference")
       }
-      if !retainsRuntime, scheduling != .interleaved, supported, let staged {
+      if !retainsRuntime, scheduling != .interleaved, supported, let staged,
+        case .file(let fileURL) = source
+      {
         try await GraniteNARTwoPassRecording.transcribe(
           fileURL: fileURL, runtime: staged, vad: vad,
           maximum: min(maximum, runtime.maximumChunkSeconds), storage: handoffStorage,
@@ -225,7 +274,7 @@ public actor STTRecordingTranscriber {
           let pauseTrimmingDirectory = usesModelPauseTrimming ? modelDirectory : nil
           let detector = try vad ?? recordingDetector(for: pauseTrimmingDirectory)
           try await STTBatchRecording.transcribe(
-            fileURL: fileURL, runtime: batched, vad: detector,
+            source: source, runtime: batched, vad: detector,
             trimLongPauses: pauseTrimmingDirectory != nil,
             interleaved: scheduling == .interleaved,
             maximum: min(maximum, runtime.maximumChunkSeconds),
@@ -237,17 +286,30 @@ public actor STTRecordingTranscriber {
           return
         }
       }
-      let reader = try STTAudioFileReader(url: fileURL)
+      let reader: STTAudioFileReader?
+      if case .file(let fileURL) = source {
+        reader = try STTAudioFileReader(url: fileURL)
+      } else {
+        reader = nil
+      }
       var chunker = try STTChunker(
         maximumSeconds: min(maximum, runtime.maximumChunkSeconds),
         fixedLength: await batched?.recordingFixedChunks ?? false)
       var completed = 0
-      let duration = max(reader.duration, 0.001)
+      let duration = max(source.durationSeconds ?? reader!.duration, 0.001)
+      var pcmOffset = 0
+      func nextSamples() throws -> STTMono16kPCM? {
+        if let reader { return try reader.readMono16k() }
+        guard case .pcm(let pcm) = source, pcmOffset < pcm.count else { return nil }
+        let end = min(pcmOffset + 16_000, pcm.count)
+        defer { pcmOffset = end }
+        return pcm.slice(pcmOffset..<end)
+      }
       try await runtime.prepare()
       try await vad?.prepare()
       try await vad?.reset()
       await onPrepared()
-      while let samples = try reader.readMono16k() {
+      while let samples = try nextSamples() {
         try Task.checkCancellation()
         chunker.append(samples)
         if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }

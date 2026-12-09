@@ -108,6 +108,35 @@ public actor SpeechTranscriberLease {
     }
   }
 
+  /// In-memory form of `transcribeRecording(fileURL:...)`: the
+  /// same retained-runtime, chunking, and progress semantics fed
+  /// from a PCM window. See `STTRecordingTranscriber.transcribe(pcm:)`
+  /// for the source limitations (no alignment pass, no staged
+  /// two-pass).
+  public func transcribePCM(
+    pcm: STTMono16kPCM, language: GladeLanguage,
+    handoffStorage: STTHandoffStorage = .memory,
+    usesModelPauseTrimming: Bool = true,
+    onPrepared: @escaping @Sendable () async -> Void = {},
+    onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
+    onSegment: @escaping @Sendable (STTTranscriptSegment) async -> Void = { _ in }
+  ) async throws -> [STTTranscriptSegment] {
+    try await withRetainedRuntime(language: language) { runtime in
+      let session = try STTRecordingTranscriber(
+        runtime: runtime, handoffStorage: handoffStorage,
+        usesModelPauseTrimming: usesModelPauseTrimming,
+        retainsRuntime: true)
+      let collector = STTSegmentCollector()
+      try await session.transcribe(
+        pcm: pcm, onPrepared: onPrepared, onProgress: onProgress,
+        onSegment: { segment in
+          await collector.append(segment)
+          await onSegment(segment)
+        })
+      return await collector.segments
+    }
+  }
+
   /// Whether a runtime for this language is currently retained.
   public func isPrepared(for language: GladeLanguage) -> Bool {
     retainedRuntime != nil && retainedLanguageIdentifier == language.identifier

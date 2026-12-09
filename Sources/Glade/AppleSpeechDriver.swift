@@ -120,8 +120,8 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     state.withLock { state in
       let committed = state.committedText.trimmingCharacters(in: .whitespacesAndNewlines)
       let volatile = state.volatileText.trimmingCharacters(in: .whitespacesAndNewlines)
-      let joined = [committed, volatile].filter { !$0.isEmpty }
-        .joined(separator: " ")
+      let joined = (state.committedText + state.volatileText)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
       return AppleSpeechUpdate(
         text: joined, committedText: committed, isFinal: isFinal,
         wordTimings: timed ? state.finalWordTimings + state.partialWordTimings : [],
@@ -208,13 +208,8 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
       : []
     state.withLock { state in
       if result.isFinal {
-        let needsSeparator =
-          !state.committedText.isEmpty && !state.committedText.hasSuffix(" ")
-          && !text.hasPrefix(" ")
-          && text.first.map { $0.isLetter || $0.isNumber } ?? false
-        if needsSeparator {
-          state.committedText += " "
-        }
+        // Verbatim concatenation, as both original client drivers
+        // did: Apple's result text carries its own spacing.
         state.committedText += text
         state.finalWordTimings += words
         state.volatileText = ""

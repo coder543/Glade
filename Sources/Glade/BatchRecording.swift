@@ -26,6 +26,21 @@ public protocol STTModelChunking: Sendable {
   func append(_ samples: STTMono16kPCM, final: Bool) async throws -> [STTAudioChunk]
 }
 
+/// Audio source for a recording session: a file (seekable, the
+/// pause-trimming plan can scan it) or an in-memory PCM window
+/// (no pause-trimming plan; chunking/progress are identical).
+enum STTRecordingSource {
+  case file(URL)
+  case pcm(STTMono16kPCM)
+
+  var durationSeconds: Double? {
+    switch self {
+    case .file: nil
+    case .pcm(let pcm): pcm.durationSeconds
+    }
+  }
+}
+
 enum STTBatchRecording {
   private static let logger = Logger(subsystem: "Glade", category: "BatchTranscription")
 
@@ -73,7 +88,7 @@ enum STTBatchRecording {
   }
 
   static func transcribe(
-    fileURL: URL, runtime: any STTBatchTranscribing,
+    source: STTRecordingSource, runtime: any STTBatchTranscribing,
     vad: (any VoiceActivityDetecting)?, trimLongPauses: Bool, interleaved: Bool, maximum: Double,
     onPrepared: @Sendable () async -> Void,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
@@ -84,7 +99,7 @@ enum STTBatchRecording {
       throw STTError.invalidInput("invalid recording batch size")
     }
     let ranges: [Range<Int64>]?
-    if trimLongPauses, let vad {
+    if trimLongPauses, let vad, case .file(let fileURL) = source {
       await onProgress(
         .init(phase: .planning, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
       ranges = try await RecordingPausePlan.scan(fileURL: fileURL, vad: vad)
@@ -99,7 +114,12 @@ enum STTBatchRecording {
     } else {
       ranges = nil
     }
-    let reader = try STTAudioFileReader(url: fileURL)
+    let reader: STTAudioFileReader?
+    if case .file(let fileURL) = source {
+      reader = try STTAudioFileReader(url: fileURL)
+    } else {
+      reader = nil
+    }
     let fixedLength = runtime.recordingFixedChunks
     var chunker = try STTChunker(
       maximumSeconds: maximum, fixedLength: fixedLength)
@@ -108,7 +128,15 @@ enum STTBatchRecording {
     var pending: [STTAudioChunk] = []
     var completed = 0
     var completedSamples: Int64 = 0
-    let duration = max(reader.duration, 0.001)
+    let duration = max(source.durationSeconds ?? reader!.duration, 0.001)
+    var pcmOffset = 0
+    func nextSamples() throws -> STTMono16kPCM? {
+      if let reader { return try reader.readMono16k() }
+      guard case .pcm(let pcm) = source, pcmOffset < pcm.count else { return nil }
+      let end = min(pcmOffset + 16_000, pcm.count)
+      defer { pcmOffset = end }
+      return pcm.slice(pcmOffset..<end)
+    }
     let plannedSamples = ranges?.reduce(Int64(0)) { $0 + ($1.upperBound - $1.lowerBound) }
     try await runtime.prepare()
     if ranges == nil {
@@ -142,7 +170,7 @@ enum STTBatchRecording {
       pending.append(chunk)
       if pending.count == batchSize { try await flush() }
     }
-    if let ranges {
+    if let ranges, let reader {
       try await readKeptAudio(reader, ranges: ranges) { samples, start, endsRange in
         if let start {
           chunker = try STTChunker(
@@ -152,7 +180,7 @@ enum STTBatchRecording {
         while let chunk = chunker.next(final: endsRange) { try await enqueue(chunk) }
       }
     } else {
-      while let samples = try reader.readMono16k() {
+      while let samples = try nextSamples() {
         try Task.checkCancellation()
         if let modelChunker {
           for chunk in try await modelChunker.append(samples, final: false) {
