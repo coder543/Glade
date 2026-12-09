@@ -11,6 +11,7 @@
     private let embeddings: [Float16]
     private let vocabulary: [String]
     private var step: InferenceFunction?
+    private var suspendedState: State?
     private var joint: InferenceFunction?
     private var hidden: NDArray
     private var cell: NDArray
@@ -61,7 +62,12 @@
         names: [geometry.decoder_step_function, geometry.decoder_joint_function], onRetry: { _ in })
       step = functions[geometry.decoder_step_function]
       joint = functions[geometry.decoder_joint_function]
-      try reset()
+      if let suspendedState {
+        restore(suspendedState)
+        self.suspendedState = nil
+      } else {
+        try reset()
+      }
       return ProcessInfo.processInfo.systemUptime - start
     }
 
@@ -95,7 +101,18 @@
     func unload() throws {
       step = nil
       joint = nil
+      suspendedState = nil
       try reset()
+    }
+
+    /// Snapshots decoder state and releases the loaded functions;
+    /// `prepare()` restores the snapshot instead of resetting, so a
+    /// suspended stream resumes mid-utterance. Spare output buffers are
+    /// retained (they are small and reused on resume).
+    func suspend() {
+      suspendedState = checkpoint()
+      step = nil
+      joint = nil
     }
 
     func snapshot() -> (text: String, ids: [Int], frames: [Int]) {

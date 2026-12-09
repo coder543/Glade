@@ -85,13 +85,17 @@ public actor SpeechTranscriberLease {
     fileURL: URL, locale: Locale,
     wordTimings: STTWordTimingPolicy = .notRequested,
     alignment: STTForcedAlignment? = nil,
+    handoffStorage: STTHandoffStorage = .memory,
+    usesModelPauseTrimming: Bool = true,
     onPrepared: @escaping @Sendable () async -> Void = {},
     onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
     onSegment: @escaping @Sendable (STTTranscriptSegment) async -> Void = { _ in }
   ) async throws -> [STTTranscriptSegment] {
     try await withRetainedRuntime(locale: locale) { runtime in
       let session = try STTRecordingTranscriber(
-        runtime: runtime, wordTimings: wordTimings, alignment: alignment,
+        runtime: runtime, handoffStorage: handoffStorage,
+        wordTimings: wordTimings, alignment: alignment,
+        usesModelPauseTrimming: usesModelPauseTrimming,
         retainsRuntime: true)
       let collector = STTSegmentCollector()
       try await session.transcribe(

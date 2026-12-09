@@ -379,7 +379,11 @@ extension GladeCatalogModel {
     case .mfa:
       return MFAForcedAligner(bundle: try MFAForcedAlignerBundle(directory: directory))
     case .qwenAligner:
-      return try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
+      #if canImport(CoreAI)
+        return try QwenForcedAligner(bundle: QwenForcedAlignerBundle(directory: directory))
+      #else
+        throw STTError.unsupportedPlatform
+      #endif
     case .cohere:
       return try cohereBundle(at: directory).makeForcedAligner()
     default:

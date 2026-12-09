@@ -212,10 +212,11 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
-      try await releaseGraphs()
+      releaseGraphs()
+      await aneDecoder?.suspend()
     }
 
-    private func releaseGraphs() async throws {
+    private func releaseGraphs() {
       encoder = nil
       firstFunction = nil
       nextFunction = nil
@@ -223,7 +224,6 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       spareValues = nil
       spareConvolutions = nil
       encodedBuffer = nil
-      try await aneDecoder?.unload()
     }
 
     public func unload() async throws {
@@ -232,7 +232,8 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       }
       busy = true
       defer { busy = false }
-      try await releaseGraphs()
+      releaseGraphs()
+      try await aneDecoder?.unload()
       keys = nil
       values = nil
       convolutions = nil

@@ -22,7 +22,8 @@ public protocol STTLiveTranscribing<Update>: Sendable {
 }
 
 extension STTLiveTranscribing {
-  /// Convenience for quality-only delivery without preview policy.
+  /// Convenience for default live-policy delivery without a callback.
+  /// On dual-preview runtimes this may return a provisional update.
   public func process(pcm: [Float]) async throws -> Update {
     try await process(pcm: pcm, policy: .live, onUpdate: nil)
   }
@@ -75,4 +76,8 @@ public struct STTDiarizationSession: Sendable {
     try await diarizer.reset()
     timeline = STTSpeakerActivityTimeline()
   }
+
+  public func suspend() async throws { try await diarizer.suspend() }
+
+  public func unload() async throws { try await diarizer.unload() }
 }
