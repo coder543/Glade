@@ -219,6 +219,7 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | --- | ---: | ---: |
 | Cohere Transcribe 2.0 Nano, default batch | 2.22 s · 494× | 4.67 s · 234× |
 | Cohere Transcribe 2.0, default batch | 7.55 s · 145× | 16.75 s · 65× |
+| Cohere Transcribe, cuts ≤35s | — | 16.03 s · 68× |
 | Fluid Speech Pro, clean, 30s chunks | 2.32 s · 471× | 3.56 s · 308× |
 | Parakeet Ultra, native VAD cuts ≤30s | — | 3.45 s · 318× |
 | Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | — |

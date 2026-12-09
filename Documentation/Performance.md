@@ -126,6 +126,7 @@ without real-time pauses. These include more host work than the Mac table above.
 | --- | ---: | ---: | ---: |
 | Cohere Transcribe 2.0 Nano, default batch (16 lanes) | 0.187 s | 4.673 s | 234.4× |
 | Cohere Transcribe 2.0, default batch (4 lanes) | 0.500 s | 16.748 s | 65.4× |
+| Cohere Transcribe, quiet cuts ≤35s | 0.475 s | 16.034 s | 68.3× |
 | Fluid Speech Pro, clean, 30s chunks | — | 3.562 s | 307.5× |
 | Parakeet Ultra, native VAD cuts ≤30s | 0.218 s | 3.447 s | 317.7× |
 | Granite 5.0 TurboCTC, multilingual | 0.142 s | 3.684 s | 297.3× |
