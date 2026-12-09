@@ -211,6 +211,7 @@ warm medians after preparation and warmup.
 | Parakeet 110M TDT, 15s | 0.051 s | 0.674 s | 1,624.8× |
 | Parakeet 110M CTC, 15s | 0.021 s | 0.507 s | 2,162.5× |
 | Phonon-2 LUT6 | 0.258 s | 1.734 s | 631.8× |
+| Granite 4.1 NAR, two-pass + CPU Silero | 0.816 s | 12.678 s | 86.4× |
 
 Cohere single-lane full results are 195.3× (Nano) and 84.4× (full); see the
 [Cohere 2.0 qualification](../Models/CohereV2/README.md). Fluid passes ran at
@@ -221,7 +222,10 @@ Qwen phone timing includes bounded reading, chunking, features, inference,
 and output delivery. The additional rows above were measured December 8,
 2026, on iOS 27.3 (24C65) with the same harness and scope; raw reports are
 filed beside the per-model benchmarks (`device-duo-*-2026-12-08.json`).
-Granite 4.1 NAR has not yet been measured on the Duo.
+Granite 4.1 NAR on the Duo uses the two-pass protocol above (single
+pass, thermal 0 throughout, peak client footprint 4.16 GB): direct mode
+was jetsam-killed at load with ~4.3 GB of resident shape handles, after
+a 1062-second first specialization of all 59 assets.
 
 ## Upstream Open ASR Leaderboard reference
 

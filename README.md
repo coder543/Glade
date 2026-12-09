@@ -228,7 +228,7 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | Parakeet V3 fast, 15s | 1.50 s · 730× | 2.50 s · 439× |
 | Parakeet V3 quality, 240s | — | 8.77 s · 125× |
 | Granite 5.0 TurboCTC, multilingual, cuts ≤60s | 1.47 s · 745× | 3.68 s · 297× |
-| Granite 4.1 NAR, active shapes + CPU Silero | — | 40.88 s · 27× |
+| Granite 4.1 NAR, two-pass + CPU Silero (Duo) / active shapes (15PM) | 12.68 s · 86× | 40.88 s · 27× |
 | Parakeet 110M TDT, 15s | 0.67 s · 1,625× | 0.85 s · 1,290× |
 | Parakeet 110M CTC, 15s | 0.51 s · 2,163× | 0.70 s · 1,565× |
 | Phonon-2, LUT6 profile | 1.73 s · 632× | 3.08 s · 356× |
@@ -237,9 +237,11 @@ ranking. A dash means the bundle has not yet been measured on that device.
 Cohere rows use each model's default recording batch (16 lanes for Nano, 4 for
 the full model); single-lane results and 20-second clips are in the
 [Cohere 2.0 qualification](Models/CohereV2/README.md). Fluid verbatim is within
-2% of clean on both phones (482× Duo, 307× 15 Pro Max). Granite 4.1 NAR is the
-first active-shapes pass at nominal thermal state; later passes degrade
-thermally. Qwen on the 15 Pro Max remained in serious thermal state after
+2% of clean on both phones (482× Duo, 307× 15 Pro Max). Granite 4.1 NAR on the Duo uses the staged two-pass protocol (direct
+mode is jetsam-killed at load with ~4.3 GB of resident shapes; first
+specialization of all 59 assets took 1062 s); the 15 Pro Max figure is
+its first active-shapes pass at nominal thermal state, with later passes
+degrading thermally. Qwen on the 15 Pro Max remained in serious thermal state after
 preparation. Bark's [qualification notes](Models/Bark/README.md) include exact
 source-token parity on the tested cuts and separate placement captures.
 The [full measurement notes](Documentation/Performance.md) retain the earlier

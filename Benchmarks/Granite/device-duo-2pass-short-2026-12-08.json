@@ -1,0 +1,251 @@
+{
+  "activation_precision" : "fp16",
+  "audio" : "jfk_rice_16k_20s.wav",
+  "audio_seconds" : 20,
+  "complete" : true,
+  "device_architecture" : "h19p",
+  "low_power_mode" : false,
+  "mode" : "two-pass",
+  "model" : "granite-nar",
+  "os" : "Version 27.3 (Build 24C65)",
+  "revision" : "a1e3416e25ce29ab3852778e54fa8b3bd59c4bf2",
+  "runs" : [
+    {
+      "checkpoints" : [
+        {
+          "memory" : {
+            "available_app_bytes" : 6368737608,
+            "client_footprint_bytes" : 73713336,
+            "client_peak_bytes" : 73713336,
+            "neural_footprint_bytes" : 0,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: finding speech boundaries",
+          "seconds" : 0.001231541667948477
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 6360774960,
+            "client_footprint_bytes" : 81675984,
+            "client_peak_bytes" : 82642640,
+            "neural_footprint_bytes" : 0,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: 1 chunks planned",
+          "seconds" : 0.11078304167313036
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 4378228752,
+            "client_footprint_bytes" : 2064222192,
+            "client_peak_bytes" : 2064222192,
+            "neural_footprint_bytes" : 1980530688,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: acoustic stage prepared",
+          "seconds" : 0.27664508333691629
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 3174741960,
+            "client_footprint_bytes" : 3267708984,
+            "client_peak_bytes" : 3276965944,
+            "neural_footprint_bytes" : 3041869824,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: acoustic warmup complete",
+          "seconds" : 0.4505547500011744
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 3075913648,
+            "client_footprint_bytes" : 3366537296,
+            "client_peak_bytes" : 3376384080,
+            "neural_footprint_bytes" : 3041869824,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: encoded 1\/1",
+          "seconds" : 0.58667337500082795
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 3796302080,
+            "client_footprint_bytes" : 2646148864,
+            "client_peak_bytes" : 3376384080,
+            "neural_footprint_bytes" : 2362916864,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: acoustic stage released",
+          "seconds" : 0.60144404166931054
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 3955308656,
+            "client_footprint_bytes" : 2487142288,
+            "client_peak_bytes" : 3376384080,
+            "neural_footprint_bytes" : 2200354816,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: editor prepared",
+          "seconds" : 0.89270700000633951
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 2827614104,
+            "client_footprint_bytes" : 3614836840,
+            "client_peak_bytes" : 3614836840,
+            "neural_footprint_bytes" : 3274948608,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: editor warmup complete",
+          "seconds" : 0.99436412500654114
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 2824583064,
+            "client_footprint_bytes" : 3617867880,
+            "client_peak_bytes" : 3617867880,
+            "neural_footprint_bytes" : 3274948608,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: edited 1\/1",
+          "seconds" : 1.0725839166698279
+        },
+        {
+          "memory" : {
+            "available_app_bytes" : 2990962920,
+            "client_footprint_bytes" : 3451488024,
+            "client_peak_bytes" : 3617884264,
+            "neural_footprint_bytes" : 3170877440,
+            "neural_footprint_compressed_bytes" : 0,
+            "neural_nofootprint_bytes" : 0,
+            "neural_nofootprint_peak_bytes" : 0,
+            "neural_nofootprint_total_bytes" : 0
+          },
+          "phase" : "Two-pass: complete, model released",
+          "seconds" : 1.0897878333344124
+        }
+      ],
+      "consumed_samples" : 320000,
+      "lifecycle" : {
+        "events" : [
+
+        ],
+        "initial_state" : "active",
+        "uninterrupted_foreground" : true
+      },
+      "memory" : {
+        "minimum_available_app_bytes" : 2825041816,
+        "peak_client_footprint_bytes" : 3617867880
+      },
+      "memory_at_end" : {
+        "available_app_bytes" : 2991700200,
+        "client_footprint_bytes" : 3450750744,
+        "client_peak_bytes" : 3617884264,
+        "neural_footprint_bytes" : 3170041856,
+        "neural_footprint_compressed_bytes" : 0,
+        "neural_nofootprint_bytes" : 0,
+        "neural_nofootprint_peak_bytes" : 0,
+        "neural_nofootprint_total_bytes" : 0
+      },
+      "seconds" : 0.81576666667388054,
+      "segments" : [
+        {
+          "draft" : "president pica, mr. vice president, governor, congressman thomas, senator wiley and congressman miller, mr. webb, mr. bell, scientists, distinguished guests, ladies and gentlemen.",
+          "end_sample" : 320000,
+          "start_sample" : 0,
+          "text" : "president pitzer, mr. vice president, governor, congressman thomas, senator wiley and congressman miller, mr. webb, mr. bell, scientists, distinguished guests, ladies and gentlemen.",
+          "token_ids" : [
+            24544,
+            1748,
+            281,
+            21114,
+            11,
+            17767,
+            13,
+            17192,
+            4872,
+            11,
+            19582,
+            11,
+            74588,
+            270,
+            23063,
+            11,
+            32797,
+            289,
+            18280,
+            323,
+            74588,
+            2606,
+            261,
+            11,
+            17767,
+            13,
+            3566,
+            65,
+            11,
+            17767,
+            13,
+            29519,
+            11,
+            14248,
+            11,
+            39575,
+            15051,
+            11,
+            23628,
+            323,
+            58909,
+            13
+          ]
+        }
+      ],
+      "spool_bytes" : 819200,
+      "text" : "president pitzer, mr. vice president, governor, congressman thomas, senator wiley and congressman miller, mr. webb, mr. bell, scientists, distinguished guests, ladies and gentlemen.",
+      "thermal_end" : 0,
+      "thermal_start" : 0,
+      "times" : {
+        "acoustic_load" : 0.1652744166640332,
+        "acoustic_pass" : 0.13586850000137929,
+        "editor_pass" : 0.078156333336664829,
+        "final_unload" : 0.01676183333620429,
+        "session_excluding_warmup" : 0.81576666667388054,
+        "stage_switch_and_editor_load" : 0.30540570833545644,
+        "transcription_and_vad" : 0.3224926666734973,
+        "vad_plan" : 0.10846783333545318,
+        "warmup" : 0.27454033333197003
+      }
+    }
+  ],
+  "scope" : "One full recording using upfront CPU Silero and the same internal two-pass stage APIs\/spool as the Mac benchmark. Public Apple runtime APIs only. Session includes stage preparation and progress\/checkpoint overhead; explicit per-stage warmups excluded. Per-stage timings identify preparation separately. Process footprint sampled every 50 ms and at checkpoints, with task lifetime peak also reported. iOS neural footprint is included in app footprint. No independent memory cutoff.",
+  "shape_residency" : "selected",
+  "weight_precision" : "int8"
+}
