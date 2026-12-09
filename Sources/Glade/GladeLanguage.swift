@@ -47,6 +47,7 @@ public struct GladeLanguage: Hashable, Sendable, Codable {
   /// language name (MOSS family processors). Falls back to the
   /// system's English-localized name, then "English".
   public var englishName: String {
+    if isAutomatic { return "English" }
     if let name = Self.englishNames[code] { return name }
     return Locale(identifier: "en").localizedString(forIdentifier: identifier) ?? "English"
   }
@@ -69,7 +70,7 @@ public struct GladeLanguage: Hashable, Sendable, Codable {
   public init?(identifier raw: String) {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     if trimmed.isEmpty { return nil }
-    if trimmed == "auto" {
+    if trimmed.lowercased() == "auto" {
       identifier = "auto"
       return
     }
@@ -82,13 +83,19 @@ public struct GladeLanguage: Hashable, Sendable, Codable {
       primary.allSatisfy({ $0.isLetter && $0.isASCII })
     else { return nil }
     parts[0] = Self.aliases[primary] ?? primary
-    if parts.count > 1, parts[1].count == 4, parts[1].allSatisfy({ $0.isLetter }) {
-      parts[1] = parts[1].prefix(1).uppercased() + parts[1].dropFirst().lowercased()
+    var index = 1
+    if index < parts.count, parts[index].count == 4, parts[index].allSatisfy({ $0.isLetter }) {
+      parts[index] =
+        parts[index].prefix(1).uppercased() + parts[index].dropFirst().lowercased()
+      index += 1
     }
-    if parts.count > 1, parts[1].count == 2, parts[1].allSatisfy({ $0.isLetter }) {
-      parts[1] = parts[1].uppercased()
-    } else if parts.count > 2, parts[2].count == 2, parts[2].allSatisfy({ $0.isLetter }) {
-      parts[2] = parts[2].uppercased()
+    if index < parts.count, parts[index].count == 2, parts[index].allSatisfy({ $0.isLetter }) {
+      parts[index] = parts[index].uppercased()
+      index += 1
+    }
+    while index < parts.count {
+      parts[index] = parts[index].lowercased()
+      index += 1
     }
     identifier = parts.joined(separator: "-")
   }
@@ -96,8 +103,16 @@ public struct GladeLanguage: Hashable, Sendable, Codable {
   /// A Locale with no usable language subtag yields nil; callers
   /// that want language detection should use `automatic` explicitly.
   public init?(locale: Locale) {
-    guard locale.language.languageCode != nil else { return nil }
-    self.init(identifier: locale.identifier)
+    // Start from ICU's canonical primary (deprecated in->id, iw->he,
+    // extlang zh-min-nan->nan) rather than the raw identifier, then
+    // re-attach the identifier's remaining subtags as written (the
+    // SDK's maximal script/region defaults are not injected, so
+    // GladeLanguage(locale:) hashes equal to the same identifier
+    // parsed from a string).
+    guard let primary = locale.language.languageCode?.identifier else { return nil }
+    let rest = locale.identifier.replacingOccurrences(of: "_", with: "-")
+      .split(separator: "-").map(String.init).dropFirst()
+    self.init(identifier: ([primary] + rest).joined(separator: "-"))
   }
 
   /// True when this language's canonical code equals the given code

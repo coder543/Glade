@@ -100,7 +100,7 @@ downloads. Hardware placement is verified separately with Instruments.
 
 ```swift
 let bundle = try PocketModelBundle(directory: modelDirectory)
-let synthesizer = try PocketSynthesizer(bundle: bundle, language: "en", voice: "anna") // codec batch 8
+let synthesizer = try PocketSynthesizer(bundle: bundle, language: .english, voice: "anna") // codec batch 8
 try await synthesizer.prepare()
 let audio = try await synthesizer.synthesize(text: text, seed: 42) { pcm in
     // Ordered 24 kHz mono audio buffers.

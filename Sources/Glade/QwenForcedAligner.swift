@@ -68,7 +68,7 @@
         // Qwen accepts arbitrary supplied alignment units. Use Apple's
         // public word segmentation; do not claim it duplicates nagisa/soynlp.
         let tokenizer = NLTokenizer(unit: .word)
-        tokenizer.setLanguage(NLLanguage(rawValue: language.identifier))
+        tokenizer.setLanguage(NLLanguage(rawValue: language.code))
         tokenizer.string = transcript
         var ranges: [Range<String.Index>] = []
         tokenizer.enumerateTokens(in: transcript.startIndex..<transcript.endIndex) { range, _ in

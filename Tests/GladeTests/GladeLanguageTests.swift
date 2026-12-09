@@ -33,6 +33,9 @@ import Testing
   #expect(GladeLanguage.english.code == "en")
   #expect(GladeLanguage(locale: Locale(identifier: "pt_BR"))?.identifier == "pt-BR")
   #expect(GladeLanguage(locale: Locale(identifier: "nb_NO"))?.code == "no")
+  // ICU-canonical primaries: deprecated in -> id, extlang zh-min-nan -> nan.
+  #expect(GladeLanguage(locale: Locale(identifier: "in_ID"))?.code == "id")
+  #expect(GladeLanguage(locale: Locale(identifier: "zh-min-nan"))?.code == "nan")
 }
 
 @Test func gladeLanguageMatchesCodesAndNames() {

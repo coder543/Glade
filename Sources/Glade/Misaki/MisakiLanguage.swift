@@ -49,7 +49,7 @@ public enum MisakiLanguage: String, CaseIterable, Codable, Sendable, Identifiabl
 
   public init(gladeLanguage language: GladeLanguage) throws {
     switch language.identifier {
-    case "en-GB":
+    case "en-GB", "en-UK":
       self = .britishEnglish
     case "en", "en-US":
       self = .americanEnglish

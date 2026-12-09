@@ -43,7 +43,7 @@
       memoryCheckpoint: (@Sendable (String) -> Void)? = nil
     ) throws {
       self.bundle = bundle
-      self.language = language.map { $0.code == "tl" ? "fil" : $0.code }
+      self.language = language.flatMap { $0.isAutomatic ? nil : ($0.code == "tl" ? "fil" : $0.code) }
       placement = decoderPlacement
       guard !bundle.gpuSDPADecoder || decoderPlacement == .gpu else {
         throw STTError.invalidBundle("this experimental Qwen decoder requires GPU placement")

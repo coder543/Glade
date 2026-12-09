@@ -41,6 +41,23 @@ struct CatalogFactoryTests {
     }
   }
 
+  @Test func makeSpeechTranscriberAcceptsAutomaticLanguageBeforeTouchingTheBundle() throws {
+    // Automatic is "no preference", not an unsupported language: the
+    // factory gate passes it (families map it to their auto-detect
+    // prompt or ignore it) and failure comes from the missing bundle.
+    let model = try GladeModelCatalog.model("qwen-asr")
+    do {
+      _ = try model.makeSpeechTranscriber(
+        at: URL(fileURLWithPath: "/nonexistent"),
+        options: .init(language: .automatic))
+      Issue.record("expected missing-bundle failure")
+    } catch STTError.unsupportedLanguage {
+      Issue.record("automatic language must not be rejected by the factory gate")
+    } catch is STTError {
+      // Expected: missing bundle files.
+    }
+  }
+
   @Test func makeLiveTranscriberRejectsOfflineModels() throws {
     let model = try GladeModelCatalog.model("cohere-2")
     #expect(throws: STTError.self) {
@@ -112,6 +129,20 @@ struct CatalogFactoryTests {
     #expect(liveLanguageHint(for: GladeLanguage(identifier: "sw")!, supported: supported) == "sw-KE")
     #expect(liveLanguageHint(for: GladeLanguage(identifier: "en-GB")!, supported: supported) == "en")
     #expect(liveLanguageHint(for: GladeLanguage(identifier: "de")!, supported: supported) == nil)
+  }
+
+  @Test func liveLanguageHintPrefersMaximalDefaultRegionForBareCodes() {
+    // Dual-regional prompt sets: a bare code resolves to the maximal
+    // default region (en-US, fr-FR), not the lexicographically first.
+    #expect(
+      liveLanguageHint(for: GladeLanguage(identifier: "en")!, supported: ["en-GB", "en-US"])
+        == "en-US")
+    #expect(
+      liveLanguageHint(for: GladeLanguage(identifier: "fr")!, supported: ["fr-CA", "fr-FR"])
+        == "fr-FR")
+    #expect(
+      liveLanguageHint(for: GladeLanguage(identifier: "zh-Hant")!, supported: ["zh-CN", "zh-TW"])
+        == "zh-TW")
   }
 
   @Test func liveLanguageHintNormalizesCatalogAliases() {

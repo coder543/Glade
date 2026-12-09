@@ -98,7 +98,7 @@ For a Qwen alignment request:
 
 ```swift
 let alignment = try QwenForcedAlignerBundle(directory: qwenDirectory)
-    .alignment(language: "en")
+    .alignment(language: .english)
 let recording = try STTRecordingTranscriber(
     runtime: runtime,
     wordTimings: .requested,

@@ -64,6 +64,15 @@ func canonicalCatalogLanguageCode(_ tag: String) -> String {
 func liveLanguageHint(for language: GladeLanguage, supported: [String]) -> String? {
   guard !language.isAutomatic else { return nil }
   var candidates = [language.identifier]
+  // Maximal-default region (en -> en-US, fr -> fr-FR, zh-Hant ->
+  // zh-TW) outranks the bare code: regional-only key sets must pick
+  // the maximal region, not the lexicographically first regional tag.
+  if let maximal = GladeLanguage(
+    identifier: Locale(identifier: language.identifier).language.maximalIdentifier),
+    let maximalRegion = maximal.region
+  {
+    candidates.append(language.code + "-" + maximalRegion)
+  }
   if let region = language.region { candidates.append(language.code + "-" + region) }
   candidates.append(language.code)
   if let exact = candidates.first(where: supported.contains) { return exact }
@@ -256,7 +265,7 @@ extension GladeCatalogModel {
     at directory: URL, options: STTSpeechTranscriberOptions = .init()
   ) throws -> any STTTranscribing {
     let language = options.language
-    if let language, !supports(language), !supportsCohereTranscriptionModes {
+    if let language, !language.isAutomatic, !supports(language), !supportsCohereTranscriptionModes {
       throw STTError.unsupportedLanguage("Unsupported speech language")
     }
     // Explicitly-set knobs a family cannot honor are errors, never silent
@@ -294,11 +303,9 @@ extension GladeCatalogModel {
         encoderConcurrency: options.encoderConcurrency,
         preparationProgress: options.preparationProgress)
     case .qwenASR:
-      // Qwen prompt keys use upstream's "fil" spelling; the catalog
-      // canonicalizes fil to tl, so map the canonical code back.
-      let qwenLanguage = language.map {
-        $0.code == "tl" ? GladeLanguage(identifier: "fil")! : $0
-      }
+      // The Qwen transcriber maps the canonical tl code back to
+      // upstream's fil prompt key itself.
+      let qwenLanguage = language
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
         language: qwenLanguage,
         preparationProgress: options.preparationProgress)
