@@ -177,8 +177,7 @@ public actor MOSSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
     decoder = try MOSSAudioDecoder(directory: bundle.codecDirectory, residency: codecResidency)
   }
   public func prepare() async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try await load()
   }

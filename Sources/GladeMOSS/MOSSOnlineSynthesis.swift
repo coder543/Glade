@@ -65,8 +65,7 @@ extension MOSSSynthesizer {
     progress: (@Sendable (MOSSProgress) -> Void)? = nil,
     audio: @escaping @Sendable (TTSStreamPacket) async throws -> Void
   ) async throws -> MOSSSynthesisStatistics {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     guard !texts.isEmpty,
       texts.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),

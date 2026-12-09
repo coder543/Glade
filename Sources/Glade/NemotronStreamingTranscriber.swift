@@ -209,8 +209,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     /// Releases loaded graphs while preserving stream state; prepare()
     /// reloads them and streaming resumes where it left off.
     public func suspend() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       releaseGraphs()
       await aneDecoder?.suspend()
@@ -336,8 +335,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     func restore(_ state: State) async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepareFunctions()
       features = state.features

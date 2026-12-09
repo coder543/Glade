@@ -85,8 +85,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
     try await prepareForSession()
   }
   func prepareForSession() async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     if !codecPrepared || weightResidency == .resident {
       if weightResidency == .releaseForCodec {
@@ -256,8 +255,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
     }
   }
   package func renderBatch(_ units: [TTSWorkUnit]) async throws -> [TTSOutputChunk] {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     guard !units.isEmpty, units.count <= maximumBatchSize else {
       throw TTSError.invalidRequest("Invalid Local batch")
@@ -343,8 +341,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   package func streamUnit(
     _ request: TTSRequest, receive: @escaping @Sendable (TTSAudio) async throws -> Void
   ) async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     let text = try validate(request)
     let rows = try processor.prompt(

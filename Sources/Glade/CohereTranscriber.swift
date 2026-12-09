@@ -250,8 +250,7 @@
     }
 
     fileprivate func prepareAlignment() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepareAlignmentEncoder()
     }
@@ -272,8 +271,7 @@
     fileprivate func align(pcm: [Float], transcript: String, language: String) async throws
       -> [STTWordTiming]
     {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepareAlignmentEncoder()
       let chunk = try await Self.encodeChunkOffActor(
@@ -293,8 +291,7 @@
     }
 
     public func encode(pcm: [Float]) async throws -> CohereEncodedChunk {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepare()
       return try await Self.encodeChunkOffActor(
@@ -304,8 +301,7 @@
     }
 
     public func decode(chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       return try await decodeChunks(chunks)
     }

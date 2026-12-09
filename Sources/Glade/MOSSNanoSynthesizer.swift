@@ -44,8 +44,7 @@ import Foundation
         directory: bundle.directory.appending(path: "codec"), computePolicy: computePolicy)
     }
     public func prepare() async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       try await load()
       try await codec.prepare()
@@ -268,8 +267,7 @@ import Foundation
       return candidates.last!.id
     }
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       let sink = NanoPCMCollector()
       let parts = try processor.units(
@@ -391,8 +389,7 @@ import Foundation
     package func streamUnit(
       _ request: TTSRequest, receive: @escaping @Sendable (TTSAudio) async throws -> Void
     ) async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       try await generate(request, receive: receive)
     }

@@ -65,15 +65,13 @@
 
     /// Source block probabilities are exposed for explicit numerical checks.
     public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       return try await head(pcm)
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await load()
     }

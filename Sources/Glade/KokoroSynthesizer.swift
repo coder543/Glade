@@ -54,8 +54,7 @@ import Foundation
     }
 
     public func prepare() async throws {
-      guard !busy else { throw KokoroError.busy }
-      busy = true
+      try requireIdle(&busy, KokoroError.busy)
       defer { busy = false }
       try await loadFunctions()
     }

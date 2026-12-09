@@ -161,8 +161,7 @@ import Foundation
     }
 
     public func prepare() async throws {
-      guard !busy else { throw PocketError.busy }
-      busy = true
+      try requireIdle(&busy, PocketError.busy)
       defer { busy = false }
       try await load()
       try await prepareReferenceVoice()
@@ -203,8 +202,7 @@ import Foundation
       text: String, language: String? = nil, voice: String? = nil, seed: UInt64 = 42,
       audioChunk: (@Sendable ([Float]) async throws -> Void)? = nil
     ) async throws -> PocketSynthesis {
-      guard !busy else { throw PocketError.busy }
-      busy = true
+      try requireIdle(&busy, PocketError.busy)
       defer { busy = false }
       try select(language: language, voice: voice)
       try await load()
@@ -334,8 +332,7 @@ import Foundation
     /// Encode a new audio reference once; subsequent requests reuse its model-specific KV prefix.
     /// A named voice on an individual request overrides the reference for that request.
     public func setReferenceVoice(_ reference: TTSVoiceReference?) async throws {
-      guard !busy else { throw PocketError.busy }
-      busy = true
+      try requireIdle(&busy, PocketError.busy)
       defer { busy = false }
       let previous = (referenceVoice, referenceConditioning, useReferenceVoice)
       referenceVoice = reference

@@ -4,22 +4,19 @@ import MLX
 
 extension MOSSSynthesizer {
   package func exportMapped(to directory: URL) throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try loadLanguage()
     try language!.exportMapped(to: directory, source: bundle.languageDirectory)
   }
   package func referenceHidden(promptTokens: [Int32]) async throws -> [Float] {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try await load()
     return try language!.prefill(promptTokens).0.asType(.float32).asArray(Float.self)
   }
   package func raggedBatchError(promptTokens: [Int32]) async throws -> Float {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try await load()
     return try language!.raggedBatchError(promptTokens)
@@ -29,8 +26,7 @@ extension MOSSSynthesizer {
     text: String, codes: [Int32],
     report: @Sendable (String, Double, [String: UInt64]) -> Void
   ) async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     let begin = ProcessInfo.processInfo.systemUptime
     var session: MOSSLanguage.Session?

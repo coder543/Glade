@@ -131,8 +131,7 @@ public enum MOSSCodecComputePolicy: String, Codable, Sendable {
     }
 
     public func prepare() async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       if prepared && residency != .resident { return }
       try await load()

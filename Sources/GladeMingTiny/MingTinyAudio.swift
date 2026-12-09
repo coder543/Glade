@@ -71,8 +71,7 @@ package actor MingTinyAudio {
   }
 
   package func prepare(includeCodec: Bool = true) async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     if !includeCodec { functions = functions.filter { !$0.key.hasPrefix("codec-") } }
     try await load(includeCodec ? ["aggregator", "flow", "codec"] : ["aggregator", "flow"])

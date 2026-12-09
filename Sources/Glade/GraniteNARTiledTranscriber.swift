@@ -377,8 +377,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     }
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try Task.checkCancellation()
       guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw STTError.inputTooLong }

@@ -49,8 +49,7 @@ extension MOSSSynthesizer {
     collectingAudio: Bool, progress: (@Sendable (MOSSProgress) -> Void)?,
     audioChunk: (@Sendable (MOSSAudioChunk) async throws -> Void)?
   ) async throws -> MOSSSynthesis {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     guard !texts.isEmpty,
       texts.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })

@@ -103,8 +103,7 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.busy }
-    busy = true
+    try requireIdle(&busy, STTError.busy)
     defer { busy = false }
     try await loadGraphs()
   }
@@ -257,8 +256,7 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
 
   /// Numerical fixture replay without altering the recording's cache state.
   func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-    guard !busy else { throw STTError.busy }
-    busy = true
+    try requireIdle(&busy, STTError.busy)
     defer { busy = false }
     try await loadGraphs()
     return try await graphs!.evaluate(input)

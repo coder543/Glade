@@ -128,8 +128,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.busy }
-    busy = true
+    try requireIdle(&busy, STTError.busy)
     defer { finishOperation() }
     try await prepareGraphs()
   }

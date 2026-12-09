@@ -38,8 +38,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
 
   /// Complete source-block probabilities for explicit numerical qualification.
   public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-    guard !busy else { throw STTError.busy }
-    busy = true
+    try requireIdle(&busy, STTError.busy)
     defer { busy = false }
     return try await head(pcm)
   }

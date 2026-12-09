@@ -176,8 +176,7 @@ extension GraniteNARModelBundle {
     }
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       try Task.checkCancellation()

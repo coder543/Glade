@@ -53,16 +53,14 @@
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await quality.prepare()
       try await preview.prepare()
     }
 
     public func reset() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await quality.reset()
       try await preview.reset()
@@ -77,16 +75,14 @@
     /// Releases both streams' graphs while preserving cadence and
     /// branch state; prepare() reloads and streaming resumes.
     public func suspend() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await quality.suspend()
       try await preview.suspend()
     }
 
     public func unload() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await quality.unload()
       try await preview.unload()

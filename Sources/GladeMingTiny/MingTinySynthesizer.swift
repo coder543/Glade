@@ -74,8 +74,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   }
 
   public func prepare() async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try await prepareReference()
     try await audio.prepare()
@@ -84,8 +83,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   }
 
   public func unload() async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     model?.unload()
     model = nil
@@ -97,8 +95,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   public func synthesize(text: String, language: String? = nil, seed: UInt64? = nil)
     async throws -> MingTinySynthesisResult
   {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     let resolved = try resolve(text: text, language: language)
     var pcm: [Float] = []
@@ -119,8 +116,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
   }
 
   public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     var pcm: [Float] = []
     try await render(resolve(request), seed: request.seed, phased: executionPolicy.isPhased) {
@@ -418,8 +414,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
     receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void
   ) async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     for (index, request) in requests.enumerated() {
       var chunk = 0
@@ -436,8 +431,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     buffer: TTSPlaybackBuffer,
     receive: @escaping @Sendable (TTSStreamPacket) async throws -> Void
   ) async throws {
-    guard !busy else { throw TTSError.busy }
-    busy = true
+    try requireIdle(&busy, TTSError.busy)
     defer { busy = false }
     try await prepareReference()
     try await audio.prepare(includeCodec: !execution.isPhased)

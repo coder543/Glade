@@ -86,8 +86,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       resources = try ParakeetFeatures.floats(bundle.directory.appending(path: "resources.f32"))
     }
     public func prepare() async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       try await load(families: ["language", "aggregator", "flow", "codec"])
     }
@@ -480,8 +479,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return noises
     }
     package func verifySampler() async throws -> Double {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       struct Reference: Decodable {
         struct Tensor: Decodable {
@@ -512,8 +510,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return try MingTTSDiagnostics.relativeRMS(actual, read("expected", count: 64))
     }
     package func verifyCodec(referenceDirectory: URL) async throws -> Double {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       struct Reference: Decodable {
         struct Tensor: Decodable {
@@ -541,8 +538,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       return try MingTTSDiagnostics.relativeRMS(try await decode(input), expected)
     }
     package func verifyLanguage(referenceDirectory: URL) async throws -> [String: Double] {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       defer { busy = false }
       struct Reference: Decodable {
         struct Tensor: Decodable {
@@ -912,8 +908,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       try await synthesize([request])[0]
     }
     public func synthesize(_ requests: [TTSRequest]) async throws -> [TTSAudio] {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       lastMaximumBatchSize = nil
       defer { busy = false }
       var pcm = Array(repeating: [Float](), count: requests.count)
@@ -1120,8 +1115,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
       receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void
     ) async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       lastMaximumBatchSize = nil
       defer { busy = false }
       try await render(requests, execution: execution, delivery: delivery) { try await receive($0) }
@@ -1131,8 +1125,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       buffer: TTSPlaybackBuffer,
       receive: @escaping @Sendable (TTSStreamPacket) async throws -> Void
     ) async throws {
-      guard !busy else { throw TTSError.busy }
-      busy = true
+      try requireIdle(&busy, TTSError.busy)
       lastMaximumBatchSize = nil
       defer { busy = false }
       try await render(requests, execution: execution, delivery: .sourceOrder, buffer: buffer) {

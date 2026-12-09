@@ -65,8 +65,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await loadFunctions()
     }
@@ -231,8 +230,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     /// Explicit numerical replay for conversion qualification, without changing
     /// streaming cache state. Inputs are time-major pre-normalization embeddings.
     public func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await loadFunctions()
       return try await runEncoder(input)

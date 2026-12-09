@@ -118,8 +118,7 @@ public protocol VoiceActivityDetecting: Sendable {
 
     public func analyze(_ samples: [Float], final: Bool = false) async throws -> [SpeechProbability]
     {
-      guard !busy else { throw STTError.busy }
-      busy = true
+      try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try await prepare()
       pending.append(contentsOf: samples)
