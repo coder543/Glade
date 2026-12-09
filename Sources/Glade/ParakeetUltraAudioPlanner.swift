@@ -22,7 +22,7 @@ public struct ParakeetUltraVADConfiguration: Decodable, Sendable {
       threshold == 0.5, minimumSpeechSeconds == 0.1, minimumGapSeconds == 0.1,
       minimumPauseSeconds == 0.2, minimumSegmentSeconds == 1, maximumSegmentSeconds == 30
     else {
-      throw STTError.invalidBundle("unsupported Ultra native speech-head policy")
+      throw STTError.unsupportedConfiguration("unsupported Ultra native speech-head policy")
     }
   }
 }

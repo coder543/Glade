@@ -54,10 +54,12 @@
       }
       let requestedBatch = batchSize ?? bundle.recordingBatchSize
       let requestedConcurrency = encoderConcurrency ?? (bundle.isV2 ? 4 : 2)
-      guard (1...32).contains(requestedBatch), (1...4).contains(requestedConcurrency),
-        bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim
-      else {
-        throw STTError.invalidBundle("invalid Cohere scheduling or language")
+      guard (1...32).contains(requestedBatch), (1...4).contains(requestedConcurrency) else {
+        throw STTError.invalidInput("invalid Cohere batch or encoder concurrency")
+      }
+      guard bundle.isV2 ? decoderPlacement != .cpu : style == .verbatim else {
+        throw STTError.unsupportedConfiguration(
+          "invalid Cohere decoder placement or style for this bundle")
       }
       self.bundle = bundle
       self.language = languageCode
@@ -266,7 +268,7 @@
 
     private func prepareAlignmentEncoder() async throws {
       guard aligner != nil else {
-        throw STTError.invalidBundle("Cohere bundle does not provide forced alignment")
+        throw STTError.unsupportedConfiguration("Cohere bundle does not provide forced alignment")
       }
       let names = bundle.alignmentModelNames
       try await prepareEncoder(names, total: names.count)
@@ -289,7 +291,7 @@
         let words = aligner?.align(
           text: transcript, language: language, scores: scores, duration: Double(pcm.count) / 16000)
       else {
-        throw STTError.invalidBundle("Cohere could not align the supplied text to the audio")
+        throw STTError.stageFailed("Cohere forced alignment", "aligner returned no timings")
       }
       return words
     }
@@ -317,8 +319,9 @@
     public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
       let pcm = pcm16k.map(\.samples)
       let maximumCount = bundle.isV2 && bundle.usesHostTimestampProjection ? 128 : 32
-      guard !busy, (1...maximumCount).contains(pcm.count) else {
-        throw STTError.invalidBundle("invalid Cohere batch")
+      guard !busy else { throw STTError.busy }
+      guard (1...maximumCount).contains(pcm.count) else {
+        throw STTError.invalidInput("invalid Cohere batch")
       }
       busy = true
       defer { busy = false }
@@ -465,9 +468,11 @@
       signposter: OSSignposter
     ) async throws -> CohereEncodedChunk {
       let start = ProcessInfo.processInfo.systemUptime
-      guard !pcm.isEmpty, Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds else {
-        throw STTError.invalidBundle(
-          "Cohere chunk must be nonempty and at most \(bundle.maximumAudioSeconds) seconds")
+      guard !pcm.isEmpty else {
+        throw STTError.invalidInput("Cohere chunk must be nonempty")
+      }
+      guard Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds else {
+        throw STTError.inputTooLong
       }
       let inputSamples = pcm.count < 320 ? pcm + [Float](repeating: 0, count: 320 - pcm.count) : pcm
       let mel = try features.extract(STTMono16kPCM(trustedSamples: inputSamples))

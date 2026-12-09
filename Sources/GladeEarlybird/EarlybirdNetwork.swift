@@ -199,7 +199,7 @@ final class EarlybirdNetwork: @unchecked Sendable {
         newFinal = max(0, finalized[layer].dim(1) - ahead[layer] - done)
         let begin = done - (end - count)
         guard begin >= 0, begin + newFinal <= count else {
-          throw STTError.invalidBundle("invalid Earlybird encoder history geometry")
+          throw STTError.invalidState("invalid Earlybird encoder history geometry")
         }
         finalized[layer + 1] = concatenated(
           [finalized[layer + 1], y[0..., begin..<(begin + newFinal), 0...]], axis: 1)

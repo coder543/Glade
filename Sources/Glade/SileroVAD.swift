@@ -77,7 +77,7 @@ public protocol VoiceActivityDetecting: Sendable {
         (1...64).contains(metadata.frames), metadata.samples_per_frame == 512,
         metadata.context == 64
       else {
-        throw STTError.invalidBundle("unsupported Silero VAD configuration")
+        throw STTError.unsupportedConfiguration("unsupported Silero VAD configuration")
       }
       self.directory = directory
       self.computePolicy = computePolicy
@@ -184,7 +184,7 @@ public struct STTSpeechActivity: Sendable {
     guard onset.isFinite, offset.isFinite, (0...1).contains(offset), offset <= onset,
       onset <= 1, hangoverSeconds.isFinite, (0...60).contains(hangoverSeconds)
     else {
-      throw STTError.invalidBundle("invalid speech activity thresholds")
+      throw STTError.invalidInput("invalid speech activity thresholds")
     }
     self.onset = onset
     self.offset = offset

@@ -22,7 +22,7 @@ struct STTTokenDecoder: Sendable {
     }
     let tokenizer = try JSONDecoder().decode(Tokenizer.self, from: data)
     guard tokenizer.model.type == "BPE", tokenizer.decoder.type == "ByteLevel" else {
-      throw STTError.invalidBundle("expected a ByteLevel BPE tokenizer")
+      throw STTError.unsupportedConfiguration("expected a ByteLevel BPE tokenizer")
     }
     var bytes = Array(33...126) + Array(161...172) + Array(174...255)
     var codepoints = bytes
@@ -51,7 +51,7 @@ struct STTTokenDecoder: Sendable {
     var bytes: [UInt8] = []
     for id in ids where !special.contains(id) {
       guard let piece = tokens[id] else {
-        throw STTError.invalidBundle("token \(id) is absent from the vocabulary")
+        throw STTError.stageFailed("tokenizer", "token \(id) is absent from the vocabulary")
       }
       bytes.append(contentsOf: piece)
     }
@@ -62,7 +62,7 @@ struct STTTokenDecoder: Sendable {
     let pieces = try timings.map { token -> [UInt8] in
       if special.contains(token.tokenID) { return [] }
       guard let piece = tokens[token.tokenID] else {
-        throw STTError.invalidBundle("missing timing token")
+        throw STTError.stageFailed("tokenizer", "missing timing token")
       }
       return piece
     }

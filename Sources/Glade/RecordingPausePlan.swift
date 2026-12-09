@@ -17,7 +17,7 @@ struct RecordingPausePlan {
     for frame in frames {
       guard frame.startSample == position, frame.sampleCount > 0,
         frame.probability.isFinite, (0...1).contains(frame.probability)
-      else { throw STTError.invalidBundle("invalid recording speech coverage") }
+      else { throw STTError.invalidState("invalid recording speech coverage") }
       if activity.consume(frame) {
         if speechStart == nil { speechStart = position }
       } else {
@@ -29,7 +29,7 @@ struct RecordingPausePlan {
 
   mutating func finish(sampleCount: Int64) throws -> [Range<Int64>] {
     guard sampleCount == position else {
-      throw STTError.invalidBundle("incomplete recording speech coverage")
+      throw STTError.invalidState("incomplete recording speech coverage")
     }
     completeSpeech()
     trimPause(end: position, paddingBefore: 32_000, paddingAfter: 0)

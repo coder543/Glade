@@ -148,10 +148,11 @@
 
     func decode(_ encoded: [Float]) async throws {
       let positions = geometry.query_positions
-      guard let step, let joint, encoded.count == 640 * positions, encoded.allSatisfy(\.isFinite)
-      else {
-        throw STTError.invalidBundle(
-          "Nemotron ANE decoder is not prepared or has invalid input")
+      guard let step, let joint else {
+        throw STTError.invalidState("Nemotron ANE decoder is not prepared")
+      }
+      guard encoded.count == 640 * positions, encoded.allSatisfy(\.isFinite) else {
+        throw STTError.invalidInput("invalid Nemotron ANE decoder input")
       }
       var decisions: [Int] = []
       var firstDecision = 0
@@ -254,7 +255,7 @@
     {
       try token.view(as: Float16.self).withUnsafePointer { p, shape, s in
         guard shape[0] == 1, shape[1] == 2, shape[2] == 1, shape[3] == positions else {
-          throw STTError.invalidBundle("invalid Nemotron token output shape")
+          throw STTError.stageFailed("Nemotron ANE decoder", "invalid token output shape")
         }
         return try (0..<count).map { t in
           let part = Float(p[t * s[3]])
@@ -265,7 +266,7 @@
           else { throw STTError.nonfiniteOutput }
           let id = Int(part) * 2048 + Int(local)
           guard id < vocabularySize else {
-            throw STTError.invalidBundle("invalid Nemotron token ID")
+            throw STTError.stageFailed("Nemotron ANE decoder", "invalid token ID")
           }
           return id
         }

@@ -69,18 +69,18 @@ package enum EarlybirdWeights {
     guard Set(specs.keys) == Set(shapes.keys),
       specs.allSatisfy({ shapes[$0.key] == $0.value.shape })
     else {
-      throw STTError.invalidBundle(
+      throw STTError.unsupportedConfiguration(
         "Earlybird tensor names/shapes differ from its runtime contract")
     }
     let packed = try loadArrays(url: url)
     var result: [String: MLXArray] = [:]
     for (name, spec) in specs {
       guard spec.shape.count <= 3, spec.shape.allSatisfy({ $0 > 0 && $0 <= 19007 }) else {
-        throw STTError.invalidBundle("invalid tensor shape for \(name)")
+        throw STTError.unsupportedConfiguration("invalid tensor shape for \(name)")
       }
       let count = spec.shape.reduce(1, *)
       guard count <= 19007 * 320 else {
-        throw STTError.invalidBundle("oversized Earlybird tensor")
+        throw STTError.unsupportedConfiguration("oversized Earlybird tensor")
       }
       if spec.bits == 16 {
         guard let value = packed[name], value.shape == spec.shape else {
@@ -109,7 +109,7 @@ package enum EarlybirdWeights {
       result[name] = MLXArray(values).reshaped(spec.shape)
     }
     guard result.count == 160 else {
-      throw STTError.invalidBundle("unexpected Earlybird weight inventory")
+      throw STTError.unsupportedConfiguration("unexpected Earlybird weight inventory")
     }
     eval(Array(result.values))
     guard stacked(result.values.map { isFinite($0).all() }).all().item(Bool.self) else {

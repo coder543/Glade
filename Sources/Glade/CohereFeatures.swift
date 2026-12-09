@@ -9,7 +9,7 @@ public struct CohereFeatures: Sendable {
   public func extract(_ pcm16k: STTMono16kPCM) throws -> [Float] {
     let pcm = pcm16k.samples
     guard pcm.count >= 320 else {
-      throw STTError.invalidBundle("Cohere requires at least 20 ms of audio")
+      throw STTError.invalidInput("Cohere requires at least 20 ms of audio")
     }
     let noise = Self.normal(count: pcm.count)
     var audio = [Float](repeating: 0, count: pcm.count)

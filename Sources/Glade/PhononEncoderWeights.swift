@@ -11,7 +11,7 @@ enum PhononEncoderWeights {
   static func unpack(_ data: Data, rows: Int, columns: Int) throws -> [Float16] {
     guard (1...4096).contains(rows), (1...4096).contains(columns), rows * columns <= 4_194_304
     else {
-      throw STTError.invalidBundle("invalid Phonon encoder dimensions")
+      throw STTError.invalidInput("invalid Phonon encoder dimensions")
     }
     let rowBytes = (columns + 4) / 5
     let count = rows * columns
@@ -79,7 +79,7 @@ enum PhononEncoderWeights {
       guard metadata.format == "phonon-five-value-encoder-v1", metadata.tensors.count == 264,
         Set(metadata.stages.keys) == Set(stages)
       else {
-        throw STTError.invalidBundle("unsupported external Phonon encoder weights")
+        throw STTError.unsupportedConfiguration("unsupported external Phonon encoder weights")
       }
       let packed = try Data(
         contentsOf: directory.appendingPathComponent("encoder.fv"), options: .mappedIfSafe)
@@ -91,7 +91,7 @@ enum PhononEncoderWeights {
         guard !specs.isEmpty, specs.count <= 432,
           Set(specs.map(\.input)).count == specs.count
         else {
-          throw STTError.invalidBundle("invalid external Phonon stage")
+          throw STTError.unsupportedConfiguration("invalid external Phonon stage")
         }
         var inputs: [String: NDArray] = [:]
         for (index, spec) in specs.enumerated() {
@@ -115,14 +115,14 @@ enum PhononEncoderWeights {
           let values: [Float16]
           if spec.layout == "row-major" {
             guard spec.first_row == 0, Array(spec.shape.suffix(2)) == record.shape else {
-              throw STTError.invalidBundle("inconsistent external Phonon matrix")
+              throw STTError.unsupportedConfiguration("inconsistent external Phonon matrix")
             }
             values = cachedValues
           } else if spec.layout == "sinusoidal-relative" {
             guard record.shape == [1024, 1024], spec.shape == [1, 1, 1024, 128],
               (0...896).contains(spec.first_row), spec.first_row % 128 == 0
             else {
-              throw STTError.invalidBundle("inconsistent external Phonon relative projection")
+              throw STTError.unsupportedConfiguration("inconsistent external Phonon relative projection")
             }
             var transposed = [Float16](repeating: 0, count: 1024 * 128)
             for column in 0..<1024 {
@@ -134,7 +134,7 @@ enum PhononEncoderWeights {
             }
             values = transposed
           } else {
-            throw STTError.invalidBundle("unsupported external Phonon matrix layout")
+            throw STTError.unsupportedConfiguration("unsupported external Phonon matrix layout")
           }
           let digest = values.withUnsafeBytes {
             SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined()

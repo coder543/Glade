@@ -46,10 +46,10 @@
       self.language = language.flatMap { $0.isAutomatic ? nil : ($0.code == "tl" ? "fil" : $0.code) }
       placement = decoderPlacement
       guard !bundle.gpuSDPADecoder || decoderPlacement == .gpu else {
-        throw STTError.invalidBundle("this experimental Qwen decoder requires GPU placement")
+        throw STTError.unsupportedConfiguration("this experimental Qwen decoder requires GPU placement")
       }
       guard bundle.textBlockSize == nil || decoderPlacement == .ane else {
-        throw STTError.invalidBundle("shared Qwen text blocks currently require ANE placement")
+        throw STTError.unsupportedConfiguration("shared Qwen text blocks currently require ANE placement")
       }
       progress = preparationProgress
       timing = stageTiming
@@ -66,15 +66,17 @@
         contentsOf: bundle.directory.appendingPathComponent("embeddings.f16"),
         options: .mappedIfSafe)
       memoryCheckpoint?("init_embeddings")
+      if let language = self.language, prompts.languages[language] == nil {
+        throw STTError.unsupportedLanguage("unsupported Qwen language hint \(language)")
+      }
       guard embeddings.count == bundle.vocabularySize * 2048 * 2,
         prompts.prefix.allSatisfy({ (0..<bundle.vocabularySize).contains($0) }),
         prompts.suffix.allSatisfy({ (0..<bundle.vocabularySize).contains($0) }),
         prompts.languages.values.flatMap({ $0 }).allSatisfy({
           (0..<bundle.vocabularySize).contains($0)
-        }),
-        self.language == nil || prompts.languages[self.language!] != nil
+        })
       else {
-        throw STTError.invalidBundle("invalid Qwen embeddings, prompt or language hint")
+        throw STTError.invalidBundle("invalid Qwen embeddings or prompt")
       }
     }
 
@@ -168,11 +170,12 @@
 
     public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
       let pcm = pcm16k.map(\.samples)
-      guard !busy, !pcm.isEmpty,
+      guard !busy else { throw STTError.busy }
+      guard !pcm.isEmpty,
         let batch = bundle.decoderBatches.first(where: { $0 >= pcm.count }),
         pcm.allSatisfy({ !$0.isEmpty && Double($0.count) / 16000 <= maximumAudioSeconds })
       else {
-        throw STTError.invalidBundle("invalid Qwen3-ASR batch or duration")
+        throw STTError.invalidInput("invalid Qwen3-ASR batch or duration")
       }
       busy = true
       defer { busy = false }
@@ -418,8 +421,8 @@
         if step == 0 { try diagnostic?("decode_first_decisions", next.map(Float.init)) }
       }
       guard finished.allSatisfy({ $0 }) else {
-        throw STTError.invalidBundle(
-          "Qwen3-ASR generation exceeded its context; no transcript was truncated")
+        throw STTError.editorCapacityExceeded(
+          required: bundle.contextCapacity + 1, capacity: bundle.contextCapacity)
       }
       memoryCheckpoint?("batch_complete")
       return try pcm.indices.map { lane in
@@ -438,7 +441,7 @@
       guard let block = bundle.textBlockSize, lane >= 0, lane < cacheBatch,
         count > 0, count <= block, first + count <= context
       else {
-        throw STTError.invalidBundle("invalid Qwen text block")
+        throw STTError.invalidState("invalid Qwen text block")
       }
       let rotary = Self.rotary(positions: Array(first..<first + block), theta: bundle.ropeTheta)
       let mask = Self.blockCausal(prefix: first, context: context, block: block)
@@ -532,7 +535,7 @@
           }
         }
         guard token < bundle.vocabularySize else {
-          throw STTError.invalidBundle("Qwen head returned an invalid ID")
+          throw STTError.stageFailed("Qwen3-ASR", "head returned an invalid token ID")
         }
         return token
       }

@@ -43,7 +43,7 @@ struct NemotronFeatures: Sendable {
       final ? sampleCount / 160 + 1 : (sampleCount >= 200 ? (sampleCount - 200) / 160 + 1 : 0)
     guard endFrame > nextFrame else { return [] }
     guard let fft = vDSP_create_fftsetup(9, FFTRadix(kFFTRadix2)) else {
-      throw STTError.invalidBundle("cannot allocate Nemotron FFT")
+      throw STTError.stageFailed("Nemotron frontend", "cannot allocate FFT")
     }
     defer { vDSP_destroy_fftsetup(fft) }
     let real = UnsafeMutablePointer<Float>.allocate(capacity: 256)

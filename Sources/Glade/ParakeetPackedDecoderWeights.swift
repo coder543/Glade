@@ -53,7 +53,7 @@ enum ParakeetPackedDecoderWeights {
     [Float], [String: ParakeetCPUDecoder.Tensor]
   ) {
     guard ["phonon-int6-v1", "packed-v1"].contains(storage) else {
-      throw STTError.invalidBundle("unsupported packed Parakeet decoder format")
+      throw STTError.unsupportedConfiguration("unsupported packed Parakeet decoder format")
     }
     let phonon = storage == "phonon-int6-v1"
     let metadata = try BundleJSON.decode(Metadata.self, directory: directory, file: "decoder-packed.json")
@@ -66,7 +66,7 @@ enum ParakeetPackedDecoderWeights {
     guard metadata.format == (phonon ? "phonon-int6-decoder-v1" : "parakeet-packed-decoder-v1"),
       Set(metadata.tensors.keys) == Set(shapes.keys)
     else {
-      throw STTError.invalidBundle("unsupported packed Parakeet decoder storage")
+      throw STTError.unsupportedConfiguration("unsupported packed Parakeet decoder storage")
     }
     let data = try Data(
       contentsOf: directory.appendingPathComponent(phonon ? "decoder.i6" : "decoder.bin"),

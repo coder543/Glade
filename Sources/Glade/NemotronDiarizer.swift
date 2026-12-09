@@ -161,7 +161,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
         if pending.count > remaining { pending.removeLast(pending.count - remaining) }
         let valid = max(0, remaining - pending.count)
         guard valid <= mel.count else {
-          throw STTError.invalidBundle("diarization frontend length")
+          throw STTError.stageFailed("diarization", "frontend length")
         }
         let tail = Array(mel.prefix(valid))
         try diagnostic?("mel", tail)
@@ -243,7 +243,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
       guard input.count.isMultiple(of: 512), (1...capacity).contains(count),
         input.allSatisfy(\.isFinite)
       else {
-        throw STTError.invalidBundle("invalid diarization embeddings")
+        throw STTError.stageFailed("diarization", "invalid embeddings")
       }
       var packed = [Float16](repeating: 0, count: 512 * capacity)
       for t in 0..<count {

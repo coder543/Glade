@@ -36,7 +36,7 @@ enum STTBatchRecording {
     do {
       let results = try await runtime.transcribeBatch(pcm: chunks.map(\.pcm))
       guard results.count == chunks.count else {
-        throw STTError.invalidBundle("incomplete batch output")
+        throw STTError.stageFailed("batch transcription", "incomplete batch output")
       }
       return zip(chunks, results).map { chunk, transcript in
         STTTranscriptSegment(
@@ -204,7 +204,7 @@ enum STTBatchRecording {
       position = end
     }
     guard nextRange == ranges.endIndex else {
-      throw STTError.invalidBundle("recording ended before its speech ranges")
+      throw STTError.invalidState("recording ended before its speech ranges")
     }
   }
 }

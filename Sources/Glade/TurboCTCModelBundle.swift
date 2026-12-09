@@ -44,7 +44,7 @@ public struct TurboCTCModelBundle: Sendable {
       m.stage_boundaries.first == 0, m.stage_boundaries.last == 16,
       m.stage_boundaries.isStrictlyIncreasing
     else {
-      throw STTError.invalidBundle("unsupported TurboCTC configuration")
+      throw STTError.unsupportedConfiguration("unsupported TurboCTC configuration")
     }
     self.directory = directory
     revision = m.revision

@@ -90,7 +90,7 @@
       guard !display.isEmpty else { return [] }
       let aligned = try await align(pcm: pcm16k, transcript: transcript, language: language).words
       guard aligned.count == display.count else {
-        throw STTError.invalidBundle("Qwen display-word count mismatch")
+        throw STTError.stageFailed("Qwen forced alignment", "display-word count mismatch")
       }
       return zip(display, aligned).map {
         STTWordTiming(text: $0, startSeconds: $1.startSeconds, endSeconds: $1.endSeconds)
@@ -151,7 +151,7 @@
       -> QwenAlignmentResult
     {
       guard !["ja", "ko"].contains(language.code) else {
-        throw STTError.invalidBundle(
+        throw STTError.invalidInput(
           "Japanese/Korean alignment requires explicitly segmented words")
       }
       return try await align(
@@ -194,16 +194,15 @@
       let dense = bundle.textCapacities.first(where: { $0 >= ids.count })
       guard dense != nil || (bundle.prefillCapacity > 0 && ids.count <= bundle.contextCapacity)
       else {
-        throw STTError.invalidBundle(
-          "Qwen audio and transcript need \(ids.count) positions; bundle maximum is \(bundle.contextCapacity)"
-        )
+        throw STTError.editorCapacityExceeded(
+          required: ids.count, capacity: bundle.contextCapacity)
       }
       let capacity =
         dense
         ?? ((ids.count + bundle.prefillCapacity - 1) / bundle.prefillCapacity
           * bundle.prefillCapacity)
       guard ids.allSatisfy({ (0..<bundle.vocabularySize).contains($0) }) else {
-        throw STTError.invalidBundle("Qwen tokenizer ID is outside its embedding vocabulary")
+        throw STTError.stageFailed("Qwen forced alignment", "tokenizer ID outside embedding vocabulary")
       }
       let audio = try await encode(features)
       start = ProcessInfo.processInfo.systemUptime

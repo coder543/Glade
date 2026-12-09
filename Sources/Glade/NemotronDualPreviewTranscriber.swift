@@ -134,7 +134,7 @@
             previewBranchUpdates = speculative.encoderUpdates
             // The seeded predictor preserves the authoritative token prefix.
             guard speculative.tokenIDs.starts(with: authoritative.tokenIDs) else {
-              throw STTError.invalidBundle("speculative preview changed the quality prefix")
+              throw STTError.invalidState("speculative preview changed the quality prefix")
             }
             display = try punctuation.display(preview: speculative, quality: authoritative)
             provisional = display.tokenIDs.count > authoritative.tokenIDs.count

@@ -3,6 +3,7 @@ import Foundation
 public enum STTError: Error, LocalizedError, Sendable {
   case unsupportedPlatform
   case invalidBundle(String)
+  case unsupportedConfiguration(String)
   case busy
   case invalidState(String)
   case invalidInput(String)
@@ -20,6 +21,7 @@ public enum STTError: Error, LocalizedError, Sendable {
     case .unsupportedPlatform:
       "Core AI speech models require a physical Apple device; they are unavailable in Simulator."
     case .invalidBundle(let reason): "Invalid speech model: \(reason)"
+    case .unsupportedConfiguration(let reason): "Unsupported speech model configuration: \(reason)"
     case .busy: "The speech model is already busy with another operation."
     case .invalidState(let detail): detail
     case .invalidInput(let detail): detail
@@ -84,7 +86,7 @@ public enum STTCTC {
     partitionSize: Int, vocabularySize: Int
   ) throws -> [Int] {
     guard positions > 0, scores.count == indices.count, scores.count % positions == 0 else {
-      throw STTError.invalidBundle("invalid vocabulary output shape")
+      throw STTError.stageFailed("CTC decode", "invalid vocabulary output shape")
     }
     let partitions = scores.count / positions
     var result = [Int](repeating: 0, count: positions)
@@ -99,7 +101,7 @@ public enum STTCTC {
         guard indices[offset] == Float16(local), local >= 0, local < partitionSize,
           partition * partitionSize + local < vocabularySize
         else {
-          throw STTError.invalidBundle("invalid vocabulary index")
+          throw STTError.stageFailed("CTC decode", "invalid vocabulary index")
         }
         if scores[offset] > best {
           best = scores[offset]

@@ -10,7 +10,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
   private var busy = false
 
   init(directory: URL, capacity: Int, graph: CoreMLTDTGraph, maximumSeconds: Double) throws {
-    guard capacity >= 384 else { throw STTError.invalidBundle("Ultra VAD tile is too small") }
+    guard capacity >= 384 else { throw STTError.invalidInput("Ultra VAD tile is too small") }
     self.capacity = capacity
     self.graph = graph
     features = try ParakeetFeatures(directory: directory)

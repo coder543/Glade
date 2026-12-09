@@ -24,7 +24,7 @@ struct CohereCPUDecoder: Sendable {
 
   init(directory: URL, embeddingsOnly: Bool = false, usesRotary: Bool = false) throws {
     guard !usesRotary || embeddingsOnly else {
-      throw STTError.invalidBundle("Cohere Transcribe 2 requires the graph decoder")
+      throw STTError.unsupportedConfiguration("Cohere Transcribe 2 requires the graph decoder")
     }
     let embeddingNames =
       usesRotary ? ["embed_tokens.weight"] : ["embed_tokens.weight", "pos_emb.weight"]

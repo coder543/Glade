@@ -68,7 +68,7 @@ extension STTTranscribing {
       return result
     }
     guard let alignment else {
-      throw STTError.invalidBundle("requested word timings require a forced-aligner bundle")
+      throw STTError.invalidInput("requested word timings require a forced-aligner bundle")
     }
     let aligner = try await alignment.makeAligner()
     do {
@@ -113,7 +113,7 @@ actor STTRecordingAlignment {
       return
     }
     guard let configuration else {
-      throw STTError.invalidBundle("requested word timings require a forced-aligner bundle")
+      throw STTError.invalidInput("requested word timings require a forced-aligner bundle")
     }
     let aligner = try await configuration.makeAligner()
     do {
@@ -156,7 +156,7 @@ actor STTRecordingAlignment {
         // Skip gaps without retaining them; preserve the converter's state.
         while start + Int64(buffer.count) < end {
           guard let part = try reader.read() else {
-            throw STTError.invalidBundle("audio ended before its transcription segment")
+            throw STTError.invalidState("audio ended before its transcription segment")
           }
           buffer += part
           let skip = min(buffer.count, Int(segment.startSample - start))
@@ -248,7 +248,7 @@ extension STTForcedAligning {
         while start + Int64(buffer.count) < window.samples.upperBound {
           try Task.checkCancellation()
           guard let part = try reader.read() else {
-            throw STTError.invalidBundle("audio ended before its transcription segment")
+            throw STTError.invalidState("audio ended before its transcription segment")
           }
           buffer += part
           let skip = min(buffer.count, Int(window.samples.lowerBound - start))
@@ -317,7 +317,7 @@ struct STTAlignmentWindow {
       }),
       zip(words, words.dropFirst()).allSatisfy({ $0.startSeconds <= $1.startSeconds })
     else {
-      throw STTError.invalidBundle("long alignment segments require valid native word bounds")
+      throw STTError.invalidInput("long alignment segments require valid native word bounds")
     }
     var result: [Self] = []
     var first = 0

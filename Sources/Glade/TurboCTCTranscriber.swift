@@ -87,9 +87,9 @@
     /// Each call owns its input/output tensors; only prepared functions are shared.
     public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
       let pcm = pcm16k.map(\.samples)
-      guard !busy, (1...32).contains(pcm.count) else {
-        throw STTError.invalidBundle(
-          "TurboCTC batch requires 1...32 chunks and an idle runtime")
+      guard !busy else { throw STTError.busy }
+      guard (1...32).contains(pcm.count) else {
+        throw STTError.invalidInput("TurboCTC batch requires 1...32 chunks")
       }
       busy = true
       defer { busy = false }
@@ -172,8 +172,8 @@
             let indices = result.remove("indices")?.ndArray
           else { throw STTError.missingOutput(name) }
           guard scores.scalarType == .float16, indices.scalarType == .float16 else {
-            throw STTError.invalidBundle(
-              "TurboCTC head must return FP16 scores and local indices")
+            throw STTError.stageFailed(
+              "TurboCTC head", "must return FP16 scores and local indices")
           }
           let s = Self.read(scores)
           let ids = Self.read(indices)
@@ -196,7 +196,7 @@
           throw STTError.missingOutput(name)
         }
         guard output.scalarType == .float16 else {
-          throw STTError.invalidBundle("TurboCTC hidden states must be FP16")
+          throw STTError.stageFailed("TurboCTC", "hidden states must be FP16")
         }
         hidden = output
         if let diagnosticOutput { try diagnosticOutput(name, "hidden", Self.read(output)) }

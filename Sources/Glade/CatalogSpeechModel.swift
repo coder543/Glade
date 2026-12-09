@@ -213,7 +213,7 @@ extension GladeCatalogModel {
     case .hybrid:
       let bundle = try ParakeetHybridModelBundle(directory: directory)
       guard bundle.profile == profile else {
-        throw STTError.invalidBundle("Unexpected speech model profile")
+        throw STTError.unsupportedConfiguration("Unexpected speech model profile")
       }
       return bundle.modelNames
     case .parakeet:
@@ -223,22 +223,22 @@ extension GladeCatalogModel {
         transcriptionStyle == nil || bundle.transcriptionStyle == transcriptionStyle?.rawValue,
         id != "parakeet-ultra"
           || (bundle.nativeVAD != nil && bundle.runtimePolicy?.chunkPolicy == "learned")
-      else { throw STTError.invalidBundle("Unexpected speech model identity or profile") }
+      else { throw STTError.unsupportedConfiguration("Unexpected speech model identity or profile") }
       return bundle.modelNames
     case .nemotron:
       let bundle = try NemotronModelBundle(directory: directory)
       guard bundle.repository == speechSourceRepository, bundle.usesANEDecoder else {
-        throw STTError.invalidBundle("Unexpected streaming speech model")
+        throw STTError.unsupportedConfiguration("Unexpected streaming speech model")
       }
       return bundle.modelNames
-    default: throw STTError.invalidBundle("This catalog entry is not a Core AI speech model")
+    default: throw STTError.unsupportedConfiguration("This catalog entry is not a Core AI speech model")
     }
   }
 
   private func cohereBundle(at directory: URL) throws -> CohereModelBundle {
     let bundle = try CohereModelBundle(directory: directory)
     guard bundle.sourceRepository == speechSourceRepository else {
-      throw STTError.invalidBundle("Unexpected Cohere speech model")
+      throw STTError.unsupportedConfiguration("Unexpected Cohere speech model")
     }
     return bundle
   }
@@ -318,7 +318,7 @@ extension GladeCatalogModel {
       return try ParakeetModelBundle(directory: directory).makeTranscriber(
         encoderConcurrency: options.encoderConcurrency,
         preparationProgress: options.preparationProgress)
-    default: throw STTError.invalidBundle("This model requires a streaming speech session")
+    default: throw STTError.invalidInput("This model requires a streaming speech session")
     }
   }
 
@@ -333,7 +333,7 @@ extension GladeCatalogModel {
       lowLatencyPreview: Bool = true
     ) throws -> any STTLiveTranscribing<NemotronStreamingUpdate> {
       guard family == .nemotron else {
-        throw STTError.invalidBundle("This model requires an offline speech session")
+        throw STTError.invalidInput("This model requires an offline speech session")
       }
       _ = try speechModelNames(at: directory)
       let bundle = try NemotronModelBundle(directory: directory)
@@ -369,7 +369,7 @@ extension GladeCatalogModel {
       at directory: URL, computePolicy: SileroVAD.ComputePolicy = .cpu
     ) throws -> any VoiceActivityDetecting {
       guard family == .silero else {
-        throw STTError.invalidBundle("This catalog entry is not a VAD model")
+        throw STTError.invalidInput("This catalog entry is not a VAD model")
       }
       return try SileroVAD(directory: directory, computePolicy: computePolicy)
     }
@@ -377,7 +377,7 @@ extension GladeCatalogModel {
     /// Creates the diarizer for this catalog model.
     public func makeDiarizer(at directory: URL) throws -> any STTDiarizing {
       guard family == .diarizer else {
-        throw STTError.invalidBundle("This catalog entry is not a diarization model")
+        throw STTError.invalidInput("This catalog entry is not a diarization model")
       }
       return try NemotronDiarizer(bundle: NemotronDiarizationModelBundle(directory: directory))
     }
@@ -398,7 +398,7 @@ extension GladeCatalogModel {
     case .cohere:
       return try cohereBundle(at: directory).makeForcedAligner()
     default:
-      throw STTError.invalidBundle("This catalog entry has no forced aligner")
+      throw STTError.invalidInput("This catalog entry has no forced aligner")
     }
   }
 
@@ -462,7 +462,7 @@ extension GladeCatalogModel {
     }
     guard !files.isEmpty, required.isSubset(of: paths), !graphs.isEmpty,
       Set(graphFiles).isSubset(of: paths)
-    else { throw STTError.invalidBundle("Incomplete model download inventory") }
+    else { throw STTError.invalidInput("Incomplete model download inventory") }
     return GladeDownloadPlan(
       revision: sha, files: files.sorted { $0.bytes > $1.bytes })
   }

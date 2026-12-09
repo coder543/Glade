@@ -20,7 +20,7 @@ struct ParakeetCPUDecoder: Sendable {
 
   init(directory: URL, storage: String = "float32", layerCount: Int = 2) throws {
     guard [1, 2].contains(layerCount) else {
-      throw STTError.invalidBundle("unsupported predictor layer count")
+      throw STTError.invalidInput("unsupported predictor layer count")
     }
     self.layerCount = layerCount
     if ["phonon-int6-v1", "packed-v1"].contains(storage) {
@@ -29,7 +29,7 @@ struct ParakeetCPUDecoder: Sendable {
       layout = expanded.1
     } else {
       guard storage == "float32" else {
-        throw STTError.invalidBundle("unsupported decoder storage")
+        throw STTError.unsupportedConfiguration("unsupported decoder storage")
       }
       weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))
       layout = try JSONDecoder().decode(
@@ -83,7 +83,7 @@ struct ParakeetCPUDecoder: Sendable {
     sampleCount: Int, leadingSilenceSamples: Int = 0
   ) throws -> STTTranscript {
     guard result.times.count == result.durations.count else {
-      throw STTError.invalidBundle("missing TDT durations")
+      throw STTError.stageFailed("Parakeet CPU decoder", "missing TDT durations")
     }
     let duration = Double(sampleCount) / 16000
     let paddedTimings = try STTWordAlignment.tokens(
@@ -111,7 +111,7 @@ struct ParakeetCPUDecoder: Sendable {
     guard (1...32).contains(batch),
       inputs.allSatisfy({ $0.frames <= $0.capacity && $0.encoded.count == 640 * $0.capacity })
     else {
-      throw STTError.invalidBundle("invalid Parakeet decoder batch")
+      throw STTError.invalidInput("invalid Parakeet decoder batch")
     }
     var h0 = [Float](repeating: 0, count: batch * 640)
     var h1 = h0
@@ -235,7 +235,7 @@ struct ParakeetCPUDecoder: Sendable {
     text: String, tokens: [Int], times: [Int], durations: [Int]
   ) {
     guard frames <= capacity, encoded.count == capacity * 640 else {
-      throw STTError.invalidBundle("invalid Parakeet encoder output")
+      throw STTError.stageFailed("Parakeet CPU decoder", "invalid encoder output")
     }
     var h0 = [Float](repeating: 0, count: 640)
     var h1 = h0

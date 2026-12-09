@@ -119,7 +119,7 @@ public actor STTRecordingTranscriber {
   ) throws {
     _ = try STTChunker(maximumSeconds: maximumChunkSeconds, fixedLength: true)
     guard !retainsRuntime || scheduling != .twoPass else {
-      throw STTError.invalidBundle("two-pass recording inference cannot retain the runtime")
+      throw STTError.invalidInput("two-pass recording inference cannot retain the runtime")
     }
     self.runtime = runtime
     self.vad = vad
@@ -204,7 +204,7 @@ public actor STTRecordingTranscriber {
       let staged = runtime as? any GraniteNARStagedTranscribing
       let supported = await staged?.supportsStagedTranscription ?? false
       if scheduling == .twoPass && !supported {
-        throw STTError.invalidBundle(
+        throw STTError.unsupportedConfiguration(
           "this runtime does not support two-pass recording inference")
       }
       if !retainsRuntime, scheduling != .interleaved, supported, let staged {

@@ -75,7 +75,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
       guard wordTimings != .highQuality else {
-        throw STTError.invalidBundle(
+        throw STTError.unsupportedConfiguration(
           "high-quality forced alignment requires non-streaming audio")
       }
       self.bundle = bundle
@@ -109,14 +109,14 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         prompt = Self.tensor([1, bundle.numberOfPrompts, 1, 14], values: values)
       } else {
         guard language.isAutomatic || language.code == "en" else {
-          throw STTError.invalidBundle("this Nemotron checkpoint supports English only")
+          throw STTError.unsupportedConfiguration("this Nemotron checkpoint supports English only")
         }
         prompt = nil
       }
       features = try NemotronFeatures(directory: bundle.directory)
       if bundle.usesANEDecoder {
         guard decoderJointBatchSize == nil else {
-          throw STTError.invalidBundle("CPU batch override requires a CPU decoder bundle")
+          throw STTError.unsupportedConfiguration("CPU batch override requires a CPU decoder bundle")
         }
         aneDecoder = try NemotronANEDecoder(
           bundle: bundle, geometry: geometry, reuseOutputs: reuseOutputs)
@@ -302,7 +302,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         throw STTError.busy
       }
       guard !failed else {
-        throw STTError.invalidBundle("Nemotron stream failed; reset before reuse")
+        throw STTError.invalidState("Nemotron stream failed; reset before reuse")
       }
       busy = true
       defer { busy = false }

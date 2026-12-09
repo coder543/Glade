@@ -45,7 +45,7 @@ public struct STTChunker: Sendable {
       guard boundarySearchSeconds.isFinite, boundarySearchSeconds >= 0,
         boundarySearchSeconds <= maximumSeconds
       else {
-        throw STTError.invalidBundle("boundary search must fit within the chunk capacity")
+        throw STTError.invalidInput("boundary search must fit within the chunk capacity")
       }
     }
     self.fixedLength = fixedLength

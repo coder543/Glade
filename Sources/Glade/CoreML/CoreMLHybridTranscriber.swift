@@ -34,7 +34,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
     let concurrency = concurrency ?? bundle.concurrency
     self.fastPrediction = fastPrediction
     guard bundle.frames == 192, bundle.chunkSeconds == 15 else {
-      throw STTError.invalidBundle(
+      throw STTError.unsupportedConfiguration(
         "Core ML 110M requires the qualified 15-second configuration")
     }
     guard (1...8).contains(concurrency) else {
@@ -85,8 +85,9 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
 
   public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
     let pcm = pcm16k.map(\.samples)
-    guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize else {
-      throw STTError.invalidBundle("Invalid or overlapping Core ML diagnostic batch")
+    guard !busy else { throw STTError.busy }
+    guard !pcm.isEmpty, pcm.count <= recordingBatchSize else {
+      throw STTError.invalidInput("Invalid or overlapping Core ML diagnostic batch")
     }
     busy = true
     defer { busy = false }
@@ -257,7 +258,7 @@ private final class CoreMLHybridGraphs: @unchecked Sendable {
 
   private static func read(_ value: MLMultiArray) throws -> [Float] {
     guard value.dataType == .float16, value.shape.count == 4 else {
-      throw STTError.invalidBundle("Unexpected Core ML output layout")
+      throw STTError.stageFailed("Core ML 110M", "unexpected output layout")
     }
     let shape = value.shape.map(\.intValue)
     let strides = value.strides.map(\.intValue)

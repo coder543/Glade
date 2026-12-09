@@ -89,7 +89,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       retainAllShapes: Bool? = nil,
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) throws {
-      guard let tiles = bundle.tiles else { throw STTError.invalidBundle("expected tiled-v1") }
+      guard let tiles = bundle.tiles else { throw STTError.unsupportedConfiguration("expected tiled-v1") }
       let supportsSelectedShapes = tiles.halo == 0 && tiles.fusedEditorOnly && computePolicy == .ane
       self.shapeResidencyOverride = retainAllShapes
       self.supportsStagedTranscription = supportsSelectedShapes && useComputeStream
@@ -99,20 +99,20 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
         let retainAllShapes = retainAllShapes ?? true
       #endif
       guard tiles.halo != 0 || computePolicy == .ane else {
-        throw STTError.invalidBundle(
+        throw STTError.unsupportedConfiguration(
           "whole-chunk encoder bundles currently support ANE scheduling only")
       }
       guard (1...40).contains(maximumEnqueuedEditorLayers) else {
-        throw STTError.invalidBundle("editor queue must contain 1...40 layers")
+        throw STTError.invalidInput("editor queue must contain 1...40 layers")
       }
       guard (1...16).contains(maximumEnqueuedEncoderLayers) else {
-        throw STTError.invalidBundle("encoder queue must contain 1...16 layers")
+        throw STTError.invalidInput("encoder queue must contain 1...16 layers")
       }
       guard !tiles.fusedEditorOnly || useComputeStream else {
-        throw STTError.invalidBundle("fused-only editor requires compute stream execution")
+        throw STTError.unsupportedConfiguration("fused-only editor requires compute stream execution")
       }
       guard retainAllShapes || supportsSelectedShapes else {
-        throw STTError.invalidBundle(
+        throw STTError.unsupportedConfiguration(
           "selected-shape residency requires a whole-chunk ANE bundle with fused editor")
       }
       self.bundle = bundle
@@ -141,7 +141,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     func prepare(stage: GraniteNARExecutionStage) async throws {
       guard !busy else { throw STTError.busy }
       guard stage == .all || (halo == 0 && fusedEditorOnly && computePolicy == .ane) else {
-        throw STTError.invalidBundle(
+        throw STTError.unsupportedConfiguration(
           "staged preparation requires whole-chunk ANE and fused editor assets")
       }
       busy = true
@@ -166,7 +166,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
 
     private func load(includeFallback: Bool = false) async throws {
       guard !includeFallback || !fusedEditorOnly else {
-        throw STTError.invalidBundle("fused-only bundle has no tiled editor fallback")
+        throw STTError.unsupportedConfiguration("fused-only bundle has no tiled editor fallback")
       }
       let separateFused = fusedEditor && splitEditorAssets
       let wantFused = separateFused && useComputeStream && !includeFallback

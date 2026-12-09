@@ -57,7 +57,7 @@ final class EarlybirdANEEncoder: @unchecked Sendable {
     guard let result = outputs.remove("hidden")?.ndArray, result.scalarType == .float16,
       result.shape == [1, 320, 1, Self.queries.reduce(0, +)]
     else {
-      throw STTError.invalidBundle("invalid Earlybird encoder output")
+      throw STTError.stageFailed("Earlybird encoder", "invalid output shape")
     }
     let values: [Float] = result.view(as: Float16.self).withUnsafePointer { p, shape, strides in
       var values = [Float](repeating: 0, count: 320 * shape[3])

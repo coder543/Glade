@@ -86,7 +86,7 @@ public struct ParakeetModelBundle: Sendable {
       m.blank_id == m.vocabulary_size - 1, m.durations == [0, 1, 2, 3, 4],
       m.maximum_symbols_per_frame == 10
     else {
-      throw STTError.invalidBundle("unsupported Parakeet configuration")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet configuration")
     }
     let isBark = Self.barkRepositories.contains(m.repository)
     let isFluid = m.repository == "FluidVoice-Labs/fluid-speech-pro"
@@ -97,21 +97,21 @@ public struct ParakeetModelBundle: Sendable {
         m.fused_subsampling != true, (m.encoder_batch_size ?? 1) == 1,
         ["verbatim", "clean"].contains(m.transcription_style ?? "")
       else {
-        throw STTError.invalidBundle("unsupported Fluid Speech FrameCleaner configuration")
+        throw STTError.unsupportedConfiguration("unsupported Fluid Speech FrameCleaner configuration")
       }
     } else if m.frame_cleaner != nil || m.transcription_style != nil {
-      throw STTError.invalidBundle("unexpected FrameCleaner or transcription style")
+      throw STTError.unsupportedConfiguration("unexpected FrameCleaner or transcription style")
     }
     let leading = m.leading_silence_samples ?? 0
     guard leading == (isBark ? 4000 : 0),
       !isBark || m.subsampling_valid_mask == true
     else {
-      throw STTError.invalidBundle("unsupported Bark leading silence or subsampling mask")
+      throw STTError.unsupportedConfiguration("unsupported Bark leading silence or subsampling mask")
     }
     guard !m.precision.hasPrefix("lut") || m.repository == "FermionResearch/Phonon-2" || isBark,
       m.repository != "FermionResearch/Phonon-2" || m.subsampling_valid_mask == true
     else {
-      throw STTError.invalidBundle("unsupported Phonon-2 compression or subsampling mask")
+      throw STTError.unsupportedConfiguration("unsupported Phonon-2 compression or subsampling mask")
     }
     let fused = m.fused_subsampling ?? false
     let batchSize = m.encoder_batch_size ?? 1
@@ -119,12 +119,12 @@ public struct ParakeetModelBundle: Sendable {
     let outputScale = m.subsampling_output_scale ?? 1
     guard [1, 2, 4, 8, 16, 32, 64, 128, 256].contains(outputScale), !fused || outputScale == 1
     else {
-      throw STTError.invalidBundle("unsupported Parakeet subsampling output scale")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet subsampling output scale")
     }
     guard [1, 2, 4, 8, 16].contains(batchSize), ["height", "batch"].contains(batchLayout),
       !fused || batchSize == 1
     else {
-      throw STTError.invalidBundle("unsupported Parakeet encoder batch")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet encoder batch")
     }
     let encoderNames: [String]
     if let boundaries = m.encoder_stage_boundaries {
@@ -133,7 +133,7 @@ public struct ParakeetModelBundle: Sendable {
         boundaries.allSatisfy({ (0...24).contains($0) }),
         boundaries.isStrictlyIncreasing
       else {
-        throw STTError.invalidBundle("unsupported Parakeet encoder stages")
+        throw STTError.unsupportedConfiguration("unsupported Parakeet encoder stages")
       }
       encoderNames = (0..<boundaries.count - 1).map { "encoder_\($0)" }
     } else {
@@ -144,7 +144,7 @@ public struct ParakeetModelBundle: Sendable {
     }
     let storage = m.decoder_storage ?? "float32"
     guard m.decoder_graph_layout == nil || m.decoder_graph_layout == "batched-only" else {
-      throw STTError.invalidBundle("unsupported Parakeet decoder graph layout")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet decoder graph layout")
     }
     if let encoderStorage = m.encoder_weight_storage {
       guard encoderStorage == "phonon-five-value-v1", m.repository == "FermionResearch/Phonon-2",
@@ -161,7 +161,7 @@ public struct ParakeetModelBundle: Sendable {
         || (storage == "packed-v1" && isBark)
         || (storage == "phonon-int6-v1" && m.repository == "FermionResearch/Phonon-2")
     else {
-      throw STTError.invalidBundle("unsupported Parakeet decoder storage")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet decoder storage")
     }
     let decoderAssets =
       storage == "float32"
@@ -215,17 +215,17 @@ public struct ParakeetModelBundle: Sendable {
     transcriptionStyle = m.transcription_style ?? "verbatim"
     if let configuration = phononChunking {
       guard repository == "FermionResearch/Phonon-2", encoderBatchSize == 1 else {
-        throw STTError.invalidBundle("Phonon pause policy requires Phonon weights")
+        throw STTError.unsupportedConfiguration("Phonon pause policy requires Phonon weights")
       }
       try configuration.validate(capacity: maximumAudioSeconds)
     }
     if policy?.chunkPolicy == "phonon",
       phononChunking == nil || policy?.chunkSeconds != phononChunking?.maximumSeconds
     {
-      throw STTError.invalidBundle("missing or inconsistent Phonon pause policy")
+      throw STTError.unsupportedConfiguration("missing or inconsistent Phonon pause policy")
     }
     if policy?.chunkPolicy == "learned", nativeVAD == nil {
-      throw STTError.invalidBundle("learned chunking requires the checkpoint's speech head")
+      throw STTError.unsupportedConfiguration("learned chunking requires the checkpoint's speech head")
     }
     if let vad = m.vad {
       guard m.repository == "moondream/parakeet-ultra", !fused, batchSize == 1,
@@ -292,7 +292,7 @@ public struct ParakeetRuntimePolicy: Decodable, Sendable {
       (1...(decoder == "cpu" ? 32 : 128)).contains(decoderBatchSize),
       decoder != "cpu" || (!decoderReuseOutputs && !decoderCacheFeatures)
     else {
-      throw STTError.invalidBundle("unsupported Parakeet runtime policy")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet runtime policy")
     }
   }
 }

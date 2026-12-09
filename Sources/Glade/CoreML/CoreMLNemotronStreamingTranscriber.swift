@@ -76,14 +76,14 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
       metadata.encoder_stage_names
         == (0..<metadata.encoder_stage_boundaries.count - 1).map({ "encoder_\($0)" })
     else {
-      throw STTError.invalidBundle("unsupported Core ML English Nemotron streaming contract")
+      throw STTError.unsupportedConfiguration("unsupported Core ML English Nemotron streaming contract")
     }
     try CoreMLBundleValidation.requireRevision(metadata.revision)
     try CoreMLBundleValidation.requireGraphs(
       metadata.graphs,
       names: ["subsampling_first", "subsampling_subsequent"] + metadata.encoder_stage_names)
     guard wordTimings != .highQuality else {
-      throw STTError.invalidBundle("streaming does not support forced alignment")
+      throw STTError.unsupportedConfiguration("streaming does not support forced alignment")
     }
     let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard ["resident", "one_stage_at_a_time"].contains(policy.encoder_loading),
@@ -93,7 +93,7 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
       policy.decoder_joint_batch_size == metadata.decoder_joint_batch_size,
       policy.streaming_cadence_milliseconds == metadata.chunk_milliseconds
     else {
-      throw STTError.invalidBundle("unsupported Core ML streaming scheduling")
+      throw STTError.unsupportedConfiguration("unsupported Core ML streaming scheduling")
     }
     for name in ["subsampling_first", "subsampling_subsequent"] + metadata.encoder_stage_names {
       guard
@@ -194,7 +194,7 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
         "next_convolutions": [layers, 1024, 1, 8],
       ]
     } else {
-      throw STTError.invalidBundle("unknown Core ML streaming graph \(name)")
+      throw STTError.unsupportedConfiguration("unknown Core ML streaming graph \(name)")
     }
     return try CoreMLStreamingGraph(
       name: name, model: model, inputShapes: inputShapes,
@@ -431,7 +431,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
       shape.allSatisfy({ $0 > 0 }), strides.count == 4, strides.allSatisfy({ $0 >= 0 }),
       shape.reduce(1, *) == array.count
     else {
-      throw STTError.invalidBundle("unexpected Core ML streaming FP16 tensor layout")
+      throw STTError.stageFailed("Core ML streaming", "unexpected FP16 tensor layout")
     }
     // Check that the largest logical offset is representable before any
     // pointer access. Singleton/broadcast dimensions may have zero stride.
@@ -441,7 +441,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
         by: strides[axis])
       let (next, addOverflow) = span.addingReportingOverflow(extent)
       guard !multiplyOverflow, !addOverflow, next < Int.max else {
-        throw STTError.invalidBundle("invalid Core ML streaming strides")
+        throw STTError.stageFailed("Core ML streaming", "invalid strides")
       }
       span = next
     }
@@ -464,7 +464,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
 
   convenience init(values: [Float16], shape: [Int]) throws {
     guard shape.count == 4, shape.allSatisfy({ $0 > 0 }), shape.reduce(1, *) == values.count else {
-      throw STTError.invalidBundle("invalid Core ML streaming input tensor")
+      throw STTError.invalidInput("invalid Core ML streaming input tensor")
     }
     guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let array = try MLMultiArray(shape: shape.map(NSNumber.init), dataType: .float16)
@@ -518,7 +518,7 @@ private final class CoreMLStreamingTensor: @unchecked Sendable {
 
   func floats(expectedShape: [Int]) throws -> [Float] {
     guard shape == expectedShape else {
-      throw STTError.invalidBundle("unexpected final Core ML streaming encoder shape")
+      throw STTError.stageFailed("Core ML streaming", "unexpected final encoder shape")
     }
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)
     if contiguous { return UnsafeBufferPointer(start: pointer, count: array.count).map(Float.init) }
@@ -586,13 +586,13 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
       (model.modelDescription.outputDescriptionsByName, outputShapes),
     ] {
       guard Set(descriptions.keys) == Set(shapes.keys) else {
-        throw STTError.invalidBundle("Core ML streaming graph features \(name)")
+        throw STTError.unsupportedConfiguration("Core ML streaming graph features \(name)")
       }
       for (key, shape) in shapes {
         guard let constraint = descriptions[key]?.multiArrayConstraint,
           constraint.dataType == .float16, constraint.shape.map(\.intValue) == shape
         else {
-          throw STTError.invalidBundle("Core ML streaming graph contract \(name)/\(key)")
+          throw STTError.unsupportedConfiguration("Core ML streaming graph contract \(name)/\(key)")
         }
       }
     }
@@ -606,11 +606,11 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
   {
     try Task.checkCancellation()
     guard Set(inputs.keys) == Set(inputShapes.keys) else {
-      throw STTError.invalidBundle("Core ML streaming input features \(name)")
+      throw STTError.unsupportedConfiguration("Core ML streaming input features \(name)")
     }
     for (key, tensor) in inputs {
       guard tensor.shape == inputShapes[key] else {
-        throw STTError.invalidBundle("Core ML streaming input shape \(name)/\(key)")
+        throw STTError.unsupportedConfiguration("Core ML streaming input shape \(name)/\(key)")
       }
     }
     let provider = try CoreMLStreamingTensor.provider(inputs: inputs)
@@ -620,7 +620,7 @@ private final class CoreMLStreamingGraph: @unchecked Sendable {
       name.hasPrefix("subsampling") ? "subsampling" : name,
       ProcessInfo.processInfo.systemUptime - start)
     guard result.featureNames == Set(outputShapes.keys) else {
-      throw STTError.invalidBundle("Core ML streaming output features \(name)")
+      throw STTError.unsupportedConfiguration("Core ML streaming output features \(name)")
     }
     var outputs: [String: CoreMLStreamingTensor] = [:]
     for (key, shape) in outputShapes {

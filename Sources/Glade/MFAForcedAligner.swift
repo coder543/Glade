@@ -202,7 +202,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     }
     if code == 2 { throw CancellationError() }
     guard code == 0 || code == 3 else {
-      throw STTError.invalidBundle(
+      throw STTError.stageFailed("MFA alignment",
         String(decoding: error.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self))
     }
     try Task.checkCancellation()
@@ -231,7 +231,7 @@ struct MFAAlignmentText {
     -> [STTWordTiming]
   {
     guard spans.count == units.count, duration.isFinite, duration > 0 else {
-      throw STTError.invalidBundle("MFA returned invalid word spans")
+      throw STTError.stageFailed("MFA alignment", "invalid word spans")
     }
     var result = try verifiedPrefix(spans: spans, duration: duration)
     let missing = words.count - result.count
@@ -245,7 +245,7 @@ struct MFAAlignmentText {
         word.units.contains { spans[$0] == nil }
       })
     else {
-      throw STTError.invalidBundle(
+      throw STTError.stageFailed("MFA alignment",
         "MFA could align only \(result.count) of \(words.count) words in a \(duration) second window"
       )
     }
@@ -261,7 +261,7 @@ struct MFAAlignmentText {
   }
   func verifiedPrefix(spans: [Range<Int>?], duration: Double) throws -> [STTWordTiming] {
     guard spans.count == units.count, duration.isFinite, duration > 0 else {
-      throw STTError.invalidBundle("MFA returned invalid word spans")
+      throw STTError.stageFailed("MFA alignment", "invalid word spans")
     }
     var result: [STTWordTiming] = []
     for word in words {
@@ -271,7 +271,7 @@ struct MFAAlignmentText {
       let start = Double(first.lowerBound) * 0.01
       let end = min(duration, Double(last.upperBound) * 0.01)
       guard end > start, start >= (result.last?.endSeconds ?? 0), start < duration else {
-        throw STTError.invalidBundle("MFA returned an invalid word boundary")
+        throw STTError.stageFailed("MFA alignment", "invalid word boundary")
       }
       result.append(.init(text: word.text, startSeconds: start, endSeconds: end))
     }

@@ -28,7 +28,7 @@ struct ByteLevelBPETokenizer: Sendable {
     }
     let spec = try JSONDecoder().decode(Spec.self, from: data)
     guard spec.model.type == "BPE" else {
-      throw STTError.invalidBundle("Tokenizer requires byte-level BPE")
+      throw STTError.unsupportedConfiguration("Tokenizer requires byte-level BPE")
     }
     vocabulary = spec.model.vocab
     var bytes = Array(33...126) + Array(161...172) + Array(174...255)
@@ -81,7 +81,7 @@ struct ByteLevelBPETokenizer: Sendable {
       }
       result.append(contentsOf: tokens)
     }
-    guard !result.isEmpty else { throw STTError.invalidBundle("Empty byte-level tokenization") }
+    guard !result.isEmpty else { throw STTError.invalidState("Empty byte-level tokenization") }
     return result
   }
 }

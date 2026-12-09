@@ -93,7 +93,7 @@ enum STTWordAlignment {
       zip(starts, ends).allSatisfy({ $0 >= 0 && $1 >= $0 }),
       zip(starts, starts.dropFirst()).allSatisfy({ $0 <= $1 })
     else {
-      throw STTError.invalidBundle("invalid acoustic token alignment")
+      throw STTError.stageFailed("word alignment", "invalid acoustic token alignment")
     }
     return ids.indices.map { i in
       .init(
@@ -109,7 +109,7 @@ enum STTWordAlignment {
     refineTDTPunctuation: Bool = false
   ) throws -> [STTWordTiming]? {
     guard pieces.count == timings.count else {
-      throw STTError.invalidBundle("token alignment count mismatch")
+      throw STTError.stageFailed("word alignment", "token alignment count mismatch")
     }
     var spans = timings
     if refineTDTPunctuation {

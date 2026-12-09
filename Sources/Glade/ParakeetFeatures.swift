@@ -11,7 +11,7 @@ public struct ParakeetFeatures: Sendable {
 
   public init(directory: URL, melBins: Int = 128) throws {
     guard [80, 128].contains(melBins) else {
-      throw STTError.invalidBundle("unsupported Parakeet mel bins")
+      throw STTError.invalidInput("unsupported Parakeet mel bins")
     }
     self.melBins = melBins
     filters = try Self.floats(directory.appendingPathComponent("mel-filter.f32"))

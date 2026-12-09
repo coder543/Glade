@@ -43,7 +43,7 @@ public struct ParakeetHybridModelBundle: Sendable {
       m.decoder_batches == [16, 32, 64, 128], m.frame_seconds == 0.08,
       ["fp16", "w8a16"].contains(m.precision)
     else {
-      throw STTError.invalidBundle("unsupported Parakeet 110M configuration")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet 110M configuration")
     }
     let policy = try BundleJSON.decode(Policy.self, directory: directory, file: "runtime.json")
     guard policy.chunk_seconds.isFinite, policy.chunk_seconds >= 1,
@@ -51,10 +51,10 @@ public struct ParakeetHybridModelBundle: Sendable {
       (1...4).contains(policy.encoder_concurrency), (1...128).contains(policy.decoder_batch_size),
       (0...32).contains(policy.cpu_decoder_max_batch_size)
     else {
-      throw STTError.invalidBundle("invalid Parakeet 110M scheduling")
+      throw STTError.unsupportedConfiguration("invalid Parakeet 110M scheduling")
     }
     if let profile = policy.profile, !["fast", "quality"].contains(profile) {
-      throw STTError.invalidBundle("unsupported Parakeet 110M profile")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet 110M profile")
     }
     for name in ["subsampling", "encoder", "decoder_batch"] {
       _ = try CoreAIModelAsset.required(in: directory, named: name)

@@ -99,7 +99,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       try Task.checkCancellation()
       guard !words.isEmpty || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {
-        throw STTError.invalidBundle("aligner returned no words for a nonempty transcript")
+        throw STTError.stageFailed("forced alignment", "aligner returned no words for a nonempty transcript")
       }
       return words
     } catch {
@@ -128,12 +128,12 @@ public actor STTFallbackWordAligner: STTForcedAligning {
           pcm: pcm16k, transcript: transcript, native: native, language: language)
         try Task.checkCancellation()
         guard !words.isEmpty else {
-          throw STTError.invalidBundle("fallback aligner returned no words")
+          throw STTError.stageFailed("fallback alignment", "aligner returned no words")
         }
         let resolved = uncertain?.merging(words, duration: Double(pcm.count) / 16000) ?? words
         guard !resolved.isEmpty else {
-          throw STTError.invalidBundle(
-            "fallback alignment did not preserve the complete transcript")
+          throw STTError.stageFailed(
+            "fallback alignment", "did not preserve the complete transcript")
         }
         try await loaded.unload()
         onDiagnostic("Using fallback forced-alignment timings")
@@ -165,7 +165,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       try Task.checkCancellation()
       guard !words.isEmpty || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {
-        throw STTError.invalidBundle("aligner returned no words for a nonempty transcript")
+        throw STTError.stageFailed("forced alignment", "aligner returned no words for a nonempty transcript")
       }
       return (words, nil)
     } catch {

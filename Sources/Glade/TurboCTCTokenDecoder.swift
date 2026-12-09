@@ -51,11 +51,11 @@ struct TurboCTCTokenDecoder: Sendable {
       steps[0].pattern?.string == "▁", steps[0].content == " ",
       steps[3].content == " ", steps[3].start == 1, steps[3].stop == 0,
       spec.added_tokens.allSatisfy({ ids.contains($0.id) })
-    else { throw STTError.invalidBundle("unsupported multilingual TurboCTC tokenizer") }
+    else { throw STTError.unsupportedConfiguration("unsupported multilingual TurboCTC tokenizer") }
     let specialIDs = Set(spec.added_tokens.filter(\.special).map(\.id))
     special = specialIDs
     guard specialIDs.contains(0) else {
-      throw STTError.invalidBundle("TurboCTC blank must be a special token")
+      throw STTError.unsupportedConfiguration("TurboCTC blank must be a special token")
     }
     pieces = Dictionary(
       uniqueKeysWithValues: spec.model.vocab.compactMap { text, id in
@@ -73,7 +73,7 @@ struct TurboCTCTokenDecoder: Sendable {
   private func piece(_ id: Int) throws -> Piece? {
     if special.contains(id) { return nil }
     guard let piece = pieces[id] else {
-      throw STTError.invalidBundle("token \(id) is absent from the TurboCTC vocabulary")
+      throw STTError.stageFailed("TurboCTC tokenizer", "token \(id) is absent from the vocabulary")
     }
     return piece
   }

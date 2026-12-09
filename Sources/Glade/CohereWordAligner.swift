@@ -28,7 +28,7 @@ struct CohereWordAligner: Sendable {
     alignment = try CohereBPETokenizer(directory.appendingPathComponent("alignment-tokenizer.json"))
     if config.usesHostTimestampProjection {
       guard encoderWidth > 0 else {
-        throw STTError.invalidBundle("invalid Cohere timestamp encoder width")
+        throw STTError.unsupportedConfiguration("invalid Cohere timestamp encoder width")
       }
       let weights = try Data(
         contentsOf: directory.appendingPathComponent("word-timestamp.f16"), options: .mappedIfSafe)

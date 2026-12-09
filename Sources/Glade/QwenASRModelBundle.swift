@@ -85,7 +85,7 @@ public struct QwenASRModelBundle: Sendable {
       Int(ceil(m.maximum_audio_seconds)) * 13 + 32 <= m.prefill_capacity,
       m.eos_token_ids == [151643, 151645], m.audio_token_id == 151676, m.asr_text_token_id == 151704
     else {
-      throw STTError.invalidBundle("unsupported Qwen3-ASR configuration")
+      throw STTError.unsupportedConfiguration("unsupported Qwen3-ASR configuration")
     }
     self.directory = directory
     repository = m.repository

@@ -79,7 +79,7 @@ public struct QwenForcedAlignerBundle: Sendable {
       m.maximum_audio_seconds.isFinite, m.maximum_audio_seconds > 0, m.maximum_audio_seconds <= 300,
       m.rope_theta.isFinite, m.rope_theta > 1, !m.supported_locales.isEmpty
     else {
-      throw STTError.invalidBundle("unsupported Qwen forced-aligner metadata")
+      throw STTError.unsupportedConfiguration("unsupported Qwen forced-aligner metadata")
     }
     self.directory = directory
     repository = m.repository
@@ -96,7 +96,7 @@ public struct QwenForcedAlignerBundle: Sendable {
           && contextCapacity > prefillCapacity && contextCapacity % prefillCapacity == 0
           && contextCapacity >= m.text_capacities.last!)
     else {
-      throw STTError.invalidBundle("invalid Qwen causal-prefill geometry")
+      throw STTError.unsupportedConfiguration("invalid Qwen causal-prefill geometry")
     }
     textCapacities = m.text_capacities
     cnnBatch = m.cnn_batch

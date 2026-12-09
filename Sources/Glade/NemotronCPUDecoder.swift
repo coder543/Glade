@@ -34,7 +34,7 @@ struct NemotronCPUDecoder: Sendable {
     previous = blank
     self.maximumSymbols = maximumSymbols
     guard (1...14).contains(jointBatchSize) else {
-      throw STTError.invalidBundle("invalid Nemotron joint batch size")
+      throw STTError.invalidInput("invalid Nemotron joint batch size")
     }
     self.jointBatchSize = jointBatchSize
     weights = try ParakeetFeatures.floats(directory.appendingPathComponent("decoder.f32"))

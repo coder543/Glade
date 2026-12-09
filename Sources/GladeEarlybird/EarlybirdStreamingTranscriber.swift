@@ -26,7 +26,7 @@ public actor EarlybirdStreamingTranscriber {
     encoderPolicy: EarlybirdEncoderPolicy? = nil, guesses: Int = 0
   ) throws {
     guard (0...2).contains(guesses) else {
-      throw STTError.invalidBundle("Earlybird guesses must be 0...2")
+      throw STTError.invalidInput("Earlybird guesses must be 0...2")
     }
     self.bundle = bundle
     self.computePolicy = computePolicy
@@ -77,7 +77,7 @@ public actor EarlybirdStreamingTranscriber {
 
   package func writeDiagnosticSnapshot(to url: URL) throws {
     guard let network, !busy, !failed else {
-      throw STTError.invalidBundle("Earlybird requires an idle prepared session")
+      throw STTError.invalidState("Earlybird requires an idle prepared session")
     }
     try perform { try network.writeDiagnosticSnapshot(to: url) }
   }
@@ -91,9 +91,11 @@ public actor EarlybirdStreamingTranscriber {
     guard let network, !finished, !failed else {
       throw STTError.invalidState("Earlybird requires a prepared/reset session")
     }
-    guard pcm.allSatisfy(\.isFinite), pcm.count <= bundle.maximumAudioSamples - accepted else {
-      throw STTError.invalidBundle(
-        "Earlybird needs finite PCM within its utterance capacity; reset between utterances")
+    guard pcm.allSatisfy(\.isFinite) else {
+      throw STTError.invalidInput("Earlybird needs finite PCM")
+    }
+    guard pcm.count <= bundle.maximumAudioSamples - accepted else {
+      throw STTError.inputTooLong
     }
     busy = true
     defer { busy = false }

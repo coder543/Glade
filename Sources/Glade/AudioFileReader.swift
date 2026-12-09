@@ -94,7 +94,7 @@ public final class STTAudioFileReader {
     if status == .endOfStream { ended = true }
     guard buffer.frameLength > 0 else {
       if ended { return nil }
-      throw STTError.invalidBundle("audio converter made no progress")
+      throw STTError.audioConversionFailed("audio converter made no progress")
     }
     if channels == 1 {
       return Array(

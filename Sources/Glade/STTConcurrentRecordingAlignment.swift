@@ -107,7 +107,7 @@ enum STTConcurrentRecordingAlignment {
                     pcm: try STTMono16kPCM(samples: reader!.read(job.samples)),
                     transcript: job.text, native: job.native, language: language)
                   guard !words.isEmpty else {
-                    throw STTError.invalidBundle("fallback aligner returned no words")
+                    throw STTError.stageFailed("fallback alignment", "aligner returned no words")
                   }
                 } catch {
                   try rethrowCancellation(error)
@@ -253,7 +253,7 @@ enum STTConcurrentRecordingAlignment {
       while start + Int64(buffer.count) < samples.upperBound {
         try Task.checkCancellation()
         guard let part = try reader.read() else {
-          throw STTError.invalidBundle("audio ended before its transcription segment")
+          throw STTError.invalidState("audio ended before its transcription segment")
         }
         buffer += part
         let skip = skipCount(buffer.count, start)

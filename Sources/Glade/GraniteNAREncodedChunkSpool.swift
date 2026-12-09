@@ -25,7 +25,7 @@ struct GraniteNAREncodedChunkSpool: Sendable {
       audioPositions: chunk.audio.count, draft: chunk.draft)
     try validate(record)
     guard chunk.audio.channels == 2048, chunk.audio.values.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("invalid acoustic handoff tensor")
+      throw STTError.invalidState("invalid acoustic handoff tensor")
     }
     let data = chunk.audio.values.withUnsafeBytes { Data($0) }
     try data.write(to: path(index), options: .withoutOverwriting)
@@ -37,11 +37,11 @@ struct GraniteNAREncodedChunkSpool: Sendable {
     let url = path(record.index)
     let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
     guard size == record.byteCount else {
-      throw STTError.invalidBundle("acoustic handoff size mismatch")
+      throw STTError.invalidState("acoustic handoff size mismatch")
     }
     let data = try Data(contentsOf: url)
     guard data.count == record.byteCount else {
-      throw STTError.invalidBundle("acoustic handoff changed while reading")
+      throw STTError.invalidState("acoustic handoff changed while reading")
     }
     var values = [Float16](repeating: 0, count: record.byteCount / 2)
     _ = values.withUnsafeMutableBytes { data.copyBytes(to: $0) }
@@ -59,7 +59,7 @@ struct GraniteNAREncodedChunkSpool: Sendable {
       (0...600).contains(record.audioPositions), record.draft.count <= 1024,
       record.draft.allSatisfy({ (0..<100352).contains($0) })
     else {
-      throw STTError.invalidBundle("invalid acoustic handoff metadata")
+      throw STTError.invalidState("invalid acoustic handoff metadata")
     }
   }
 }

@@ -88,7 +88,7 @@
         return try value.view(as: Float16.self).withUnsafePointer { p, shape, stride in
           guard shape.count == 4, shape[0] == 1, shape[1] == (splitToken ? 2 : 1),
             shape[2] == 1, shape[3] == batch
-          else { throw STTError.invalidBundle("invalid decoder decision shape") }
+          else { throw STTError.stageFailed("Parakeet graph decoder", "invalid decision shape") }
           return try inputs.indices.map { b in
             var v = Float(p[b * stride[3]])
             if splitToken {

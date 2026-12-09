@@ -82,7 +82,7 @@
       features = try ParakeetFeatures(directory: bundle.directory)
       decoder = try ParakeetCPUDecoder(directory: bundle.directory, storage: bundle.decoderStorage)
       guard decoder.vocabularySize == bundle.vocabularySize else {
-        throw STTError.invalidBundle("Parakeet metadata and decoder vocabulary disagree")
+        throw STTError.unsupportedConfiguration("Parakeet metadata and decoder vocabulary disagree")
       }
       self.decoderPlacement =
         decoderPlacement ?? (bundle.runtimePolicy?.decoder == "ane" ? .ane : .cpu)
@@ -173,7 +173,7 @@
                 guard case .ndArray(let descriptor) = cleaner,
                   descriptor.scalarType == .float16, descriptor.shape == [1, 1, 1, frames]
                 else {
-                  throw STTError.invalidBundle(
+                  throw STTError.unsupportedConfiguration(
                     "FrameCleaner graph is missing its physical mask")
                 }
                 for (maskIndex, divisor) in [2, 4, 8].enumerated() {
@@ -182,12 +182,12 @@
                       .inputDescriptor(of: "mask\(maskIndex + 1)"), mask.scalarType == .float16,
                     mask.shape == [1, 1, frames * 8 / divisor, 1]
                   else {
-                    throw STTError.invalidBundle(
+                    throw STTError.unsupportedConfiguration(
                       "FrameCleaner graph has an invalid subsampling mask")
                   }
                 }
               } else if case .ndArray = cleaner {
-                throw STTError.invalidBundle("unexpected FrameCleaner graph input")
+                throw STTError.unsupportedConfiguration("unexpected FrameCleaner graph input")
               }
             }
             result["\(name)/\(frames)"] = function
@@ -251,9 +251,9 @@
     public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
       let pcm = pcm16k.map(\.samples)
       let maximumBatch = decoderPlacement == .cpu ? 32 : 128
-      guard !busy, (1...maximumBatch).contains(pcm.count) else {
-        throw STTError.invalidBundle(
-          "batch requires 1...\(maximumBatch) chunks and an idle runtime")
+      guard !busy else { throw STTError.busy }
+      guard (1...maximumBatch).contains(pcm.count) else {
+        throw STTError.invalidInput("batch requires 1...\(maximumBatch) chunks")
       }
       busy = true
       defer { busy = false }

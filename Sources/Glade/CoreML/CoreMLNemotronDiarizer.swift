@@ -32,7 +32,7 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
         silence_frames_per_speaker == 1, frontend == "nemotron-128-mel-v1",
         query_tile == 0, !fused_qkv
       else {
-        throw STTError.invalidBundle("unsupported Core ML Nemotron 3 Diarization contract")
+        throw STTError.unsupportedConfiguration("unsupported Core ML Nemotron 3 Diarization contract")
       }
       try CoreMLBundleValidation.requireRevision(revision)
       try CoreMLBundleValidation.requireGraphs(graphs, names: ["embedding", "encoder"])
@@ -72,7 +72,7 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
       ["default", "fastPrediction"].contains(policy.specialization_strategy),
       policy.encoder_concurrency == 1, policy.state == "source-arrival-order-speaker-cache-and-fifo"
     else {
-      throw STTError.invalidBundle("unsupported Core ML diarization scheduling")
+      throw STTError.unsupportedConfiguration("unsupported Core ML diarization scheduling")
     }
     for name in ["embedding", "encoder"] {
       guard
@@ -198,7 +198,7 @@ public actor CoreMLNemotronDiarizer: STTDiarizing {
       if pending.count > remaining { pending.removeLast(pending.count - remaining) }
       let valid = max(0, remaining - pending.count)
       guard valid <= mel.count else {
-        throw STTError.invalidBundle("diarization frontend length")
+        throw STTError.stageFailed("diarization", "frontend length")
       }
       pending.append(contentsOf: mel.prefix(valid))
       timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
@@ -285,7 +285,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
   func project(_ values: [Float16], positions: Int) async throws -> [Float] {
     guard (1...embeddingCapacity).contains(positions), values.count == 1024 * embeddingCapacity
     else {
-      throw STTError.invalidBundle("invalid diarization stacked features")
+      throw STTError.stageFailed("diarization", "invalid stacked features")
     }
     let array = try Self.array(values, shape: [1, 1024, 1, embeddingCapacity])
     let result = try await embedding.prediction(
@@ -302,7 +302,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
     guard input.count.isMultiple(of: 512), (1...capacity).contains(count),
       input.allSatisfy(\.isFinite)
     else {
-      throw STTError.invalidBundle("invalid diarization embeddings")
+      throw STTError.stageFailed("diarization", "invalid embeddings")
     }
     var packed = [Float16](repeating: 0, count: 512 * capacity)
     for t in 0..<count {
@@ -329,13 +329,13 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
       (model.modelDescription.outputDescriptionsByName, outputs),
     ] {
       guard Set(features.keys) == Set(expected.keys) else {
-        throw STTError.invalidBundle("unexpected Core ML diarization features")
+        throw STTError.unsupportedConfiguration("unexpected Core ML diarization features")
       }
       for (name, shape) in expected {
         guard let constraint = features[name]?.multiArrayConstraint,
           constraint.dataType == .float16, constraint.shape.map(\.intValue) == shape
         else {
-          throw STTError.invalidBundle("unexpected Core ML diarization shape/type for \(name)")
+          throw STTError.unsupportedConfiguration("unexpected Core ML diarization shape/type for \(name)")
         }
       }
     }
@@ -364,7 +364,7 @@ private final class CoreMLDiarizationGraphs: @unchecked Sendable {
     -> [Float]
   {
     guard array.dataType == .float16, array.shape.map(\.intValue) == shape else {
-      throw STTError.invalidBundle("unexpected Core ML diarization output layout")
+      throw STTError.stageFailed("diarization", "unexpected output layout")
     }
     let strides = array.strides.map(\.intValue)
     let pointer = array.dataPointer.assumingMemoryBound(to: Float16.self)

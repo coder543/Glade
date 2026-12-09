@@ -20,9 +20,11 @@
     private var busy = false
 
     public init(bundle: ParakeetModelBundle, maximumSeconds: Double = 30) throws {
-      guard bundle.nativeVAD != nil, maximumSeconds.isFinite, maximumSeconds >= 1 else {
-        throw STTError.invalidBundle(
-          "Ultra chunking requires its speech head and at least one second")
+      guard bundle.nativeVAD != nil else {
+        throw STTError.unsupportedConfiguration("Ultra chunking requires its speech head")
+      }
+      guard maximumSeconds.isFinite, maximumSeconds >= 1 else {
+        throw STTError.invalidInput("Ultra chunking requires at least one second")
       }
       self.bundle = bundle
       planner = try ParakeetUltraAudioPlanner(
@@ -105,7 +107,7 @@
       let capacity = bundle.frameBuckets[0]
       let core = capacity - 8
       guard core > 0 else {
-        throw STTError.invalidBundle("Ultra subsampling tile is too small")
+        throw STTError.invalidInput("Ultra subsampling tile is too small")
       }
       var hidden = [Float](repeating: 0, count: frames * 1024)
       for first in stride(from: 0, to: frames, by: core) {

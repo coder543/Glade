@@ -215,7 +215,7 @@
         (0..<shape.count).map { shape[$0] }
       }
       guard shape.count == 4, shape[0] == 1, capacity > shape[3], capacity <= 1024 else {
-        throw STTError.invalidBundle("invalid Cohere cache growth")
+        throw STTError.stageFailed("Cohere graph decoder", "invalid cache growth")
       }
       var result = allocate(
         descriptor: descriptor, shape: [1, shape[1], shape[2], capacity], fill: 0)
@@ -384,7 +384,7 @@
 
     private static func choose(_ decisions: NDArray, batch: Int, count: Int) throws -> [Int] {
       guard decisions.shape == [1, 16, 1, batch], decisions.scalarType == .float16 else {
-        throw STTError.invalidBundle("invalid Cohere token decisions")
+        throw STTError.stageFailed("Cohere graph decoder", "invalid token decisions")
       }
       return try decisions.view(as: Float16.self).withUnsafePointer { p, _, stride in
         try (0..<count).map { lane in
@@ -422,7 +422,7 @@
                 && chunk.values.allSatisfy(\.isFinite)))
         })
       else {
-        throw STTError.invalidBundle("Cohere graph decoder capacity exceeded")
+        throw STTError.invalidInput("invalid Cohere encoded chunk")
       }
       if inputs.count == 1 {
         return [
@@ -1043,7 +1043,7 @@
       stageTiming: (@Sendable (String, Double) -> Void)?
     ) async throws -> [[Int]] {
       guard let b = batches.first(where: { $0 >= inputs.count }) else {
-        throw STTError.invalidBundle("Cohere graph decoder capacity exceeded")
+        throw STTError.editorCapacityExceeded(required: inputs.count, capacity: batches.last ?? 0)
       }
       let frameCap = config.frames
       let cacheBuckets = config.cacheBuckets(for: b, frames: frameCap)

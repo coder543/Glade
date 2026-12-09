@@ -72,16 +72,16 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       metadata.encoder_stage_names
         == (0..<metadata.encoder_stage_boundaries.count - 1).map({ "encoder_\($0)" })
     else {
-      throw STTError.invalidBundle("unsupported Parakeet TDT Core ML configuration")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet TDT Core ML configuration")
     }
     try CoreMLBundleValidation.requireRevision(metadata.revision)
     if metadata.repository == "moondream/parakeet-ultra" {
       guard let vad = metadata.vad, capacity >= 384, metadata.subsampling_valid_mask else {
-        throw STTError.invalidBundle("Ultra Core ML requires its native speech head")
+        throw STTError.unsupportedConfiguration("Ultra Core ML requires its native speech head")
       }
       try vad.validate()
     } else if metadata.vad != nil {
-      throw STTError.invalidBundle("unexpected native speech head")
+      throw STTError.unsupportedConfiguration("unexpected native speech head")
     }
     try CoreMLBundleValidation.requireGraphs(
       metadata.graphs,
@@ -95,7 +95,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       ["default", "fastPrediction"].contains(policy.specialization_strategy),
       ["resident", "one_stage_at_a_time"].contains(policy.encoder_loading)
     else {
-      throw STTError.invalidBundle("unsupported Parakeet Core ML scheduling")
+      throw STTError.unsupportedConfiguration("unsupported Parakeet Core ML scheduling")
     }
     for name in ["subsampling"] + metadata.encoder_stage_names
       + (metadata.vad == nil ? [] : ["vad"])
@@ -118,7 +118,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     let decoder = try ParakeetCPUDecoder(directory: directory, layerCount: metadata.decoder_layers)
     guard decoder.vocabularySize == metadata.vocabulary_size, decoder.blankID == metadata.blank_id
     else {
-      throw STTError.invalidBundle("Parakeet decoder vocabulary does not match metadata")
+      throw STTError.unsupportedConfiguration("Parakeet decoder vocabulary does not match metadata")
     }
     self.decoder = decoder
   }
@@ -135,7 +135,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       let loaded = try ParakeetCPUDecoder(directory: directory, layerCount: metadata.decoder_layers)
       guard loaded.vocabularySize == metadata.vocabulary_size, loaded.blankID == metadata.blank_id
       else {
-        throw STTError.invalidBundle("Parakeet decoder vocabulary does not match metadata")
+        throw STTError.unsupportedConfiguration("Parakeet decoder vocabulary does not match metadata")
       }
       decoder = loaded
     }
@@ -329,7 +329,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       outputName = "encoded"
       outputShape = [1, index == metadata.encoder_stage_names.count - 1 ? 640 : 1024, 1, capacity]
     } else {
-      throw STTError.invalidBundle("unknown Parakeet Core ML graph")
+      throw STTError.unsupportedConfiguration("unknown Parakeet Core ML graph")
     }
     return try CoreMLTDTGraph(
       name: name, model: model, inputShapes: inputShapes,
@@ -356,13 +356,13 @@ final class CoreMLTDTGraph: @unchecked Sendable {
       (model.modelDescription.outputDescriptionsByName, [outputName: outputShape]),
     ] {
       guard Set(features.keys) == Set(expected.keys) else {
-        throw STTError.invalidBundle("unexpected Parakeet Core ML features")
+        throw STTError.unsupportedConfiguration("unexpected Parakeet Core ML features")
       }
       for (key, shape) in expected {
         guard let constraint = features[key]?.multiArrayConstraint,
           constraint.dataType == .float16, constraint.shape.map(\.intValue) == shape
         else {
-          throw STTError.invalidBundle("unexpected Parakeet Core ML graph shape/type")
+          throw STTError.unsupportedConfiguration("unexpected Parakeet Core ML graph shape/type")
         }
       }
     }
@@ -421,7 +421,7 @@ final class CoreMLTDTGraph: @unchecked Sendable {
 
   func encode(hidden: [Float], valid: Int, capacity: Int) async throws -> [Float] {
     guard hidden.count == 1024 * capacity else {
-      throw STTError.invalidBundle("unexpected TDT stage input")
+      throw STTError.stageFailed("Parakeet TDT", "unexpected stage input")
     }
     return try await run(
       [
@@ -438,7 +438,7 @@ final class CoreMLTDTGraph: @unchecked Sendable {
       inputs.allSatisfy({
         $0.value.dataType == .float16 && $0.value.shape.map(\.intValue) == inputShapes[$0.key]
       })
-    else { throw STTError.invalidBundle("unexpected Parakeet Core ML input layout") }
+    else { throw STTError.stageFailed("Parakeet TDT", "unexpected input layout") }
     let provider = try MLDictionaryFeatureProvider(dictionary: inputs)
     let start = ProcessInfo.processInfo.systemUptime
     defer { timing?(name, ProcessInfo.processInfo.systemUptime - start) }
@@ -470,7 +470,7 @@ final class CoreMLTDTGraph: @unchecked Sendable {
 
   private static func array(_ values: [Float], shape: [Int]) throws -> MLMultiArray {
     guard values.count == shape.reduce(1, *) else {
-      throw STTError.invalidBundle("invalid TDT array size")
+      throw STTError.invalidInput("invalid TDT array size")
     }
     let result = try MLMultiArray(shape: shape.map(NSNumber.init), dataType: .float16)
     let p = result.dataPointer.assumingMemoryBound(to: Float16.self)

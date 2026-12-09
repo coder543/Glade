@@ -25,7 +25,7 @@ public struct PhononChunkingConfiguration: Decodable, Sendable {
       noiseFloorRMS >= 0, (0...1).contains(gateRatio),
       silencePeakThreshold >= 0, silencePeakThreshold <= noiseFloorRMS
     else {
-      throw STTError.invalidBundle("invalid Phonon pause policy")
+      throw STTError.unsupportedConfiguration("invalid Phonon pause policy")
     }
   }
 }
@@ -43,7 +43,7 @@ public actor PhononChunker: STTModelChunking {
   public init(bundle: ParakeetModelBundle, maximumSeconds: Double? = nil) throws {
     guard bundle.repository == "FermionResearch/Phonon-2", let configuration = bundle.phononChunking
     else {
-      throw STTError.invalidBundle("missing Phonon pause policy")
+      throw STTError.unsupportedConfiguration("missing Phonon pause policy")
     }
     try configuration.validate(
       capacity: min(maximumSeconds ?? bundle.maximumAudioSeconds, bundle.maximumAudioSeconds))

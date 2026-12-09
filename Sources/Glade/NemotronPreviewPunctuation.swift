@@ -23,7 +23,7 @@
       guard ids.count == preview.tokenFrames.count, ids.starts(with: quality.tokenIDs),
         ids.allSatisfy({ pieces.indices.contains($0) })
       else {
-        throw STTError.invalidBundle("invalid Nemotron preview token history")
+        throw STTError.invalidState("invalid Nemotron preview token history")
       }
       let removed = Set(
         ids.indices.dropFirst(quality.tokenIDs.count).filter { index in

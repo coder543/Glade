@@ -35,7 +35,7 @@ public struct EarlybirdModelBundle: Sendable {
       ["ane", "mlx"].contains(spec.preferredEncoder),
       spec.vocabularySize == 19007, spec.audioPositions == 4096,
       spec.slidingWindows == [[16, 4], [16, 4], [16, 0], [16, 0], [16, 4], [16, 4]]
-    else { throw STTError.invalidBundle("unsupported Earlybird configuration") }
+    else { throw STTError.unsupportedConfiguration("unsupported Earlybird configuration") }
     for name in [spec.weights, "vocabulary.json", "LICENSE", "NOTICE"] {
       guard FileManager.default.fileExists(atPath: directory.appending(path: name).path) else {
         throw STTError.invalidBundle("missing Earlybird \(name)")

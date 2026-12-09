@@ -140,7 +140,7 @@ public struct GraniteNARModelBundle: Sendable {
       text.embeddingMultiplier == 12, text.ropeParameters.ropeTheta == 10000,
       metadata.config.blankTokenId == 100257, metadata.config.minEditSequenceLength == 8
     else {
-      throw STTError.invalidBundle("unsupported model configuration")
+      throw STTError.unsupportedConfiguration("unsupported model configuration")
     }
     self.directory = directory
     if tiled {
@@ -163,7 +163,7 @@ public struct GraniteNARModelBundle: Sendable {
         metadata.editorPositionBuckets == nil
           || (metadata.fusedEditorOnly == true && positionBuckets.last == query)
       else {
-        throw STTError.invalidBundle("unsupported tile configuration")
+        throw STTError.unsupportedConfiguration("unsupported tile configuration")
       }
       tiles = Tiles(
         encoder: encoder, encoderBuckets: metadata.encoderTileBuckets ?? [encoder], halo: halo,

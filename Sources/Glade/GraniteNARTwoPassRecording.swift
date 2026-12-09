@@ -27,13 +27,13 @@ enum GraniteNARTwoPassRecording {
     }
     mutating func take(_ index: Int) throws -> (Int64, GraniteNAREncodedChunk) {
       guard let record = records[index] else {
-        throw STTError.invalidBundle("handoff was already consumed")
+        throw STTError.invalidState("handoff was already consumed")
       }
       records[index] = nil
       switch record {
       case .memory(let start, let chunk): return (start, chunk)
       case .disk(let record):
-        guard let disk else { throw STTError.invalidBundle("missing disk handoff") }
+        guard let disk else { throw STTError.invalidState("missing disk handoff") }
         return (record.startSample, try disk.read(record))
       }
     }
@@ -109,7 +109,7 @@ enum GraniteNARTwoPassRecording {
       }
     }
     guard index == plan.count, pending.isEmpty, readSamples == total else {
-      throw STTError.invalidBundle("audio changed between planning and encoding")
+      throw STTError.invalidState("audio changed between planning and encoding")
     }
     plan.removeAll()
     await onProgress(
@@ -128,7 +128,7 @@ enum GraniteNARTwoPassRecording {
     for index in 0..<count {
       try Task.checkCancellation()
       let (start, encoded) = try handoff.take(index)
-      guard start == end else { throw STTError.invalidBundle("noncontiguous acoustic handoff") }
+      guard start == end else { throw STTError.invalidState("noncontiguous acoustic handoff") }
       let transcript = try await runtime.editChunk(encoded)
       try Task.checkCancellation()
       end += Int64(encoded.sampleCount)
@@ -142,7 +142,7 @@ enum GraniteNARTwoPassRecording {
           phase: .editing, completedChunks: index + 1, totalChunks: count,
           fractionCompleted: 0.5 + 0.5 * Double(end) / Double(total)))
     }
-    guard end == total else { throw STTError.invalidBundle("editor omitted input samples") }
+    guard end == total else { throw STTError.invalidState("editor omitted input samples") }
   }
 
   private static func encode(

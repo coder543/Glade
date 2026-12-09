@@ -17,7 +17,7 @@ extension GraniteNARModelBundle {
           retainAllShapes: retainAllShapes, preparationProgress: preparationProgress)
       }
       guard computePolicy == .ane else {
-        throw STTError.invalidBundle("hybrid scheduling requires tiled assets")
+        throw STTError.unsupportedConfiguration("hybrid scheduling requires tiled assets")
       }
       return try GraniteNARTranscriber(bundle: self, preparationProgress: preparationProgress)
     #else
@@ -51,7 +51,7 @@ extension GraniteNARModelBundle {
       preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
     ) throws {
       guard bundle.tiles == nil else {
-        throw STTError.invalidBundle("use GraniteNARTiledTranscriber for tiled assets")
+        throw STTError.unsupportedConfiguration("use GraniteNARTiledTranscriber for tiled assets")
       }
       self.bundle = bundle
       self.diagnosticOutput = diagnosticOutput
