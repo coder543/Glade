@@ -254,9 +254,13 @@ conversational) where published.
 
 † Last seen in the July 2026 results CSV; not present on the current board.
 
-No leaderboard coverage was found for Bark 3.0 Plus/Pro or Earlybird 29M.
+No leaderboard coverage was found for Bark 3.0 Plus/Pro.
 Silero VAD, Nemotron diarization, and the Qwen forced aligner are not
-ASR-WER entries. The leaderboard also lists the same Parakeet V2/V3
+ASR-WER entries. Streaming entries are final-transcript WER at each
+model's configured lookahead, fed as fast as compute allows — the English
+short-form tab does not pace audio or measure latency (the Nemotron
+English entry follows NVIDIA's 1.12-second configuration, matching
+Glade's 1.12-second update tier). The leaderboard also lists the same Parakeet V2/V3
 weights under a `fast-gpu-asr` integration with lower WER (5.44/5.46 Avg
 (7)); Glade's runtimes are separate implementations, so the base rows
 above are the closer reference. Leaderboard RTFx figures are measured on

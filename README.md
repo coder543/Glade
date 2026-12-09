@@ -128,7 +128,6 @@ policies, so speed measurements should be read alongside their accuracy controls
 | --- | --- | --- |
 | English live transcription | [Nemotron English](https://huggingface.co/coder543/nemotron-speech-streaming-en-0.6b-glade), 1.12-second updates with optional 160 ms previews | `NemotronLiveTranscriber` |
 | Multilingual live transcription | [Nemotron 3.5](https://huggingface.co/coder543/nemotron-3.5-asr-streaming-0.6b-glade), 1.12-second updates | `NemotronStreamingTranscriber` |
-| English live transcription (experimental) | [Earlybird 29M](Models/Earlybird/README.md), 80 ms cadence, MLX runtime with optional Core AI encoder step | `EarlybirdStreamingTranscriber` (`GladeEarlybird`) |
 | Speaker diarization | [Nemotron 3 Diarization](https://huggingface.co/coder543/nemotron-3-diarization-glade), live/final profiles, up to eight speakers | `NemotronDiarizer` |
 | Voice activity detection | [Silero VAD](https://huggingface.co/coder543/silero-vad-glade), CPU by default | `SileroVAD` |
 | English word alignment | [MFA acoustic model and dictionary](https://huggingface.co/MontrealCorpusTools/english_us_arpa), native CPU runtime | `MFAForcedAlignerBundle` |
