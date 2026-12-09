@@ -3,7 +3,9 @@ import Foundation
 
 /// Append-only disk capture spool shared by dictation/recording clients.
 ///
-/// One tap dual-writes every incoming buffer:
+/// One tap dual-writes every incoming buffer (the recording leg is
+/// optional — live-only spools serve clients whose durable recording
+/// lives in a separate writer that must survive spool failures):
 /// - `recording.caf` — the durable recording in the source (microphone)
 ///   format, for final transcription passes that resample themselves.
 /// - `live.f32` — raw mono 16 kHz Float32 samples (statefully converted
@@ -47,13 +49,17 @@ public final class STTAudioCaptureSpool: @unchecked Sendable {
 
   public var liveSeconds: Double { Double(liveSampleCount) / 16_000 }
 
-  public init(directory: URL, sourceFormat: AVAudioFormat) throws {
+  /// When `writesRecording` is false, no recording file is created or
+  /// written and `recordingURL` is merely the would-be path.
+  public init(directory: URL, sourceFormat: AVAudioFormat, writesRecording: Bool = true) throws {
     self.directory = directory
     recordingURL = directory.appendingPathComponent("recording.caf")
     liveURL = directory.appendingPathComponent("live.f32")
     try FileManager.default.createDirectory(
       at: directory, withIntermediateDirectories: true)
-    recordingFile = try AVAudioFile(forWriting: recordingURL, settings: sourceFormat.settings)
+    if writesRecording {
+      recordingFile = try AVAudioFile(forWriting: recordingURL, settings: sourceFormat.settings)
+    }
     FileManager.default.createFile(atPath: liveURL.path, contents: nil)
     liveHandle = try FileHandle(forWritingTo: liveURL)
   }

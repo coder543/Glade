@@ -79,6 +79,21 @@ import Testing
     #expect(!FileManager.default.fileExists(atPath: directory.path))
   }
 
+  @Test func liveOnlySpoolSkipsRecordingLeg() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent("spool-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let format = try #require(
+      AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+    let spool = try STTAudioCaptureSpool(
+      directory: directory, sourceFormat: format, writesRecording: false)
+    try spool.append(sourceBuffer(format: format, seconds: Array(repeating: 0.2, count: 8_000)))
+    try spool.finish()
+    #expect(!FileManager.default.fileExists(atPath: spool.recordingURL.path))
+    let read = try #require(try spool.readLiveChunk(startingAt: 0))
+    #expect(read.count == 8_000)
+  }
+
   @Test func spoolConvertsSourceRateOnAppend() throws {
     let directory = FileManager.default.temporaryDirectory
       .appendingPathComponent("spool-\(UUID())", isDirectory: true)
