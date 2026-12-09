@@ -14,6 +14,20 @@
     let ropeCosTable: [Float16]
     let ropeSinTable: [Float16]
 
+    private func crossFunction(_ key: String) throws -> InferenceFunction {
+      guard let fn = crosses[key] else {
+        throw STTError.missingOutput("Cohere decoder cross \(key)")
+      }
+      return fn
+    }
+
+    private func stepFunction(_ key: String) throws -> InferenceFunction {
+      guard let fn = steps[key] else {
+        throw STTError.missingOutput("Cohere decoder step \(key)")
+      }
+      return fn
+    }
+
     struct PreparationSpec: Sendable {
       let config: CohereDecoderGraphConfiguration
       let options: SpecializationOptions
@@ -316,8 +330,10 @@
 
     private static func fillEmbedding(
       _ embedding: inout NDArray, tokens: [Int], steps: [Int], weights: CohereCPUDecoder
-    ) {
-      let table = weights.layout["embed_tokens.weight"]!.offset
+    ) throws {
+      guard let table = weights.layout["embed_tokens.weight"]?.offset else {
+        throw STTError.invalidBundle("invalid Cohere embeddings: missing embed_tokens.weight")
+      }
       let position = weights.layout["pos_emb.weight"]?.offset
       embedding.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
         if !weights.halfEmbeddings.isEmpty && position == nil {
@@ -436,7 +452,7 @@
         config.supportedFrameBuckets.first { $0 >= input.frames } ?? config.frames
       let cacheBuckets = config.cacheBuckets(for: 1, frames: frameCap)
       var t = cacheBuckets[0]
-      let crossFn = crosses["\(frameCap)/1"]!
+      let crossFn = try crossFunction("\(frameCap)/1")
       let encoded = Self.packEncoded(
         [input], batch: 1, frameCap: frameCap,
         descriptor: crossFn.descriptor.inputDescriptor(of: "encoded"))
@@ -446,7 +462,7 @@
       guard let crossK = cross.remove("keys")?.ndArray, let crossV = cross.remove("values")?.ndArray
       else { throw STTError.missingOutput("Cohere cross cache") }
 
-      var stepFn = steps["\(frameCap)/1/\(t)"]!
+      var stepFn = try stepFunction("\(frameCap)/1/\(t)")
       var crossMask = Self.allocate(
         descriptor: stepFn.descriptor.inputDescriptor(of: "cross_mask"),
         shape: [1, frameCap, 1, 1], fill: -40000)
@@ -481,7 +497,7 @@
         var emb = Self.allocate(
           descriptor: prefill.descriptor.inputDescriptor(of: "embedding"),
           shape: [1, 1024, 1, n], fill: nil)
-        Self.fillEmbedding(&emb, tokens: prompt, steps: Array(0..<n), weights: weights)
+        try Self.fillEmbedding(&emb, tokens: prompt, steps: Array(0..<n), weights: weights)
         var rCos = Self.allocate(
           descriptor: prefill.descriptor.inputDescriptor(of: "rope_cos"),
           shape: [1, 64, 1, n], fill: nil)
@@ -553,7 +569,7 @@
       for step in firstStep..<maximumCache {
         if step == t {
           let capacity = cacheBuckets.first { $0 > t }!
-          stepFn = steps["\(frameCap)/1/\(capacity)"]!
+          stepFn = try stepFunction("\(frameCap)/1/\(capacity)")
           keys = try Self.growCache(
             keys, to: capacity, descriptor: stepFn.descriptor.inputDescriptor(of: "keys"))
           values = try Self.growCache(
@@ -580,7 +596,7 @@
         }
         try Task.checkCancellation()
         let tokenIn = step < prompt.count ? prompt[step] : previous
-        Self.fillEmbedding(&embedding, tokens: [tokenIn], steps: [step], weights: weights)
+        try Self.fillEmbedding(&embedding, tokens: [tokenIn], steps: [step], weights: weights)
         write.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
           if lastWritePos >= 0 { dst[lastWritePos * ds[3]] = 0 }
           dst[step * ds[3]] = 1
@@ -647,7 +663,7 @@
       var currentB = batches.first(where: { $0 >= min(inputs.count, maxBatch) }) ?? maxBatch
       var cacheBuckets = config.cacheBuckets(for: currentB, frames: frameCap)
       var t = cacheBuckets[0]
-      var stepFn = steps["\(frameCap)/\(currentB)/\(t)"]!
+      var stepFn = try stepFunction("\(frameCap)/\(currentB)/\(t)")
       let channels = config.selfChannels
 
       // Initialize active crossK / crossV directly via group 0 outputViews when shapes match.
@@ -673,7 +689,7 @@
       while offset < inputs.count {
         let count = min(maxBatch, inputs.count - offset)
         let b = batches.first(where: { $0 >= count }) ?? maxBatch
-        let crossFn = crosses["\(frameCap)/\(b)"]!
+        let crossFn = try crossFunction("\(frameCap)/\(b)")
         let slice = Array(inputs[offset..<(offset + count)])
         let encoded = Self.packEncoded(
           slice, batch: b, frameCap: frameCap,
@@ -697,10 +713,12 @@
         offset += count
       }
 
-      func loadChunkIntoLane(_ chunkIndex: Int, lane: Int) {
-        let group = crossGroups.first {
-          chunkIndex >= $0.startIndex && chunkIndex < $0.startIndex + $0.count
-        }!
+      func loadChunkIntoLane(_ chunkIndex: Int, lane: Int) throws {
+        guard
+          let group = crossGroups.first(where: {
+            chunkIndex >= $0.startIndex && chunkIndex < $0.startIndex + $0.count
+          })
+        else { throw STTError.invalidState("Cohere decoder lane chunk has no cross group") }
         let srcLane = chunkIndex - group.startIndex
         Self.copyLane(from: group.keys, srcLane: srcLane, to: &crossK, dstLane: lane)
         Self.copyLane(from: group.values, srcLane: srcLane, to: &crossV, dstLane: lane)
@@ -770,7 +788,7 @@
         }
         if maxActiveStep >= t {
           let capacity = cacheBuckets.first { $0 > maxActiveStep }!
-          stepFn = steps["\(frameCap)/\(currentB)/\(capacity)"]!
+          stepFn = try stepFunction("\(frameCap)/\(currentB)/\(capacity)")
           keys = try Self.growCache(
             keys, to: capacity, descriptor: stepFn.descriptor.inputDescriptor(of: "keys"))
           values = try Self.growCache(
@@ -807,7 +825,7 @@
             stepTokens[lane] = prompt[0]
           }
         }
-        Self.fillEmbedding(&embedding, tokens: stepTokens, steps: laneStep, weights: weights)
+        try Self.fillEmbedding(&embedding, tokens: stepTokens, steps: laneStep, weights: weights)
         fillRotary(&ropeCos, &ropeSin, steps: laneStep)
         write.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
           for lane in 0..<currentB {
@@ -875,7 +893,7 @@
               laneStep[lane] = 0
               lanePrevious[lane] = prompt[0]
               laneTokens[lane].removeAll(keepingCapacity: true)
-              loadChunkIntoLane(assigned, lane: lane)
+              try loadChunkIntoLane(assigned, lane: lane)
               refilledLanes.append(lane)
             } else {
               laneChunk[lane] = nil
@@ -898,7 +916,7 @@
           let activeMax =
             (0..<currentB).compactMap { laneChunk[$0] != nil ? laneStep[$0] : nil }.max() ?? 0
           if let smallerT = cacheBuckets.first(where: { $0 > activeMax }), smallerT < t {
-            let newFn = steps["\(frameCap)/\(currentB)/\(smallerT)"]!
+            let newFn = try stepFunction("\(frameCap)/\(currentB)/\(smallerT)")
             let allLanes = Array(0..<currentB)
             keys = Self.compactLanes(
               from: keys, lanes: allLanes, newBatch: currentB, newLength: smallerT,
@@ -942,7 +960,7 @@
             guard let newT = newBuckets.first(where: { $0 > maxRemStep }) else {
               throw STTError.decoderCacheExhausted(capacity: newBuckets.last!)
             }
-            let newFn = steps["\(frameCap)/\(smallerB)/\(newT)"]!
+            let newFn = try stepFunction("\(frameCap)/\(smallerB)/\(newT)")
             keys = Self.compactLanes(
               from: keys, lanes: activeLanes, newBatch: smallerB, newLength: newT,
               descriptor: newFn.descriptor.inputDescriptor(of: "keys"))
@@ -963,7 +981,9 @@
             var newPrev = [Int](repeating: prompt[0], count: smallerB)
             var newToks = [[Int]](repeating: [], count: smallerB)
             for (newLane, oldLane) in activeLanes.enumerated() {
-              let cIdx = laneChunk[oldLane]!
+              guard let cIdx = laneChunk[oldLane] else {
+                throw STTError.invalidState("Cohere decoder active lane lost its chunk")
+              }
               newChunk[newLane] = cIdx
               newStep[newLane] = laneStep[oldLane]
               newPrev[newLane] = lanePrevious[oldLane]
@@ -1028,7 +1048,7 @@
       let frameCap = config.frames
       let cacheBuckets = config.cacheBuckets(for: b, frames: frameCap)
       var t = cacheBuckets[0]
-      let crossFn = crosses["\(frameCap)/\(b)"]!
+      let crossFn = try crossFunction("\(frameCap)/\(b)")
       let encoded = Self.packEncoded(
         inputs, batch: b, frameCap: frameCap,
         descriptor: crossFn.descriptor.inputDescriptor(of: "encoded"))
@@ -1038,7 +1058,7 @@
       guard let crossK = cross.remove("keys")?.ndArray, let crossV = cross.remove("values")?.ndArray
       else { throw STTError.missingOutput("Cohere cross cache") }
 
-      var stepFn = steps["\(frameCap)/\(b)/\(t)"]!
+      var stepFn = try stepFunction("\(frameCap)/\(b)/\(t)")
       var crossMask = Self.allocate(
         descriptor: stepFn.descriptor.inputDescriptor(of: "cross_mask"),
         shape: [1, frameCap, 1, b], fill: -40000)
@@ -1094,7 +1114,7 @@
       for step in 0..<maximumCache {
         if step == t {
           let capacity = cacheBuckets.first { $0 > t }!
-          stepFn = steps["\(frameCap)/\(b)/\(capacity)"]!
+          stepFn = try stepFunction("\(frameCap)/\(b)/\(capacity)")
           keys = try Self.growCache(
             keys, to: capacity, descriptor: stepFn.descriptor.inputDescriptor(of: "keys"))
           values = try Self.growCache(
@@ -1127,7 +1147,7 @@
             stepTokens[lane] = prompt[0]
           }
         }
-        Self.fillEmbedding(
+        try Self.fillEmbedding(
           &embedding, tokens: stepTokens, steps: [Int](repeating: step, count: b), weights: weights)
         write.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in
           if lastWritePos >= 0 { dst[lastWritePos * ds[3]] = 0 }

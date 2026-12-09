@@ -148,7 +148,12 @@ struct CohereWordAligner: Sendable {
         let compact = projectSelectedClasses(
           hidden: hidden, width: width, frames: scores.frames, uniqueIDs: uniqueIDs)
       else { return nil }
-      let compactTargets = targets.map { idToRow[$0]! }
+      var compactTargets: [Int] = []
+      compactTargets.reserveCapacity(targets.count)
+      for target in targets {
+        guard let row = idToRow[target] else { return nil }
+        compactTargets.append(row)
+      }
       spans = Self.search(
         targets: compactTargets, blank: 0, scores: compact, frames: scores.frames, split: split)
     }

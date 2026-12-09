@@ -469,12 +469,20 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
         audioSeconds: Double(chunk.sampleCount) / 16_000)
     }
 
+    private func requiredOutput(
+      _ outputs: [String: STTTileTensor], _ key: String
+    ) throws -> STTTileTensor {
+      guard let value = outputs[key] else { throw STTError.missingOutput(key) }
+      return value
+    }
+
     func head(_ name: String, _ hidden: STTTileTensor) async throws -> [Int] {
       var ids: [Int] = []
       for left in stride(from: 0, to: hidden.count, by: 32) {
         let result = try await run(name, ["hidden": hidden.arrayTile(left, 32)])
         let winners = try STTCTC.winners(
-          scores: result["scores"]!.values, indices: result["indices"]!.values,
+          scores: try requiredOutput(result, "scores").values,
+          indices: try requiredOutput(result, "indices").values,
           positions: 32, partitionSize: 2048, vocabularySize: 100352)
         ids.append(contentsOf: winners.prefix(min(32, hidden.count - left)))
       }
@@ -526,10 +534,15 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
         let results = try await gpuResults + aneResults
         for (left, outputs) in results {
           let count = min(interior, frames - left)
-          next.copy(outputs["output"]!, from: halo, to: left, count: count)
-          if layer == 7 { importance.copy(outputs["aux"]!, from: halo, to: left, count: count) }
+          next.copy(try requiredOutput(outputs, "output"), from: halo, to: left, count: count)
+          if layer == 7 {
+            importance.copy(
+              try requiredOutput(outputs, "aux"), from: halo, to: left, count: count)
+          }
           if layer == 15 {
-            pooled.copy(outputs["aux"]!, from: halo / 4, to: left / 4, count: (count + 3) / 4)
+            pooled.copy(
+              try requiredOutput(outputs, "aux"), from: halo / 4, to: left / 4,
+              count: (count + 3) / 4)
           }
         }
         hidden = next
@@ -664,7 +677,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
         let outputs = try await run(
           "projector", ["multi": multi.arrayTile(left, projectorWidth), "valid": valid.array()])
         let count = min(projectorWidth / 5, audio.count - left / 5)
-        audio.copy(outputs["output"]!, to: left / 5, count: count)
+        audio.copy(try requiredOutput(outputs, "output"), to: left / 5, count: count)
       }
       return audio
     }
@@ -712,9 +725,9 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
               "cos": cosine.arrayTile(left, queryWidth), "sin": sine.arrayTile(left, queryWidth),
             ], entry: "project")
           let count = min(queryWidth, length - left)
-          query.copy(outputs["query"]!, to: left, count: count)
-          key.copy(outputs["key"]!, to: left, count: count)
-          value.copy(outputs["value"]!, to: left, count: count)
+          query.copy(try requiredOutput(outputs, "query"), to: left, count: count)
+          key.copy(try requiredOutput(outputs, "key"), to: left, count: count)
+          value.copy(try requiredOutput(outputs, "value"), to: left, count: count)
         }
         let projectSeconds = ProcessInfo.processInfo.systemUptime - start
         var keys: [[String: NDArray]] = []
@@ -746,8 +759,9 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
             attentionSeconds += mergeStart - callStart
             for output in ordered {
               merger.add(
-                mean: output["output"]!.values, maximum: output["maximum"]!.values,
-                mass: output["mass"]!.values)
+                mean: try requiredOutput(output, "output").values,
+                maximum: try requiredOutput(output, "maximum").values,
+                mass: try requiredOutput(output, "mass").values)
             }
             mergeSeconds += ProcessInfo.processInfo.systemUptime - mergeStart
           } else {
@@ -758,8 +772,9 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
               let mergeStart = ProcessInfo.processInfo.systemUptime
               attentionSeconds += mergeStart - callStart
               merger.add(
-                mean: output["output"]!.values, maximum: output["maximum"]!.values,
-                mass: output["mass"]!.values)
+                mean: try requiredOutput(output, "output").values,
+                maximum: try requiredOutput(output, "maximum").values,
+                mass: try requiredOutput(output, "mass").values)
               mergeSeconds += ProcessInfo.processInfo.systemUptime - mergeStart
             }
           }
@@ -772,7 +787,9 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
               "hidden": hidden.arrayTile(left, queryWidth),
               "attended": attended.array(),
             ], entry: "finish")
-          next.copy(outputs["output"]!, to: left, count: min(queryWidth, length - left))
+          next.copy(
+            try requiredOutput(outputs, "output"), to: left,
+            count: min(queryWidth, length - left))
           finishSeconds += ProcessInfo.processInfo.systemUptime - finishStart
         }
         guard next.values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }

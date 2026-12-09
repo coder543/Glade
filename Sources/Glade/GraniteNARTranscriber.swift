@@ -127,6 +127,11 @@ extension GraniteNARModelBundle {
       return function
     }
 
+    private func requiredOutput(_ outputs: [String: NDArray], _ key: String) throws -> NDArray {
+      guard let value = outputs[key] else { throw STTError.missingOutput(key) }
+      return value
+    }
+
     private func run(
       _ name: String, capacity: Int? = nil, inputs: [String: NDArray], outputs: [String]
     ) async throws -> [String: NDArray] {
@@ -166,8 +171,8 @@ extension GraniteNARModelBundle {
         let output = try await run(
           name, inputs: ["hidden": Self.array(values, channels: channels, positions: width)],
           outputs: ["scores", "indices"])
-        let scores = Self.read(output["scores"]!)
-        let indices = Self.read(output["indices"]!)
+        let scores = Self.read(try requiredOutput(output, "scores"))
+        let indices = Self.read(try requiredOutput(output, "indices"))
         ids += try STTCTC.winners(
           scores: scores, indices: indices, positions: width,
           partitionSize: bundle.vocabularyPartition,
@@ -216,17 +221,20 @@ extension GraniteNARModelBundle {
         ], outputs: ["multi", "pooled"])
       let poolCount = (frames + 3) / 4
       let pooled = Self.prefix(
-        Self.read(encoded["pooled"]!), channels: 1024, stride: capacity / 4, range: 0..<poolCount)
+        Self.read(try requiredOutput(encoded, "pooled")), channels: 1024, stride: capacity / 4,
+        range: 0..<poolCount)
       let ctc = STTCTC.collapse(
         try await head("ctc_head", hidden: pooled, channels: 1024, positions: poolCount),
         blank: bundle.blank)
       let projected = try await run(
-        "projector", capacity: capacity, inputs: ["multi": encoded["multi"]!, "valid": validArray],
+        "projector", capacity: capacity,
+        inputs: ["multi": try requiredOutput(encoded, "multi"), "valid": validArray],
         outputs: ["output"])
       let audioCount = frames / 5
       let projectedCount = ((capacity + 14) / 15) * 3
       let audio = Self.prefix(
-        Self.read(projected["output"]!), channels: bundle.hiddenSize, stride: projectedCount,
+        Self.read(try requiredOutput(projected, "output")), channels: bundle.hiddenSize,
+        stride: projectedCount,
         range: 0..<audioCount)
       let slots = STTCTC.editSlots(ctc, blank: bundle.blank, minimum: bundle.minimumEditLength)
       let length = audioCount + slots.count
@@ -265,12 +273,13 @@ extension GraniteNARModelBundle {
       let attentionMask = Self.array(mask, channels: positions, positions: positions)
       var hiddenArray = Self.array(hidden, channels: bundle.hiddenSize, positions: positions)
       for start in stride(from: 0, to: 40, by: 8) {
-        hiddenArray = try await run(
+        let editorOutputs = try await run(
           "editor_\(start)", capacity: positions,
           inputs: [
             "hidden": hiddenArray, "cos": cosineArray,
             "sin": sineArray, "mask": attentionMask,
-          ], outputs: ["output"])["output"]!
+          ], outputs: ["output"])
+        hiddenArray = try requiredOutput(editorOutputs, "output")
       }
       let textHidden = Self.prefix(
         Self.read(hiddenArray), channels: bundle.hiddenSize, stride: positions,

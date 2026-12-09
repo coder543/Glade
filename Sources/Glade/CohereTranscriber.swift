@@ -559,13 +559,15 @@
               }
             }
             if i == timingConfig.boundary_stage {
-              guard let bdTap = outputs[timingConfig.boundaryOutputName], let melMask else {
+              guard let bdTap = outputs[timingConfig.boundaryOutputName], let melMask,
+                let melInput = subInputs["mel"]
+              else {
                 throw STTError.missingOutput("encoder_\(i)/\(timingConfig.boundaryOutputName)")
               }
               guard
                 let bdLogits = try enqueue(
                   "word_boundary",
-                  ["hidden": bdTap, "mel": subInputs["mel"]!, "mask": melMask])["logits"]
+                  ["hidden": bdTap, "mel": melInput, "mask": melMask])["logits"]
               else { throw STTError.missingOutput("word_boundary") }
               boundaryFuture = bdLogits
               if alignmentOnly { break }

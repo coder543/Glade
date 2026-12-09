@@ -153,23 +153,31 @@ struct CohereCPUDecoder: Sendable {
     var previous = [Int](repeating: prompt[0], count: batch)
     return try weights.withUnsafeBufferPointer { weights in
       let base = weights.baseAddress!
-      func tensor(_ name: String) -> UnsafePointer<Float> { base + layout[name]!.offset }
-      func linear(_ name: String, _ x: [Float], rows: Int) -> [Float] {
-        let shape = layout[name + ".weight"]!.shape
+      func tensor(_ name: String) throws -> UnsafePointer<Float> {
+        guard let entry = layout[name] else {
+          throw STTError.invalidBundle("invalid Cohere tensor \(name)")
+        }
+        return base + entry.offset
+      }
+      func linear(_ name: String, _ x: [Float], rows: Int) throws -> [Float] {
+        guard let weightEntry = layout[name + ".weight"] else {
+          throw STTError.invalidBundle("invalid Cohere tensor \(name).weight")
+        }
+        let shape = weightEntry.shape
         let width = shape[0]
         let inner = shape[1]
         var result = [Float](repeating: 0, count: rows * width)
         stt_sgemm(
           false, true, Int32(rows), Int32(width), Int32(inner),
-          1, x, Int32(inner), tensor(name + ".weight"), Int32(inner), 0, &result, Int32(width))
-        let bias = tensor(name + ".bias")
+          1, x, Int32(inner), try tensor(name + ".weight"), Int32(inner), 0, &result, Int32(width))
+        let bias = try tensor(name + ".bias")
         for row in 0..<rows { for d in 0..<width { result[row * width + d] += bias[d] } }
         return result
       }
-      func norm(_ name: String, _ x: [Float]) -> [Float] {
+      func norm(_ name: String, _ x: [Float]) throws -> [Float] {
         var result = x
-        let w = tensor(name + ".weight")
-        let bias = tensor(name + ".bias")
+        let w = try tensor(name + ".weight")
+        let bias = try tensor(name + ".bias")
         for b in 0..<batch {
           let offset = b * 1024
           var mean: Float = 0
@@ -229,38 +237,38 @@ struct CohereCPUDecoder: Sendable {
       }
       for layer in 0..<8 {
         let prefix = "layers.\(layer).encoder_attn."
-        crossK.append(linear(prefix + "k_proj", encoded, rows: total))
-        crossV.append(linear(prefix + "v_proj", encoded, rows: total))
+        crossK.append(try linear(prefix + "k_proj", encoded, rows: total))
+        crossV.append(try linear(prefix + "v_proj", encoded, rows: total))
       }
       for step in 0..<1024 {
         try Task.checkCancellation()
         var hidden = [Float](repeating: 0, count: batch * 1024)
-        let position = tensor("pos_emb.weight") + step * 1024
+        let position = try tensor("pos_emb.weight") + step * 1024
         for b in 0..<batch {
           let token = step < prompt.count ? prompt[step] : previous[b]
-          let embedding = tensor("embed_tokens.weight") + token * 1024
+          let embedding = try tensor("embed_tokens.weight") + token * 1024
           for d in 0..<1024 { hidden[b * 1024 + d] = embedding[d] + position[d] }
         }
-        hidden = norm("embedding_layernorm", hidden)
+        hidden = try norm("embedding_layernorm", hidden)
         for layer in 0..<8 {
           let prefix = "layers.\(layer)."
-          let n = norm(prefix + "input_layernorm", hidden)
-          let q = linear(prefix + "self_attn.q_proj", n, rows: batch)
-          keys[layer] += linear(prefix + "self_attn.k_proj", n, rows: batch)
-          values[layer] += linear(prefix + "self_attn.v_proj", n, rows: batch)
+          let n = try norm(prefix + "input_layernorm", hidden)
+          let q = try linear(prefix + "self_attn.q_proj", n, rows: batch)
+          keys[layer] += try linear(prefix + "self_attn.k_proj", n, rows: batch)
+          values[layer] += try linear(prefix + "self_attn.v_proj", n, rows: batch)
           let a = attention(q, keys[layer], values[layer], step: step, cross: false)
-          hidden = add(hidden, linear(prefix + "self_attn.o_proj", a, rows: batch))
-          let nq = linear(
-            prefix + "encoder_attn.q_proj", norm(prefix + "post_attention_layernorm", hidden),
+          hidden = add(hidden, try linear(prefix + "self_attn.o_proj", a, rows: batch))
+          let nq = try linear(
+            prefix + "encoder_attn.q_proj", try norm(prefix + "post_attention_layernorm", hidden),
             rows: batch)
           let ca = attention(nq, crossK[layer], crossV[layer], step: nil, cross: true)
-          hidden = add(hidden, linear(prefix + "encoder_attn.o_proj", ca, rows: batch))
-          var up = linear(prefix + "mlp.fc1", norm(prefix + "final_layernorm", hidden), rows: batch)
+          hidden = add(hidden, try linear(prefix + "encoder_attn.o_proj", ca, rows: batch))
+          var up = try linear(prefix + "mlp.fc1", try norm(prefix + "final_layernorm", hidden), rows: batch)
           for i in up.indices { up[i] = max(0, up[i]) }
-          hidden = add(hidden, linear(prefix + "mlp.fc2", up, rows: batch))
+          hidden = add(hidden, try linear(prefix + "mlp.fc2", up, rows: batch))
         }
         if step + 1 < prompt.count { continue }
-        let logits = linear("head", norm("norm", hidden), rows: batch)
+        let logits = try linear("head", try norm("norm", hidden), rows: batch)
         guard logits.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
         for b in 0..<batch where !finished[b] {
           let first = b * 16384
