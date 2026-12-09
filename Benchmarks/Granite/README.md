@@ -284,8 +284,8 @@ python Models/GraniteNAR/export_encoder_shapes_probe.py \
   --output /path/to/encoder-shapes
 xcrun swiftc -swift-version 6 -O -g -parse-as-library \
   Sources/Glade/*.swift Benchmarks/Granite/ShapeProbe.swift \
-  -o /tmp/granite-shape-probe
-python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
+  -o /tmp/stt-shape-probe
+python Benchmarks/Granite/run_clean.py /tmp/stt-shape-probe \
   /path/to/encoder-shapes/manifest.json /path/to/encoder-shapes/results.json
 ```
 
@@ -303,7 +303,7 @@ following ANE call with device-transition costs.
 python Models/GraniteNAR/export_encoder_relative_probe.py \
   --checkpoint /path/to/checkpoint --base /path/to/whole-encoder \
   --output /path/to/relative-probe
-python Benchmarks/Granite/run_clean.py /tmp/granite-shape-probe \
+python Benchmarks/Granite/run_clean.py /tmp/stt-shape-probe \
   /path/to/relative-probe/manifest.json /path/to/relative-probe/ane-only.json \
   --functions windowed,hoisted
 ```
@@ -372,7 +372,7 @@ reference validation.
 
 For hardware attribution, attach Instruments' Core AI and `os_signpost`
 instruments during `--trace-delay 12`. The latter captures the public
-`Lexeme.GraniteCoreAI` scopes even when Core AI's own metadata is redacted.
+`Lexeme.STTCoreAI` scopes even when Core AI's own metadata is redacted.
 `analyze_signposts.py` pairs these scopes with ANE predictions and target GPU
 intervals. Recorded timings include tracing overhead and are excluded from the
 performance table.

@@ -27,7 +27,7 @@ import Foundation
 
   static func run() async throws {
     guard CommandLine.arguments.count == 2 else {
-      print("Usage: granite-shape-probe inputs.json")
+      print("Usage: stt-shape-probe inputs.json")
       return
     }
     let url = URL(fileURLWithPath: CommandLine.arguments[1])
