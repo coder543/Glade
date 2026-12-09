@@ -1,0 +1,333 @@
+import Foundation
+
+/// Owns one retained speech runtime across passes so callers do not race
+/// preparation, duplicate loads, or unload a runtime underneath an
+/// in-flight pass. This is the lifecycle Lexeme's refinement loop and
+/// VoiceTyper's prepared-final-model flow both hand-built: prepare once
+/// (coalesced), reuse across passes, defer unload until the last user
+/// finishes, and let a successful candidate pass register its runtime
+/// for reuse while failed or superseded candidates are discarded.
+///
+/// The lease is locale-scoped: a retained runtime serves only the locale
+/// it was prepared for. Callers needing several locales concurrently
+/// should hold one lease per locale.
+public actor SpeechTranscriberLease {
+  private let makeRuntime: @Sendable (Locale) throws -> any STTTranscribing
+  private let prepareRuntime: @Sendable (any STTTranscribing) async throws -> Void
+
+  private var retainedRuntime: (any STTTranscribing)?
+  private var retainedRuntimeGeneration: UUID?
+  private var retainedRuntimeLocaleIdentifier: String?
+  /// Reentrancy guard: while a retained runtime is being prepared or used
+  /// by a pass, `requestUnload()` only records a deferred unload instead
+  /// of unloading underneath in-flight work. The last user to finish
+  /// performs the unload.
+  private var retainedRuntimeUseCount = 0
+  private var isPreparingRetainedRuntime = false
+  /// Token for the in-flight preparation: only its owner may clear the
+  /// preparing flag, so a finishing preparation cannot clobber a newer
+  /// one's flag after suspending in `endRetainedUse()`.
+  private var retainedPreparationToken: UUID?
+  /// Deferred unloads are scoped to the runtime generation (or in-flight
+  /// preparation) they were requested against. An unscoped flag could
+  /// unload a just-registered replacement runtime when an old deferral
+  /// finally landed, forcing a wasteful re-prepare on the next pass.
+  private var deferredUnloadGeneration: UUID?
+  private var deferredUnloadForPreparationToken: UUID?
+  private var deferredUnloadUnscoped = false
+
+  /// - Parameters:
+  ///   - makeRuntime: creates an unprepared runtime for a locale.
+  ///   - prepareRuntime: prepares a created runtime (specialization,
+  ///     placement checks, and `prepare()`), serialized by the caller
+  ///     if its runtime requires exclusivity.
+  public init(
+    makeRuntime: @escaping @Sendable (Locale) throws -> any STTTranscribing,
+    prepareRuntime: @escaping @Sendable (any STTTranscribing) async throws -> Void = {
+      try await $0.prepare()
+    }
+  ) {
+    self.makeRuntime = makeRuntime
+    self.prepareRuntime = prepareRuntime
+  }
+
+  /// Lease backed by a catalog model and bundle directory. The options'
+  /// locale is overridden per preparation/pass locale.
+  public init(model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init()) {
+    self.makeRuntime = { locale in
+      var options = options
+      options.locale = locale
+      return try model.makeSpeechTranscriber(at: directory, options: options)
+    }
+    self.prepareRuntime = { try await $0.prepare() }
+  }
+
+  /// Whether a runtime for this locale is currently retained.
+  public func isPrepared(for locale: Locale) -> Bool {
+    retainedRuntime != nil && retainedRuntimeLocaleIdentifier == locale.identifier
+  }
+
+  /// Specialize and load the runtime once for `locale`.
+  public func prepareRetained(locale: Locale) async throws {
+    // Another caller may already be preparing; wait (cancellably) for
+    // that preparation to register instead of preparing a second
+    // runtime. After honoring a deferred unload or clearing a
+    // locale-mismatched runtime, loop back and re-check the preparing
+    // flag so concurrent preparers cannot both proceed.
+    preparationLoop: while true {
+      try Task.checkCancellation()
+      while isPreparingRetainedRuntime {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      if retainedRuntime != nil {
+        guard retainedRuntimeLocaleIdentifier == locale.identifier else {
+          if retainedRuntimeUseCount > 0 {
+            // In use by another pass (necessarily for a different
+            // locale); defer the unload and fail this attempt.
+            deferRetainedUnload()
+            throw CancellationError()
+          }
+          await unloadRetainedNow()
+          continue preparationLoop
+        }
+        if isUnloadDeferred, retainedRuntimeUseCount == 0 {
+          // Honor a pending deferred unload instead of leaving the
+          // runtime loaded indefinitely, then loop back and prepare
+          // fresh so this caller still gets a ready runtime.
+          await unloadRetainedNow()
+          continue preparationLoop
+        }
+        return
+      }
+      let preparationToken = UUID()
+      retainedPreparationToken = preparationToken
+      isPreparingRetainedRuntime = true
+      retainedRuntimeUseCount += 1
+      var runtime: (any STTTranscribing)?
+      do {
+        try Task.checkCancellation()
+        let created = try makeRuntime(locale)
+        runtime = created
+        try await prepareRuntime(created)
+        try Task.checkCancellation()
+      } catch {
+        // Registration happens only after a successful prepare, so a
+        // failed or cancelled preparation never leaves a half-ready
+        // runtime visible to a concurrent pass. Any error (including
+        // cancellation) unloads the partially prepared local runtime.
+        await runtime?.unload()
+        if retainedPreparationToken == preparationToken {
+          retainedPreparationToken = nil
+          isPreparingRetainedRuntime = false
+        }
+        if deferredUnloadForPreparationToken == preparationToken {
+          // The preparation this deferral targeted never registered.
+          // If another use (a candidate pass) is still outstanding,
+          // transfer the deferral to unscoped so that pass's eventual
+          // registration adopts it; otherwise drop it so it cannot
+          // carry over to a later runtime.
+          deferredUnloadUnscoped = deferredUnloadUnscoped || retainedRuntimeUseCount > 1
+          deferredUnloadForPreparationToken = nil
+        }
+        await endRetainedUse()
+        throw error
+      }
+      if retainedRuntime != nil {
+        // A concurrent pass registered its own runtime while this
+        // preparation was in flight; keep that registration and unload
+        // the duplicate instead of orphaning it by overwriting.
+        await runtime?.unload()
+        if retainedPreparationToken == preparationToken {
+          retainedPreparationToken = nil
+          isPreparingRetainedRuntime = false
+        }
+        if deferredUnloadForPreparationToken == preparationToken {
+          deferredUnloadForPreparationToken = nil
+        }
+        await endRetainedUse()
+        // The kept registration may be for another locale (or was just
+        // consumed by a deferred unload in endRetainedUse): loop back
+        // through the retained-runtime handling above instead of
+        // reporting success with an unsuitable runtime. Bounded: each
+        // cycle requires a fresh mismatched registration from a
+        // concurrent pass.
+        if retainedRuntimeLocaleIdentifier != locale.identifier {
+          continue preparationLoop
+        }
+        return
+      }
+      retainedRuntime = runtime
+      retainedRuntimeGeneration = UUID()
+      retainedRuntimeLocaleIdentifier = locale.identifier
+      if let generation = retainedRuntimeGeneration {
+        adoptDeferredUnload(forGeneration: generation, preparationToken: preparationToken)
+      }
+      // Clear the preparing flag (token-scoped) before finishing the
+      // use: an unload arriving during the deferred-unload suspension
+      // must not be recorded as deferred against the next preparation,
+      // and this call must not clear a newer preparation's flag.
+      if retainedPreparationToken == preparationToken {
+        retainedPreparationToken = nil
+        isPreparingRetainedRuntime = false
+      }
+      await endRetainedUse()
+      return
+    }
+  }
+
+  /// Runs `work` with a runtime for `locale`, retaining it for reuse on
+  /// success. A pass that runs on a just-created runtime registers that
+  /// runtime only after `work` succeeds; a cancelled pass leaves a
+  /// previously retained runtime usable, a genuine failure unloads it,
+  /// and a failed candidate is discarded without registering.
+  public func withRetainedRuntime<T>(
+    locale: Locale,
+    _ work: (any STTTranscribing) async throws -> T
+  ) async throws -> T {
+    try Task.checkCancellation()
+    if retainedRuntime != nil,
+       retainedRuntimeLocaleIdentifier != locale.identifier, retainedRuntimeUseCount == 0 {
+      await unloadRetainedNow()
+    }
+    let usesRetainedRuntime = retainedRuntime != nil
+      && retainedRuntimeLocaleIdentifier == locale.identifier
+    let hasMismatchedRetainedRuntime = retainedRuntime != nil
+      && retainedRuntimeLocaleIdentifier != locale.identifier
+    // Registration is deferred until the work completes successfully:
+    // registering up front would let a concurrent prepareRetained waiter
+    // treat a not-yet-prepared (or cancelled mid-prepare) runtime as
+    // ready, and a cancelled first pass would strand it registered.
+    // While a preparation is in flight this pass runs on an unregistered
+    // local runtime instead of registering over (or being overwritten
+    // by) the prepared one; a locale-mismatched runtime still in use by
+    // another pass must likewise not be overwritten.
+    let candidateForRegistration = !usesRetainedRuntime
+      && !isPreparingRetainedRuntime && !hasMismatchedRetainedRuntime
+    var createdUnregisteredRuntime = false
+    let runtime: any STTTranscribing
+    if usesRetainedRuntime, let retainedRuntime {
+      runtime = retainedRuntime
+    } else {
+      runtime = try makeRuntime(locale)
+      if !candidateForRegistration { createdUnregisteredRuntime = true }
+    }
+    let runtimeGeneration = retainedRuntimeGeneration
+    let tracksRetainedUse = usesRetainedRuntime || candidateForRegistration
+    if tracksRetainedUse { retainedRuntimeUseCount += 1 }
+    let result: T
+    do {
+      result = try await work(runtime)
+    } catch {
+      if usesRetainedRuntime {
+        let genuineFailure = !(error is CancellationError)
+        await endRetainedUse(unloadOnFinish: genuineFailure
+          && retainedRuntimeGeneration == runtimeGeneration)
+      } else if candidateForRegistration {
+        // Never registered: unload the local runtime directly, then
+        // release the use count (honoring any deferred unload against
+        // whatever is registered by now).
+        await runtime.unload()
+        await endRetainedUse()
+      }
+      if createdUnregisteredRuntime { await runtime.unload() }
+      throw error
+    }
+    if candidateForRegistration {
+      if retainedRuntime == nil {
+        retainedRuntime = runtime
+        retainedRuntimeGeneration = UUID()
+        retainedRuntimeLocaleIdentifier = locale.identifier
+        if let generation = retainedRuntimeGeneration {
+          adoptDeferredUnload(forGeneration: generation, adoptPreparationDeferral: true)
+        }
+      } else {
+        // A concurrent registration won; unload ours. Any unscoped
+        // deferral present here was already adopted by the winner's
+        // registration (or targeted this candidate, which never
+        // registered) — drop it rather than letting it land on a
+        // future runtime.
+        deferredUnloadUnscoped = false
+        await runtime.unload()
+      }
+      await endRetainedUse()
+    } else if tracksRetainedUse {
+      await endRetainedUse()
+    }
+    if createdUnregisteredRuntime { await runtime.unload() }
+    return result
+  }
+
+  /// Unloads the retained runtime once the last in-flight use finishes;
+  /// records a scoped deferral while work is outstanding.
+  public func requestUnload() async {
+    if retainedRuntimeUseCount > 0 || isPreparingRetainedRuntime {
+      deferRetainedUnload()
+      return
+    }
+    await unloadRetainedNow()
+  }
+
+  private func deferRetainedUnload() {
+    if let generation = retainedRuntimeGeneration {
+      deferredUnloadGeneration = generation
+    } else if let token = retainedPreparationToken {
+      deferredUnloadForPreparationToken = token
+    } else {
+      // A candidate pass is tracking use count before registering;
+      // adopt this deferral onto its generation at registration.
+      deferredUnloadUnscoped = true
+    }
+  }
+
+  private var isUnloadDeferred: Bool {
+    if let generation = retainedRuntimeGeneration {
+      return deferredUnloadGeneration == generation
+    }
+    return deferredUnloadUnscoped || deferredUnloadForPreparationToken != nil
+  }
+
+  private func adoptDeferredUnload(forGeneration generation: UUID, preparationToken: UUID? = nil,
+                                   adoptPreparationDeferral: Bool = false) {
+    let adoptForPreparation = preparationToken != nil
+      && deferredUnloadForPreparationToken == preparationToken
+    // A candidate that registers while a preparation is in flight
+    // becomes the surviving runtime (the preparation's duplicate is
+    // unloaded), so a preparation-targeted deferral adopts onto it.
+    let adoptAnyPreparation = adoptPreparationDeferral && deferredUnloadForPreparationToken != nil
+    if deferredUnloadUnscoped || adoptForPreparation || adoptAnyPreparation {
+      deferredUnloadGeneration = generation
+      deferredUnloadUnscoped = false
+      deferredUnloadForPreparationToken = nil
+    }
+  }
+
+  private func unloadRetainedNow() async {
+    let runtime = retainedRuntime
+    retainedRuntime = nil
+    retainedRuntimeGeneration = nil
+    retainedRuntimeLocaleIdentifier = nil
+    deferredUnloadGeneration = nil
+    deferredUnloadForPreparationToken = nil
+    deferredUnloadUnscoped = false
+    await runtime?.unload()
+  }
+
+  /// Release one retained-runtime use; when the last user finishes with
+  /// an unload deferred for the currently registered generation,
+  /// perform that unload now.
+  private func endRetainedUse(unloadOnFinish: Bool = false) async {
+    if unloadOnFinish { deferRetainedUnload() }
+    retainedRuntimeUseCount = max(0, retainedRuntimeUseCount - 1)
+    if retainedRuntimeUseCount == 0, retainedRuntime != nil, isUnloadDeferred {
+      await unloadRetainedNow()
+    } else if retainedRuntimeUseCount == 0, retainedRuntime == nil {
+      // No runtime exists for a pending unscoped/token deferral to act
+      // on (a candidate pass failed or was superseded without
+      // registering). Drop it so it cannot land on the next generation
+      // that registers. An in-flight preparation holds a use count, so
+      // this cannot clear its token deferral.
+      deferredUnloadUnscoped = false
+      deferredUnloadForPreparationToken = nil
+    }
+  }
+}
