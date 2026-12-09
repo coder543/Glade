@@ -86,7 +86,7 @@ public actor MOSSVoiceEncoder {
     }
     defer {
       network = nil
-      Memory.clearMOSSEncodedVoiceCache()
+      Memory.clearCache()
     }
     var codes: [Int32] = []
     var pending: [Float] = []
@@ -120,7 +120,7 @@ public actor MOSSVoiceEncoder {
     }
     try encode(pending)
     network = nil
-    Memory.clearMOSSEncodedVoiceCache()
+    Memory.clearCache()
     guard !codes.isEmpty else {
       throw TTSError.invalidRequest("Voice reference contains no complete audio frame")
     }
