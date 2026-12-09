@@ -162,11 +162,12 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      try await transcribeBatch(pcm: [pcm])[0]
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      try await transcribeBatch(pcm: [pcm16k])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+    public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      let pcm = pcm16k.map(\.samples)
       guard !busy, !pcm.isEmpty,
         let batch = bundle.decoderBatches.first(where: { $0 >= pcm.count }),
         pcm.allSatisfy({ !$0.isEmpty && Double($0.count) / 16000 <= maximumAudioSeconds })

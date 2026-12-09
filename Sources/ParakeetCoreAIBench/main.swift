@@ -80,12 +80,12 @@ import Synchronization
     if chunkPolicy == "phonon" {
       let chunker = try PhononChunker(bundle: bundle, maximumSeconds: chunkSeconds)
       while let samples = try reader.read() {
-        chunks += try await chunker.append(samples).map {
-          Chunk(samples: $0.samples, startSample: $0.startSample)
+        chunks += try await chunker.append(try STTMono16kPCM(samples: samples)).map {
+          Chunk(samples: $0.pcm.samples, startSample: $0.startSample)
         }
       }
-      chunks += try await chunker.append([], final: true).map {
-        Chunk(samples: $0.samples, startSample: $0.startSample)
+      chunks += try await chunker.append(try STTMono16kPCM(samples: []), final: true).map {
+        Chunk(samples: $0.pcm.samples, startSample: $0.startSample)
       }
     } else if chunkPolicy == "quiet" || chunkPolicy == "silero" {
       let vad: SileroVAD?
@@ -103,24 +103,24 @@ import Synchronization
       var chunker = try STTChunker(
         maximumSeconds: chunkSeconds, boundarySearchSeconds: boundarySearchSeconds)
       while let pcm = try reader.read() {
-        chunker.append(pcm)
+        chunker.append(try STTMono16kPCM(samples: pcm))
         if let vad {
           let start = ProcessInfo.processInfo.systemUptime
-          chunker.appendSpeech(try await vad.analyze(pcm, final: false))
+          chunker.appendSpeech(try await vad.analyze(try STTMono16kPCM(samples: pcm), final: false))
           vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime - start
         }
         while let chunk = chunker.next() {
-          chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample))
+          chunks.append(Chunk(samples: chunk.pcm.samples, startSample: chunk.startSample))
         }
       }
       if let vad {
         let start = ProcessInfo.processInfo.systemUptime
-        chunker.appendSpeech(try await vad.analyze([], final: true))
+        chunker.appendSpeech(try await vad.analyze(try STTMono16kPCM(samples: []), final: true))
         vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime - start
         try? await vad.unload()
       }
       while let chunk = chunker.next(final: true) {
-        chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample))
+        chunks.append(Chunk(samples: chunk.pcm.samples, startSample: chunk.startSample))
       }
     } else if chunkPolicy == "learned" {
       let chunker = try ParakeetUltraChunker(bundle: bundle, maximumSeconds: chunkSeconds)
@@ -129,20 +129,20 @@ import Synchronization
       vadPreparationSeconds = ProcessInfo.processInfo.systemUptime - preparationStart
       while let pcm = try reader.read() {
         let start = ProcessInfo.processInfo.systemUptime
-        let planned = try await chunker.append(pcm)
+        let planned = try await chunker.append(try STTMono16kPCM(samples: pcm))
         vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime - start
-        chunks += planned.map { Chunk(samples: $0.samples, startSample: $0.startSample) }
+        chunks += planned.map { Chunk(samples: $0.pcm.samples, startSample: $0.startSample) }
       }
       let start = ProcessInfo.processInfo.systemUptime
-      chunks += try await chunker.append([], final: true).map {
-        Chunk(samples: $0.samples, startSample: $0.startSample)
+      chunks += try await chunker.append(try STTMono16kPCM(samples: []), final: true).map {
+        Chunk(samples: $0.pcm.samples, startSample: $0.startSample)
       }
       vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime - start
       if let path = option("--vad-probabilities") {
         let source = try STTAudioFileReader(url: URL(fileURLWithPath: audio))
         var block: [Float] = []
         while let pcm = try source.read(), block.count < 120 * 16000 { block += pcm }
-        let values = try await chunker.probabilities(Array(block.prefix(120 * 16000)))
+        let values = try await chunker.probabilities(try STTMono16kPCM(samples: Array(block.prefix(120 * 16000))))
         try values.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
       }
     } else if chunkPolicy == "fixed" {
@@ -172,7 +172,7 @@ import Synchronization
       let pcm =
         bundle.leadingSilenceSamples > 0 && !chunk.samples.isEmpty
         ? [Float](repeating: 0, count: bundle.leadingSilenceSamples) + chunk.samples : chunk.samples
-      let features = try ParakeetFeatures(directory: bundle.directory).extract(pcm)
+      let features = try ParakeetFeatures(directory: bundle.directory).extract(try STTMono16kPCM(samples: pcm))
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
     var memoryPhases = ["audio_loaded": MemoryMetrics.snapshot()]
@@ -255,7 +255,7 @@ import Synchronization
     var expected: [[Int]] = []
     var independentTexts: [String] = []
     for chunk in chunks {
-      let result = try await runtime.transcribe(pcm: chunk.samples)
+      let result = try await runtime.transcribe(pcm: try STTMono16kPCM(samples: chunk.samples))
       expected.append(result.tokenIDs)
       independentTexts.append(result.text)
     }
@@ -286,10 +286,10 @@ import Synchronization
       if batchSize > 1 {
         for first in stride(from: 0, to: chunks.count, by: batchSize) {
           results += try await runtime.transcribeBatch(
-            pcm: chunks[first..<min(chunks.count, first + batchSize)].map(\.samples))
+            pcm: try chunks[first..<min(chunks.count, first + batchSize)].map { try STTMono16kPCM(samples: $0.samples) })
         }
       } else {
-        for chunk in chunks { results.append(try await runtime.transcribe(pcm: chunk.samples)) }
+        for chunk in chunks { results.append(try await runtime.transcribe(pcm: try STTMono16kPCM(samples: chunk.samples))) }
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       let endMemory = MemoryMetrics.snapshot()

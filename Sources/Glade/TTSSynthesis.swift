@@ -51,7 +51,12 @@ public struct TTSAudio: Sendable {
   public let channels: Int
   public var frameCount: Int { channels > 0 ? pcm.count / channels : 0 }
   public var audioSeconds: Double { Double(frameCount) / Double(sampleRate) }
-  public init(pcm: [Float], sampleRate: Int, channels: Int = 1) {
+  public init(pcm: [Float], sampleRate: Int, channels: Int = 1) throws {
+    guard sampleRate > 0, (1...2).contains(channels),
+      pcm.count.isMultiple(of: channels), pcm.allSatisfy(\.isFinite)
+    else {
+      throw TTSError.invalidRequest("invalid synthesized PCM")
+    }
     self.pcm = pcm
     self.sampleRate = sampleRate
     self.channels = channels
@@ -156,7 +161,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
         let phonemes = try MisakiTTSInput.phonemes(piece, frontend: frontend)
         let result = try await synthesize(
           phonemes: phonemes, voice: try requestVoice(piece), speed: piece.speed, seed: piece.seed)
-        return TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate)
+        return try TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate)
       }
     }
   }
@@ -171,13 +176,13 @@ package protocol TTSSourceAlignmentResolving: Actor {
           try Task.checkCancellation()
           pcm += try await synthesize(unit.request).pcm
         }
-        return TTSAudio(pcm: pcm, sampleRate: 24000)
+        return try TTSAudio(pcm: pcm, sampleRate: 24000)
       }
       let frontend = try ensureTextFrontend()
       return try await TTSBoundedRenderer.render(request) { [self] piece in
         let phonemes = try MisakiTTSInput.phonemes(piece, frontend: frontend)
         let result = try await synthesize(phonemes: phonemes, speed: piece.speed, seed: piece.seed)
-        return TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate)
+        return try TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate)
       }
     }
   }
@@ -194,7 +199,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
       }
       let result = try await synthesize(
         text: text, language: request.language, voice: request.voice, seed: request.seed)
-      return TTSAudio(pcm: result.pcm, sampleRate: 24000)
+      return try TTSAudio(pcm: result.pcm, sampleRate: 24000)
     }
   }
 #endif

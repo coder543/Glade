@@ -17,10 +17,10 @@ actor NativeBenchmarkRuntime: STTTranscribing {
     session = try model.session(.init(nThreads: 4))
   }
   func unload() { session = nil }
-  func transcribe(pcm: [Float]) throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     try Task.checkCancellation()
     try prepare()
-    let result = try session!.run(pcm)
+    let result = try session!.run(pcm.samples)
     return STTTranscript(
       text: result.text, tokenIDs: result.tokens.map { Int($0.id) },
       audioSeconds: Double(pcm.count) / 16000)

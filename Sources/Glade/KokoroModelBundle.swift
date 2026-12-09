@@ -119,6 +119,6 @@ public struct KokoroModelBundle: Sendable {
 public struct KokoroSynthesis: Sendable {
   public let pcm: [Float]
   public let tokenDurations: [Int]
-  public var sampleRate: Int { 24000 }
-  public var audioSeconds: Double { Double(pcm.count) / 24000 }
+  public let sampleRate: Int = 24000
+  public var audioSeconds: Double { Double(pcm.count) / Double(sampleRate) }
 }

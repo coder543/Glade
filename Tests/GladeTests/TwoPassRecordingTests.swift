@@ -25,17 +25,17 @@ private actor StageFake: GraniteNARStagedTranscribing {
     events.append("unload")
     stage = .all
   }
-  func transcribe(pcm: [Float]) -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) -> STTTranscript {
     events.append("interleaved")
     return .init(text: "interleaved", audioSeconds: Double(pcm.count) / 16000)
   }
-  func encodeChunk(pcm: [Float]) throws -> GraniteNAREncodedChunk {
+  func encodeChunk(pcm: STTMono16kPCM) throws -> GraniteNAREncodedChunk {
     #expect(stage == .acoustic)
     guard pcm.count <= capacity else {
       throw STTError.editorCapacityExceeded(required: pcm.count, capacity: capacity)
     }
     events.append("encode")
-    accepted.append(pcm)
+    accepted.append(pcm.samples)
     return .init(
       audio: STTTileTensor(2048, pcm.count < 320 ? 0 : 1), draft: [accepted.count],
       sampleCount: pcm.count)

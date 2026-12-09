@@ -306,11 +306,12 @@
       return try await decodeChunks(chunks)
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      try await transcribeBatch(pcm: [pcm])[0]
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      try await transcribeBatch(pcm: [pcm16k])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+    public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      let pcm = pcm16k.map(\.samples)
       let maximumCount = bundle.isV2 && bundle.usesHostTimestampProjection ? 128 : 32
       guard !busy, (1...maximumCount).contains(pcm.count) else {
         throw STTError.invalidBundle("invalid Cohere batch")
@@ -465,7 +466,7 @@
           "Cohere chunk must be nonempty and at most \(bundle.maximumAudioSeconds) seconds")
       }
       let inputSamples = pcm.count < 320 ? pcm + [Float](repeating: 0, count: 320 - pcm.count) : pcm
-      let mel = try features.extract(inputSamples)
+      let mel = try features.extract(STTMono16kPCM(trustedSamples: inputSamples))
       let validMel = inputSamples.count / 160
       let frames = (validMel + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= mel.count / 128 }) else {
@@ -707,9 +708,10 @@
       try await runtime.unloadAlignment()
     }
 
-    func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+    func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
       -> [STTWordTiming]
     {
+      let pcm = pcm16k.samples
       let code = CohereModelBundle.languageCode(language)
       guard CohereModelBundle.languages.contains(code) || code == "auto" else {
         throw STTError.unsupportedLanguage("unsupported Cohere alignment language")

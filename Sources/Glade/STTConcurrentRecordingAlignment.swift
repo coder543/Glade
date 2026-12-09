@@ -104,7 +104,7 @@ enum STTConcurrentRecordingAlignment {
                 do {
                   if reader == nil { reader = try AudioCursor(url: fileURL) }
                   words = try await backup.boundedWordTimings(
-                    pcm: reader!.read(job.samples),
+                    pcm: try STTMono16kPCM(samples: reader!.read(job.samples)),
                     transcript: job.text, native: job.native, language: language)
                   guard !words.isEmpty else {
                     throw STTError.invalidBundle("fallback aligner returned no words")

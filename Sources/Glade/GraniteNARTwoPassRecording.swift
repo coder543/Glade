@@ -56,18 +56,20 @@ enum GraniteNARTwoPassRecording {
       .init(phase: .planning, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
     try await vad?.prepare()
     try await vad?.reset()
-    while let samples = try reader.read() {
+    while let samples = try reader.readMono16k() {
       try Task.checkCancellation()
       chunker.append(samples)
       if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
       while let chunk = chunker.next() {
         plan.append(
-          .init(start: chunk.startSample, count: chunk.samples.count, speech: chunk.speech))
+          .init(start: chunk.startSample, count: chunk.pcm.count, speech: chunk.speech))
       }
     }
-    if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+    if let vad {
+      chunker.appendSpeech(try await vad.analyze(STTMono16kPCM(trustedSamples: []), final: true))
+    }
     while let chunk = chunker.next(final: true) {
-      plan.append(.init(start: chunk.startSample, count: chunk.samples.count, speech: chunk.speech))
+      plan.append(.init(start: chunk.startSample, count: chunk.pcm.count, speech: chunk.speech))
     }
     try? await vad?.unload()
     try Task.checkCancellation()
@@ -149,7 +151,7 @@ enum GraniteNARTwoPassRecording {
   ) async throws {
     try Task.checkCancellation()
     do {
-      let result = try await runtime.encodeChunk(pcm: chunk.samples)
+      let result = try await runtime.encodeChunk(pcm: chunk.pcm)
       try Task.checkCancellation()
       try handoff.append(result, start: chunk.startSample)
     } catch STTError.editorCapacityExceeded(let required, let capacity) {

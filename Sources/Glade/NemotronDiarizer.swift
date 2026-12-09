@@ -110,7 +110,8 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
 
     public func suspend() async throws { try await unload() }
 
-    public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
+    public func process(pcm pcm16k: STTMono16kPCM) async throws -> [NemotronDiarizationUpdate] {
+      let pcm = pcm16k.samples
       guard !busy else { throw STTError.busy }
       guard !finished, !failed else {
         throw STTError.invalidState("diarizer requires reset")

@@ -11,12 +11,12 @@ private actor BatchRuntime: STTBatchTranscribing {
   let recordingFixedChunks: Bool
   let supportsRecordingVAD: Bool
   let recordingPauseDetectorDirectory: URL?
-  let exhaustsDecoderCache: @Sendable ([Float]) -> Bool
+  let exhaustsDecoderCache: @Sendable (STTMono16kPCM) -> Bool
   let customChunks: Bool
   init(
     seconds: Double = 1, batch: Int = 3, fixed: Bool = false, customChunks: Bool = false,
     pauseDetectorDirectory: URL? = nil, supportsRecordingVAD: Bool = true,
-    exhaustsDecoderCache: @escaping @Sendable ([Float]) -> Bool = { _ in false }
+    exhaustsDecoderCache: @escaping @Sendable (STTMono16kPCM) -> Bool = { _ in false }
   ) {
     maximumAudioSeconds = seconds
     maximumChunkSeconds = seconds
@@ -35,10 +35,10 @@ private actor BatchRuntime: STTBatchTranscribing {
   var unloads = 0
   func prepare() {}
   func unload() { unloads += 1 }
-  func transcribe(pcm: [Float]) throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     throw STTError.invalidBundle("expected batched path")
   }
-  func transcribeBatch(pcm: [[Float]]) throws -> [STTTranscript] {
+  func transcribeBatch(pcm: [STTMono16kPCM]) throws -> [STTTranscript] {
     batchSizes.append(pcm.count)
     if pcm.contains(where: exhaustsDecoderCache) {
       throw STTError.decoderCacheExhausted(capacity: 1024)
@@ -57,8 +57,8 @@ private actor BatchRuntime: STTBatchTranscribing {
 private actor TestModelChunker: STTModelChunking {
   private var pending: [Float] = []
   private var cursor: Int64 = 0
-  func append(_ samples: [Float], final: Bool) -> [STTAudioChunk] {
-    pending += samples
+  func append(_ samples16k: STTMono16kPCM, final: Bool) -> [STTAudioChunk] {
+    pending.append(contentsOf: samples16k.samples)
     var chunks: [STTAudioChunk] = []
     while pending.count >= 8000 || (final && !pending.isEmpty) {
       let count = min(8000, pending.count)
@@ -159,7 +159,7 @@ private actor ScriptedPauseDetector: VoiceActivityDetecting {
   }
   func unload() { reset() }
 
-  func analyze(_ samples: [Float], final: Bool) -> [SpeechProbability] {
+  func analyze(_ samples: STTMono16kPCM, final: Bool) -> [SpeechProbability] {
     received += Int64(samples.count)
     var frames: [SpeechProbability] = []
     while received - classified >= 16_000 || (final && classified < received) {
@@ -178,7 +178,7 @@ private actor ScriptedPauseDetector: VoiceActivityDetecting {
   let url = try batchFixture(seconds: 6, firstValue: 0.25, secondValue: 0.1)
   defer { try? FileManager.default.removeItem(at: url) }
   let runtime = BatchRuntime(seconds: 3, batch: 2, fixed: true) { samples in
-    samples.count == 48_000 && (samples.first ?? 0) > 0.2
+    samples.count == 48_000 && (samples.samples.first ?? 0) > 0.2
   }
   let segments = BatchSegments()
   try await STTRecordingTranscriber(runtime: runtime).transcribe(fileURL: url) {

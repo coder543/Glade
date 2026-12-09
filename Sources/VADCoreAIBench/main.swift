@@ -49,11 +49,11 @@ import Glade
         var observedSamples = 0
         var observedFrames = 0
         for chunk in chunks {
-          let probabilities = try await runtime.analyze(chunk, final: false)
+          let probabilities = try await runtime.analyze(try STTMono16kPCM(samples: chunk), final: false)
           observedSamples += probabilities.reduce(0) { $0 + $1.sampleCount }
           observedFrames += probabilities.count
         }
-        let tail = try await runtime.analyze([], final: true)
+        let tail = try await runtime.analyze(try STTMono16kPCM(samples: []), final: true)
         observedSamples += tail.reduce(0) { $0 + $1.sampleCount }
         observedFrames += tail.count
         let elapsed = ProcessInfo.processInfo.systemUptime - begin

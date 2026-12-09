@@ -23,7 +23,7 @@ struct GraniteNAREncodedChunk: Sendable {
 protocol GraniteNARStagedTranscribing: STTTranscribing {
   var supportsStagedTranscription: Bool { get async }
   func prepare(stage: GraniteNARExecutionStage) async throws
-  func encodeChunk(pcm: [Float]) async throws -> GraniteNAREncodedChunk
+  func encodeChunk(pcm: STTMono16kPCM) async throws -> GraniteNAREncodedChunk
   func editChunk(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript
 }
 
@@ -376,7 +376,8 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       return outputs
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      let pcm = pcm16k.samples
       try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       try Task.checkCancellation()
@@ -394,7 +395,8 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
 
     /// Stage boundaries contain only completed CPU-owned FP16 values and IDs.
     /// No AsyncValue or inference-function handle escapes into the disk spool.
-    func encodeChunk(pcm: [Float]) async throws -> GraniteNAREncodedChunk {
+    func encodeChunk(pcm pcm16k: STTMono16kPCM) async throws -> GraniteNAREncodedChunk {
+      let pcm = pcm16k.samples
       guard !busy, prepared, loadedStage == .acoustic else {
         throw STTError.invalidState("acoustic stage must be prepared and idle")
       }
@@ -493,7 +495,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       STTTileTensor, STTTileTensor, [String: Double]
     ) {
       var phase = ProcessInfo.processInfo.systemUptime
-      let mel = try STTFeatures().extract(pcm)
+      let mel = try STTFeatures().extract(STTMono16kPCM(trustedSamples: pcm))
       benchmarkEvent?("features.end")
       let frames = mel.count / 160
       guard frames > 0 else { throw STTError.invalidInput("empty audio") }

@@ -84,11 +84,12 @@ import Glade
     }
     func predict(_ pcm: [Float], text: String) async throws -> (String, [STTWordTiming]) {
       if let recognizer {
-        let result = try await recognizer.transcribe(pcm: pcm)
+        let result = try await recognizer.transcribe(pcm: try STTMono16kPCM(samples: pcm))
         return (result.text, result.wordTimings ?? [])
       }
       if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return (text, []) }
-      let words = try await aligner!.wordTimings(pcm: pcm, transcript: text, language: "en")
+      let words = try await aligner!.wordTimings(
+        pcm: try STTMono16kPCM(samples: pcm), transcript: text, language: "en")
       guard !words.isEmpty else {
         throw STTError.invalidBundle(
           "forced alignment returned no words for a nonempty transcript")

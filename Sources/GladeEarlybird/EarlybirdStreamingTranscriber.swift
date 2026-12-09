@@ -84,7 +84,8 @@ public actor EarlybirdStreamingTranscriber {
 
   /// PCM is mono Float32 at 16 kHz. Delivery chunk size does not change the
   /// fixed 80 ms inference cadence. Updates include provisional revisions.
-  public func process(pcm: [Float]) async throws -> [EarlybirdStreamingUpdate] {
+  public func process(pcm pcm16k: STTMono16kPCM) async throws -> [EarlybirdStreamingUpdate] {
+    let pcm = pcm16k.samples
     try Task.checkCancellation()
     guard !busy else { throw STTError.busy }
     guard let network, !finished, !failed else {

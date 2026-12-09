@@ -10,6 +10,7 @@ public final class STTAudioFileReader {
   private let format: AVAudioFormat
   private var ended = false
   public let channels: Int
+  public let sampleRate: Double
   public let duration: Double
 
   public init(url: URL, sampleRate: Double = 16_000, channels: Int = 1) throws {
@@ -25,12 +26,24 @@ public final class STTAudioFileReader {
     self.format = format
     self.converter = converter
     self.channels = channels
+    self.sampleRate = sampleRate
     if channels == 1 {
       converter.downmix = true
     } else if file.processingFormat.channelCount == 1 {
       converter.channelMap = [0, 0]
     }
     duration = Double(file.length) / file.processingFormat.sampleRate
+  }
+
+  /// Mono 16 kHz samples for STT entry points. Requires this reader
+  /// to have been created with `sampleRate: 16_000, channels: 1`
+  /// (the defaults); other configurations use `read(seconds:)`.
+  public func readMono16k(seconds: Double = 15) throws -> STTMono16kPCM? {
+    guard sampleRate == 16_000, channels == 1 else {
+      throw STTError.invalidInput("readMono16k requires a mono 16 kHz reader")
+    }
+    guard let samples = try read(seconds: seconds) else { return nil }
+    return try STTMono16kPCM(samples: samples)
   }
 
   /// First-channel samples (mono when `channels == 1`).

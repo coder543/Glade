@@ -61,7 +61,8 @@ import Synchronization
       let aligner = try bundle.makeForcedAligner()
       let pcm = try reader.read(seconds: bundle.maximumAudioSeconds) ?? []
       let timings = try await aligner.wordTimings(
-        pcm: pcm, transcript: transcript, language: option("--language") ?? "en")
+        pcm: try STTMono16kPCM(samples: pcm), transcript: transcript,
+        language: option("--language") ?? "en")
       try? await aligner.unload()
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -75,16 +76,16 @@ import Synchronization
     var planner = try STTChunker(maximumSeconds: chunkSeconds)
     var chunks: [STTAudioChunk] = []
     while let pcm = try reader.read() {
-      planner.append(pcm)
+      planner.append(try STTMono16kPCM(samples: pcm))
       while let chunk = planner.next() { chunks.append(chunk) }
     }
     while let chunk = planner.next(final: true) { chunks.append(chunk) }
     if let path = option("--chunks") {
-      try (chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n")
+      try (chunks.map { "\($0.startSample) \($0.pcm.count)" }.joined(separator: "\n") + "\n")
         .write(toFile: path, atomically: true, encoding: .utf8)
     }
     if let path = option("--features-output") {
-      let features = try CohereFeatures(directory: directory).extract(chunks[0].samples)
+      let features = try CohereFeatures(directory: directory).extract(chunks[0].pcm)
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
       if args.contains("--features-only") { return }
     }
@@ -129,14 +130,14 @@ import Synchronization
       let data = try Data(contentsOf: URL(fileURLWithPath: path))
       let source = data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
       let capacity = source.count / 1024
-      let frames = (chunks[0].samples.count / 160 + 7) / 8
+      let frames = (chunks[0].pcm.count / 160 + 7) / 8
       var values = source
       for t in 0..<capacity {
         for c in 0..<1024 { values[c * capacity + t] = source[t * 1024 + c] }
       }
       let results = try await runtime.decode(chunks: [
         .init(
-          values: values, frames: frames, capacity: capacity, sampleCount: chunks[0].samples.count)
+          values: values, frames: frames, capacity: capacity, sampleCount: chunks[0].pcm.count)
       ])
       try JSONSerialization.data(
         withJSONObject: [
@@ -161,14 +162,14 @@ import Synchronization
       print("Placement \(item["asset"]!): \(item["status"]!)")
     }
     if let path = option("--encoder-output") {
-      let encoded = try await runtime.encode(pcm: chunks[0].samples)
+      let encoded = try await runtime.encode(pcm: chunks[0].pcm.samples)
       try encoded.values.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
     let scheduleBatch = await runtime.recordingBatchSize
     var expected: [[Int]] = []
     for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
       let results = try await runtime.transcribeBatch(
-        pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.samples))
+        pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.pcm))
       expected += results.map(\.tokenIDs)
     }
     if let delay = option("--trace-delay").flatMap(Double.init) {
@@ -184,13 +185,13 @@ import Synchronization
       var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
         results += try await runtime.transcribeBatch(
-          pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.samples))
+          pcm: chunks[first..<min(chunks.count, first + scheduleBatch)].map(\.pcm))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard results.map(\.tokenIDs) == expected else {
         throw STTError.invalidBundle("unstable Cohere tokens")
       }
-      let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
+      let duration = Double(chunks.reduce(0) { $0 + $1.pcm.count }) / 16000
       let text = results.map(\.text).joined(separator: " ")
       runs.append([
         "run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
@@ -220,7 +221,7 @@ import Synchronization
       "timing_scope":
         "Prepared runtime, frontend plus encoder, decoder and enabled word timings; excludes file reading and chunk planning",
       "chunks": chunks.map {
-        ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)]
+        ["start_sample": $0.startSample, "sample_count": Int64($0.pcm.count)]
       }, "runs": runs,
     ]
     try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])

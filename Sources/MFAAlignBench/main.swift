@@ -52,11 +52,11 @@ import Glade
         for _ in 0..<runs {
           let begin = ProcessInfo.processInfo.systemUptime
           if args.contains("--prefix") {
-            let prefix = try await aligner.alignedPrefix(pcm: pcm, transcript: input.text)
+            let prefix = try await aligner.alignedPrefix(pcm: try STTMono16kPCM(samples: pcm), transcript: input.text)
             words = prefix.words
             sourceEnd = prefix.sourceEndUTF16
           } else {
-            words = try await aligner.wordTimings(pcm: pcm, transcript: input.text)
+            words = try await aligner.wordTimings(pcm: try STTMono16kPCM(samples: pcm), transcript: input.text)
           }
           times.append(ProcessInfo.processInfo.systemUptime - begin)
         }
@@ -73,7 +73,7 @@ import Glade
           var result: [STTWordTiming] = []
           while sample < pcm.count {
             let end = min(pcm.count, sample + 17920)
-            try await live.append(pcm: Array(pcm[sample..<end]))
+            try await live.append(pcm: try STTMono16kPCM(samples: Array(pcm[sample..<end])))
             sample = end
             let prefix = source.prefix { $0.endSeconds <= Double(end) / 16000 + 0.00001 }
             let start = ProcessInfo.processInfo.systemUptime

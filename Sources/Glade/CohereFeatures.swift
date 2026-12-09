@@ -6,9 +6,10 @@ import Foundation
 public struct CohereFeatures: Sendable {
   private let frontend: ParakeetFeatures
   public init(directory: URL) throws { frontend = try ParakeetFeatures(directory: directory) }
-  public func extract(_ pcm: [Float]) throws -> [Float] {
-    guard pcm.count >= 320, pcm.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("Cohere requires at least 20 ms of finite audio")
+  public func extract(_ pcm16k: STTMono16kPCM) throws -> [Float] {
+    let pcm = pcm16k.samples
+    guard pcm.count >= 320 else {
+      throw STTError.invalidBundle("Cohere requires at least 20 ms of audio")
     }
     let noise = Self.normal(count: pcm.count)
     var audio = [Float](repeating: 0, count: pcm.count)
@@ -22,7 +23,7 @@ public struct CohereFeatures: Sendable {
         }
       }
     }
-    return try frontend.extract(audio)
+    return try frontend.extract(STTMono16kPCM(trustedSamples: audio))
   }
 
   /// MT19937 plus the CPU Torch contiguous-float Box-Muller convention.

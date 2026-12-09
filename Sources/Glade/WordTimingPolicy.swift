@@ -26,11 +26,11 @@ public protocol STTForcedAligning: Sendable {
   var maximumAudioSeconds: Double { get async }
   func prepare() async throws
   func unload() async throws
-  func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
     -> [STTWordTiming]
   /// Native bounds are available for window selection or a failure fallback.
   func boundedWordTimings(
-    pcm: [Float], transcript: String, native: [STTWordTiming]?,
+    pcm: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
     language: String
   ) async throws -> [STTWordTiming]
 }
@@ -39,11 +39,6 @@ extension STTForcedAligning {
   public func isLanguageQualified(_ language: String) async -> Bool { true }
   public var maximumAudioSeconds: Double { get async { .infinity } }
 
-  public func wordTimings(
-    pcm16k: STTMono16kPCM, transcript: String, language: String
-  ) async throws -> [STTWordTiming] {
-    try await wordTimings(pcm: pcm16k.samples, transcript: transcript, language: language)
-  }
 }
 
 /// Lazy construction avoids loading alignment weights for text-only or native-timing requests.
@@ -65,7 +60,7 @@ extension STTTranscribing {
   /// not request extra work. For recordings, use STTRecordingTranscriber so
   /// recognition and alignment weights do not have to coexist in memory.
   public func transcribe(
-    pcm: [Float], wordTimings: STTWordTimingPolicy,
+    pcm: STTMono16kPCM, wordTimings: STTWordTimingPolicy,
     alignment: STTForcedAlignment? = nil
   ) async throws -> STTTranscript {
     let result = try await transcribe(pcm: pcm)
@@ -175,7 +170,7 @@ actor STTRecordingAlignment {
         if policy.needsAlignment(native: words, text: segment.text, languageIsQualified: qualified)
         {
           words = try await aligner.boundedWordTimings(
-            pcm: Array(buffer[first..<(first + segment.sampleCount)]),
+            pcm: try STTMono16kPCM(samples: Array(buffer[first..<(first + segment.sampleCount)])),
             transcript: segment.text, native: words, language: configuration.language)
         }
         try await onSegment(
@@ -263,7 +258,7 @@ extension STTForcedAligning {
         let first = Int(window.samples.lowerBound - start)
         let last = Int(window.samples.upperBound - start)
         let words = try await wordTimings(
-          pcm: Array(buffer[first..<last]), transcript: window.text, language: language)
+          pcm: try STTMono16kPCM(samples: Array(buffer[first..<last])), transcript: window.text, language: language)
         let offset = Double(window.samples.lowerBound) / 16000
         result += words.map { $0.shifted(by: offset) }
         // Adjacent bounded windows can overlap by their context padding.
@@ -284,13 +279,14 @@ extension STTForcedAligning {
   }
 
   public func boundedWordTimings(
-    pcm: [Float], transcript: String, native: [STTWordTiming]?,
+    pcm pcm16k: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
     language: String
   ) async throws -> [STTWordTiming] {
+    let pcm = pcm16k.samples
     let maximum = await maximumAudioSeconds
     let duration = Double(pcm.count) / 16000
     if duration <= maximum {
-      return try await wordTimings(pcm: pcm, transcript: transcript, language: language)
+      return try await wordTimings(pcm: pcm16k, transcript: transcript, language: language)
     }
     let windows = try STTAlignmentWindow.make(
       words: native ?? [], sampleCount: pcm.count, maximumSeconds: maximum)
@@ -299,7 +295,7 @@ extension STTForcedAligning {
       try Task.checkCancellation()
       let offset = Double(window.samples.lowerBound) / 16000
       let words = try await wordTimings(
-        pcm: Array(pcm[window.samples]), transcript: window.text, language: language)
+        pcm: pcm16k.slice(window.samples), transcript: window.text, language: language)
       result += words.map { $0.shifted(by: offset) }
     }
     return result

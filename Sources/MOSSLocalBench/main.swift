@@ -36,7 +36,7 @@ import Synchronization
       pcm += audio.pcm
       packets.append(audio.audioSeconds)
     }
-    var audio: TTSAudio { TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2) }
+    var audio: TTSAudio { get throws { try TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2) } }
   }
   static func main() async throws {
     do {
@@ -153,7 +153,7 @@ import Synchronization
       var samples: [(seconds: Double, audio: TTSAudio)] = []
       for _ in 0..<runs {
         start = ProcessInfo.processInfo.systemUptime
-        let output = TTSAudio(
+        let output = try TTSAudio(
           pcm: try await decoder.decode(codes: codes), sampleRate: 48000, channels: 2)
         samples.append((ProcessInfo.processInfo.systemUptime - start, output))
       }
@@ -212,7 +212,7 @@ import Synchronization
           try await collector.append($0.audio)
         }
       }
-      audio = await collector.audio
+      audio = try await collector.audio
       elapsed = ProcessInfo.processInfo.systemUptime - start
       extra = [
         "first_audio_seconds": metrics.firstAudioSeconds as Any? ?? NSNull(),

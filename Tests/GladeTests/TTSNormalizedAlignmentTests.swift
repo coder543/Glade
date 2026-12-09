@@ -24,19 +24,21 @@ private enum NormalizedAlignmentFixture {
   static func spoken(_ fragment: String) -> String {
     fragment == tagged ? "Hello there." : fragment
   }
-  static func audio(_ fragment: String, request: Int, part: Int) -> TTSAudio {
+  static func audio(_ fragment: String, request: Int, part: Int) throws -> TTSAudio {
     let units = MFAAlignmentText(transcript: spoken(fragment)).units.count
-    return TTSAudio(
+    return try TTSAudio(
       pcm: Array(repeating: Float(request + 1) + Float(part) / 10, count: max(1, units) * 4000),
       sampleRate: 16000)
   }
-  static func expectedPCM(_ requests: [TTSRequest]) -> [Float] {
-    requests.enumerated().flatMap { index, request in
-      guard case .text(let text) = request.input else { return [Float]() }
-      return fragments(text).enumerated().flatMap {
-        audio($0.element, request: index, part: $0.offset).pcm
+  static func expectedPCM(_ requests: [TTSRequest]) throws -> [Float] {
+    var result: [Float] = []
+    for (index, request) in requests.enumerated() {
+      guard case .text(let text) = request.input else { continue }
+      for (part, fragment) in fragments(text).enumerated() {
+        result += try audio(fragment, request: index, part: part).pcm
       }
     }
+    return result
   }
 }
 
@@ -51,7 +53,7 @@ private actor NormalizedPrefixAligner: TTSPrefixAligning {
   var maximumAudioSeconds: Double { 4 }
   var transcripts: [String] = []
   func unload() {}
-  func alignedPrefix(pcm: [Float], transcript: String, language: String) -> MFAAlignedPrefix {
+  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) -> MFAAlignedPrefix {
     transcripts.append(transcript)
     let source = MFAAlignmentText(transcript: transcript)
     let availableUnits = pcm.count / 4000
@@ -110,7 +112,7 @@ private actor NormalizingNativeTTS: TTSNativeSessionBackend, TTSSourceAlignmentR
         try await receive(
           TTSOutputChunk(
             order: [index, part], input: .text(fragment),
-            audio: NormalizedAlignmentFixture.audio(fragment, request: index, part: part)))
+            audio: try NormalizedAlignmentFixture.audio(fragment, request: index, part: part)))
       }
     }
   }
@@ -121,12 +123,12 @@ private actor NormalizingNativeTTS: TTSNativeSessionBackend, TTSSourceAlignmentR
     for (index, request) in requests.enumerated() {
       guard case .text(let text) = request.input else { continue }
       for (part, fragment) in NormalizedAlignmentFixture.fragments(text).enumerated() {
-        let audio = NormalizedAlignmentFixture.audio(fragment, request: index, part: part)
+        let audio = try NormalizedAlignmentFixture.audio(fragment, request: index, part: part)
         let middle = audio.pcm.count / 2
         for samples in [Array(audio.pcm[..<middle]), Array(audio.pcm[middle...])] {
           try await receive(
             TTSStreamPacket(
-              requestIndex: index, audio: TTSAudio(pcm: samples, sampleRate: audio.sampleRate)))
+              requestIndex: index, audio: try TTSAudio(pcm: samples, sampleRate: audio.sampleRate)))
         }
         await buffer.completedUnit()
       }
@@ -192,7 +194,8 @@ struct TTSNormalizedAlignmentTests {
       TTSRequest(.text(NormalizedAlignmentFixture.currency)), TTSRequest(.text("Next page.")),
     ]
     let (log, engine, report) = try await runNormalizedTimingFixture(requests, online: online)
-    #expect(await log.pcm == NormalizedAlignmentFixture.expectedPCM(requests))
+    let expectedPCM = try NormalizedAlignmentFixture.expectedPCM(requests)
+    #expect(await log.pcm == expectedPCM)
     let updates = await log.updates
     let unavailable = updates.filter { $0.order == [0] }
     #expect(unavailable.count == 1)
@@ -214,7 +217,8 @@ struct TTSNormalizedAlignmentTests {
       TTSRequest(.text(NormalizedAlignmentFixture.ordinary)), TTSRequest(.text("Next page.")),
     ]
     let (log, _, report) = try await runNormalizedTimingFixture(requests, online: online)
-    #expect(await log.pcm == NormalizedAlignmentFixture.expectedPCM(requests))
+    let expectedPCM = try NormalizedAlignmentFixture.expectedPCM(requests)
+    #expect(await log.pcm == expectedPCM)
     let updates = await log.updates
     #expect(updates.filter(\.isFinal).map(\.order) == [[0], [1]])
     #expect(updates.filter(\.isFinal).allSatisfy { $0.complete && $0.unavailableReason == nil })
@@ -259,7 +263,8 @@ struct TTSNormalizedAlignmentTests {
     _ = try await TTSSynthesisSession(NormalizingNativeTTS()).offline(
       requests, delivery: delivery, wordAlignment: options
     ) { await log.record($0.audio) }
-    #expect(await log.pcm == NormalizedAlignmentFixture.expectedPCM(requests))
+    let expectedPCM = try NormalizedAlignmentFixture.expectedPCM(requests)
+    #expect(await log.pcm == expectedPCM)
     #expect(await engine.transcripts.isEmpty)
     #expect(await log.updates.flatMap(\.words).isEmpty)
     #expect(await log.updates.last?.unavailableReason != nil)
@@ -272,7 +277,8 @@ struct TTSNormalizedAlignmentTests {
       TTSRequest(.text(NormalizedAlignmentFixture.tagged), spokenText: "Hello there.")
     ]
     let (log, _, _) = try await runNormalizedTimingFixture(requests, online: online)
-    #expect(await log.pcm == NormalizedAlignmentFixture.expectedPCM(requests))
+    let expectedPCM = try NormalizedAlignmentFixture.expectedPCM(requests)
+    #expect(await log.pcm == expectedPCM)
     let updates = await log.updates
     #expect(updates.allSatisfy { $0.sourceText == "Hello there." })
     #expect(updates.flatMap(\.words).map(\.text) == ["Hello", "there."])
@@ -286,7 +292,8 @@ struct TTSNormalizedAlignmentTests {
     let backend = NormalizingNativeTTS(.fails)
     let (log, engine, _) = try await runNormalizedTimingFixture(
       requests, online: false, backend: backend)
-    #expect(await log.pcm == NormalizedAlignmentFixture.expectedPCM(requests))
+    let expectedPCM = try NormalizedAlignmentFixture.expectedPCM(requests)
+    #expect(await log.pcm == expectedPCM)
     #expect(await engine.transcripts.isEmpty)
     #expect(
       await log.updates.last?.unavailableReason?.contains("Mapping fixture unavailable") == true)

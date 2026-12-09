@@ -247,7 +247,7 @@ public actor STTRecordingTranscriber {
       try await vad?.prepare()
       try await vad?.reset()
       await onPrepared()
-      while let samples = try reader.read() {
+      while let samples = try reader.readMono16k() {
         try Task.checkCancellation()
         chunker.append(samples)
         if let vad { chunker.appendSpeech(try await vad.analyze(samples, final: false)) }
@@ -256,7 +256,7 @@ public actor STTRecordingTranscriber {
             chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)
         }
       }
-      if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+      if let vad { chunker.appendSpeech(try await vad.analyze(STTMono16kPCM(trustedSamples: []), final: true)) }
       while let chunk = chunker.next(final: true) {
         try await emit(
           chunk, to: onSegment, progress: onProgress, duration: duration, completed: &completed)

@@ -184,7 +184,7 @@ private struct QualityRecord: Encodable {
           let seconds = Double(received - chunk.count) / 16000
           let catchingUp = catchUpRange.map { seconds >= $0[0] && seconds < $0[1] } ?? false
           let update = try await dual.process(
-            pcm: chunk, policy: catchingUp ? .catchUp : .live,
+            pcm: try STTMono16kPCM(samples: chunk), policy: catchingUp ? .catchUp : .live,
             onUpdate: { update in updates.withLock { $0.append(PreviewRecord(update)) } })
           partial = update.display
           if update.quality.encoderUpdates > qualityCount {
@@ -192,7 +192,7 @@ private struct QualityRecord: Encodable {
             qualityCount = update.quality.encoderUpdates
           }
         } else {
-          partial = try await runtime.process(pcm: chunk)
+          partial = try await runtime.process(pcm: try STTMono16kPCM(samples: chunk))
           if partial.encoderUpdates > qualityCount {
             qualityHistory.append(QualityRecord(partial))
             qualityCount = partial.encoderUpdates

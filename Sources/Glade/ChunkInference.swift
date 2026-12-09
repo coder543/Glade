@@ -16,13 +16,13 @@ enum STTChunkInference {
     try Task.checkCancellation()
     let begin = ProcessInfo.processInfo.systemUptime
     do {
-      let transcript = try await runtime.transcribe(pcm: chunk.samples)
+      let transcript = try await runtime.transcribe(pcm: chunk.pcm)
       try Task.checkCancellation()
       return (
         [
           STTChunkResult(
             transcript: transcript, startSample: chunk.startSample,
-            sampleCount: chunk.samples.count,
+            sampleCount: chunk.pcm.count,
             seconds: ProcessInfo.processInfo.systemUptime - begin)
         ], 0
       )
@@ -54,16 +54,16 @@ enum STTChunkInference {
   }
 
   static func bisect(_ chunk: STTAudioChunk) throws -> [STTAudioChunk]? {
-    guard chunk.samples.count >= 3200 else { return nil }
+    guard chunk.pcm.count >= 3200 else { return nil }
     var splitter = try STTChunker(
-      maximumSeconds: min(60, Double(chunk.samples.count) / 32_000),
+      maximumSeconds: min(60, Double(chunk.pcm.count) / 32_000),
       startSample: chunk.startSample)
-    splitter.append(chunk.samples)
+    splitter.append(chunk.pcm)
     splitter.appendSpeech(chunk.speech)
     guard let first = splitter.next(final: true) else { return nil }
-    let remainderStart = first.startSample + Int64(first.samples.count)
+    let remainderStart = first.startSample + Int64(first.pcm.count)
     let remainder = STTAudioChunk(
-      samples: Array(chunk.samples.dropFirst(first.samples.count)), startSample: remainderStart,
+      samples: Array(chunk.pcm.samples.dropFirst(first.pcm.count)), startSample: remainderStart,
       speech: chunk.speech.filter { $0.startSample + Int64($0.sampleCount) > remainderStart })
     // Try the whole remainder even if it exceeds the nominal half.
     // Only another actual capacity miss justifies another boundary.

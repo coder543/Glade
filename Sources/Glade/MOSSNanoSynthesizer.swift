@@ -217,7 +217,7 @@ public struct MOSSNanoVoiceConditioning: Sendable {
             }
             if !pending.isEmpty {
               try await receive(
-                TTSAudio(
+                try TTSAudio(
                   pcm: try await codec.append(codes: pending, to: stream), sampleRate: 48000,
                   channels: 2))
             }
@@ -242,7 +242,7 @@ public struct MOSSNanoVoiceConditioning: Sendable {
           generated += 1
           if pending.count == 16 * 16 {
             try await receive(
-              TTSAudio(
+              try TTSAudio(
                 pcm: try await codec.append(codes: pending, to: stream), sampleRate: 48000,
                 channels: 2))
             pending.removeAll(keepingCapacity: true)
@@ -289,7 +289,7 @@ public struct MOSSNanoVoiceConditioning: Sendable {
         unit.seed = request.seed &+ UInt64(index)
         try await generate(unit) { await sink.append($0.pcm) }
       }
-      return TTSAudio(pcm: await sink.values, sampleRate: 48000, channels: 2)
+      return try TTSAudio(pcm: await sink.values, sampleRate: 48000, channels: 2)
     }
     package func checkLanguage(
       text: String, rows: [Int32], globalExpected: [Float], localInputs: [Float],

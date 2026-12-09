@@ -81,7 +81,7 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
 
   func unload() { graphs = nil }
 
-  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+  func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript] {
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize else {
       throw STTError.invalidBundle("Invalid or overlapping Core ML diagnostic batch")
     }
@@ -93,7 +93,7 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
       let initial = min(concurrency, pcm.count)
       for index in 0..<initial {
         group.addTask {
-          (index, try await self.transcribePrepared(pcm: pcm[index], graphs: graphs))
+          (index, try await self.transcribePrepared(pcm: pcm[index].samples, graphs: graphs))
         }
       }
       var next = initial
@@ -103,7 +103,7 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
         if next < pcm.count {
           let index = next
           group.addTask {
-            (index, try await self.transcribePrepared(pcm: pcm[index], graphs: graphs))
+            (index, try await self.transcribePrepared(pcm: pcm[index].samples, graphs: graphs))
           }
           next += 1
         }
@@ -112,8 +112,8 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
     }
   }
 
-  func transcribe(pcm: [Float]) async throws -> STTTranscript {
-    try await transcribeBatch(pcm: [pcm])[0]
+  func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+    try await transcribeBatch(pcm: [pcm16k])[0]
   }
 
   private func transcribePrepared(pcm: [Float], graphs: CoreMLHybridGraphs) async throws
@@ -124,7 +124,7 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
       throw STTError.inputTooLong
     }
     let start = ProcessInfo.processInfo.systemUptime
-    let mel = try features.extract(pcm)
+    let mel = try features.extract(STTMono16kPCM(trustedSamples: pcm))
     timing("frontend", ProcessInfo.processInfo.systemUptime - start)
     let valid = (pcm.count / 160 + 7) / 8
     guard !mel.isEmpty else {

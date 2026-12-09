@@ -58,17 +58,17 @@ private func footprint() -> UInt64 {
     var chunker = try STTChunker(maximumSeconds: min(60, bundle.maximumAudioSeconds))
     var chunks: [STTAudioChunk] = []
     while let pcm = try reader.read() {
-      chunker.append(pcm)
+      chunker.append(try STTMono16kPCM(samples: pcm))
       while let chunk = chunker.next() { chunks.append(chunk) }
     }
     while let chunk = chunker.next(final: true) { chunks.append(chunk) }
     if let path = option("--chunks") {
       let text =
-        chunks.map { "\($0.startSample) \($0.samples.count)" }.joined(separator: "\n") + "\n"
+        chunks.map { "\($0.startSample) \($0.pcm.samples.count)" }.joined(separator: "\n") + "\n"
       try text.write(toFile: path, atomically: true, encoding: .utf8)
     }
     if let path = option("--features-output"), let chunk = chunks.first {
-      let features = try TurboCTCFeatures().extract(chunk.samples)
+      let features = try TurboCTCFeatures().extract(chunk.pcm)
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
     let peak = Mutex<UInt64>(footprint())
@@ -115,7 +115,7 @@ private func footprint() -> UInt64 {
     print("Prepared in \(preparation)s")
     var expected: [[Int]] = []
     for chunk in chunks {
-      expected.append(try await runtime.transcribe(pcm: chunk.samples).tokenIDs)
+      expected.append(try await runtime.transcribe(pcm: chunk.pcm).tokenIDs)
     }
     if let ready = option("--ready-file") {
       try Data().write(to: URL(filePath: ready), options: .atomic)
@@ -130,14 +130,14 @@ private func footprint() -> UInt64 {
       var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: 32) {
         results += try await runtime.transcribeBatch(
-          pcm: chunks[first..<min(chunks.count, first + 32)].map(\.samples))
+          pcm: chunks[first..<min(chunks.count, first + 32)].map(\.pcm))
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       guard results.map(\.tokenIDs) == expected else {
         throw STTError.invalidBundle("unstable TurboCTC token sequence")
       }
       let text = results.map(\.text).joined(separator: " ")
-      let duration = Double(chunks.reduce(0) { $0 + $1.samples.count }) / 16000
+      let duration = Double(chunks.reduce(0) { $0 + $1.pcm.samples.count }) / 16000
       runs.append([
         "run": index + 1, "inference_seconds": seconds, "audio_seconds": duration,
         "rtfx": duration / seconds, "text": text, "token_ids": results.map(\.tokenIDs),
@@ -163,7 +163,7 @@ private func footprint() -> UInt64 {
       "diagnostics": diagnostics != nil, "frame_buckets": bundle.frameBuckets,
       "stage_boundaries": bundle.stageBoundaries,
       "chunks": chunks.map {
-        ["start_sample": $0.startSample, "sample_count": Int64($0.samples.count)]
+        ["start_sample": $0.startSample, "sample_count": Int64($0.pcm.samples.count)]
       }, "runs": runs,
     ]
     try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])

@@ -62,7 +62,7 @@ private actor ReliabilityTestAligner: STTForcedAligning {
   }
   func prepare() {}
   func unload() {}
-  func wordTimings(pcm: [Float], transcript: String, language: String) throws -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) throws -> [STTWordTiming] {
     if primary {
       throw try STTUncertainWordAlignment(
         narrow: reliabilityWords(0.5), wide: reliabilityWords(1.5))!

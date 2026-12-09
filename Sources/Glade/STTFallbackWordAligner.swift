@@ -49,16 +49,17 @@ public actor STTFallbackWordAligner: STTForcedAligning {
     try await primary.unload()
   }
 
-  public func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
     -> [STTWordTiming]
   {
-    try await boundedWordTimings(pcm: pcm, transcript: transcript, native: nil, language: language)
+    try await boundedWordTimings(pcm: pcm16k, transcript: transcript, native: nil, language: language)
   }
 
   public func boundedWordTimings(
-    pcm: [Float], transcript: String, native: [STTWordTiming]?,
+    pcm pcm16k: STTMono16kPCM, transcript: String, native: [STTWordTiming]?,
     language: String
   ) async throws -> [STTWordTiming] {
+    let pcm = pcm16k.samples
     try Task.checkCancellation()
     let maximum = await maximumAudioSeconds
     if Double(pcm.count) / 16000 > maximum {
@@ -76,7 +77,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       for window in windows {
         let offset = Double(window.samples.lowerBound) / 16000
         let words = try await boundedWordTimings(
-          pcm: Array(pcm[window.samples]), transcript: window.text,
+          pcm: pcm16k.slice(window.samples), transcript: window.text,
           native: window.words, language: language)
         result += words.map {
           .init(
@@ -91,7 +92,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       try await prepare()
       if let preparationError { throw preparationError }
       let words = try await primary.boundedWordTimings(
-        pcm: pcm, transcript: transcript, native: native, language: language)
+        pcm: pcm16k, transcript: transcript, native: native, language: language)
       try Task.checkCancellation()
       guard !words.isEmpty || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {
@@ -121,7 +122,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
         fallback = loaded
         try await loaded.prepare()
         let words = try await loaded.boundedWordTimings(
-          pcm: pcm, transcript: transcript, native: native, language: language)
+          pcm: pcm16k, transcript: transcript, native: native, language: language)
         try Task.checkCancellation()
         guard !words.isEmpty else {
           throw STTError.invalidBundle("fallback aligner returned no words")
@@ -156,7 +157,8 @@ public actor STTFallbackWordAligner: STTForcedAligning {
       try await prepare()
       if let preparationError { throw preparationError }
       let words = try await primary.boundedWordTimings(
-        pcm: pcm, transcript: transcript, native: native, language: language)
+        pcm: STTMono16kPCM(trustedSamples: pcm), transcript: transcript, native: native,
+        language: language)
       try Task.checkCancellation()
       guard !words.isEmpty || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       else {

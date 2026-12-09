@@ -65,14 +65,14 @@ private actor OverlapAligner: STTForcedAligning {
     await gate.event(backup ? "backup unload" : "primary unload")
     if failCleanup { throw Failure.mismatch }
   }
-  func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
     -> [STTWordTiming]
   {
     if !backup && transcript == "Last!" && blockPreparation { try await gate.waitForBackup() }
     await gate.event("\(backup ? "backup" : "primary") align \(transcript)")
     if !backup && transcript == "Fail." { throw Failure.mismatch }
     #expect(pcm.count == 16000)
-    #expect(pcm.first == (transcript == "First!" ? 0 : transcript == "Fail." ? 0.25 : 0.5))
+    #expect(pcm.samples.first == (transcript == "First!" ? 0 : transcript == "Fail." ? 0.25 : 0.5))
     return [
       .init(text: transcript, startSeconds: backup ? 0.3 : 0.1, endSeconds: backup ? 0.4 : 0.2)
     ]

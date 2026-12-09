@@ -60,9 +60,10 @@
       diagnostic = output
     }
 
-    public func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+    public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String) async throws
       -> [STTWordTiming]
     {
+      let pcm = pcm16k.samples
       if ["ja", "ko"].contains(language) {
         // Qwen accepts arbitrary supplied alignment units. Use Apple's
         // public word segmentation; do not claim it duplicates nagisa/soynlp.
@@ -76,7 +77,7 @@
         }
         guard !ranges.isEmpty else { return [] }
         let units = ranges.map { String(transcript[$0]) }
-        let aligned = try await align(pcm: pcm, words: units, language: language).words
+        let aligned = try await align(pcm: pcm16k, words: units, language: language).words
         return ranges.indices.map { index in
           let end = index + 1 < ranges.count ? ranges[index + 1].lowerBound : transcript.endIndex
           let first = index == 0 ? transcript.startIndex : ranges[index].lowerBound
@@ -87,7 +88,7 @@
       }
       let display = QwenAlignmentText.displayWords(transcript)
       guard !display.isEmpty else { return [] }
-      let aligned = try await align(pcm: pcm, transcript: transcript, language: language).words
+      let aligned = try await align(pcm: pcm16k, transcript: transcript, language: language).words
       guard aligned.count == display.count else {
         throw STTError.invalidBundle("Qwen display-word count mismatch")
       }
@@ -145,7 +146,7 @@
       }
     }
 
-    public func align(pcm: [Float], transcript: String, language: String = "en") async throws
+    public func align(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
       -> QwenAlignmentResult
     {
       guard !["ja", "ko"].contains(language) else {
@@ -153,14 +154,15 @@
           "Japanese/Korean alignment requires explicitly segmented words")
       }
       return try await align(
-        pcm: pcm, words: QwenAlignmentText.words(transcript), language: language)
+        pcm: pcm16k, words: QwenAlignmentText.words(transcript), language: language)
     }
 
     /// Explicit words support language-specific segmentation chosen by the caller.
     /// Words are concatenated with Qwen's two timestamp markers, without spaces.
-    public func align(pcm: [Float], words: [String], language: String = "en") async throws
+    public func align(pcm pcm16k: STTMono16kPCM, words: [String], language: String = "en") async throws
       -> QwenAlignmentResult
     {
+      let pcm = pcm16k.samples
       guard !busy else { throw STTError.busy }
       guard !language.isEmpty, !pcm.isEmpty,
         Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds,

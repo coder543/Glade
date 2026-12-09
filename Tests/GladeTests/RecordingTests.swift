@@ -9,7 +9,7 @@ import Testing
   // Silence outside the five-second search must not steal a minute of context.
   for i in (230 * 16_000)..<(234 * 16_000) { samples[i] = 0 }
   var chunker = try STTChunker(maximumSeconds: 240, boundarySearchSeconds: 5)
-  chunker.append(samples)
+  chunker.append(try STTMono16kPCM(samples: samples))
   chunker.appendSpeech(
     stride(from: 0, to: samples.count, by: 512).map { start in
       SpeechProbability(
@@ -18,21 +18,21 @@ import Testing
     })
   let firstValue = chunker.next()
   let first = try #require(firstValue)
-  #expect((236 * 16_000..<238 * 16_000).contains(first.samples.count))
+  #expect((236 * 16_000..<238 * 16_000).contains(first.pcm.count))
   let tailValue = chunker.next(final: true)
   let tail = try #require(tailValue)
-  #expect(tail.startSample == first.samples.count)
-  #expect(first.samples + tail.samples == samples)
+  #expect(tail.startSample == first.pcm.count)
+  #expect(first.pcm.samples + tail.pcm.samples == samples)
   #expect(chunker.bufferedSamples == 0)
 }
 
 @Test func zeroBoundarySearchCannotShortenChunkForMissingLookahead() throws {
   var chunker = try STTChunker(maximumSeconds: 1, boundarySearchSeconds: 0)
-  chunker.append([Float](repeating: 0, count: 16_001))
+  chunker.append(try STTMono16kPCM(samples: [Float](repeating: 0, count: 16_001)))
   let first = chunker.next()
   let tail = chunker.next(final: true)
-  #expect(first?.samples.count == 16_000)
-  #expect(tail?.samples.count == 1)
+  #expect(first?.pcm.count == 16_000)
+  #expect(tail?.pcm.count == 1)
 }
 
 @Test func speechProbabilityBeatsNoiseEnergyWithoutDiscardingAudio() throws {
@@ -40,7 +40,7 @@ import Testing
   var samples = [Float](repeating: 0.2, count: 65 * 16_000)
   for i in (49 * 16_000)..<(52 * 16_000) { samples[i] = 0.001 }
   var chunker = try STTChunker()
-  chunker.append(samples)
+  chunker.append(try STTMono16kPCM(samples: samples))
   chunker.appendSpeech(
     stride(from: 0, to: samples.count, by: 512).map { start in
       SpeechProbability(
@@ -49,10 +49,10 @@ import Testing
     })
   let firstValue = chunker.next()
   let first = try #require(firstValue)
-  #expect((54 * 16_000..<56 * 16_000).contains(first.samples.count))
+  #expect((54 * 16_000..<56 * 16_000).contains(first.pcm.count))
   let tailValue = chunker.next(final: true)
   let tail = try #require(tailValue)
-  #expect(first.samples + tail.samples == samples)
+  #expect(first.pcm.samples + tail.pcm.samples == samples)
 }
 
 @Test func resamplingIsIndependentOfReadWindowAndDrainsEOF() throws {
@@ -119,7 +119,7 @@ private actor FailingRuntime: STTTranscribing {
   init(cancel: Bool) { self.cancel = cancel }
   func prepare() {}
   func unload() { unloads += 1 }
-  func transcribe(pcm: [Float]) throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     if cancel { throw CancellationError() }
     throw STTError.nonfiniteOutput
   }
@@ -129,7 +129,7 @@ private actor FakeVAD: VoiceActivityDetecting {
   func prepare() {}
   func reset() {}
   func unload() { unloads += 1 }
-  func analyze(_ samples: [Float], final: Bool) -> [SpeechProbability] { [] }
+  func analyze(_ samples: STTMono16kPCM, final: Bool) -> [SpeechProbability] { [] }
 }
 
 @Test func capacityRetryPreservesSamplesOffsetsAndOriginalVAD() async throws {
@@ -218,13 +218,13 @@ private actor CapacityRuntime: STTTranscribing {
   }
   func prepare() {}
   func unload() {}
-  func transcribe(pcm: [Float]) throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) throws -> STTTranscript {
     attempts += 1
     if let failure { throw failure }
     guard pcm.count <= limit else {
       throw STTError.editorCapacityExceeded(required: 2048, capacity: 1024)
     }
-    accepted.append(pcm)
+    accepted.append(pcm.samples)
     return STTTranscript(text: "ok", audioSeconds: Double(pcm.count) / 16000)
   }
 }

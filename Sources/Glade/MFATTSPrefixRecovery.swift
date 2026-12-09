@@ -37,9 +37,9 @@ public actor MFATTSPrefixRecovery {
       mono.withUnsafeBufferPointer { source in
         buffer.floatChannelData![0].update(from: source.baseAddress!.advanced(by: first), count: count)
       }
-      pcm.append(contentsOf: try converter.convert(buffer))
+      pcm.append(contentsOf: try converter.convert(buffer).samples)
     }
-    pcm.append(contentsOf: try converter.finish())
+    pcm.append(contentsOf: try converter.finish().samples)
     let source = transcript as NSString
     var cursor = 0
     var frame = 0
@@ -51,7 +51,8 @@ public actor MFATTSPrefixRecovery {
       let prefix: MFAAlignedPrefix
       do {
         prefix = try await aligner.alignedPrefix(
-          pcm: Array(pcm[frame..<min(pcm.count, frame + window)]), transcript: text)
+          pcm: STTMono16kPCM(trustedSamples: Array(pcm[frame..<min(pcm.count, frame + window)])),
+          transcript: text)
       } catch is CancellationError { throw CancellationError() } catch {
         // A short trailing fragment may not complete a phone or word.
         // Previously verified words still establish a safe earlier cut.
@@ -87,7 +88,7 @@ public actor MFATTSPrefixRecovery {
       min(audio.frameCount, Int((cut.seconds * Double(audio.sampleRate)).rounded()))
       * audio.channels
     return TTSPreservedPrefix(
-      audio: TTSAudio(
+      audio: try TTSAudio(
         pcm: Array(audio.pcm.prefix(count)), sampleRate: audio.sampleRate, channels: audio.channels),
       sourceEndUTF16: cut.sourceEnd, alignmentSeconds: ProcessInfo.processInfo.systemUptime - start)
   }

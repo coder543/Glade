@@ -29,7 +29,7 @@ enum TTSBoundedRenderer {
         channels = audio.channels
         pcm += audio.pcm
       }
-      return TTSAudio(pcm: pcm, sampleRate: rate!, channels: channels!)
+      return try TTSAudio(pcm: pcm, sampleRate: rate!, channels: channels!)
     }
   }
   private static func bisect(_ request: TTSRequest) throws -> [TTSRequest]? {

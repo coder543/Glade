@@ -201,7 +201,7 @@ private actor ReplaySynthesizer: TTSSynthesizing, TTSIncrementalUnitBackend {
     let reader = try STTAudioFileReader(url: file, sampleRate: 24000)
     var pcm: [Float] = []
     while let part = try reader.read(seconds: 5) { pcm += part }
-    return TTSAudio(pcm: pcm, sampleRate: 24000)
+    return try TTSAudio(pcm: pcm, sampleRate: 24000)
   }
   func streamUnit(
     _ request: TTSRequest, receive: @escaping @Sendable (TTSAudio) async throws -> Void
@@ -209,7 +209,7 @@ private actor ReplaySynthesizer: TTSSynthesizing, TTSIncrementalUnitBackend {
     let reader = try STTAudioFileReader(url: file, sampleRate: 24000)
     while let part = try reader.read(seconds: 1.28) {
       try Task.checkCancellation()
-      try await receive(TTSAudio(pcm: part, sampleRate: 24000))
+      try await receive(try TTSAudio(pcm: part, sampleRate: 24000))
     }
   }
 }

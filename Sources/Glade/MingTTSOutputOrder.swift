@@ -48,7 +48,7 @@ final class MingTTSOutputOrder {
         try FileManager.default.removeItem(at: saved.file)
         return TTSOutputChunk(
           order: saved.order, input: saved.input,
-          audio: TTSAudio(pcm: pcm, sampleRate: saved.rate, channels: saved.channels))
+          audio: try TTSAudio(pcm: pcm, sampleRate: saved.rate, channels: saved.channels))
       }
       if !finished[nextRequest] { break }
       nextRequest += 1

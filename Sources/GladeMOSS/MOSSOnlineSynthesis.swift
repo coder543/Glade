@@ -107,7 +107,7 @@ extension MOSSSynthesizer {
       if firstAudio == nil { firstAudio = ProcessInfo.processInfo.systemUptime - begin }
       try await audio(
         TTSStreamPacket(
-          requestIndex: state.unit.order[0], audio: TTSAudio(pcm: pcm, sampleRate: 24000)))
+          requestIndex: state.unit.order[0], audio: try TTSAudio(pcm: pcm, sampleRate: 24000)))
       state.audio.commit(pcm.count)
     }
 
@@ -155,7 +155,7 @@ extension MOSSSynthesizer {
               let prefix: TTSPreservedPrefix?
               do {
                 prefix = try await englishRecovery.recover(
-                  audio: TTSAudio(pcm: state.audio.pcm, sampleRate: 24000),
+                  audio: try TTSAudio(pcm: state.audio.pcm, sampleRate: 24000),
                   transcript: state.unit.text,
                   minimumAudioSeconds: Double(state.audio.deliveredSamples) / 24000,
                   allowsWordBoundary: true)

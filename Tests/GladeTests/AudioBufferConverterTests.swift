@@ -16,7 +16,7 @@ import Testing
     expected.withUnsafeBufferPointer {
       buffer.floatChannelData![0].update(from: $0.baseAddress!, count: count)
     }
-    #expect(try converter.convert(buffer) == expected)
+    #expect(try converter.convert(buffer).samples == expected)
     first += count
   }
   #expect(try converter.finish().isEmpty)
@@ -38,9 +38,9 @@ func streamingAudioConversionPreservesTheWholeSignalAcrossInputSizes(rate: Doubl
         buffer.floatChannelData![0][i] = sin(Float(first + i) * 0.02) * 0.2
         buffer.floatChannelData![1][i] = cos(Float(first + i) * 0.04) * 0.3
       }
-      result += try converter.convert(buffer)
+      result.append(contentsOf: try converter.convert(buffer).samples)
     }
-    result += try converter.finish()
+    result.append(contentsOf: try converter.finish().samples)
     #expect(try converter.finish().isEmpty)
     return result
   }

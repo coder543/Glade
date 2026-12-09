@@ -181,7 +181,7 @@ public enum ASRRuntime {
           try await runtime.prepare()
           await collector.markPrepared()
           let reader = try STTAudioFileReader(url: file)
-          while let pcm = try reader.read(seconds: 1.12) {
+          while let pcm = try reader.readMono16k(seconds: 1.12) {
             try Task.checkCancellation()
             let update = try await runtime.process(pcm: pcm, policy: .catchUp)
             await progress(

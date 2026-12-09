@@ -28,10 +28,15 @@ public struct STTTranscript: Sendable {
   }
 }
 
-/// Mono 16 kHz Float PCM. Construction rejects non-finite samples;
-/// the sample-rate contract itself remains by convention (the type
-/// cannot encode a rate), so prefer this over bare `[Float]` at API
-/// boundaries and keep raw arrays for validated hot paths.
+/// The one PCM format every Glade STT model consumes: mono 16 kHz
+/// Float. Every shipped frontend is built for exactly this format
+/// (160-sample hops, 16 kHz filterbanks, pinned 16 kHz VAD), so the
+/// type carries the contract at every STT/VAD/aligner/diarizer
+/// boundary. Construction rejects non-finite samples; the sample
+/// rate itself cannot be encoded in the type and remains the
+/// caller's obligation, as with any 16 kHz frontend. Empty samples
+/// are allowed (streaming chunks may be empty). Internal hot paths
+/// that already hold validated samples use the trusted initializer.
 public struct STTMono16kPCM: Sendable {
   public let samples: [Float]
   public init(samples: [Float]) throws {
@@ -40,18 +45,20 @@ public struct STTMono16kPCM: Sendable {
     }
     self.samples = samples
   }
+  init(trustedSamples: [Float]) { self.samples = trustedSamples }
   public var count: Int { samples.count }
+  public var isEmpty: Bool { samples.isEmpty }
   public var durationSeconds: Double { Double(samples.count) / 16_000 }
-}
-
-extension STTTranscribing {
-  public func transcribe(pcm16k: STTMono16kPCM) async throws -> STTTranscript {
-    try await transcribe(pcm: pcm16k.samples)
+  public func slice(_ range: Range<Int>) -> STTMono16kPCM {
+    STTMono16kPCM(trustedSamples: Array(samples[range]))
+  }
+  public func appending(_ other: STTMono16kPCM) -> STTMono16kPCM {
+    STTMono16kPCM(trustedSamples: samples + other.samples)
   }
 }
 
-/// One offline speech recognizer runtime. `transcribe(pcm:)` takes mono
-/// 16 kHz Float PCM bounded by `maximumAudioSeconds`; shipped bundles
+/// One offline speech recognizer runtime. `transcribe(pcm:)` takes
+/// mono 16 kHz PCM bounded by `maximumAudioSeconds`; shipped bundles
 /// reject a second concurrent call with `STTError.busy`. `prepare()` is
 /// idempotent and must precede or accompany first use per family (most
 /// families also prepare lazily). `unload()` releases loaded graphs;
@@ -61,7 +68,7 @@ public protocol STTTranscribing: Sendable {
   var maximumChunkSeconds: Double { get async }
   func prepare() async throws
   func unload() async throws
-  func transcribe(pcm: [Float]) async throws -> STTTranscript
+  func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript
 }
 
 /// Asset-level progress, including every requested function within that asset.

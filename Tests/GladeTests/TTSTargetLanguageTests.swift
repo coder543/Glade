@@ -9,10 +9,10 @@ private actor AutomaticLanguageTTS: TTSSynthesizing, TTSLanguageResolving {
   func resolvedLanguage(for request: TTSRequest) -> String { request.language ?? "Chinese" }
   func prepare() {}
   func unload() {}
-  func synthesize(_ request: TTSRequest) -> TTSAudio {
+  func synthesize(_ request: TTSRequest) throws -> TTSAudio {
     targets.append(request.language)
     alignmentLanguages.append(request.alignmentLanguage)
-    return TTSAudio(pcm: [0.1, 0.2, 0.1], sampleRate: 44100)
+    return try TTSAudio(pcm: [0.1, 0.2, 0.1], sampleRate: 44100)
   }
 }
 

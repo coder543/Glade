@@ -31,20 +31,20 @@ private actor AdaptiveBatchBackend: TTSBatchSessionBackend {
     loaded = false
     clock.advance(0.5)
   }
-  func synthesize(_ request: TTSRequest) -> TTSAudio { TTSAudio(pcm: [0, 0, 0, 0], sampleRate: 1) }
+  func synthesize(_ request: TTSRequest) throws -> TTSAudio { try TTSAudio(pcm: [0, 0, 0, 0], sampleRate: 1) }
   func planRequests(_ requests: [TTSRequest]) -> [TTSWorkUnit] {
     clock.advance(planningSeconds)
     return requests.enumerated().map { TTSWorkUnit(order: [$0.offset], request: $0.element) }
   }
   func batchCount(for units: ArraySlice<TTSWorkUnit>) -> Int { min(2, units.count) }
-  func renderBatch(_ units: [TTSWorkUnit]) -> [TTSOutputChunk] {
+  func renderBatch(_ units: [TTSWorkUnit]) throws -> [TTSOutputChunk] {
     if !loaded {
       clock.advance(3)
       loaded = true
     }
     clock.advance(2)
-    return units.reversed().map {
-      TTSOutputChunk(order: $0.order, input: $0.request.input, audio: synthesize($0.request))
+    return try units.reversed().map {
+      TTSOutputChunk(order: $0.order, input: $0.request.input, audio: try synthesize($0.request))
     }
   }
 }

@@ -190,7 +190,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
       for chunk in try await renderBatch(batch) { pcm += chunk.audio.pcm }
       start += count
     }
-    return TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2)
+    return try TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2)
   }
   private struct Generated {
     let codes: [Int32]
@@ -295,7 +295,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
         result.append(
           TTSOutputChunk(
             order: unit.order, input: unit.request.input,
-            audio: TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2)))
+            audio: try TTSAudio(pcm: pcm, sampleRate: 48000, channels: 2)))
       }
       try await releaseCodecWeights()
       return result
@@ -408,7 +408,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
           let send = frame.ended[0] ? retained.count : max(0, retained.count - keep)
           if send > 0 {
             try await receive(
-              TTSAudio(pcm: Array(retained.prefix(send)), sampleRate: 48000, channels: 2))
+              try TTSAudio(pcm: Array(retained.prefix(send)), sampleRate: 48000, channels: 2))
             retained.removeFirst(send)
           }
           if frame.ended[0] {

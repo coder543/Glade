@@ -34,8 +34,8 @@
         pcm.append(contentsOf: audio.pcm)
         chunks += 1
       }
-      func audio() -> TTSAudio {
-        TTSAudio(pcm: pcm, sampleRate: rate ?? 24000, channels: channels ?? 1)
+      func audio() throws -> TTSAudio {
+        try TTSAudio(pcm: pcm, sampleRate: rate ?? 24000, channels: channels ?? 1)
       }
       func chunkCount() -> Int { chunks }
     }
@@ -508,14 +508,14 @@
                 }
                 let result = try await runtime.synthesize(
                   phonemes: text, voice: voice ?? "af_heart", seed: seed &+ UInt64(i))
-                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+                audio = try TTSAudio(pcm: result.pcm, sampleRate: 24000)
               case .paradee(let runtime):
                 let result = try await runtime.synthesize(phonemes: text, seed: seed &+ UInt64(i))
-                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+                audio = try TTSAudio(pcm: result.pcm, sampleRate: 24000)
               case .pocket(let runtime):
                 let result = try await runtime.synthesize(
                   text: text, language: language, voice: voice, seed: seed)
-                audio = TTSAudio(pcm: result.pcm, sampleRate: 24000)
+                audio = try TTSAudio(pcm: result.pcm, sampleRate: 24000)
               case .moss, .mossLocal, .mossNano, .ming, .mingTiny:
                 throw TTSError.invalidRequest("This model requires the common synthesis session")
               }
@@ -530,7 +530,7 @@
             {
               audio in
               try await collector.append(audio)
-              let collected = await collector.audio()
+              let collected = try await collector.audio()
               try await buffer.updatePlaybackPosition(seconds: collected.audioSeconds)
             }
             elapsed = measured.wallSeconds
@@ -545,7 +545,7 @@
           DeviceBenchmark.signposter.endInterval("TTS recording", signpost)
           let end = ProcessInfo.processInfo.systemUptime
           phase.withLock { $0 = "Checking output" }
-          let audio = await collector.audio()
+          let audio = try await collector.audio()
           guard !audio.pcm.isEmpty, audio.pcm.allSatisfy(\.isFinite) else {
             throw TTSError.invalidRequest("Invalid synthesized output")
           }

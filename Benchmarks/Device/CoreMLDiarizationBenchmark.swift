@@ -122,7 +122,8 @@ actor CoreMLDiarizationBenchmark {
     failed = false
   }
 
-  func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
+  func process(pcm pcm16k: STTMono16kPCM) async throws -> [NemotronDiarizationUpdate] {
+    let pcm = pcm16k.samples
     guard !busy, !finished, !failed else {
       throw STTError.invalidBundle("diarizer requires reset")
     }

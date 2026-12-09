@@ -206,7 +206,7 @@ extension DeviceBenchmark {
           probabilities.append(contentsOf: update.probabilities)
         }
       }
-      while let pcm = try reader.read(seconds: 0.16) {
+      while let pcm = try reader.readMono16k(seconds: 0.16) {
         if let diarizer { try consume(try await diarizer.process(pcm: pcm)) }
         if let coreMLDiarizer { try consume(try await coreMLDiarizer.process(pcm: pcm)) }
         if let asr { recordQuality(try await asr.process(pcm: pcm)) }

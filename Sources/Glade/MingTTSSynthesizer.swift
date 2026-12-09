@@ -915,7 +915,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       try await render(requests, execution: .overlapped, delivery: .completionOrder) { chunk in
         pcm[chunk.order[0]] += chunk.audio.pcm
       }
-      return pcm.map { TTSAudio(pcm: $0, sampleRate: 44100) }
+      return try pcm.map { try TTSAudio(pcm: $0, sampleRate: 44100) }
     }
     private func modelInput(text: String, language: String?, task: MingTTSTask) throws
       -> MingTTSPrompt.Input
@@ -1006,7 +1006,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
             repeating: 0, count: Int((unit.prose.pauseBeforeSeconds * 44100).rounded()))
           let chunk = TTSOutputChunk(
             order: unit.order, input: .text(unit.prose.source),
-            audio: TTSAudio(pcm: pause + wave, sampleRate: 44100))
+            audio: try TTSAudio(pcm: pause + wave, sampleRate: 44100))
           if let ordered {
             if let ready = try ordered.receive(chunk) { try await deliver(ready) }
           } else {

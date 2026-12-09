@@ -113,18 +113,18 @@ private func denseUnit(_ text: String, request: Int = 0, part: Int = 0, pause: D
   let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: directory) }
-  func chunk(_ order: [Int], samples: [Float]) -> TTSOutputChunk {
+  func chunk(_ order: [Int], samples: [Float]) throws -> TTSOutputChunk {
     TTSOutputChunk(
       order: order, input: .text("Original source."),
-      audio: TTSAudio(pcm: samples, sampleRate: 44100))
+      audio: try TTSAudio(pcm: samples, sampleRate: 44100))
   }
   do {
     let queue = MingTTSOutputOrder(requestCount: 2, directory: directory)
-    #expect(try queue.receive(chunk([1, 0], samples: [2, 3])) == nil)
-    #expect(try queue.receive(chunk([0, 0], samples: [1]))?.audio.pcm == [1])
+    #expect(try queue.receive(try chunk([1, 0], samples: [2, 3])) == nil)
+    #expect(try queue.receive(try chunk([0, 0], samples: [1]))?.audio.pcm == [1])
     queue.update(finished: [false, true])
     #expect(try queue.next() == nil)
-    #expect(try queue.receive(chunk([0, 1], samples: [4]))?.audio.pcm == [4])
+    #expect(try queue.receive(try chunk([0, 1], samples: [4]))?.audio.pcm == [4])
     queue.update(finished: [true, true])
     let saved = try #require(try queue.next())
     #expect(saved.order == [1, 0])

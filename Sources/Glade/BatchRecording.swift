@@ -7,7 +7,7 @@ public protocol STTBatchTranscribing: STTTranscribing {
   var recordingBatchSize: Int { get async }
   var supportsRecordingVAD: Bool { get async }
   var recordingPauseDetectorDirectory: URL? { get async }
-  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript]
+  func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
 
@@ -20,10 +20,10 @@ extension STTBatchTranscribing {
   }
 }
 
-/// Stateful chunk planner fed mono 16 kHz Float PCM. Call `append`
-/// with `final: true` (an empty array is fine) to flush the tail.
+/// Stateful chunk planner fed mono 16 kHz PCM. Call `append`
+/// with `final: true` (an empty chunk is fine) to flush the tail.
 public protocol STTModelChunking: Sendable {
-  func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk]
+  func append(_ samples: STTMono16kPCM, final: Bool) async throws -> [STTAudioChunk]
 }
 
 enum STTBatchRecording {
@@ -34,14 +34,14 @@ enum STTBatchRecording {
   ) async throws -> [STTTranscriptSegment] {
     try Task.checkCancellation()
     do {
-      let results = try await runtime.transcribeBatch(pcm: chunks.map(\.samples))
+      let results = try await runtime.transcribeBatch(pcm: chunks.map(\.pcm))
       guard results.count == chunks.count else {
         throw STTError.invalidBundle("incomplete batch output")
       }
       return zip(chunks, results).map { chunk, transcript in
         STTTranscriptSegment(
           text: transcript.text, startSample: chunk.startSample,
-          sampleCount: chunk.samples.count, draft: transcript.draft,
+          sampleCount: chunk.pcm.count, draft: transcript.draft,
           tokenIDs: transcript.tokenIDs, wordTimings: transcript.wordTimings,
           tokenTimings: transcript.tokenTimings)
       }
@@ -58,7 +58,7 @@ enum STTBatchRecording {
       }
       let chunk = chunks.first!
       // Bound retries for degenerate audio that keeps generating without EOS.
-      guard chunk.samples.count >= 32_000,
+      guard chunk.pcm.count >= 32_000,
         let parts = try STTChunkInference.bisect(chunk)
       else { throw STTError.decoderCacheExhausted(capacity: capacity) }
       logger.notice(
@@ -128,7 +128,7 @@ enum STTBatchRecording {
       }
       // The runtime finishes these chunks together. Report one throughput
       // sample for the batch instead of a burst of apparent individual advances.
-      let end = last.startSample + Int64(last.samples.count)
+      let end = last.startSample + Int64(last.pcm.count)
       let fraction =
         plannedSamples.map { Double(completedSamples) / Double($0) }
         ?? (Double(end) / 16_000 / duration)
@@ -148,11 +148,11 @@ enum STTBatchRecording {
           chunker = try STTChunker(
             maximumSeconds: maximum, startSample: start, fixedLength: fixedLength)
         }
-        chunker.append(samples)
+        chunker.append(try STTMono16kPCM(samples: samples))
         while let chunk = chunker.next(final: endsRange) { try await enqueue(chunk) }
       }
     } else {
-      while let samples = try reader.read() {
+      while let samples = try reader.readMono16k() {
         try Task.checkCancellation()
         if let modelChunker {
           for chunk in try await modelChunker.append(samples, final: false) {
@@ -164,9 +164,13 @@ enum STTBatchRecording {
           while let chunk = chunker.next() { try await enqueue(chunk) }
         }
       }
-      if let vad { chunker.appendSpeech(try await vad.analyze([], final: true)) }
+      if let vad {
+        chunker.appendSpeech(try await vad.analyze(STTMono16kPCM(trustedSamples: []), final: true))
+      }
       if let modelChunker {
-        for chunk in try await modelChunker.append([], final: true) { try await enqueue(chunk) }
+        for chunk in try await modelChunker.append(STTMono16kPCM(trustedSamples: []), final: true) {
+          try await enqueue(chunk)
+        }
       }
       while let chunk = chunker.next(final: true) { try await enqueue(chunk) }
     }

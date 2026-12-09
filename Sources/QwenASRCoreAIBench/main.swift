@@ -185,7 +185,9 @@ private struct MemoryCheckpoint: Codable, Sendable {
       var results: [STTTranscript] = []
       for first in stride(from: 0, to: chunks.count, by: batch) {
         results += try await runtime.transcribeBatch(
-          pcm: Array(chunks[first..<min(chunks.count, first + batch)]))
+          pcm: try Array(chunks[first..<min(chunks.count, first + batch)]).map {
+            try STTMono16kPCM(samples: $0)
+          })
       }
       let seconds = ProcessInfo.processInfo.systemUptime - begin
       checkpoint?("run_\(run)_returned")

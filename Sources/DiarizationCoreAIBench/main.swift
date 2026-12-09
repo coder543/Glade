@@ -148,7 +148,7 @@ import Synchronization
         for first in stride(from: 0, to: pcm.count, by: chunk) {
           let step = ProcessInfo.processInfo.systemUptime
           let updates = try await runtime.process(
-            pcm: Array(pcm[first..<min(pcm.count, first + chunk)]))
+            pcm: try STTMono16kPCM(samples: Array(pcm[first..<min(pcm.count, first + chunk)])))
           for update in updates {
             guard update.startFrame == values.count / 8 else {
               throw STTError.invalidBundle("noncontiguous diarization")

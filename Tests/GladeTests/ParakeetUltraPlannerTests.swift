@@ -13,12 +13,12 @@ import Testing
     chunks += planner.accept(block, probabilities: [Float](repeating: 1, count: frames))
   }
   chunks += planner.finish()
-  #expect(chunks.map(\.samples).flatMap { $0 } == samples)
-  #expect(chunks.allSatisfy { $0.samples.count <= 30 * 16000 })
+  #expect(chunks.map(\.pcm.samples).flatMap { $0 } == samples)
+  #expect(chunks.allSatisfy { $0.pcm.samples.count <= 30 * 16000 })
   var cursor: Int64 = 0
   for chunk in chunks {
     #expect(chunk.startSample == cursor)
-    cursor += Int64(chunk.samples.count)
+    cursor += Int64(chunk.pcm.samples.count)
   }
   #expect(cursor == Int64(samples.count))
 }
@@ -32,7 +32,7 @@ import Testing
   for i in 300..<325 { probabilities[i] = 0 }  // 24–26 seconds.
   for i in 50..<75 { probabilities[i] = 0 }  // An earlier usable pause.
   let chunks = planner.accept(block, probabilities: probabilities) + planner.finish()
-  #expect(chunks.map(\.samples.count) == [25 * 16000, 15 * 16000])
+  #expect(chunks.map(\.pcm.samples.count) == [25 * 16000, 15 * 16000])
   #expect(chunks.map(\.startSample) == [0, 25 * 16000])
 }
 
@@ -43,7 +43,7 @@ import Testing
   let short = planner.finishShortRecording()
   let chunks = try #require(short)
   #expect(chunks.count == 1)
-  #expect(chunks[0].samples == samples)
+  #expect(chunks[0].pcm.samples == samples)
   let remainingBlock = planner.nextBlock(final: true)
   #expect(remainingBlock == nil)
   let remainingChunks = planner.finish()

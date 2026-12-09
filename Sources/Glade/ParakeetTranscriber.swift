@@ -186,7 +186,8 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      let pcm = pcm16k.samples
       guard !busy else {
         throw STTError.busy
       }
@@ -222,7 +223,8 @@
       return try ParakeetUltraChunker(bundle: bundle, maximumSeconds: maximumSeconds)
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+    public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      let pcm = pcm16k.map(\.samples)
       let maximumBatch = decoderPlacement == .cpu ? 32 : 128
       guard !busy, (1...maximumBatch).contains(pcm.count) else {
         throw STTError.invalidBundle(
@@ -400,7 +402,7 @@
       // empty input into a synthetic utterance. Counts/timings remain unpadded.
       let audio = ParakeetAudioPadding.prepend(to: pcm, samples: bundle.leadingSilenceSamples)
       let begin = ProcessInfo.processInfo.systemUptime
-      let mel = try features.extract(audio)
+      let mel = try features.extract(STTMono16kPCM(trustedSamples: audio))
       timing?("frontend", ProcessInfo.processInfo.systemUptime - begin)
       try diagnostic?("features", mel)
       guard !mel.isEmpty else {

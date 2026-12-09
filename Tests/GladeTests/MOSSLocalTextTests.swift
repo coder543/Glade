@@ -47,8 +47,8 @@ final class MOSSLocalTextTests: XCTestCase {
     XCTAssertThrowsError(
       try processor().prompt(text: "Hello.", referenceCodes: Array(repeating: 1024, count: 12)))
   }
-  func testStereoDurationCountsFramesInsteadOfScalarSamples() {
-    let audio = TTSAudio(pcm: Array(repeating: 0, count: 48000 * 2), sampleRate: 48000, channels: 2)
+  func testStereoDurationCountsFramesInsteadOfScalarSamples() throws {
+    let audio = try TTSAudio(pcm: Array(repeating: 0, count: 48000 * 2), sampleRate: 48000, channels: 2)
     XCTAssertEqual(audio.frameCount, 48000)
     XCTAssertEqual(audio.audioSeconds, 1)
   }

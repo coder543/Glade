@@ -230,7 +230,8 @@ actor CoreMLNemotronStreamingBenchmark {
     failed = false
   }
 
-  func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
+  func process(pcm pcm16k: STTMono16kPCM) async throws -> NemotronStreamingUpdate {
+    let pcm = pcm16k.samples
     guard !busy, !ended, !failed else {
       throw STTError.invalidBundle("stream is busy, finished or failed; reset before reuse")
     }

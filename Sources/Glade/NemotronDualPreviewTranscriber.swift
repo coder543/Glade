@@ -95,14 +95,14 @@
     }
 
     public func process(
-      pcm: [Float], policy: NemotronPreviewPolicy = .live,
+      pcm pcm16k: STTMono16kPCM, policy: NemotronPreviewPolicy = .live,
       onUpdate: (@Sendable (NemotronDualPreviewUpdate) async -> Void)? = nil
     ) async throws -> NemotronDualPreviewUpdate {
       guard !busy else { throw STTError.busy }
       guard !failed, !ended else {
         throw STTError.invalidState("dual preview requires reset")
       }
-      guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
+      guard pcm16k.samples.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
       busy = true
       defer { busy = false }
       do {
@@ -110,10 +110,10 @@
         // Catch-up uses larger quality-sized slices and never invokes preview.
         let width = policy == .catchUp ? qualitySliceSamples : sliceSamples
         var result: NemotronDualPreviewUpdate?
-        let slices = pcm.isEmpty ? [0] : Array(stride(from: 0, to: pcm.count, by: width))
+        let slices = pcm16k.count == 0 ? [0] : Array(stride(from: 0, to: pcm16k.count, by: width))
         for start in slices {
           try Task.checkCancellation()
-          let part = Array(pcm[start..<min(start + width, pcm.count)])
+          let part = pcm16k.slice(start..<min(start + width, pcm16k.count))
           let authoritative = try await quality.process(pcm: part)
           let action = cadence.advance(qualityUpdates: authoritative.encoderUpdates, policy: policy)
           let display: NemotronStreamingUpdate

@@ -174,7 +174,7 @@ private actor BenchmarkRuntime: STTTranscribing {
   }
   func append(_ segment: STTTranscriptSegment) { segments.append(segment) }
   func appendPredictions(_ values: [STTTranscript]) { predictions.append(contentsOf: values) }
-  func transcribe(pcm: [Float]) async throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript {
     let result = try await base.transcribe(pcm: pcm)
     predictions.append(result)
     return result
@@ -217,10 +217,10 @@ private actor BatchBenchmarkRuntime: STTBatchTranscribing {
   }
   func prepare() async throws { try await recorder.prepare() }
   func unload() {}  // The recorder releases the underlying model after all runs.
-  func transcribe(pcm: [Float]) async throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript {
     try await recorder.transcribe(pcm: pcm)
   }
-  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+  func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript] {
     let results = try await base.transcribeBatch(pcm: pcm)
     await recorder.appendPredictions(results)
     return results
@@ -1192,17 +1192,17 @@ enum DeviceBenchmark {
       let reader = try STTAudioFileReader(url: root.appendingPathComponent(audioName))
       var chunker = try STTChunker(maximumSeconds: 60)
       var boundaries: [Boundary] = []
-      while let pcm = try reader.read() {
+      while let pcm = try reader.readMono16k() {
         try Task.checkCancellation()
         chunker.append(pcm)
         chunker.appendSpeech(try await vad.analyze(pcm, final: false))
         while let chunk = chunker.next() {
-          boundaries.append(.init(start: chunk.startSample, count: chunk.samples.count))
+          boundaries.append(.init(start: chunk.startSample, count: chunk.pcm.count))
         }
       }
-      chunker.appendSpeech(try await vad.analyze([], final: true))
+      chunker.appendSpeech(try await vad.analyze(try STTMono16kPCM(samples: []), final: true))
       while let chunk = chunker.next(final: true) {
-        boundaries.append(.init(start: chunk.startSample, count: chunk.samples.count))
+        boundaries.append(.init(start: chunk.startSample, count: chunk.pcm.count))
       }
       guard chunker.consumedSamples == file.length else {
         throw STTError.invalidBundle("VAD planning omitted audio")
@@ -1219,7 +1219,7 @@ enum DeviceBenchmark {
         begin = ProcessInfo.processInfo.systemUptime
         let short = try AVAudioFile(forReading: root.appendingPathComponent(warmup))
         let encoded = try await runtime.encodeChunk(
-          pcm: read(short, start: 0, count: Int(short.length)))
+          pcm: try STTMono16kPCM(samples: read(short, start: 0, count: Int(short.length))))
         warmRecord = try spool.append(encoded, startSample: 0, index: Int.max)
         warmupSeconds += ProcessInfo.processInfo.systemUptime - begin
         try await checkpoint("Two-pass: acoustic warmup complete")
@@ -1228,7 +1228,7 @@ enum DeviceBenchmark {
       for (index, boundary) in boundaries.enumerated() {
         try Task.checkCancellation()
         let encoded = try await runtime.encodeChunk(
-          pcm: read(file, start: boundary.start, count: boundary.count))
+          pcm: try STTMono16kPCM(samples: read(file, start: boundary.start, count: boundary.count)))
         records.append(try spool.append(encoded, startSample: boundary.start, index: index))
         try await checkpoint("Two-pass: encoded \(index + 1)/\(boundaries.count)")
       }
@@ -1664,7 +1664,7 @@ extension DeviceBenchmark {
         var diarizationTimes: [Double] = []
         while offset < pcm.count {
           let end = min(pcm.count, offset + 17920)
-          let part = Array(pcm[offset..<end])
+          let part = try STTMono16kPCM(samples: Array(pcm[offset..<end]))
           try await liveAligner.append(pcm: part)
           let start = ProcessInfo.processInfo.systemUptime
           let update = try await streaming.process(pcm: part)
@@ -1718,7 +1718,7 @@ extension DeviceBenchmark {
       var words: [STTWordTiming] = []
       for _ in 0..<runs {
         let start = ProcessInfo.processInfo.systemUptime
-        words = try await aligner.wordTimings(pcm: pcm, transcript: input.text)
+        words = try await aligner.wordTimings(pcm: try STTMono16kPCM(samples: pcm), transcript: input.text)
         times.append(ProcessInfo.processInfo.systemUptime - start)
       }
       rows.append([
@@ -1734,7 +1734,7 @@ extension DeviceBenchmark {
             let endSample = min(pcm.count, Int(cutoff * 16000))
             let start = ProcessInfo.processInfo.systemUptime
             let aligned = try await aligner.wordTimings(
-              pcm: Array(pcm[startSample..<endSample]),
+              pcm: try STTMono16kPCM(samples: Array(pcm[startSample..<endSample])),
               transcript: selected.map(\.text).joined(separator: " "))
             live.append([
               "id": input.id, "cutoff": cutoff,

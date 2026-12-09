@@ -95,10 +95,10 @@ enum TTSPhonemePlan {
         let results = try await synthesizeBatch(
           phonemes: phonemes, voice: try requestVoice(units[0].request),
           speed: units[0].request.speed, seeds: units.map { $0.request.seed })
-        return zip(units, results).map { unit, result in
+        return try zip(units, results).map { unit, result in
           TTSOutputChunk(
             order: unit.order, input: unit.request.input,
-            audio: TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate))
+            audio: try TTSAudio(pcm: result.pcm, sampleRate: result.sampleRate))
         }
       } catch {
         guard TTSBoundedRenderer.isCapacityError(error) else { throw error }
@@ -182,7 +182,7 @@ enum TTSPhonemePlan {
       _ = try await synthesize(
         text: text, language: request.language, voice: request.voice, seed: request.seed
       ) { pcm in
-        try await receive(TTSAudio(pcm: pcm, sampleRate: 24000))
+        try await receive(try TTSAudio(pcm: pcm, sampleRate: 24000))
       }
     }
   }

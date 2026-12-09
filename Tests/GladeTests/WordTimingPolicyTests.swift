@@ -12,7 +12,7 @@ private actor TimingRuntime: STTTranscribing {
   init(native: Bool) { self.native = native }
   func prepare() { loaded = true }
   func unload() { loaded = false }
-  func transcribe(pcm: [Float]) -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) -> STTTranscript {
     calls += 1
     return STTTranscript(
       text: "Hello!", audioSeconds: Double(pcm.count) / 16000,
@@ -41,12 +41,12 @@ private actor TimingAligner: STTForcedAligning {
     }
   }
   func unload() { unloads += 1 }
-  func wordTimings(pcm: [Float], transcript: String, language: String) async -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async -> [STTWordTiming] {
     #expect(await !runtime.loaded)
     #expect(transcript == "Hello!")
     #expect(language == "en")
     calls += 1
-    samples += pcm
+    samples.append(contentsOf: pcm.samples)
     return [.init(text: "Hello!", startSeconds: 0.03, endSeconds: 0.12)]
   }
 }
@@ -58,7 +58,7 @@ func unlistedLanguagesKeepNativeTimingsOrAttemptAlignment(policy: STTWordTimingP
   let runtime = TimingRuntime(native: native)
   let aligner = TimingAligner(runtime: runtime, qualified: false)
   let result = try await runtime.transcribe(
-    pcm: [0], wordTimings: policy,
+    pcm: STTMono16kPCM(samples: [0]), wordTimings: policy,
     alignment: STTForcedAlignment { aligner })
   let aligns = policy != .notRequested && !native
   #expect(await aligner.calls == (aligns ? 1 : 0))
@@ -81,8 +81,8 @@ private actor FileTimingAligner: STTForcedAligning {
   var unloads = 0
   func prepare() {}
   func unload() { unloads += 1 }
-  func wordTimings(pcm: [Float], transcript: String, language: String) -> [STTWordTiming] {
-    inputs.append(pcm)
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) -> [STTWordTiming] {
+    inputs.append(pcm.samples)
     return transcript.split(separator: " ").map {
       .init(text: String($0), startSeconds: 0.1, endSeconds: 0.2)
     }
@@ -196,10 +196,10 @@ func requestedTimingsKeepRecognitionSchedulingAndUnloadBeforeAlignment(
 @Test func requestedTimingsFailClearlyWhenAnotherPassIsNeededButMissing() async throws {
   let runtime = TimingRuntime(native: false)
   await #expect(throws: STTError.self) {
-    try await runtime.transcribe(pcm: [0], wordTimings: .requested)
+    try await runtime.transcribe(pcm: STTMono16kPCM(samples: [0]), wordTimings: .requested)
   }
   let native = TimingRuntime(native: true)
-  let result = try await native.transcribe(pcm: [0], wordTimings: .requested)
+  let result = try await native.transcribe(pcm: STTMono16kPCM(samples: [0]), wordTimings: .requested)
   #expect(result.wordTimings?.count == 1)
 }
 

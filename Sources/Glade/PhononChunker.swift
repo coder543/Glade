@@ -58,7 +58,8 @@ public actor PhononChunker: STTModelChunking {
     block = Int(configuration.blockSeconds * 16000)
   }
 
-  public func append(_ samples: [Float], final: Bool = false) throws -> [STTAudioChunk] {
+  public func append(_ samples16k: STTMono16kPCM, final: Bool = false) throws -> [STTAudioChunk] {
+    let samples = samples16k.samples
     guard !finished else {
       throw STTError.invalidState("Phonon chunker is finished; create a new chunker")
     }

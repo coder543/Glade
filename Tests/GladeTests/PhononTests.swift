@@ -75,27 +75,27 @@ private let pausePolicy = PhononChunkingConfiguration(
     for i in range { audio[i] = 0 }
   }
   let whole = PhononChunker(configuration: pausePolicy)
-  let expected = try await whole.append(audio, final: true)
+  let expected = try await whole.append(try STTMono16kPCM(samples: audio), final: true)
   #expect(expected.map(\.startSample) == [0, 26800, 59200, 87200])
   let fragmented = PhononChunker(configuration: pausePolicy)
   var actual: [STTAudioChunk] = []
   for start in stride(from: 0, to: audio.count, by: 1733) {
-    actual += try await fragmented.append(Array(audio[start..<min(audio.count, start + 1733)]))
+    actual += try await fragmented.append(try STTMono16kPCM(samples: Array(audio[start..<min(audio.count, start + 1733)])))
   }
-  actual += try await fragmented.append([], final: true)
+  actual += try await fragmented.append(try STTMono16kPCM(samples: []), final: true)
   #expect(actual.map(\.startSample) == expected.map(\.startSample))
-  #expect(actual.flatMap(\.samples) == audio)
+  #expect(actual.flatMap(\.pcm.samples) == audio)
 }
 
 @Test func phononPauseCutsUseTheTargetOrLaterEquidistantPause() async throws {
   let continuous = PhononChunker(configuration: pausePolicy)
-  let chunks = try await continuous.append([Float](repeating: 0.1, count: 112000), final: true)
-  #expect(chunks.map { $0.samples.count } == [32000, 32000, 48000])
+  let chunks = try await continuous.append(try STTMono16kPCM(samples: [Float](repeating: 0.1, count: 112000)), final: true)
+  #expect(chunks.map { $0.pcm.count } == [32000, 32000, 48000])
   let short = PhononChunker(configuration: pausePolicy)
-  #expect(try await short.append([Float](repeating: 0.1, count: 48000)).isEmpty)
-  #expect(try await short.append([], final: true).map { $0.samples.count } == [48000])
+  #expect(try await short.append(try STTMono16kPCM(samples: [Float](repeating: 0.1, count: 48000))).isEmpty)
+  #expect(try await short.append(try STTMono16kPCM(samples: []), final: true).map { $0.pcm.count } == [48000])
   var audio = [Float](repeating: 0.1, count: 64000)
   for range in [20000..<28000, 36000..<44000] { for i in range { audio[i] = 0 } }
   let tied = PhononChunker(configuration: pausePolicy)
-  #expect(try await tied.append(audio, final: true).first?.samples.count == 40000)
+  #expect(try await tied.append(try STTMono16kPCM(samples: audio), final: true).first?.pcm.count == 40000)
 }

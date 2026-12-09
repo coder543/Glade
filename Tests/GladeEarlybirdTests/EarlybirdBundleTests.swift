@@ -61,7 +61,7 @@ struct EarlybirdBundleTests {
       try EarlybirdStreamingTranscriber(bundle: bundle, guesses: 3)
     }
     let engine = try EarlybirdStreamingTranscriber(bundle: bundle)
-    await #expect(throws: (any Error).self) { try await engine.process(pcm: []) }
+    await #expect(throws: (any Error).self) { try await engine.process(pcm: STTMono16kPCM(samples: [])) }
     await #expect(throws: (any Error).self) { try await engine.finish() }
     try await engine.unload()
     try await engine.unload()

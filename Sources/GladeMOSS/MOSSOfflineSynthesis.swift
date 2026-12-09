@@ -34,7 +34,7 @@ extension MOSSSynthesizer {
           generatedPositions: generated.positions))
       do {
         recovered = try await recovery.recover(
-          audio: TTSAudio(pcm: pcm, sampleRate: 24000), transcript: unit.text)
+          audio: try TTSAudio(pcm: pcm, sampleRate: 24000), transcript: unit.text)
       } catch is CancellationError { throw CancellationError() } catch
       { /* Unverified prefixes follow the regeneration path. */  }
     }
@@ -108,7 +108,7 @@ extension MOSSSynthesizer {
             recovered: retained))
         let chunk = MOSSAudioChunk(
           order: savedUnit.order, text: savedUnit.text,
-          audio: TTSAudio(pcm: savedPCM, sampleRate: 24000))
+          audio: try TTSAudio(pcm: savedPCM, sampleRate: 24000))
         if collectingAudio { collected[savedUnit.order] = savedPCM }
         if delivery == .completionOrder {
           if firstAudio == nil { firstAudio = ProcessInfo.processInfo.systemUptime - begin }
@@ -341,7 +341,7 @@ extension MOSSSynthesizer {
     }
     units.sort { $0.order.lexicographicallyPrecedes($1.order) }
     return MOSSSynthesis(
-      audio: TTSAudio(pcm: completed.flatMap { collected[$0.order] ?? [] }, sampleRate: 24000),
+      audio: try TTSAudio(pcm: completed.flatMap { collected[$0.order] ?? [] }, sampleRate: 24000),
       units: units, batches: batches,
       synthesisSeconds: ProcessInfo.processInfo.systemUptime - begin, firstAudioSeconds: firstAudio,
       decode: histogram.keys.sorted().map {

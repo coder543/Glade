@@ -27,8 +27,8 @@ public struct ParakeetFeatures: Sendable {
     return data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
   }
 
-  public func extract(_ pcm: [Float]) throws -> [Float] {
-    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
+  public func extract(_ pcm16k: STTMono16kPCM) throws -> [Float] {
+    let pcm = pcm16k.samples
     let valid = pcm.count / 160
     let frames = valid + 1
     guard valid > 1 else { return [] }

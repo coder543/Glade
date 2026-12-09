@@ -26,9 +26,9 @@ public struct STTFeatures: Sendable {
   }
 
   /// Returns time-major [frames, 160], matching the reference before BC1S packing.
-  public func extract(_ pcm: [Float]) throws -> [Float] {
+  public func extract(_ pcm16k: STTMono16kPCM) throws -> [Float] {
+    let pcm = pcm16k.samples
     guard pcm.count > 256 else { return [] }
-    guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     let frameCount = 2 * (pcm.count / 320)
     return try logMel(pcm, frameCount: frameCount)
   }

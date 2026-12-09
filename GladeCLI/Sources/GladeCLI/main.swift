@@ -540,7 +540,7 @@ import MLX
         try await runtime.prepare()
         let reader = try STTAudioFileReader(url: inputFile(args))
         let realtime = args.flags.contains("--realtime")
-        while let pcm = try reader.read(seconds: 0.16) {
+        while let pcm = try reader.readMono16k(seconds: 0.16) {
           if realtime { try await Task.sleep(for: .seconds(Double(pcm.count) / 16000)) }
           let update = try await runtime.process(pcm: pcm, policy: realtime ? .live : .catchUp)
           try destination.write(contentsOf: JSONEncoder().encode(update) + Data([10]))
@@ -584,7 +584,7 @@ import MLX
     do {
       try await alignment.prepare()
       let words = try await alignment.wordTimings(
-        pcm: pcm, transcript: ToolText.load(URL(filePath: args.require("--transcript"))),
+        pcm: try STTMono16kPCM(samples: pcm), transcript: ToolText.load(URL(filePath: args.require("--transcript"))),
         language: args.values["--language"] ?? "en")
       try output(args, input: file).write(contentsOf: JSONEncoder().encode(words) + Data([10]))
       try await alignment.unload()
@@ -606,7 +606,7 @@ import MLX
           bundle: NemotronDiarizationModelBundle(directory: directory))
         do {
           try await runtime.prepare()
-          while let pcm = try reader.read(seconds: 2.56) {
+          while let pcm = try reader.readMono16k(seconds: 2.56) {
             for update in try await runtime.process(pcm: pcm) {
               try destination.write(contentsOf: JSONEncoder().encode(update) + Data([10]))
             }
@@ -623,10 +623,10 @@ import MLX
         let runtime = try SileroVAD(directory: directory)
         do {
           try await runtime.prepare()
-          while let pcm = try reader.read() {
+          while let pcm = try reader.readMono16k() {
             try writeProbabilities(try await runtime.analyze(pcm, final: false), to: destination)
           }
-          try writeProbabilities(try await runtime.analyze([], final: true), to: destination)
+          try writeProbabilities(try await runtime.analyze(try STTMono16kPCM(samples: []), final: true), to: destination)
           await runtime.unload()
         } catch {
           await runtime.unload()

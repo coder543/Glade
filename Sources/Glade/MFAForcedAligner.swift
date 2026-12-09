@@ -127,9 +127,10 @@ public actor MFAForcedAligner: STTForcedAligning {
     try Task.checkCancellation()
   }
   public func unload() async { engine = nil }
-  public func wordTimings(pcm: [Float], transcript: String, language: String = "en") async throws
+  public func wordTimings(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
     -> [STTWordTiming]
   {
+    let pcm = pcm16k.samples
     let (text, ranges, code, duration) = try await align(
       pcm: pcm, transcript: transcript, language: language, prefix: false)
     if text.words.isEmpty { return [] }
@@ -151,9 +152,10 @@ public actor MFAForcedAligner: STTForcedAligning {
   }
   /// The supplied transcript may continue beyond the end of this audio.
   /// Returns only complete words on the best acoustic path; no tail interpolation.
-  public func alignedPrefix(pcm: [Float], transcript: String, language: String = "en") async throws
+  public func alignedPrefix(pcm pcm16k: STTMono16kPCM, transcript: String, language: String = "en") async throws
     -> MFAAlignedPrefix
   {
+    let pcm = pcm16k.samples
     let (text, ranges, _, duration) = try await align(
       pcm: pcm, transcript: transcript, language: language, prefix: true)
     if text.words.isEmpty { return MFAAlignedPrefix(words: [], sourceEndUTF16: 0) }

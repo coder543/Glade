@@ -175,7 +175,7 @@ func renderTiny(arguments: [String]) async throws {
     }
     let collected = capture.withLock { $0 }
     try tinyWriteWaveform(
-      TTSAudio(pcm: collected.pcm, sampleRate: 44100), to: options.waveform("run-0"))
+      try TTSAudio(pcm: collected.pcm, sampleRate: 44100), to: options.waveform("run-0"))
     struct ModelIdentity: Codable {
       let repository, revision, source_repository, source_revision: String
     }

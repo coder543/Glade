@@ -16,7 +16,7 @@ import Testing
 
 @Test func turboCTCSilenceContainsStaticAndDeltaChannelsInEachStackedFrame() throws {
   // 11 mel frames need six stacked frames, rather than dropping the odd tail.
-  let features = try TurboCTCFeatures().extract(Array(repeating: 0, count: 1760))
+  let features = try TurboCTCFeatures().extract(try STTMono16kPCM(samples: Array(repeating: 0, count: 1760)))
   #expect(features.count == 6 * 320)
   for frame in 0..<12 {
     #expect(features[(frame * 160)..<(frame * 160 + 80)].allSatisfy { $0 == -1.5 })
@@ -25,12 +25,12 @@ import Testing
 }
 
 @Test func turboCTCRejectsNonfiniteAudioAndHandlesSubFrameInputs() throws {
-  #expect(try TurboCTCFeatures().extract([]).isEmpty)
-  #expect(try TurboCTCFeatures().extract(Array(repeating: 0, count: 1000)).isEmpty)
-  #expect(throws: STTError.self) { try TurboCTCFeatures().extract([.nan]) }
-  #expect(throws: STTError.self) { try TurboCTCFeatures().extract([.infinity]) }
+  #expect(try TurboCTCFeatures().extract(try STTMono16kPCM(samples: [])).isEmpty)
+  #expect(try TurboCTCFeatures().extract(try STTMono16kPCM(samples: Array(repeating: 0, count: 1000))).isEmpty)
+  #expect(throws: STTError.self) { try TurboCTCFeatures().extract(try STTMono16kPCM(samples: [.nan])) }
+  #expect(throws: STTError.self) { try TurboCTCFeatures().extract(try STTMono16kPCM(samples: [.infinity])) }
   // Seven mel frames are padded to eight, enough for one final CTC frame.
-  #expect(try TurboCTCFeatures().extract(Array(repeating: 0, count: 1120)).count == 4 * 320)
+  #expect(try TurboCTCFeatures().extract(try STTMono16kPCM(samples: Array(repeating: 0, count: 1120))).count == 4 * 320)
 }
 
 @Test func turboCTCBundleRejectsIncompatibleShapesAndKeepsItsOwnModelContract() throws {

@@ -17,7 +17,8 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
     planner = try ParakeetUltraAudioPlanner(maximumSeconds: maximumSeconds)
   }
 
-  public func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk] {
+  public func append(_ samples16k: STTMono16kPCM, final: Bool) async throws -> [STTAudioChunk] {
+    let samples = samples16k.samples
     guard !busy else { throw STTError.busy }
     guard samples.allSatisfy(\.isFinite) else {
       throw STTError.invalidInput("invalid Ultra audio")
@@ -37,7 +38,8 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
   }
 
   /// Complete source-block probabilities for explicit numerical qualification.
-  public func probabilities(_ pcm: [Float]) async throws -> [Float] {
+  public func probabilities(_ pcm16k: STTMono16kPCM) async throws -> [Float] {
+    let pcm = pcm16k.samples
     try requireIdle(&busy, STTError.busy)
     defer { busy = false }
     return try await head(pcm)
@@ -47,7 +49,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
     guard (320...120 * 16000).contains(pcm.count), pcm.allSatisfy(\.isFinite) else {
       throw STTError.invalidInput("Ultra VAD requires 20 ms to 120 s")
     }
-    let mel = try features.extract(pcm)
+    let mel = try features.extract(STTMono16kPCM(trustedSamples: pcm))
     let physical = mel.count / 128
     let valid = pcm.count / 160
     let frames = (valid + 7) / 8

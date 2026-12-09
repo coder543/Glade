@@ -122,9 +122,9 @@ import MLX
         for offset in stride(from: 0, to: count, by: feedSamples) {
           let pcm = Array(samples[offset..<min(offset + feedSamples, count)])
           let step = ProcessInfo.processInfo.systemUptime
-          let next = usesEarlybird ? try await engine.process(pcm: pcm) : []
-          if let quality { _ = try await quality.process(pcm: pcm) }
-          if let dual { _ = try await dual.process(pcm: pcm) }
+          let next = usesEarlybird ? try await engine.process(pcm: try STTMono16kPCM(samples: pcm)) : []
+          if let quality { _ = try await quality.process(pcm: try STTMono16kPCM(samples: pcm)) }
+          if let dual { _ = try await dual.process(pcm: try STTMono16kPCM(samples: pcm)) }
           peakFootprint = max(peakFootprint, footprint())
           steps.append([
             "audioSeconds": Double(offset + pcm.count) / 16000,

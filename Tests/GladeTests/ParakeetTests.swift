@@ -13,11 +13,11 @@ import Testing
     try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent(name)) }
   }
   let frontend = try ParakeetFeatures(directory: directory)
-  #expect(try frontend.extract([]).isEmpty)
-  #expect(try frontend.extract([Float](repeating: 0, count: 300)).isEmpty)
-  #expect(throws: STTError.self) { try frontend.extract([.nan]) }
-  #expect(throws: STTError.self) { try frontend.extract([.infinity]) }
-  let silence = try frontend.extract([Float](repeating: 0, count: 3200))
+  #expect(try frontend.extract(try STTMono16kPCM(samples: [])).isEmpty)
+  #expect(try frontend.extract(try STTMono16kPCM(samples: [Float](repeating: 0, count: 300))).isEmpty)
+  #expect(throws: STTError.self) { try frontend.extract(try STTMono16kPCM(samples: [.nan])) }
+  #expect(throws: STTError.self) { try frontend.extract(try STTMono16kPCM(samples: [.infinity])) }
+  let silence = try frontend.extract(try STTMono16kPCM(samples: [Float](repeating: 0, count: 3200)))
   #expect(silence.count == 21 * 128)
   #expect(silence.allSatisfy { $0 == 0 })
 }
@@ -46,7 +46,7 @@ import Testing
     return Float((fundamental + harmonic) * amplitude)
   }
   let frontend = try ParakeetFeatures(directory: directory, melBins: melBins)
-  let actual = try frontend.extract(pcm)
+  let actual = try frontend.extract(try STTMono16kPCM(samples: pcm))
   let frames = pcm.count / 160
   var expected = [Float](repeating: 0, count: (frames + 1) * melBins)
   // Direct DFT of four selected bins is independent of Accelerate's packed
@@ -249,16 +249,16 @@ import Testing
 
 @Test func fixedQualityChunkingKeepsFiveMinutesAndTailWithoutDroppingSamples() throws {
   var chunker = try STTChunker(maximumSeconds: 300, fixedLength: true)
-  chunker.append([Float](repeating: 0, count: 300 * 16000 + 713))
+  chunker.append(try STTMono16kPCM(samples: [Float](repeating: 0, count: 300 * 16000 + 713)))
   let firstValue = chunker.next()
   let first = try #require(firstValue)
-  #expect(first.samples.count == 300 * 16000)
+  #expect(first.pcm.count == 300 * 16000)
   #expect(first.startSample == 0)
   let pending = chunker.next()
   #expect(pending == nil)
   let tailValue = chunker.next(final: true)
   let tail = try #require(tailValue)
-  #expect(tail.samples.count == 713)
+  #expect(tail.pcm.count == 713)
   #expect(tail.startSample == 300 * 16000)
   #expect(chunker.bufferedSamples == 0)
 }

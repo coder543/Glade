@@ -12,7 +12,7 @@ public protocol STTLiveTranscribing<Update>: Sendable {
   associatedtype Update: Sendable
   func prepare() async throws
   func process(
-    pcm: [Float], policy: NemotronPreviewPolicy,
+    pcm: STTMono16kPCM, policy: NemotronPreviewPolicy,
     onUpdate: (@Sendable (Update) async -> Void)?
   ) async throws -> Update
   func finish() async throws -> Update
@@ -24,7 +24,7 @@ public protocol STTLiveTranscribing<Update>: Sendable {
 extension STTLiveTranscribing {
   /// Convenience for default live-policy delivery without a callback.
   /// On dual-preview runtimes this may return a provisional update.
-  public func process(pcm: [Float]) async throws -> Update {
+  public func process(pcm: STTMono16kPCM) async throws -> Update {
     try await process(pcm: pcm, policy: .live, onUpdate: nil)
   }
 }
@@ -36,7 +36,7 @@ extension STTLiveTranscribing {
 /// calls throw `STTError.busy` on shipped conformers.
 public protocol STTDiarizing: Sendable {
   func prepare() async throws
-  func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate]
+  func process(pcm: STTMono16kPCM) async throws -> [NemotronDiarizationUpdate]
   func finish() async throws -> [NemotronDiarizationUpdate]
   func reset() async throws
   func suspend() async throws
@@ -58,7 +58,7 @@ public struct STTDiarizationSession: Sendable {
 
   /// Processes one PCM chunk, appends its updates to the timeline, and
   /// returns the turns completed by this chunk.
-  public mutating func process(pcm: [Float]) async throws -> [STTSpeakerTurn] {
+  public mutating func process(pcm: STTMono16kPCM) async throws -> [STTSpeakerTurn] {
     for update in try await diarizer.process(pcm: pcm) {
       try timeline.append(update)
     }

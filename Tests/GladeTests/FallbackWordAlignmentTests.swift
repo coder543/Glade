@@ -32,7 +32,7 @@ private actor FallbackTestAligner: STTForcedAligning {
     if failsPreparation { throw Failure.mismatch }
   }
   func unload() async { await events.append("\(name) unload") }
-  func wordTimings(pcm: [Float], transcript: String, language: String) async throws
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
     -> [STTWordTiming]
   {
     calls += 1
@@ -52,7 +52,7 @@ private actor FallbackTestAligner: STTForcedAligning {
       await events.append("construct fallback")
       return FallbackTestAligner("fallback", events: events)
     })
-  let words = try await aligner.wordTimings(pcm: [0], transcript: "Keep!", language: "en")
+  let words = try await aligner.wordTimings(pcm: STTMono16kPCM(samples: [0]), transcript: "Keep!", language: "en")
   #expect(words.first?.text == "Keep!")
   #expect(await events.values.isEmpty)
   try await aligner.unload()
@@ -70,7 +70,7 @@ func failedMFAReleasesWeightsBeforePreparingBackup(failsPreparation: Bool) async
       return FallbackTestAligner("fallback", events: events)
     })
   try await aligner.prepare()
-  let words = try await aligner.wordTimings(pcm: [0], transcript: "Keep!", language: "en")
+  let words = try await aligner.wordTimings(pcm: STTMono16kPCM(samples: [0]), transcript: "Keep!", language: "en")
   #expect(words.first?.text == "Keep!")
   let recorded = await events.values
   #expect(
@@ -90,7 +90,7 @@ func alignmentFailuresRetainNativeTimingsOrTextOnly(hasNative: Bool) async throw
       FallbackTestAligner("fallback", events: events, fails: true)
     })
   let words = try await aligner.boundedWordTimings(
-    pcm: [0], transcript: "Keep!", native: native, language: "en")
+    pcm: STTMono16kPCM(samples: [0]), transcript: "Keep!", native: native, language: "en")
   #expect(words.map(\.text) == (hasNative ? ["Keep!"] : []))
   #expect(words.first?.startSeconds == (hasNative ? 0.4 : nil))
   try await aligner.unload()
@@ -106,7 +106,7 @@ func alignmentFailuresRetainNativeTimingsOrTextOnly(hasNative: Bool) async throw
     })
   await #expect(throws: CancellationError.self) {
     try await aligner.boundedWordTimings(
-      pcm: [0], transcript: "Keep!",
+      pcm: STTMono16kPCM(samples: [0]), transcript: "Keep!",
       native: [.init(text: "Keep!", startSeconds: 0, endSeconds: 0.2)], language: "en")
   }
   #expect(await !events.values.contains("construct fallback"))
@@ -123,7 +123,7 @@ func alignmentFailuresRetainNativeTimingsOrTextOnly(hasNative: Bool) async throw
     .init(text: "Last!", startSeconds: 9, endSeconds: 9.2),
   ]
   let words = try await aligner.boundedWordTimings(
-    pcm: [Float](repeating: 0, count: 10 * 16000),
+    pcm: try STTMono16kPCM(samples: [Float](repeating: 0, count: 10 * 16000)),
     transcript: "First! Fail. Last!", native: native, language: "en")
   #expect(words.map(\.text) == native.map(\.text))
   #expect(words.map(\.startSeconds) == [0.6, 5, 8.6])

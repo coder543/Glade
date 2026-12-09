@@ -111,12 +111,17 @@ import Testing
     try values.withUnsafeBytes { try Data($0).write(to: directory.appendingPathComponent(name)) }
   }
   let frontend = try CohereFeatures(directory: directory)
-  #expect(throws: STTError.self) { try frontend.extract([]) }
-  #expect(throws: STTError.self) { try frontend.extract([Float](repeating: 0, count: 319)) }
-  #expect(throws: STTError.self) { try frontend.extract([Float](repeating: .nan, count: 320)) }
+  #expect(throws: STTError.self) { try frontend.extract(try STTMono16kPCM(samples: [])) }
+  #expect(throws: STTError.self) {
+    try frontend.extract(try STTMono16kPCM(samples: [Float](repeating: 0, count: 319)))
+  }
+  #expect(throws: STTError.self) {
+    try frontend.extract(try STTMono16kPCM(samples: [Float](repeating: .nan, count: 320)))
+  }
   let silence = [Float](repeating: 0, count: 3200)
-  let actual = try frontend.extract(silence)
-  #expect(actual == (try frontend.extract(silence)))
+  let silencePCM = try STTMono16kPCM(samples: silence)
+  let actual = try frontend.extract(silencePCM)
+  #expect(actual == (try frontend.extract(silencePCM)))
   #expect(actual.count == 21 * 128)
   #expect(actual.allSatisfy { $0.isFinite })
   #expect(actual.contains { $0 != 0 })

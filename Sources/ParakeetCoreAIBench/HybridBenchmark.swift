@@ -78,7 +78,7 @@ enum HybridBenchmark {
     let preparationStages = profile.withLock { $0 }
     print("Prepared \(mode.rawValue) in \(prepare)s")
     var expected: [[Int]] = []
-    for chunk in chunks { expected.append(try await runtime.transcribe(pcm: chunk).tokenIDs) }
+    for chunk in chunks { expected.append(try await runtime.transcribe(pcm: try STTMono16kPCM(samples: chunk)).tokenIDs) }
     if let delay = option("--trace-delay").flatMap(Double.init) {
       print("Trace ready pid \(getpid())")
       try await Task.sleep(for: .seconds(delay))
@@ -92,7 +92,9 @@ enum HybridBenchmark {
       var results: [STTTranscript] = []
       for offset in stride(from: 0, to: chunks.count, by: batch) {
         results += try await runtime.transcribeBatch(
-          pcm: Array(chunks[offset..<min(chunks.count, offset + batch)]))
+          pcm: try Array(chunks[offset..<min(chunks.count, offset + batch)]).map {
+            try STTMono16kPCM(samples: $0)
+          })
       }
       let seconds = ProcessInfo.processInfo.systemUptime - start
       let tokens = results.map(\.tokenIDs)

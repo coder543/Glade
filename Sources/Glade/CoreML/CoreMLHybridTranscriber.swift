@@ -83,7 +83,8 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
 
   public func unload() async { graphs = nil }
 
-  public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+  public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+    let pcm = pcm16k.map(\.samples)
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize else {
       throw STTError.invalidBundle("Invalid or overlapping Core ML diagnostic batch")
     }
@@ -114,8 +115,8 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
     }
   }
 
-  public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-    try await transcribeBatch(pcm: [pcm])[0]
+  public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+    try await transcribeBatch(pcm: [pcm16k])[0]
   }
 
   private func transcribePrepared(pcm: [Float], graphs: CoreMLHybridGraphs) async throws
@@ -126,7 +127,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
       throw STTError.inputTooLong
     }
     let start = ProcessInfo.processInfo.systemUptime
-    let mel = try features.extract(pcm)
+    let mel = try features.extract(STTMono16kPCM(trustedSamples: pcm))
     timing("frontend", ProcessInfo.processInfo.systemUptime - start)
     let valid = (pcm.count / 160 + 7) / 8
     guard !mel.isEmpty else {

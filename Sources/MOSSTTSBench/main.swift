@@ -87,7 +87,7 @@ import Synchronization
         while let part = try reader.read() { pcm.append(contentsOf: part) }
         guard
           let result = try await recovery.recover(
-            audio: TTSAudio(pcm: pcm, sampleRate: 24000), transcript: text)
+            audio: try TTSAudio(pcm: pcm, sampleRate: 24000), transcript: text)
         else {
           throw TTSError.invalidRequest("No verified sentence prefix to preserve")
         }

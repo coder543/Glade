@@ -21,7 +21,7 @@ private actor FakeLeaseRuntime: STTTranscribing {
     if let prepareError { throw prepareError }
   }
   func unload() async { unloads += 1 }
-  func transcribe(pcm: [Float]) async throws -> STTTranscript {
+  func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript {
     STTTranscript(text: "fake", audioSeconds: Double(pcm.count) / 16_000)
   }
   func setGatePrepare(_ value: Bool) { gatePrepare = value }

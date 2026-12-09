@@ -274,16 +274,17 @@ public actor CoreMLNemotronStreamingTranscriber: STTLiveTranscribing {
   }
 
   public func process(
-    pcm: [Float], policy: NemotronPreviewPolicy,
+    pcm pcm16k: STTMono16kPCM, policy: NemotronPreviewPolicy,
     onUpdate: (@Sendable (NemotronStreamingUpdate) async -> Void)?
   ) async throws -> NemotronStreamingUpdate {
     // Single-mode stream: preview policy does not apply.
-    let update = try await process(pcm: pcm)
+    let update = try await process(pcm: pcm16k)
     await onUpdate?(update)
     return update
   }
 
-  public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
+  public func process(pcm pcm16k: STTMono16kPCM) async throws -> NemotronStreamingUpdate {
+    let pcm = pcm16k.samples
     guard !busy else { throw STTError.busy }
     guard !ended, !failed else {
       throw STTError.invalidState("stream is finished or failed; reset before reuse")

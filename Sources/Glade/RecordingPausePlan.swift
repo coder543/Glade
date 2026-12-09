@@ -81,12 +81,12 @@ struct RecordingPausePlan {
     do {
       try await vad.prepare()
       try await vad.reset()
-      while let pcm = try reader.read() {
+      while let pcm = try reader.readMono16k() {
         try Task.checkCancellation()
         try plan.append(try await vad.analyze(pcm, final: false))
         samples += Int64(pcm.count)
       }
-      try plan.append(try await vad.analyze([], final: true))
+      try plan.append(try await vad.analyze(STTMono16kPCM(trustedSamples: []), final: true))
       let ranges = try plan.finish(sampleCount: samples)
       try? await vad.unload()
       return ranges

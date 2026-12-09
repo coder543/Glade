@@ -23,7 +23,8 @@ public actor STTLiveWordAligner {
     self.windowSeconds = windowSeconds
   }
 
-  public func append(pcm samples: [Float]) throws {
+  public func append(pcm pcm16k: STTMono16kPCM) throws {
+    let samples = pcm16k.samples
     guard samples.allSatisfy(\.isFinite) else {
       throw STTError.invalidInput("non-finite live alignment audio")
     }
@@ -68,7 +69,7 @@ public actor STTLiveWordAligner {
     }
     let offset = Double(start) / 16000
     let aligned = try await aligner.wordTimings(
-      pcm: Array(pcm[Int(start - firstSample)..<pcm.count]),
+      pcm: STTMono16kPCM(trustedSamples: Array(pcm[Int(start - firstSample)..<pcm.count])),
       transcript: native[first...].map(\.text).joined(separator: " "), language: language)
     var cursor = first
     for word in aligned {

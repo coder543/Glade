@@ -95,7 +95,7 @@ private actor BoundedTestAligner: STTForcedAligning {
   var calls: [(Int, String)] = []
   func prepare() {}
   func unload() {}
-  func wordTimings(pcm: [Float], transcript: String, language: String) -> [STTWordTiming] {
+  func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) -> [STTWordTiming] {
     calls.append((pcm.count, transcript))
     return transcript.split(separator: " ").map {
       .init(text: String($0), startSeconds: 0.25, endSeconds: 0.5)
@@ -110,7 +110,7 @@ private actor BoundedTestAligner: STTForcedAligning {
     STTWordTiming(text: "Last.", startSeconds: 8, endSeconds: 8.2),
   ]
   let words = try await aligner.boundedWordTimings(
-    pcm: [Float](repeating: 0, count: 10 * 16000),
+    pcm: try STTMono16kPCM(samples: [Float](repeating: 0, count: 10 * 16000)),
     transcript: "First! Last.", native: native, language: "en")
   #expect(words.map(\.text) == ["First!", "Last."])
   #expect(words[0].startSeconds == 0.75)
@@ -127,12 +127,12 @@ private actor BoundedTestAligner: STTForcedAligning {
       text: "Word\($0)", startSeconds: Double($0) * 0.2,
       endSeconds: Double($0) * 0.2 + 0.1)
   }
-  try await live.append(pcm: [Float](repeating: 0, count: 16000))
+  try await live.append(pcm: try STTMono16kPCM(samples: [Float](repeating: 0, count: 16000)))
   let first = try await live.align(words: native)
   let unchanged = try await live.align(words: native)
   #expect(unchanged.map(\.startSeconds) == first.map(\.startSeconds))
   #expect(await fake.calls.count == 1)
-  try await live.append(pcm: [Float](repeating: 0, count: 16000))
+  try await live.append(pcm: try STTMono16kPCM(samples: [Float](repeating: 0, count: 16000)))
   let extended = native + [.init(text: "Last.", startSeconds: 1.2, endSeconds: 1.5)]
   let second = try await live.align(words: extended)
   #expect(second.prefix(2).map(\.startSeconds) == first.prefix(2).map(\.startSeconds))

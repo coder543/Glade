@@ -57,7 +57,7 @@ import Testing
 }
 
 @Test func silenceFeaturesHaveReferenceFloorAndStackedFrameCount() throws {
-  let features = try STTFeatures().extract(Array(repeating: 0, count: 1600))
+  let features = try STTFeatures().extract(try STTMono16kPCM(samples: Array(repeating: 0, count: 1600)))
   #expect(features.count == 5 * 160)
   #expect(features.allSatisfy { $0 == -1.5 })
 }
@@ -102,18 +102,18 @@ import Testing
   var recovered: [Float] = []
   var starts: [Int64] = []
   for left in stride(from: 0, to: audio.count, by: 15 * 16000) {
-    chunker.append(Array(audio[left..<min(audio.count, left + 15 * 16000)]))
+    chunker.append(try STTMono16kPCM(samples: Array(audio[left..<min(audio.count, left + 15 * 16000)])))
     #expect(chunker.bufferedSamples <= 75 * 16000)
     while let chunk = chunker.next() {
       starts.append(chunk.startSample)
       #expect(chunk.startSample == recovered.count)
-      #expect(chunk.samples.count <= 60 * 16000)
-      recovered += chunk.samples
+      #expect(chunk.pcm.count <= 60 * 16000)
+      recovered.append(contentsOf: chunk.pcm.samples)
     }
   }
   while let chunk = chunker.next(final: true) {
     #expect(chunk.startSample == recovered.count)
-    recovered += chunk.samples
+    recovered.append(contentsOf: chunk.pcm.samples)
   }
   #expect(recovered == audio)
   #expect(starts.count >= 2)
@@ -123,14 +123,14 @@ import Testing
 
 @Test func exactCapacityRecordingAndShortTailAreRetained() throws {
   var chunker = try STTChunker(maximumSeconds: 1)
-  chunker.append(Array(repeating: 1, count: 16000))
+  chunker.append(try STTMono16kPCM(samples: Array(repeating: 1, count: 16000)))
   #expect(chunker.next() == nil)
-  #expect(chunker.next(final: true)?.samples.count == 16000)
-  chunker.append([0.5, 0.25])
+  #expect(chunker.next(final: true)?.pcm.count == 16000)
+  chunker.append(try STTMono16kPCM(samples: [0.5, 0.25]))
   let next = chunker.next(final: true)
   let tail = try #require(next)
   #expect(tail.startSample == 16000)
-  #expect(tail.samples == [0.5, 0.25])
+  #expect(tail.pcm.samples == [0.5, 0.25])
 }
 
 @Test func fixedExportChunkLimitAccountsForWorstCaseDraft() throws {

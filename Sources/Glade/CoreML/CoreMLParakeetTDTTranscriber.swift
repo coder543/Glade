@@ -203,11 +203,12 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     }
   }
 
-  public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-    try await transcribeBatch(pcm: [pcm])[0]
+  public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+    try await transcribeBatch(pcm: [pcm16k])[0]
   }
 
-  public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+  public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+    let pcm = pcm16k.map(\.samples)
     guard !busy else { throw STTError.busy }
     guard !pcm.isEmpty, pcm.count <= recordingBatchSize,
       pcm.allSatisfy({ !$0.isEmpty && $0.count <= Int(maximumAudioSeconds * 16000) })
@@ -219,7 +220,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     try await prepareGraphs()
     let capacity = metadata.frame_buckets[0]
     let frontendStart = ProcessInfo.processInfo.systemUptime
-    let mels = try pcm.map(features.extract)
+    let mels = try pcm16k.map(features.extract)
     let valid = pcm.map { ($0.count / 160 + 7) / 8 }
     timing?("frontend", ProcessInfo.processInfo.systemUptime - frontendStart)
     // Empty frontend results retain their batch indices and bypass graphs.

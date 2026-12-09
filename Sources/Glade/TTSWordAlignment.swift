@@ -80,7 +80,7 @@ public struct TTSWordAlignment: Sendable {
 
 protocol TTSPrefixAligning: Actor {
   var maximumAudioSeconds: Double { get }
-  func alignedPrefix(pcm: [Float], transcript: String, language: String) async throws
+  func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) async throws
     -> MFAAlignedPrefix
   func unload() async
 }
@@ -148,7 +148,7 @@ actor TTSWordTimingCollector {
       mono.withUnsafeBufferPointer { source in
         buffer.floatChannelData![0].update(from: source.baseAddress!, count: count)
       }
-      pcm += try converter.convert(buffer)
+      pcm.append(contentsOf: try converter.convert(buffer).samples)
       try await drain(final: false)
       if reason != nil || speechEnded {
         pcm.removeAll()
@@ -202,7 +202,8 @@ actor TTSWordTimingCollector {
       let started = ProcessInfo.processInfo.systemUptime
       do {
         result = try await configuration.engine.alignedPrefix(
-          pcm: Array(pcm.prefix(count)), transcript: transcript, language: "en")
+          pcm: STTMono16kPCM(trustedSamples: Array(pcm.prefix(count))), transcript: transcript,
+          language: "en")
         inferenceSeconds += ProcessInfo.processInfo.systemUptime - started
       } catch is CancellationError { throw CancellationError() } catch {
         inferenceSeconds += ProcessInfo.processInfo.systemUptime - started
@@ -268,7 +269,7 @@ actor TTSWordTimingCollector {
   func endScope() async throws {
     guard order != nil else { return }
     if reason == nil, !speechEnded {
-      pcm += try converter.finish()
+      pcm.append(contentsOf: try converter.finish().samples)
       try await drain(final: true)
     }
     if reason == nil, !speechEnded {

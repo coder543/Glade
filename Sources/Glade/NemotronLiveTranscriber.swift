@@ -41,18 +41,18 @@
     }
     @discardableResult
     public func process(
-      pcm: [Float], policy: NemotronPreviewPolicy = .live,
+      pcm pcm16k: STTMono16kPCM, policy: NemotronPreviewPolicy = .live,
       onUpdate: (@Sendable (NemotronStreamingUpdate) async -> Void)? = nil
     ) async throws -> NemotronStreamingUpdate {
       if let dual {
         return try await dual.process(
-          pcm: pcm, policy: policy,
+          pcm: pcm16k, policy: policy,
           onUpdate: { update in
             await onUpdate?(update.display)
           }
         ).display
       }
-      let update = try await single!.process(pcm: pcm)
+      let update = try await single!.process(pcm: pcm16k)
       await onUpdate?(update)
       return update
     }

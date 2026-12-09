@@ -111,7 +111,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
       probabilities += result.stopProbabilities
     }
     return MingTinySynthesisResult(
-      audio: TTSAudio(pcm: pcm, sampleRate: 44100), stopped: true, nativeUtterances: utterances,
+      audio: try TTSAudio(pcm: pcm, sampleRate: 44100), stopped: true, nativeUtterances: utterances,
       latentFrames: frames, stopProbabilities: probabilities)
   }
 
@@ -122,7 +122,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     try await render(resolve(request), seed: request.seed, phased: executionPolicy.isPhased) {
       _, result in pcm += result.audio.pcm
     }
-    return TTSAudio(pcm: pcm, sampleRate: 44100)
+    return try TTSAudio(pcm: pcm, sampleRate: 44100)
   }
 
   private func render(
@@ -159,7 +159,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
         try await receive(
           unit,
           MingTinySynthesisResult(
-            audio: TTSAudio(pcm: silence + result.audio.pcm, sampleRate: 44100), stopped: true,
+            audio: try TTSAudio(pcm: silence + result.audio.pcm, sampleRate: 44100), stopped: true,
             nativeUtterances: result.nativeUtterances,
             latentFrames: result.latentFrames, stopProbabilities: result.stopProbabilities))
       } else {
@@ -382,7 +382,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     // discarded work and can fail before the runout is reported.
     let pcm = stopped ? try await audio.decode(generated, releaseGenerationNetworks: phased) : []
     return MingTinySynthesisResult(
-      audio: TTSAudio(pcm: pcm, sampleRate: 44100),
+      audio: try TTSAudio(pcm: pcm, sampleRate: 44100),
       stopped: stopped, nativeUtterances: 1,
       latentFrames: generated.count / 64, stopProbabilities: probabilities)
   }

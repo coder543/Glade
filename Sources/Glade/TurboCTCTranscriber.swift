@@ -73,7 +73,8 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      let pcm = pcm16k.samples
       guard !busy else {
         throw STTError.busy
       }
@@ -84,7 +85,8 @@
 
     /// Schedule independent, unchanged chunks while preserving result order.
     /// Each call owns its input/output tensors; only prepared functions are shared.
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+    public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      let pcm = pcm16k.map(\.samples)
       guard !busy, (1...32).contains(pcm.count) else {
         throw STTError.invalidBundle(
           "TurboCTC batch requires 1...32 chunks and an idle runtime")
@@ -125,7 +127,7 @@
         "TurboCTC frontend", id: signposter.makeSignpostID())
       let featureStart = stageTiming == nil ? 0 : ProcessInfo.processInfo.systemUptime
       let mel: [Float]
-      do { mel = try features.extract(pcm) } catch {
+      do { mel = try features.extract(STTMono16kPCM(trustedSamples: pcm)) } catch {
         signposter.endInterval("TurboCTC frontend", featureInterval)
         throw error
       }

@@ -7,13 +7,13 @@ private actor RetryReportingBackend: TTSSynthesizing, TTSGenerationReporting {
   var generationStatistics = TTSGenerationStatistics()
   func prepare() {}
   func unload() {}
-  func synthesize(_ request: TTSRequest) -> TTSAudio {
+  func synthesize(_ request: TTSRequest) throws -> TTSAudio {
     let seconds: Double? = request.input == .text("untimed") ? nil : 3
     generationStatistics.recordAttempt(completed: false, seconds: seconds)
     generationStatistics.recordRetrySplit()
     generationStatistics.recordAttempt(completed: true)
     generationStatistics.recordAttempt(completed: true)
-    return TTSAudio(pcm: [0, 0], sampleRate: 2)
+    return try TTSAudio(pcm: [0, 0], sampleRate: 2)
   }
 }
 

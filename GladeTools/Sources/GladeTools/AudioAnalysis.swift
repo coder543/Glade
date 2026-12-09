@@ -62,7 +62,7 @@ public enum AudioAnalysis {
         try await runtime.prepare()
         let reader = try STTAudioFileReader(url: file)
         var processed = 0.0
-        while let pcm = try reader.read(seconds: 2.56) {
+        while let pcm = try reader.readMono16k(seconds: 2.56) {
           try Task.checkCancellation()
           consume(try await runtime.process(pcm: pcm))
           processed += Double(pcm.count) / 16000
@@ -97,11 +97,11 @@ public enum AudioAnalysis {
       do {
         try await runtime.prepare()
         let reader = try STTAudioFileReader(url: file)
-        while let pcm = try reader.read() {
+        while let pcm = try reader.readMono16k() {
           try Task.checkCancellation()
           consume(try await runtime.analyze(pcm, final: false))
         }
-        consume(try await runtime.analyze([], final: true))
+        consume(try await runtime.analyze(try STTMono16kPCM(samples: []), final: true))
         await runtime.unload()
         return regions
       } catch {

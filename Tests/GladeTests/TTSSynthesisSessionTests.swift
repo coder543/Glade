@@ -58,10 +58,10 @@ private actor BatchTestSynthesizer: TTSBatchSessionBackend {
   func renderBatch(_ units: [TTSWorkUnit]) throws -> [TTSOutputChunk] {
     calls.append(units.map { $0.order[0] })
     if mode == .failure { throw SessionTestError.expected }
-    var result = units.map { unit in
+    var result = try units.map { unit in
       TTSOutputChunk(
         order: unit.order, input: mode == .wrongInput ? .text("incorrect") : unit.request.input,
-        audio: TTSAudio(
+        audio: try TTSAudio(
           pcm: mode == .nan ? [.nan] : [Float(unit.order[0]), 0],
           sampleRate: mode == .changedRate && unit.order[0] > 0 ? 2 : 1,
           channels: mode == .stereo || mode == .changedChannels && unit.order[0] > 0
@@ -81,9 +81,9 @@ private actor SimpleTestSynthesizer: TTSSynthesizing {
   var calls = 0, unloads = 0
   func prepare() {}
   func unload() { unloads += 1 }
-  func synthesize(_ request: TTSRequest) -> TTSAudio {
+  func synthesize(_ request: TTSRequest) throws -> TTSAudio {
     calls += 1
-    return TTSAudio(pcm: [0.25, 0.5], sampleRate: 2)
+    return try TTSAudio(pcm: [0.25, 0.5], sampleRate: 2)
   }
 }
 
@@ -94,7 +94,7 @@ private actor NativeTestSynthesizer: TTSNativeSessionBackend {
   }
   func prepare() {}
   func unload() {}
-  func synthesize(_ request: TTSRequest) -> TTSAudio { TTSAudio(pcm: [1], sampleRate: 1) }
+  func synthesize(_ request: TTSRequest) throws -> TTSAudio { try TTSAudio(pcm: [1], sampleRate: 1) }
   func runOffline(
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
     receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void
@@ -111,7 +111,7 @@ private actor NativeTestSynthesizer: TTSNativeSessionBackend {
     await buffer.completedUnit()
   }
   func emitLate() async throws {
-    try await later?(TTSStreamPacket(requestIndex: 0, audio: TTSAudio(pcm: [1], sampleRate: 1)))
+    try await later?(TTSStreamPacket(requestIndex: 0, audio: try TTSAudio(pcm: [1], sampleRate: 1)))
   }
 }
 
@@ -126,7 +126,7 @@ private actor IncrementalTestSynthesizer: TTSSynthesizing, TTSIncrementalUnitBac
     units += 1
     for _ in 0..<4 {
       try Task.checkCancellation()
-      try await receive(TTSAudio(pcm: [0.25], sampleRate: 2))
+      try await receive(try TTSAudio(pcm: [0.25], sampleRate: 2))
       blocks += 1
     }
   }

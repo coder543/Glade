@@ -178,11 +178,11 @@ actor CoreMLParakeetTDTBenchmark: STTBatchTranscribing {
     prepared = false
   }
 
-  func transcribe(pcm: [Float]) async throws -> STTTranscript {
-    try await transcribeBatch(pcm: [pcm])[0]
+  func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+    try await transcribeBatch(pcm: [pcm16k])[0]
   }
 
-  func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+  func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript] {
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize,
       pcm.allSatisfy({ !$0.isEmpty && $0.count <= Int(maximumAudioSeconds * 16000) })
     else {

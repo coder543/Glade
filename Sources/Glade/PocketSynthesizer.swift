@@ -9,7 +9,8 @@ import Foundation
   public struct PocketSynthesis: Sendable {
     public let pcm: [Float]
     public let latentFrames: Int
-    public var audioSeconds: Double { Double(pcm.count) / 24000 }
+    public let sampleRate: Int = 24000
+    public var audioSeconds: Double { Double(pcm.count) / Double(sampleRate) }
   }
 
   /// Pocket's checkpoint-selected one-step sampler and stateful Mimi audio decoder.

@@ -16,11 +16,11 @@ public final class STTAudioBufferConverter {
     ended = false
   }
 
-  public func convert(_ input: AVAudioPCMBuffer) throws -> [Float] {
+  public func convert(_ input: AVAudioPCMBuffer) throws -> STTMono16kPCM {
     guard !ended else {
       throw STTError.audioConversionFailed("audio conversion has ended; reset before a new stream")
     }
-    guard input.frameLength > 0 else { return [] }
+    guard input.frameLength > 0 else { return STTMono16kPCM(trustedSamples: []) }
     guard source == nil || source == input.format else {
       throw STTError.audioConversionFailed("audio input format changed within a stream")
     }
@@ -28,8 +28,9 @@ public final class STTAudioBufferConverter {
     // Already-normalized buffers need no converter priming or draining.
     // Preserve their samples and exact length, including short live tails.
     if input.format == target {
-      return Array(
-        UnsafeBufferPointer(start: input.floatChannelData![0], count: Int(input.frameLength)))
+      return try STTMono16kPCM(
+        samples: Array(
+          UnsafeBufferPointer(start: input.floatChannelData![0], count: Int(input.frameLength))))
     }
     if converter == nil {
       converter = AVAudioConverter(from: input.format, to: target)
@@ -39,14 +40,14 @@ public final class STTAudioBufferConverter {
       throw STTError.audioConversionFailed("audio input format changed within a stream")
     }
     let count = max(64, Int(ceil(Double(input.frameLength) * 16000 / input.format.sampleRate)) + 64)
-    return try drain(converter, input: input, capacity: count, final: false)
+    return try STTMono16kPCM(samples: try drain(converter, input: input, capacity: count, final: false))
   }
 
-  public func finish() throws -> [Float] {
-    guard !ended else { return [] }
+  public func finish() throws -> STTMono16kPCM {
+    guard !ended else { return STTMono16kPCM(trustedSamples: []) }
     ended = true
-    guard let converter else { return [] }
-    return try drain(converter, input: nil, capacity: 4096, final: true)
+    guard let converter else { return STTMono16kPCM(trustedSamples: []) }
+    return try STTMono16kPCM(samples: try drain(converter, input: nil, capacity: 4096, final: true))
   }
 
   private func drain(

@@ -29,7 +29,8 @@ import Testing
   let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
   defer { try? FileManager.default.removeItem(at: url) }
   let writer = try AudioOutput(url: url)
-  await #expect(throws: GladeCatalogError.self) {
+  // Partial stereo frames are now rejected at TTSAudio construction.
+  await #expect(throws: TTSError.self) {
     try await writer.append(TTSAudio(pcm: [0.1], sampleRate: 48000, channels: 2))
   }
   #expect(!FileManager.default.fileExists(atPath: url.path))

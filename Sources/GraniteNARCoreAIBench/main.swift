@@ -68,7 +68,8 @@ func footprint() -> UInt64 {
     guard let channel = buffer.floatChannelData?[0] else {
       throw STTError.invalidBundle("unable to decode PCM")
     }
-    let pcm = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+    let pcmSamples = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+    let pcm = try STTMono16kPCM(samples: pcmSamples)
     if let path = option("--features-output") {
       let features = try STTFeatures().extract(pcm)
       try features.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }

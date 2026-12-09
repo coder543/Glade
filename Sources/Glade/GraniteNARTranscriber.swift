@@ -182,12 +182,13 @@ extension GraniteNARModelBundle {
       return ids
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      let pcm = pcm16k.samples
       try requireIdle(&busy, STTError.busy)
       defer { busy = false }
       guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       try Task.checkCancellation()
-      let mel = try features.extract(pcm)
+      let mel = try features.extract(pcm16k)
       let frames = mel.count / 160
       guard frames > 0 else {
         return STTTranscript(

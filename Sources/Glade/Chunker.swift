@@ -1,19 +1,24 @@
 import Foundation
 
 public struct STTAudioChunk: Sendable {
-  public let samples: [Float]
+  public let pcm: STTMono16kPCM
   public let startSample: Int64
   // Keep the original recurrent VAD results for capacity-driven subdivision.
   let speech: [SpeechProbability]
 
-  public init(samples: [Float], startSample: Int64) {
-    self.init(samples: samples, startSample: startSample, speech: [])
+  public init(pcm: STTMono16kPCM, startSample: Int64) {
+    self.init(pcm: pcm, startSample: startSample, speech: [])
   }
 
-  init(samples: [Float], startSample: Int64, speech: [SpeechProbability]) {
-    self.samples = samples
+  init(pcm: STTMono16kPCM, startSample: Int64, speech: [SpeechProbability]) {
+    self.pcm = pcm
     self.startSample = startSample
     self.speech = speech
+  }
+
+  init(samples: [Float], startSample: Int64, speech: [SpeechProbability] = []) {
+    self.init(
+      pcm: STTMono16kPCM(trustedSamples: samples), startSample: startSample, speech: speech)
   }
 }
 
@@ -55,7 +60,9 @@ public struct STTChunker: Sendable {
     consumedSamples = startSample
   }
 
-  public mutating func append(_ samples: [Float]) { pending.append(contentsOf: samples) }
+  public mutating func append(_ samples16k: STTMono16kPCM) {
+    pending.append(contentsOf: samples16k.samples)
+  }
 
   public mutating func appendSpeech(_ probabilities: [SpeechProbability]) {
     speech.append(contentsOf: probabilities)

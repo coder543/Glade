@@ -11,7 +11,7 @@ private actor CapacityRenderer {
     }
     if text.split(whereSeparator: \.isWhitespace).count > 3 { throw KokoroError.audioTooLong }
     delivered.append(text)
-    return TTSAudio(pcm: Array(repeating: 1, count: text.count), sampleRate: 24000)
+    return try TTSAudio(pcm: Array(repeating: 1, count: text.count), sampleRate: 24000)
   }
 }
 @Test func acousticRecoveryPreservesTextAndSourceOrder() async throws {

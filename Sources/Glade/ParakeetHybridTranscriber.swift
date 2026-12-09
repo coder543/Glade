@@ -103,11 +103,12 @@
       }
     }
 
-    public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      try await transcribeBatch(pcm: [pcm])[0]
+    public func transcribe(pcm pcm16k: STTMono16kPCM) async throws -> STTTranscript {
+      try await transcribeBatch(pcm: [pcm16k])[0]
     }
 
-    public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
+    public func transcribeBatch(pcm pcm16k: [STTMono16kPCM]) async throws -> [STTTranscript] {
+      let pcm = pcm16k.map(\.samples)
       guard !busy else { throw STTError.busy }
       guard !pcm.isEmpty, pcm.count <= (placement == .cpu ? 32 : 128) else {
         throw STTError.invalidInput("invalid 110M batch size")
@@ -167,7 +168,7 @@
     private func encode(_ pcm: [Float]) async throws -> Encoded {
       guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }
       let start = ProcessInfo.processInfo.systemUptime
-      let mel = try features.extract(pcm)
+      let mel = try features.extract(STTMono16kPCM(trustedSamples: pcm))
       timing?("frontend", ProcessInfo.processInfo.systemUptime - start)
       try diagnostic?("features", mel)
       guard !mel.isEmpty else { return Encoded(values: [], ids: [], frames: 0, samples: pcm.count) }
