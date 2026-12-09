@@ -90,18 +90,12 @@ public protocol VoiceActivityDetecting: Sendable {
       let options: SpecializationOptions =
         computePolicy == .cpu
         ? .cpuOnly : SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
-      func load() async throws -> InferenceFunction {
-        let model = try await STTModelCache.load(contentsOf: url, options: options)
-        guard let function = try model.loadFunction(named: "main") else {
-          throw STTError.missingOutput("Silero/main")
-        }
-        return function
+      let loaded = try await CoreAIModelAsset.loadFunctions(
+        asset: url, options: options, names: ["main"], onRetry: { _ in })
+      guard let loadedFunction = loaded["main"] else {
+        throw STTError.missingOutput("Silero/main")
       }
-      do { function = try await load() } catch {
-        try Task.checkCancellation()
-        try STTModelCache.deleteEntry(for: url, options: options)
-        function = try await load()
-      }
+      function = loadedFunction
     }
 
     public func reset() async throws {

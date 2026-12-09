@@ -157,6 +157,12 @@
           } catch let error as STTError { throw error } catch {
             guard attempt == 0 else { throw error }
             try Task.checkCancellation()
+            await progress?(
+              .init(
+                asset: name, completedAssets: index, totalAssets: stages.count,
+                functionCount: bundle.frameBuckets.count, phase: .retrying,
+                seconds: ProcessInfo.processInfo.systemUptime - start,
+                detail: error.localizedDescription))
             for frames in bundle.frameBuckets { functions.removeValue(forKey: "\(name)/\(frames)") }
             try STTModelCache.deleteEntry(
               for: asset,

@@ -84,6 +84,8 @@ extension GraniteNARModelBundle {
       }
     }
 
+    private func noteSpecializationRebuild() { specializationCacheRebuilds += 1 }
+
     private func function(_ name: String, capacity: Int?) async throws -> InferenceFunction {
       let entrypoint = bundle.entrypoint(for: name, capacity: capacity)
       let key = name + "/" + entrypoint
@@ -93,33 +95,24 @@ extension GraniteNARModelBundle {
       functions = functions.filter { !$0.key.hasPrefix(name + "/") }
       let url = bundle.directory.appendingPathComponent(name + ".aimodel").resolvingSymlinksInPath()
       let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
-      func load() async throws -> InferenceFunction {
-        let model = try await STTModelCache.load(contentsOf: url, options: options)
-        guard let function = try model.loadFunction(named: entrypoint) else {
-          throw STTError.missingOutput(key)
-        }
-        return function
-      }
-      let function: InferenceFunction
+      // Core AI can retain a specialization whose underlying ANE cache
+      // was purged under disk pressure; the shared loader rebuilds this
+      // stage once through the public cache API.
       let loadStart = ProcessInfo.processInfo.systemUptime
-      do { function = try await load() } catch let error as STTError { throw error } catch {
-        try Task.checkCancellation()
-        await preparationProgress?(
-          .init(
-            asset: name, completedAssets: bundle.modelNames.firstIndex(of: name) ?? 0,
-            totalAssets: bundle.modelNames.count, functionCount: 1, phase: .retrying,
-            seconds: ProcessInfo.processInfo.systemUptime - loadStart,
-            detail: error.localizedDescription))
-        // Core AI can retain a specialization whose underlying ANE cache
-        // was purged under disk pressure. Rebuild this stage once through
-        // the public cache API, without altering inputs or compute policy.
-        do {
-          try STTModelCache.deleteEntry(for: url, options: options)
-          specializationCacheRebuilds += 1
-          function = try await load()
-        } catch {
-          throw STTError.stageFailed("preparation of \(key)", error.localizedDescription)
-        }
+      let preparationProgress = self.preparationProgress
+      let loaded = try await CoreAIModelAsset.loadFunctions(
+        asset: url, options: options, names: [entrypoint],
+        onRetry: { detail in
+          await self.noteSpecializationRebuild()
+          await preparationProgress?(
+            .init(
+              asset: name, completedAssets: bundle.modelNames.firstIndex(of: name) ?? 0,
+              totalAssets: bundle.modelNames.count, functionCount: 1, phase: .retrying,
+              seconds: ProcessInfo.processInfo.systemUptime - loadStart,
+              detail: detail))
+        })
+      guard let function = loaded[entrypoint] else {
+        throw STTError.missingOutput(key)
       }
       functions[key] = function
       return function

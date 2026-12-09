@@ -42,20 +42,34 @@ package enum CoreAIModelAsset {
       onLoad: (@Sendable (String) -> Void)? = nil,
       onRetry: @Sendable (String) async -> Void
     ) async throws -> [String: InferenceFunction] {
-      func load() async throws -> [String: InferenceFunction] {
+      try await loadFunctions(asset: asset, options: options, onRetry: onRetry) { model in
+        onLoad?("specialized")
+        var result: [String: InferenceFunction] = [:]
+        for name in names ?? Array(model.functionNames) {
+          try Task.checkCancellation()
+          guard let function = try model.loadFunction(named: name) else {
+            throw STTError.missingOutput(name)
+          }
+          result[name] = function
+          onLoad?("loaded_" + name)
+        }
+        return result
+      }
+    }
+
+    /// Retry-once load with a caller-supplied extraction step (descriptor
+    /// inspection, prefixed result keys, benchmark events). STTErrors
+    /// rethrow immediately; other failures delete the cache entry and
+    /// retry once, reporting through `onRetry` first.
+    package static func loadFunctions(
+      asset: URL, options: SpecializationOptions,
+      onRetry: @Sendable (String) async -> Void,
+      load: @escaping @Sendable (AIModel) async throws -> [String: InferenceFunction]
+    ) async throws -> [String: InferenceFunction] {
+      func attempt() async throws -> [String: InferenceFunction] {
         do {
           let model = try await STTModelCache.load(contentsOf: asset, options: options)
-          onLoad?("specialized")
-          var result: [String: InferenceFunction] = [:]
-          for name in names ?? Array(model.functionNames) {
-            try Task.checkCancellation()
-            guard let function = try model.loadFunction(named: name) else {
-              throw STTError.missingOutput(name)
-            }
-            result[name] = function
-            onLoad?("loaded_" + name)
-          }
-          return result
+          return try await load(model)
         } catch {
           if !(error is CancellationError) {
             Logger(subsystem: "Glade", category: "Preparation").error(
@@ -65,11 +79,11 @@ package enum CoreAIModelAsset {
           throw error
         }
       }
-      do { return try await load() } catch let error as STTError { throw error } catch {
+      do { return try await attempt() } catch let error as STTError { throw error } catch {
         try Task.checkCancellation()
         await onRetry(error.localizedDescription)
         try STTModelCache.deleteEntry(for: asset, options: options)
-        return try await load()
+        return try await attempt()
       }
     }
   #endif

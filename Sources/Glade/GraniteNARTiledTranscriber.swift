@@ -247,36 +247,35 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
                 functionCount: entries.count, phase: .ready, seconds: 0))
             continue
           }
-          func loadFunctions() async throws -> [String: InferenceFunction] {
-            benchmarkEvent?("prepare.\(name).model.begin")
-            let model = try await STTModelCache.load(contentsOf: url, options: options)
-            benchmarkEvent?("prepare.\(name).model.end")
-            var loaded: [String: InferenceFunction] = [:]
-            for entry in entries {
-              guard let function = try model.loadFunction(named: entry) else {
-                throw STTError.missingOutput(name + "/" + entry)
+          // Function loading can detect a purged ANE specialization
+          // even when the containing AIModel loaded successfully; the
+          // shared loader retries once through the cache API.
+          let benchmarkEvent = self.benchmarkEvent
+          let preparationProgress = self.preparationProgress
+          let completedAtStart = completed
+          let loaded = try await CoreAIModelAsset.loadFunctions(
+            asset: url, options: options,
+            onRetry: { detail in
+              await preparationProgress?(
+                .init(
+                  asset: prefix + name, completedAssets: completedAtStart, totalAssets: stages.count,
+                  functionCount: entries.count, phase: .retrying,
+                  seconds: ProcessInfo.processInfo.systemUptime - begin,
+                  detail: detail))
+            },
+            load: { model in
+              benchmarkEvent?("prepare.\(name).model.begin")
+              var loaded: [String: InferenceFunction] = [:]
+              for entry in entries {
+                guard let function = try model.loadFunction(named: entry) else {
+                  throw STTError.missingOutput(name + "/" + entry)
+                }
+                loaded[prefix + name + "/" + entry] = function
+                benchmarkEvent?("prepare.\(name).\(entry).loaded")
               }
-              loaded[prefix + name + "/" + entry] = function
-              benchmarkEvent?("prepare.\(name).\(entry).loaded")
-            }
-            return loaded
-          }
-          let loaded: [String: InferenceFunction]
-          do { loaded = try await loadFunctions() } catch let error as STTError {
-            throw error
-          } catch {
-            try Task.checkCancellation()
-            await preparationProgress?(
-              .init(
-                asset: prefix + name, completedAssets: completed, totalAssets: stages.count,
-                functionCount: entries.count, phase: .retrying,
-                seconds: ProcessInfo.processInfo.systemUptime - begin,
-                detail: error.localizedDescription))
-            // Function loading can detect a purged ANE specialization
-            // even when the containing AIModel loaded successfully.
-            try STTModelCache.deleteEntry(for: url, options: options)
-            loaded = try await loadFunctions()
-          }
+              benchmarkEvent?("prepare.\(name).model.end")
+              return loaded
+            })
           functions.merge(loaded) { _, next in next }
           completed += 1
           let seconds = ProcessInfo.processInfo.systemUptime - begin
@@ -320,29 +319,21 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
         let url = bundle.directory.appendingPathComponent(name + ".aimodel")
           .resolvingSymlinksInPath()
         let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
-        func loadSelected() async throws -> InferenceFunction {
-          let model = try await STTModelCache.load(contentsOf: url, options: options)
-          guard let function = try model.loadFunction(named: entry) else {
-            throw STTError.missingOutput(key)
-          }
-          return function
-        }
         let begin = ProcessInfo.processInfo.systemUptime
-        do { functions[key] = try await loadSelected() } catch let error as STTError {
-          throw error
-        } catch {
-          try Task.checkCancellation()
-          await preparationProgress?(
-            .init(
-              asset: name, completedAssets: 0, totalAssets: pending.count,
-              functionCount: 1, phase: .retrying,
-              seconds: ProcessInfo.processInfo.systemUptime - begin,
-              detail: error.localizedDescription))
-          try STTModelCache.deleteEntry(for: url, options: options)
-          do { functions[key] = try await loadSelected() } catch {
-            throw STTError.stageFailed("loading " + key, error.localizedDescription)
-          }
+        let loaded = try await CoreAIModelAsset.loadFunctions(
+          asset: url, options: options, names: [entry],
+          onRetry: { detail in
+            await preparationProgress?(
+              .init(
+                asset: name, completedAssets: 0, totalAssets: pending.count,
+                functionCount: 1, phase: .retrying,
+                seconds: ProcessInfo.processInfo.systemUptime - begin,
+                detail: detail))
+          })
+        guard let function = loaded[entry] else {
+          throw STTError.missingOutput(key)
         }
+        functions[key] = function
       }
     }
 
