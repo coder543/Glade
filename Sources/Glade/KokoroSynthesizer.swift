@@ -65,11 +65,11 @@ import Foundation
     /// Results remain in input order, and the final incomplete batch is padded
     /// with a duplicate valid lane, never with an empty normalization mask.
     public func synthesizeBatch(
-      phonemes: [String], voice: String = "af_heart", speed: Float = 1,
+      phonemes: [String], voice: String? = nil, speed: Float = 1,
       seed: UInt64 = 42
     ) async throws -> [KokoroSynthesis] {
       try await synthesizeBatch(
-        phonemes: phonemes, voice: voice, speed: speed,
+        phonemes: phonemes, voice: voice ?? bundle.defaultVoice, speed: speed,
         seeds: phonemes.indices.map { seed &+ UInt64($0) })
     }
 
@@ -137,10 +137,11 @@ import Foundation
     /// `gaussianNoise` is an optional original-source fixture for numerical
     /// qualification. Normal callers use the deterministic seeded generator.
     public func synthesize(
-      phonemes: String, voice: String = "af_heart", speed: Float = 1,
+      phonemes: String, voice: String? = nil, speed: Float = 1,
       seed: UInt64 = 42, gaussianNoise: [Float]? = nil,
       tokenDurations: [Int]? = nil
     ) async throws -> KokoroSynthesis {
+      let voice = voice ?? bundle.defaultVoice
       guard !busy else { throw KokoroError.busy }
       guard speed.isFinite, speed > 0 else {
         throw KokoroError.invalidInput("speed must be finite and positive")

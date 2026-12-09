@@ -9,12 +9,17 @@ import Foundation
 /// is forwarded; anything accepted here reaches its runtime.
 public struct STTSpeechTranscriberOptions: Sendable {
   /// Spoken language. Nil selects each bundle's own default (automatic
-  /// detection where the model supports it).
+  /// detection where the model supports it). The factory validates the
+  /// locale against the model's declared languages; only families with
+  /// a language parameter consume it beyond that check.
   public var locale: Locale?
-  /// Cohere transcription style; `.clean` is the default most clients want.
-  public var style: SpeechTranscriptionStyle = .clean
-  /// Whether Cohere bundles produce word timings.
-  public var includeWordTimings: Bool = true
+  /// Cohere transcription style. Nil keeps the family default (`.clean`
+  /// for Cohere Transcribe 2.x, verbatim for the legacy bundle). Setting
+  /// this for a non-Cohere model is an error.
+  public var style: SpeechTranscriptionStyle?
+  /// Whether Cohere bundles produce word timings. Nil keeps the bundle
+  /// default (timings on). Setting this for a non-Cohere model is an error.
+  public var includeWordTimings: Bool?
   /// Encoder parallelism where the family exposes it; nil keeps the
   /// bundle's runtime-policy default.
   public var encoderConcurrency: Int?
@@ -26,8 +31,8 @@ public struct STTSpeechTranscriberOptions: Sendable {
 
   public init(
     locale: Locale? = nil,
-    style: SpeechTranscriptionStyle = .clean,
-    includeWordTimings: Bool = true,
+    style: SpeechTranscriptionStyle? = nil,
+    includeWordTimings: Bool? = nil,
     encoderConcurrency: Int? = nil,
     hybridDecodingMode: ParakeetDecodingMode? = nil,
     retainAllShapes: Bool? = nil,
@@ -51,7 +56,7 @@ public struct STTSpeechTranscriberOptions: Sendable {
 /// (catalog "no" vs bundle "nb-NO", catalog "tl" vs bundle "fil-*",
 /// "cmn" vs "zh-*"); every catalog language comparison normalizes
 /// through this table so the spellings can never drift apart again.
-func canonicalLanguageCode(_ tag: String) -> String {
+func canonicalCatalogLanguageCode(_ tag: String) -> String {
   let languageCode = Locale(identifier: tag).language.languageCode?.identifier ?? tag
   return ["nb": "no", "fil": "tl", "cmn": "zh"][languageCode] ?? languageCode
 }
@@ -66,14 +71,14 @@ func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
     code,
   ]
   if let exact = candidates.first(where: supported.contains) { return exact }
-  let wanted = canonicalLanguageCode(code)
-  return supported.sorted().first { canonicalLanguageCode($0) == wanted }
+  let wanted = canonicalCatalogLanguageCode(code)
+  return supported.sorted().first { canonicalCatalogLanguageCode($0) == wanted }
 }
 
 extension GladeCatalogModel {
   public func supports(_ locale: Locale) -> Bool {
     guard let code = locale.language.languageCode?.identifier else { return false }
-    return languageCodes?.contains(canonicalLanguageCode(code)) == true
+    return languageCodes?.contains(canonicalCatalogLanguageCode(code)) == true
   }
 
   /// Core AI speech distributions that can use the shared native speech lifecycle.
@@ -97,9 +102,8 @@ extension GladeCatalogModel {
     case "parakeet-v3-fast": return "ParakeetV3CoreAI/fast"
     case "parakeet-v3-quality": return "ParakeetV3CoreAI/quality"
     default:
-      if id == "parakeet-110-fast" || id == "parakeet-110-quality" {
-        return "Parakeet110CoreAI/" + profile!
-      }
+      if id == "parakeet-110-fast" { return "Parakeet110CoreAI/fast" }
+      if id == "parakeet-110-quality" { return "Parakeet110CoreAI/quality" }
       return "Glade/" + id
     }
   }
@@ -113,6 +117,17 @@ extension GladeCatalogModel {
   }
 
   public var supportsRecordingVAD: Bool { !supportsCohereTranscriptionModes }
+
+  /// Whether recordings from this model need a forced-alignment pass for
+  /// word timings (Granite NAR, legacy Cohere, and Qwen ASR produce no
+  /// native timings; Cohere 2.x and the Parakeet families do).
+  public var requiresForcedAlignment: Bool {
+    family == .granite || id == "cohere" || family == .qwenASR
+  }
+
+  /// Whether this model only ever produces native word timings, so a
+  /// forced aligner would never be consulted.
+  public var usesNativeWordTimingsOnly: Bool { supportsCohereTranscriptionModes }
 
   public var trimsLongRecordingPauses: Bool {
     supportsRecordingVAD && family.trimsLongRecordingPauses
@@ -242,6 +257,19 @@ extension GladeCatalogModel {
     if let locale = options.locale, !supports(locale), !supportsCohereTranscriptionModes {
       throw STTError.unsupportedLanguage("Unsupported speech language")
     }
+    // Explicitly-set knobs a family cannot honor are errors, never silent
+    // drops: nil always means "family default" and is accepted everywhere.
+    if options.style != nil || options.includeWordTimings != nil, family != .cohere {
+      throw STTError.invalidInput("style and includeWordTimings apply only to Cohere models")
+    }
+    if options.encoderConcurrency != nil,
+      ![ModelFamily.turboCTC, .cohere, .hybrid, .parakeet].contains(family)
+    {
+      throw STTError.invalidInput("encoderConcurrency is not supported by this model family")
+    }
+    if options.retainAllShapes != nil, family != .granite {
+      throw STTError.invalidInput("retainAllShapes applies only to Granite models")
+    }
     _ = try speechModelNames(at: directory)
     switch family {
     case .granite:
@@ -255,18 +283,18 @@ extension GladeCatalogModel {
     case .cohere:
       let language = code ?? (supportsCohereTranscriptionModes ? "auto" : "en")
       // Only Cohere Transcribe 2.x bundles accept a style choice; the
-      // legacy bundle rejects anything but verbatim, so the options'
-      // clean default must not leak into it.
-      let style = supportsCohereTranscriptionModes ? options.style : .verbatim
+      // legacy bundle rejects anything but verbatim, so the clean
+      // default must not leak into it.
+      let style = supportsCohereTranscriptionModes ? (options.style ?? .clean) : .verbatim
       return try CohereModelBundle(directory: directory).makeTranscriber(
         language: language, style: style,
-        includeWordTimings: options.includeWordTimings,
+        includeWordTimings: options.includeWordTimings ?? true,
         encoderConcurrency: options.encoderConcurrency,
         preparationProgress: options.preparationProgress)
     case .qwenASR:
       // Qwen prompt keys use upstream's "fil" spelling; the catalog
       // canonicalizes fil to tl, so map the canonical code back.
-      let language = code.map { canonicalLanguageCode($0) == "tl" ? "fil" : $0 }
+      let language = code.map { canonicalCatalogLanguageCode($0) == "tl" ? "fil" : $0 }
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
         language: language,
         preparationProgress: options.preparationProgress)

@@ -148,7 +148,7 @@ import MLX
         _ = try await MOSSVoiceEncoder(
           encoderDirectory: encoder, codecDirectory: directory.appending(path: "codec")
         )
-        .prepare(reference, cacheDirectory: root)
+        .encodeVoice(reference, cacheDirectory: root)
       case .mossLocal:
         _ = try await MOSSLocalVoiceEncoder(
           encoderDirectory: encoder, codecDirectory: directory.appending(path: "codec")

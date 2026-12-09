@@ -69,7 +69,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       ["fp16", "w8a16"].contains(metadata.precision),
       metadata.encoder_stage_boundaries.first == 0, metadata.encoder_stage_boundaries.last == 24,
       metadata.encoder_stage_boundaries.count >= 2, metadata.encoder_stage_boundaries.count <= 25,
-      metadata.encoder_stage_boundaries == Array(Set(metadata.encoder_stage_boundaries)).sorted(),
+      metadata.encoder_stage_boundaries.isStrictlyIncreasing,
       metadata.encoder_stage_boundaries.allSatisfy({ (0...24).contains($0) }),
       metadata.encoder_stage_names
         == (0..<metadata.encoder_stage_boundaries.count - 1).map({ "encoder_\($0)" })

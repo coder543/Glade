@@ -156,12 +156,12 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       }
       if let seconds = try await aneDecoder?.prepare() { timing?("prepare_decoder", seconds) }
       if reuseOutputs && spareKeys == nil {
-        spareKeys = Self.outputBuffer(encoder!, "next_keys")
-        spareValues = Self.outputBuffer(encoder!, "next_values")
-        spareConvolutions = Self.outputBuffer(encoder!, "next_convolutions")
-        encodedBuffer = Self.outputBuffer(encoder!, "encoded")
+        spareKeys = try Self.outputBuffer(encoder!, "next_keys")
+        spareValues = try Self.outputBuffer(encoder!, "next_values")
+        spareConvolutions = try Self.outputBuffer(encoder!, "next_convolutions")
+        encodedBuffer = try Self.outputBuffer(encoder!, "encoded")
       }
-      if keys == nil || subsamplingCaches.count != 3 { await resetState() }
+      if keys == nil || subsamplingCaches.count != 3 { try await resetState() }
     }
 
     public func reset() async throws {
@@ -170,34 +170,34 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       }
       busy = true
       defer { busy = false }
-      await resetState()
+      try await resetState()
     }
 
-    private func resetState() async {
+    private func resetState() async throws {
       features.reset()
       decoder?.reset()
-      await aneDecoder?.reset()
+      try await aneDecoder?.reset()
       updates = 0
       positionsProcessed = 0
       ended = false
       failed = false
       pendingMel.removeAll(keepingCapacity: true)
       if reuseOutputs, let encoder {
-        keys = Self.outputBuffer(encoder, "next_keys", zeroed: true)
-        values = Self.outputBuffer(encoder, "next_values", zeroed: true)
-        convolutions = Self.outputBuffer(encoder, "next_convolutions", zeroed: true)
+        keys = try Self.outputBuffer(encoder, "next_keys", zeroed: true)
+        values = try Self.outputBuffer(encoder, "next_values", zeroed: true)
+        convolutions = try Self.outputBuffer(encoder, "next_convolutions", zeroed: true)
       } else {
         keys = Self.tensor([24, 1024, 1, bundle.cacheHistoryPositions])
         values = Self.tensor([24, 1024, 1, bundle.cacheHistoryPositions])
         convolutions = Self.tensor([24, 1024, 1, 8])
       }
       if let firstFunction {
-        subsamplingCaches = (0..<3).map { index in
+        subsamplingCaches = try (0..<3).map { index in
           guard
             case .ndArray(let descriptor) = firstFunction.descriptor.inputDescriptor(
               of: "cache\(index)")
           else {
-            preconditionFailure("Missing Nemotron subsampling cache descriptor")
+            throw STTError.missingOutput("cache\(index)")
           }
           return Self.tensor(descriptor.shape)
         }
@@ -226,7 +226,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       pendingMel.removeAll()
       features.reset()
       decoder?.reset()
-      await aneDecoder?.unload()
+      try await aneDecoder?.unload()
       updates = 0
       positionsProcessed = 0
       ended = false
@@ -322,10 +322,13 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       NemotronStateCopy.overwrite(state.keys, in: &keys)
       NemotronStateCopy.overwrite(state.values, in: &values)
       NemotronStateCopy.overwrite(state.convolutions, in: &convolutions)
-      subsamplingCaches = state.subsampling.enumerated().map { index, values in
-        guard case .ndArray(let d) = firstFunction!.descriptor.inputDescriptor(of: "cache\(index)")
+      guard let firstFunction else {
+        throw STTError.missingOutput("Nemotron subsampling function")
+      }
+      subsamplingCaches = try state.subsampling.enumerated().map { index, values in
+        guard case .ndArray(let d) = firstFunction.descriptor.inputDescriptor(of: "cache\(index)")
         else {
-          preconditionFailure("Missing subsampling cache descriptor")
+          throw STTError.missingOutput("cache\(index)")
         }
         return Self.tensor(d.shape, values: values)
       }
@@ -384,13 +387,13 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         if !bundle.fusedSubsampling {
           let interval = signposter.beginInterval(
             "Nemotron subsampling", id: signposter.makeSignpostID())
+          defer { signposter.endInterval("Nemotron subsampling", interval) }
           var result = try await prefix.run(inputs: graphInputs)
           guard let hidden = result.remove("hidden")?.ndArray else {
             throw STTError.missingOutput("Nemotron subsampling")
           }
           subsamplingCaches = try Self.takeSubsamplingCaches(&result)
           timing?("subsampling", ProcessInfo.processInfo.systemUptime - start)
-          signposter.endInterval("Nemotron subsampling", interval)
           if let diagnostic { try diagnostic("hidden", Self.floats(hidden)) }
           graphInputs = ["hidden": hidden]
         }
@@ -408,9 +411,13 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
         let function = bundle.fusedSubsampling ? prefix : encoder!
         let encoderName: StaticString =
           geometry.query_positions == 2 ? "Nemotron preview encoder" : "Nemotron encoder"
-        let encoderInterval = signposter.beginInterval(encoderName, id: signposter.makeSignpostID())
-        start = ProcessInfo.processInfo.systemUptime
         let output: NDArray
+        let activations: [Float]
+        do {
+          let encoderInterval = signposter.beginInterval(
+            encoderName, id: signposter.makeSignpostID())
+          defer { signposter.endInterval(encoderName, encoderInterval) }
+          start = ProcessInfo.processInfo.systemUptime
         if reuseOutputs {
           // Take ownership before making mutable views to avoid COW.
           // Each spare allocation is distinct from the current inputs.
@@ -454,9 +461,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
           convolutions = nextConvolutions
           output = array
         }
-        let activations = Self.floats(output)
+          activations = Self.floats(output)
+        }
         timing?("encoder", ProcessInfo.processInfo.systemUptime - start)
-        signposter.endInterval(encoderName, encoderInterval)
         try diagnostic?("encoded", activations)
         start = ProcessInfo.processInfo.systemUptime
         if let aneDecoder {
@@ -481,9 +488,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     private static func outputBuffer(
       _ function: InferenceFunction, _ name: String, zeroed: Bool = false
-    ) -> NDArray {
+    ) throws -> NDArray {
       guard case .ndArray(let descriptor) = function.descriptor.outputDescriptor(of: name) else {
-        preconditionFailure("Missing Nemotron output descriptor")
+        throw STTError.missingOutput(name)
       }
       var buffer: NDArray
       if let layout = descriptor.interleaveLayout {

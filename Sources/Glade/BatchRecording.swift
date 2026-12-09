@@ -20,6 +20,8 @@ extension STTBatchTranscribing {
   }
 }
 
+/// Stateful chunk planner fed mono 16 kHz Float PCM. Call `append`
+/// with `final: true` (an empty array is fine) to flush the tail.
 public protocol STTModelChunking: Sendable {
   func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk]
 }

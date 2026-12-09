@@ -48,7 +48,7 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
     self = try decoder.decode(
       Self.self, from: Data(contentsOf: directory.appendingPathComponent("decoder-graph.json")))
     guard cacheLayout == "time_contiguous", !batches.isEmpty, !isV2 || batches.first == 1,
-      batches == Array(Set(batches)).sorted(),
+      batches.isStrictlyIncreasing,
       batches.allSatisfy({ (1...32).contains($0) }),
       (1...448).contains(frames), (16...maximumPositions).contains(cache),
       // V2 graphs size the cache at their largest bucket; published V1
@@ -62,11 +62,11 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
         : selfCacheChannels == nil && crossCacheChannels == nil
           && ropeTheta == nil,
       !sharedCacheBuckets.isEmpty,
-      sharedCacheBuckets == Array(Set(sharedCacheBuckets)).sorted(),
+      sharedCacheBuckets.isStrictlyIncreasing,
       sharedCacheBuckets.allSatisfy({ $0 >= 16 && $0 <= 1024 && $0 % 32 == 0 })
     else { throw STTError.invalidBundle("invalid Cohere graph decoder") }
     if let frameBuckets {
-      guard isV2, !frameBuckets.isEmpty, frameBuckets == Array(Set(frameBuckets)).sorted(),
+      guard isV2, !frameBuckets.isEmpty, frameBuckets.isStrictlyIncreasing,
         frameBuckets.last == frames,
         frameBuckets.allSatisfy({ $0 > 0 && $0 <= 448 && $0 % 32 == 0 })
       else { throw STTError.invalidBundle("invalid Cohere decoder frame buckets") }
@@ -75,14 +75,14 @@ struct CohereDecoderGraphConfiguration: Decodable, Sendable {
       guard isV2,
         supportedFrameBuckets.allSatisfy({ bucket in
           guard let list = frameCacheBuckets[String(bucket)], !list.isEmpty else { return false }
-          return list == Array(Set(list)).sorted() && list.last == cache
+          return list.isStrictlyIncreasing && list.last == cache
             && list.allSatisfy({ $0 >= 32 && $0 <= 1024 && $0 % 32 == 0 })
         })
       else { throw STTError.invalidBundle("invalid Cohere frame cache buckets") }
     }
     if let scalarCacheBuckets {
       guard isV2, cacheBuckets != nil,
-        scalarCacheBuckets == Array(Set(scalarCacheBuckets)).sorted(),
+        scalarCacheBuckets.isStrictlyIncreasing,
         scalarCacheBuckets.last == cache, Set(sharedCacheBuckets).isSubset(of: scalarCacheBuckets),
         scalarCacheBuckets.allSatisfy({ $0 >= 32 && $0 % 32 == 0 })
       else { throw STTError.invalidBundle("invalid scalar Cohere cache capacities") }
@@ -184,10 +184,10 @@ public struct CohereModelBundle: Sendable {
           && m.revision.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
         : m.format == "cohere-transcribe-coreai-v1" && m.repository == Self.repository
           && m.revision == Self.revision,
-      !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
+      !m.frame_buckets.isEmpty, m.frame_buckets.isStrictlyIncreasing,
       m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 448 && $0 % 32 == 0 }),
       stages.first == 0, stages.last == (nano ? 24 : 48),
-      stages == Array(Set(stages)).sorted(),
+      stages.isStrictlyIncreasing,
       ["w8a16", "fp16"].contains(m.precision), m.dither == 1e-5,
       m.encoder_width == (nano ? 768 : 1280),
       m.decoder_width == 1024, m.decoder_layers == (nano ? 4 : 8),

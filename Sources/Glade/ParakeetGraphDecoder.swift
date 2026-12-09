@@ -42,8 +42,11 @@
           asset: CoreAIModelAsset.required(in: directory, named: "decoder"),
           options: specialization,
           names: ["step", "joint"], onRetry: { _ in })
-        self.step = scalar["step"]!
-        self.joint = scalar["joint"]!
+        guard let step = scalar["step"], let joint = scalar["joint"] else {
+          throw STTError.missingOutput("Parakeet decoder step/joint")
+        }
+        self.step = step
+        self.joint = joint
       }
       var batches: [Int: InferenceFunction] = [:]
       if let batchURL = CoreAIModelAsset.existing(in: directory, named: "decoder_batch") {

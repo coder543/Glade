@@ -74,7 +74,7 @@
     /// its current compiler manifest. No placement result is persisted. A fresh
     /// app launch, failed reload or cache invalidation yields unknown, not an old warning.
     public static func placement(
-      for url: URL, options: SpecializationOptions = .init(preferredComputeUnitKind: .neuralEngine)
+      for url: URL, options: SpecializationOptions = .default
     ) -> STTModelPlacement {
       let key = LoadKey(url: url.resolvingSymlinksInPath(), options: options)
       guard let bookmark = evidence.withLock({ $0.bookmark(for: key) }) else {
@@ -86,6 +86,15 @@
       // A status refresh must never instantiate another AIModel. Inspect its
       // exact recorded artifact directly; a purged artifact returns unknown.
       return STTModelPlacement.inspect(bookmark: bookmark)
+    }
+
+    /// User-facing warning when the current-process specialization of an
+    /// asset has no Neural Engine program; nil otherwise. Callers combine
+    /// this with their own gates (compute policy, per-asset exclusions).
+    public static func placementWarning(assetName: String, for url: URL) -> String? {
+      placement(for: url).status == .noNeuralEngineRegions
+        ? "\(assetName): the current specialization has no Neural Engine program; this component may run slower."
+        : nil
     }
 
     /// Assets loaded in this process, not all entries left behind on disk.

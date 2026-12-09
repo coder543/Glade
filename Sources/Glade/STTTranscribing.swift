@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 #if canImport(CoreAI)
   import CoreAI
@@ -7,6 +6,8 @@ import os
 
 public struct STTTranscript: Sendable {
   public let text: String
+  /// Pre-edit draft text. Only Granite NAR populates this (its CTC draft
+  /// before editor refinement); every other family leaves it empty.
   public let draft: String
   public let tokenIDs: [Int]
   public let audioSeconds: Double
@@ -27,6 +28,12 @@ public struct STTTranscript: Sendable {
   }
 }
 
+/// One offline speech recognizer runtime. `transcribe(pcm:)` takes mono
+/// 16 kHz Float PCM bounded by `maximumAudioSeconds`; shipped bundles
+/// reject a second concurrent call with `STTError.busy`. `prepare()` is
+/// idempotent and must precede or accompany first use per family (most
+/// families also prepare lazily). `unload()` releases loaded graphs;
+/// after unload the runtime may be prepared again.
 public protocol STTTranscribing: Sendable {
   var maximumAudioSeconds: Double { get async }
   var maximumChunkSeconds: Double { get async }
@@ -46,6 +53,11 @@ public struct STTPreparationProgress: Sendable, Codable {
   public let phase: Phase
   public let seconds: Double
   public let detail: String?
+
+  /// completedAssets / totalAssets; 0 when the asset total is not yet known.
+  public var fractionCompleted: Double {
+    totalAssets > 0 ? Double(completedAssets) / Double(totalAssets) : 0
+  }
 
   init(
     asset: String, completedAssets: Int, totalAssets: Int, functionCount: Int,

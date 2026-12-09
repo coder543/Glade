@@ -26,7 +26,12 @@ public struct SpeechModelStore: Sendable {
   /// Total size of the model's bundle directory in bytes, or nil when
   /// the directory cannot be enumerated.
   public func sizeBytes(of model: GladeCatalogModel) -> Int64? {
-    let directory = directory(for: model)
+    Self.directorySizeBytes(at: directory(for: model))
+  }
+
+  /// Total size of any directory's contents in bytes, or nil when the
+  /// directory cannot be enumerated.
+  public static func directorySizeBytes(at directory: URL) -> Int64? {
     guard let enumerator = FileManager.default.enumerator(
       at: directory, includingPropertiesForKeys: [.fileSizeKey])
     else { return nil }

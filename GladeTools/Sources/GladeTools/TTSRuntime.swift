@@ -281,7 +281,7 @@ public enum TTSRuntime {
             voice = try loadVoice(audio: reference.audio, codes: codes, codec: codec)
           } else if let encoder = reference.encoder {
             voice = try await MOSSVoiceEncoder(encoderDirectory: encoder, codecDirectory: codec)
-              .prepare(
+              .encodeVoice(
                 TTSVoiceReference(audioURL: reference.audio),
                 cacheDirectory: directory.appending(path: ".voice-cache"))
           } else {

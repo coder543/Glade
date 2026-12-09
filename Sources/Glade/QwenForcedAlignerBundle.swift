@@ -69,7 +69,7 @@ public struct QwenForcedAlignerBundle: Sendable {
       m.cnn_positions_per_chunk == 13, [1, 2, 4, 8].contains(m.cnn_batch),
       m.audio_window_positions == 104, m.audio_capacity >= 104, m.audio_capacity <= 256,
       m.hidden_size == 1024, m.head_dimension == 128, m.causal_text_attention,
-      !m.text_capacities.isEmpty, m.text_capacities == Array(Set(m.text_capacities)).sorted(),
+      !m.text_capacities.isEmpty, m.text_capacities.isStrictlyIncreasing,
       m.text_capacities.allSatisfy({ (32...8192).contains($0) && $0 % 32 == 0 }),
       m.text_stage_boundaries.first == 0, m.text_stage_boundaries.last == 28,
       zip(m.text_stage_boundaries, m.text_stage_boundaries.dropFirst()).allSatisfy({ $0 < $1 }),

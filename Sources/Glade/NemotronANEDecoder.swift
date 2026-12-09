@@ -61,20 +61,20 @@
         names: [geometry.decoder_step_function, geometry.decoder_joint_function], onRetry: { _ in })
       step = functions[geometry.decoder_step_function]
       joint = functions[geometry.decoder_joint_function]
-      reset()
+      try reset()
       return ProcessInfo.processInfo.systemUptime - start
     }
 
-    func reset() {
+    func reset() throws {
       if reuseOutputs, let step, let joint {
-        hidden = Self.output(step, "hidden", zeroed: true)
-        cell = Self.output(step, "cell", zeroed: true)
-        prediction = Self.output(step, "prediction", zeroed: true)
-        spareHidden = Self.output(step, "hidden")
-        spareCell = Self.output(step, "cell")
-        sparePrediction = Self.output(step, "prediction")
-        stepTokens = Self.output(step, "token")
-        jointTokens = Self.output(joint, "token")
+        hidden = try Self.output(step, "hidden", zeroed: true)
+        cell = try Self.output(step, "cell", zeroed: true)
+        prediction = try Self.output(step, "prediction", zeroed: true)
+        spareHidden = try Self.output(step, "hidden")
+        spareCell = try Self.output(step, "cell")
+        sparePrediction = try Self.output(step, "prediction")
+        stepTokens = try Self.output(step, "token")
+        jointTokens = try Self.output(joint, "token")
       } else {
         hidden = Self.tensor(channels: 1280, positions: 1)
         cell = Self.tensor(channels: 1280, positions: 1)
@@ -92,10 +92,10 @@
       tokenFrames.removeAll(keepingCapacity: true)
     }
 
-    func unload() {
+    func unload() throws {
       step = nil
       joint = nil
-      reset()
+      try reset()
     }
 
     func snapshot() -> (text: String, ids: [Int], frames: [Int]) {
@@ -166,8 +166,10 @@
             }
             let name: StaticString =
               needsPredictor ? "Nemotron decoder step" : "Nemotron decoder joint"
-            let interval = signposter.beginInterval(name, id: signposter.makeSignpostID())
             let token: NDArray
+            do {
+              let interval = signposter.beginInterval(name, id: signposter.makeSignpostID())
+              defer { signposter.endInterval(name, interval) }
             if reuseOutputs {
               var nextTokens = needsPredictor ? stepTokens! : jointTokens!
               if needsPredictor { stepTokens = nil } else { jointTokens = nil }
@@ -214,10 +216,10 @@
                 initial = false
               }
             }
-            decisions = try Self.decisions(
-              token, count: positions - frame, vocabularySize: bundle.vocabularySize,
-              positions: positions)
-            signposter.endInterval(name, interval)
+              decisions = try Self.decisions(
+                token, count: positions - frame, vocabularySize: bundle.vocabularySize,
+                positions: positions)
+            }
             firstDecision = frame
             decisionEnd = positions
           }
@@ -262,10 +264,10 @@
     }
 
     private static func output(_ function: InferenceFunction, _ name: String, zeroed: Bool = false)
-      -> NDArray
+      throws -> NDArray
     {
       guard case .ndArray(let descriptor) = function.descriptor.outputDescriptor(of: name) else {
-        preconditionFailure("Missing Nemotron decoder output descriptor")
+        throw STTError.missingOutput(name)
       }
       var array: NDArray
       if let layout = descriptor.interleaveLayout {

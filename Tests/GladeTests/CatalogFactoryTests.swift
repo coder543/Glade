@@ -3,14 +3,31 @@ import Testing
 @testable import Glade
 
 struct CatalogFactoryTests {
-  @Test func speechTranscriberOptionsDefaultToCleanStyle() {
+  @Test func speechTranscriberOptionsDefaultToFamilyDefaults() {
     let options = STTSpeechTranscriberOptions()
-    #expect(options.style == .clean)
+    #expect(options.style == nil)
     #expect(options.locale == nil)
-    #expect(options.includeWordTimings)
+    #expect(options.includeWordTimings == nil)
     #expect(options.encoderConcurrency == nil)
     #expect(options.hybridDecodingMode == nil)
+    #expect(options.retainAllShapes == nil)
     #expect(options.preparationProgress == nil)
+  }
+
+  @Test func makeSpeechTranscriberRejectsUnsupportedExplicitOptions() throws {
+    let model = try GladeModelCatalog.model("parakeet-v2-fast")
+    #expect(throws: STTError.self) {
+      try model.makeSpeechTranscriber(
+        at: URL(fileURLWithPath: "/nonexistent"), options: .init(style: .verbatim))
+    }
+    #expect(throws: STTError.self) {
+      try model.makeSpeechTranscriber(
+        at: URL(fileURLWithPath: "/nonexistent"), options: .init(includeWordTimings: false))
+    }
+    #expect(throws: STTError.self) {
+      try model.makeSpeechTranscriber(
+        at: URL(fileURLWithPath: "/nonexistent"), options: .init(retainAllShapes: true))
+    }
   }
 
   @Test func makeSpeechTranscriberRejectsUnsupportedLocaleBeforeTouchingTheBundle() throws {

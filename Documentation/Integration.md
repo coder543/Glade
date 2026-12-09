@@ -21,12 +21,15 @@ Glade exposes `GladeModelCatalog` from the base library, including distribution 
 
 Apps that treat models interchangeably should prefer the catalog factory:
 `GladeCatalogModel.makeSpeechTranscriber(at:options:)` with
-`STTSpeechTranscriberOptions` forwards the shared knobs (locale, Cohere
-`.clean` style default, encoder concurrency, word timings, preparation
-progress) to every family, so one code path serves all bundles. Use the
-typed bundles when you need a family-specific knob the options struct
-deliberately leaves typed (experimental GPU placements, Cohere batch
-sizes). Either way, pass the recognizer to `STTRecordingTranscriber`.
+`STTSpeechTranscriberOptions`. Unset options take each family's default
+(Cohere style `.clean` for Transcribe 2.x, timings on); the factory
+forwards the knobs each family supports (locale, Cohere style/word
+timings, encoder concurrency, Granite shape retention, preparation
+progress) and throws on explicitly-set knobs a family cannot honor
+rather than dropping them. Use the typed bundles when you need a
+family-specific knob the options struct deliberately leaves typed
+(experimental GPU placements, Cohere batch sizes). Either way, pass the
+recognizer to `STTRecordingTranscriber`.
 The 110M constructor accepts `mode: .tdt` or `.ctc`; other model-specific
 arguments include language and preparation callbacks.
 The [README example](../README.md#getting-started) shows a complete file request.

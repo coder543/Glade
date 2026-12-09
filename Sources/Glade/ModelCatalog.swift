@@ -56,7 +56,9 @@ public struct GladeCatalogModel: Identifiable, Hashable, Codable, Sendable {
     self.languageCodes = languages
     self.transcriptionStyle = transcriptionStyle
   }
-  public var sourceURL: URL { URL(string: "https://huggingface.co/" + repository)! }
+  public var sourceURL: URL {
+    URL(string: "https://huggingface.co")!.appendingPathComponent(repository)
+  }
   public var supportsRecorder: Bool { task == .asr || task == .liveASR }
 
   /// Select one runtime distribution, excluding other profiles and archives.
@@ -263,5 +265,16 @@ public enum GladeModelCatalog {
       throw GladeCatalogError.invalid("Unknown model: \(id). Use 'glade models list'.")
     }
     return model
+  }
+
+  /// Non-throwing catalog lookup by id; nil when the id is unknown.
+  public static func model(id: String) -> GladeCatalogModel? {
+    models.first(where: { $0.id == id })
+  }
+
+  /// Canonical catalog spelling of a language tag, folding bundle prompt
+  /// aliases (nb/no, fil/tl, cmn/zh) into the catalog's code.
+  public static func canonicalLanguageCode(_ tag: String) -> String {
+    canonicalCatalogLanguageCode(tag)
   }
 }

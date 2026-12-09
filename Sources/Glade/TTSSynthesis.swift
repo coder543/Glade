@@ -62,14 +62,19 @@ public enum TTSError: Error, LocalizedError, Sendable {
   case unsupportedInput(String)
   case invalidRequest(String)
   case busy
+  case missingFunction(String)
   public var errorDescription: String? {
     switch self {
     case .unsupportedInput(let detail), .invalidRequest(let detail): detail
     case .busy: "Speech synthesis is already running."
+    case .missingFunction(let name): "Speech synthesis function \(name) was not loaded."
     }
   }
 }
 
+/// One speech synthesizer runtime. `prepare()` loads weights;
+/// `unload()` releases them and the synthesizer may be prepared again.
+/// Concurrent `synthesize` calls throw `TTSError.busy` on shipped actors.
 public protocol TTSSynthesizing: Actor {
   func prepare() async throws
   func unload() async throws

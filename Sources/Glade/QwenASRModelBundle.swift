@@ -70,14 +70,14 @@ public struct QwenASRModelBundle: Sendable {
       m.prefill_capacity >= 128, m.prefill_capacity % 128 == 0,
       m.context_capacity > m.prefill_capacity, m.context_capacity <= 65536,
       m.context_capacity % 128 == 0,
-      contexts == Array(Set(contexts)).sorted(), contexts.last == m.context_capacity,
+      contexts.isStrictlyIncreasing, contexts.last == m.context_capacity,
       contexts.allSatisfy({ $0 >= m.prefill_capacity && $0 % 128 == 0 }),
       contexts.count == 1 || m.compact_cache == true,
       m.text_block_size == nil
         || ([32, 64, 128].contains(m.text_block_size!)
           && m.decoder_batches.allSatisfy({ $0 <= m.text_block_size! }) && m.compact_cache == true
           && m.gpu_sdpa_decoder != true && m.text_decoder_assets == nil),
-      m.decoder_batches.first == 1, m.decoder_batches == Array(Set(m.decoder_batches)).sorted(),
+      m.decoder_batches.first == 1, m.decoder_batches.isStrictlyIncreasing,
       m.decoder_batches.allSatisfy({ [1, 2, 4, 5, 8, 16, 32].contains($0) }),
       m.head_partition_size == 2048, m.head_partitions == 75,
       m.decoder_cache_layout == "layer_channels_lane_time", m.rope_theta == 1_000_000,

@@ -82,7 +82,7 @@ public struct ParakeetModelBundle: Sendable {
         "ConwayResearch/Underdog-Bark-3.0-Pro": 8193,
         "FluidVoice-Labs/fluid-speech-pro": 8193,
       ][m.repository] == m.vocabulary_size,
-      !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
+      !m.frame_buckets.isEmpty, m.frame_buckets.isStrictlyIncreasing,
       m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 4096 && $0 % 32 == 0 }),
       ["w8a16", "fp16", "lut4a16", "lut6a16"].contains(m.precision),
       m.blank_id == m.vocabulary_size - 1, m.durations == [0, 1, 2, 3, 4],
@@ -133,7 +133,7 @@ public struct ParakeetModelBundle: Sendable {
       guard !fused, boundaries.first == 0, boundaries.last == 24,
         boundaries.count >= 2, boundaries.count <= 25,
         boundaries.allSatisfy({ (0...24).contains($0) }),
-        boundaries == Array(Set(boundaries)).sorted()
+        boundaries.isStrictlyIncreasing
       else {
         throw STTError.invalidBundle("unsupported Parakeet encoder stages")
       }

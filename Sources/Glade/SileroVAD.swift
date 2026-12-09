@@ -16,6 +16,9 @@ public struct SpeechProbability: Sendable {
   }
 }
 
+/// Streaming voice-activity detector over mono 16 kHz Float PCM.
+/// `analyze` prepares lazily on first call and throws `STTError.busy`
+/// under concurrency; `reset()` clears stream state without unloading.
 public protocol VoiceActivityDetecting: Sendable {
   func prepare() async throws
   func reset() async throws

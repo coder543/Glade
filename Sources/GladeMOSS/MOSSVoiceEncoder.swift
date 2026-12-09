@@ -43,7 +43,14 @@ public actor MOSSVoiceEncoder {
     self.encoderDirectory = encoderDirectory
     self.codecDirectory = codecDirectory
   }
+  @available(*, deprecated, message: "Use encodeVoice(_:cacheDirectory:) — this encodes a voice reference; it is not lifecycle preparation")
   public func prepare(_ voice: TTSVoiceReference, cacheDirectory: URL? = nil) throws
+    -> MOSSVoiceConditioning
+  {
+    try encodeVoice(voice, cacheDirectory: cacheDirectory)
+  }
+
+  public func encodeVoice(_ voice: TTSVoiceReference, cacheDirectory: URL? = nil) throws
     -> MOSSVoiceConditioning
   {
     let metadata = try JSONDecoder().decode(

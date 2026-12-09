@@ -230,7 +230,7 @@ public struct GraniteNARModelBundle: Sendable {
   }
 
   static func validBuckets(_ values: [Int], multiple: Int, maximum: Int) -> Bool {
-    !values.isEmpty && values == Array(Set(values)).sorted()
+    !values.isEmpty && values.isStrictlyIncreasing
       && values.allSatisfy { $0 > 0 && $0 <= maximum && $0 % multiple == 0 }
   }
 

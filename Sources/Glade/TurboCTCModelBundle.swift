@@ -40,10 +40,10 @@ public struct TurboCTCModelBundle: Sendable {
       m.input_channels == 320, m.hidden_channels == 1024, m.vocabulary_size == 16384,
       m.blank_id == 0, m.vocabulary_partition == 2048, m.attention_window == 128,
       ["int8", "fp16"].contains(m.weight_precision), m.activation_precision == "fp16",
-      !m.frame_buckets.isEmpty, m.frame_buckets == Array(Set(m.frame_buckets)).sorted(),
+      !m.frame_buckets.isEmpty, m.frame_buckets.isStrictlyIncreasing,
       m.frame_buckets.allSatisfy({ $0 > 0 && $0 <= 3072 && $0 % 512 == 0 }),
       m.stage_boundaries.first == 0, m.stage_boundaries.last == 16,
-      m.stage_boundaries == Array(Set(m.stage_boundaries)).sorted()
+      m.stage_boundaries.isStrictlyIncreasing
     else {
       throw STTError.invalidBundle("unsupported TurboCTC configuration")
     }

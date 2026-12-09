@@ -401,7 +401,9 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     private func aggregateBatch(_ latents: [[Float]]) async throws -> [[Float]] {
       let lanes = latents.count
       let entry = lanes == 1 ? "main" : "main_\(lanes)"
-      guard let function = functions["aggregator/" + entry] else { throw TTSError.busy }
+      guard let function = functions["aggregator/" + entry] else {
+        throw TTSError.missingFunction("aggregator/" + entry)
+      }
       let start = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
         "Audio aggregator", id: signposter.makeSignpostID(), "\(entry, privacy: .public)")
@@ -431,7 +433,9 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
     ) async throws -> [[Float]] {
       let lanes = conditions.count
       let entry = lanes == 1 ? "main" : "main_\(lanes)"
-      guard let function = functions["flow/" + entry] else { throw TTSError.busy }
+      guard let function = functions["flow/" + entry] else {
+        throw TTSError.missingFunction("flow/" + entry)
+      }
       let times = try resource("flow.timesteps")
       let features = try resource("flow.time_features")
       var noises = randoms.indices.map { lane in
