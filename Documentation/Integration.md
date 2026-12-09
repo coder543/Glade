@@ -14,14 +14,21 @@ Glade exposes `GladeModelCatalog` from the base library, including distribution 
 | --- | --- |
 | Parakeet V2, V3, Ultra, Phonon-2 | `ParakeetModelBundle(directory:)` |
 | Parakeet TDT–CTC 110M | `ParakeetHybridModelBundle(directory:)` |
-| Cohere Transcribe | `CohereModelBundle(directory:)` |
+| Cohere Transcribe (all generations, including 2.0 and Nano) | `CohereModelBundle(directory:)` |
 | Qwen3-ASR | `QwenASRModelBundle(directory:)` |
 | Granite 5.0 TurboCTC | `TurboCTCModelBundle(directory:)` |
 | Granite 4.1 NAR | `GraniteNARModelBundle(directory:)` |
 
-Use the bundle's `makeTranscriber` method, then pass the recognizer to
-`STTRecordingTranscriber`. The 110M constructor accepts `mode: .tdt` or `.ctc`;
-other model-specific arguments include language and preparation callbacks.
+Apps that treat models interchangeably should prefer the catalog factory:
+`GladeCatalogModel.makeSpeechTranscriber(at:options:)` with
+`STTSpeechTranscriberOptions` forwards the shared knobs (locale, Cohere
+`.clean` style default, encoder concurrency, word timings, preparation
+progress) to every family, so one code path serves all bundles. Use the
+typed bundles when you need a family-specific knob the options struct
+deliberately leaves typed (experimental GPU placements, Cohere batch
+sizes). Either way, pass the recognizer to `STTRecordingTranscriber`.
+The 110M constructor accepts `mode: .tdt` or `.ctc`; other model-specific
+arguments include language and preparation callbacks.
 The [README example](../README.md#getting-started) shows a complete file request.
 
 ```swift

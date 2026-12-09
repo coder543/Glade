@@ -81,7 +81,7 @@ enum MingDemoMode: String, CaseIterable {
 @MainActor @Observable final class PlaygroundStore {
   enum Tab: Hashable { case asr, tts, settings }
   var tab: Tab = .asr
-  var asrModelID = "cohere"
+  var asrModelID = "cohere-2-nano"
   var ttsModelID = "kokoro"
   var installed = Set<String>()
   var transfers: [String: TransferProgress] = [:]

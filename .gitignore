@@ -37,4 +37,4 @@ DerivedData/
 .env
 # Hugging Face downloads staged by the README quick-start
 /parakeet-v2/
-/cohere-transcribe-2.0-nano/
+/cohere-nano/

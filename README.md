@@ -28,17 +28,18 @@ Add Glade to your Swift package:
 .product(name: "Glade", package: "Glade")
 ```
 
-Download a complete bundle from the model catalog below, then transcribe a file:
+Download a complete bundle from the model catalog below, then transcribe a
+file. Cohere Transcribe 2.0 Nano is the balanced default for most apps:
 
 ```swift
 import Foundation
 import Glade
 
-let modelDirectory = URL(fileURLWithPath: "/path/to/parakeet-v2/fast")
+let modelDirectory = URL(fileURLWithPath: "/path/to/cohere-transcribe-2.0-nano")
 let audioURL = URL(fileURLWithPath: "/path/to/recording.m4a")
 
-let bundle = try ParakeetModelBundle(directory: modelDirectory)
-let runtime = try bundle.makeTranscriber()
+let bundle = try CohereModelBundle(directory: modelDirectory)
+let runtime = try bundle.makeTranscriber(language: "auto", style: .clean)
 let recording = try STTRecordingTranscriber(runtime: runtime)
 
 try await recording.transcribe(fileURL: audioURL) { segment in
@@ -66,9 +67,9 @@ git clone https://github.com/coder543/Glade.git
 cd Glade
 swift build --package-path GladeCLI -c release --product glade
 
-hf download coder543/parakeet-v2-glade \
-  --include 'fast/*' --local-dir ./parakeet-v2
-GladeCLI/.build/release/glade asr recording.m4a --model ./parakeet-v2/fast
+hf download coder543/cohere-transcribe-2.0-nano-glade \
+  --local-dir ./cohere-nano
+GladeCLI/.build/release/glade asr recording.m4a --model ./cohere-nano
 ```
 
 The CLI also downloads/manages models through SwiftModelHub, synthesizes speech,
@@ -205,38 +206,46 @@ phone qualification is not claimed.
 ## Performance
 
 The table below uses JFK's **“We choose to go to the Moon”** speech: a 20-second
-excerpt and the full **18 minutes 15 seconds**. Hardware is an **M3 MacBook Air,
-16 GB, macOS 27**. RTFx is audio duration divided by processing time; higher is
-faster. Preparation and warmup are excluded. These are recorded bundle
-qualification results on one input, not an accuracy ranking.
+excerpt and the full **18 minutes 15 seconds**, on an **iPhone Duo** (A20 Pro,
+12 GB) and an **iPhone 15 Pro Max** (A17 Pro, 8 GB), both running Release
+builds on iOS 27. RTFx is audio duration divided by processing time; higher is
+faster. Phone timings include bounded WAV reading/conversion, chunking,
+frontend, inference, and output delivery; preparation and warmup are excluded.
+These are recorded bundle qualification results on one input, not an accuracy
+ranking. A dash means the bundle has not yet been measured on that device.
 
-| Bundle / policy | 20-second clip | Full speech | Full RTFx |
-| --- | ---: | ---: | ---: |
-| Cohere Transcribe, cuts ≤35s | 0.411 s | 11.949 s | 91.7× |
-| Qwen3-ASR 1.7B, 30s | 1.645 s | 38.354 s | 28.6× |
-| Parakeet Ultra, native VAD cuts ≤30s | 0.192 s | 2.462 s | 444.9× |
-| Bark 3.0 Plus, quiet cuts ≤60s | 0.352 s | 3.937 s | 278.2× |
-| Bark 3.0 Pro, quiet cuts ≤60s | 0.342 s | 4.157 s | 263.5× |
-| Parakeet V2 fast, 15s | 0.150 s | 1.876 s | 584.0× |
-| Parakeet V2 quality, 240s | 0.153 s | 6.257 s | 175.0× |
-| Parakeet V3 fast, 15s | 0.129 s | 1.942 s | 563.9× |
-| Parakeet V3 quality, 240s | 0.189 s | 7.973 s | 137.4× |
-| Granite 5.0 TurboCTC, multilingual, cuts ≤60s | 0.128 s | 2.459 s | 445.3× |
-| Granite 4.1 NAR, shared shapes + CPU Silero | 0.408 s | 21.90 s | 50.0× |
-| Parakeet 110M TDT, 15s | 0.073 s | 0.684 s | 1,602× |
-| Parakeet 110M CTC, 15s | 0.019 s | 0.613 s | 1,787× |
+| Bundle / policy | iPhone Duo, full speech | iPhone 15 Pro Max, full speech |
+| --- | ---: | ---: |
+| Cohere Transcribe 2.0 Nano, default batch | 2.22 s · 494× | 4.67 s · 234× |
+| Cohere Transcribe 2.0, default batch | 7.55 s · 145× | 16.75 s · 65× |
+| Fluid Speech Pro, clean, 30s chunks | 2.32 s · 471× | 3.56 s · 308× |
+| Parakeet Ultra, native VAD cuts ≤30s | — | 3.45 s · 318× |
+| Bark 3.0 Plus, quiet cuts ≤60s | 2.35 s · 467× | — |
+| Bark 3.0 Pro, quiet cuts ≤60s | 2.58 s · 424× | — |
+| Parakeet V2 fast, 15s | — | 2.42 s · 453× |
+| Parakeet V2 quality, 240s | — | 7.19 s · 152× |
+| Parakeet V3 fast, 15s | — | 2.50 s · 439× |
+| Parakeet V3 quality, 240s | — | 8.77 s · 125× |
+| Granite 5.0 TurboCTC, multilingual, cuts ≤60s | — | 3.68 s · 297× |
+| Granite 4.1 NAR, active shapes + CPU Silero | — | 40.88 s · 27× |
+| Parakeet 110M TDT, 15s | — | 0.85 s · 1,290× |
+| Parakeet 110M CTC, 15s | — | 0.70 s · 1,565× |
+| Phonon-2, LUT6 profile | — | 3.08 s · 356× |
+| Qwen3-ASR 1.7B, 30s | 27.66 s · 40× | 60.11 s · 18× |
 
-Most rows include frontend, encoder and decoding, but exclude file reading and
-chunk planning. Granite 4.1 includes Silero planning; the 110M rows include file
-reading and planning. Ultra's full-file VAD adds 0.325 s beyond the listed time.
-Qwen's row is one final-bundle verification pass; other rows use warmed medians.
-Bark's [qualification notes](Models/Bark/README.md) include exact source-token
-parity on the tested cuts and separate placement captures.
-The [full measurement notes](Documentation/Performance.md) retain these scope
-and thermal differences, iPhone results, streaming results, and preparation tables.
+Cohere rows use each model's default recording batch (16 lanes for Nano, 4 for
+the full model); single-lane results and 20-second clips are in the
+[Cohere 2.0 qualification](Models/CohereV2/README.md). Fluid verbatim is within
+2% of clean on both phones (482× Duo, 307× 15 Pro Max). Granite 4.1 NAR is the
+first active-shapes pass at nominal thermal state; later passes degrade
+thermally. Qwen on the 15 Pro Max remained in serious thermal state after
+preparation. Bark's [qualification notes](Models/Bark/README.md) include exact
+source-token parity on the tested cuts and separate placement captures.
+The [full measurement notes](Documentation/Performance.md) retain the earlier
+Mac table, streaming and diarization results, and preparation measurements.
 
 First use can be much slower than inference. Core AI specializes source assets
-on the device; observed Mac preparation ranges from tens of seconds to many
+on the device; observed first preparation ranges from tens of seconds to many
 minutes, while cached loads are often below a second. Caches can be purged or
 invalidated by the OS. Offline compilation has not demonstrated a useful
 first-load improvement for the tested releases, so published Core AI bundles

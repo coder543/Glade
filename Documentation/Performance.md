@@ -8,7 +8,8 @@ cached loading, and inference are measured separately.
 ## Offline transcription on Mac
 
 
-M3 MacBook Air, 16 GB, macOS 27. Medians after preparation and warmup; timings
+M3 MacBook Air, 16 GB, macOS 27 (the machine used for this table is retired;
+the results are retained as the historical Mac record). Medians after preparation and warmup; timings
 include the frontend, encoder and decoding. File I/O and chunk planning are
 excluded except where noted; model preparation is excluded throughout. The audio is JFK's **“We choose to go to the Moon”**
 speech: the full recording is **18 minutes 15 seconds**, and the short excerpt
@@ -123,11 +124,20 @@ without real-time pauses. These include more host work than the Mac table above.
 
 | Bundle / profile | 20-second clip | 18 min 15 s | Long RTFx |
 | --- | ---: | ---: | ---: |
+| Cohere Transcribe 2.0 Nano, default batch (16 lanes) | 0.187 s | 4.673 s | 234.4× |
+| Cohere Transcribe 2.0, default batch (4 lanes) | 0.500 s | 16.748 s | 65.4× |
+| Fluid Speech Pro, clean, 30s chunks | — | 3.562 s | 307.5× |
+| Parakeet Ultra, native VAD cuts ≤30s | 0.218 s | 3.447 s | 317.7× |
 | Granite 5.0 TurboCTC, multilingual | 0.142 s | 3.684 s | 297.3× |
+| Granite 4.1 NAR, active shapes + CPU Silero | 0.706 s | 40.877 s | 26.8× |
 | Parakeet V2 fast | 0.166 s | 2.418 s | 453.0× |
 | Parakeet V2 quality | 0.171 s | 7.189 s | 152.4× |
 | Parakeet V3 fast | 0.162 s | 2.498 s | 438.5× |
 | Parakeet V3 quality | 0.212 s | 8.767 s | 124.9× |
+| Parakeet 110M TDT, 15s | — | 0.849 s | 1,290× |
+| Parakeet 110M CTC, 15s | — | 0.700 s | 1,565× |
+| Phonon-2 LUT6 | 0.321 s | 3.075 s | 356.2× |
+| Qwen3-ASR 1.7B, 30s | — | 60.109 s | 18.2× |
 | Nemotron English, live 1.12s | 0.356 s | 18.894 s | 58.0× |
 | Nemotron 3.5, live 1.12s | 0.386 s | 21.785 s | 50.3× |
 | Nemotron 3 Diarization, fast32 | 0.104 s | 5.532 s | 198.0× |
@@ -136,6 +146,15 @@ without real-time pauses. These include more host work than the Mac table above.
 The multilingual TurboCTC row uses iOS 27.0.1 build 24A446 at fair thermal state;
 the other rows use the earlier build 24A437. Its full-file WER is 54/2,220 with
 Whisper normalization, with 21 traced ANE predictions and no target GPU intervals.
+Cohere rows are iOS 27.2 (24B119) default-batch results from the
+[Cohere 2.0 qualification](../Models/CohereV2/README.md); single-lane full
+results are 115.5× (Nano) and 49.1× (full). Fluid Speech Pro is iOS 27.2
+clean mode; verbatim is 307.3×. Granite 4.1 NAR is the first active-shapes
+pass at nominal thermal state (later passes thermally degraded; the
+all-shapes policy was terminated on this device). Qwen remained in serious
+thermal state after preparation. See the
+[110M accuracy and placement](../Benchmarks/Parakeet110M/README.md) and
+[Granite measurements](../Benchmarks/Granite/RESULTS.md) for scope details.
 
 Separate complete-recording traces recover all expected encoder/update scopes,
 with ANE predictions and zero target-process GPU intervals. Both quality shapes
@@ -164,6 +183,31 @@ All preparation values reflect observed cache histories,
 not guaranteed fresh-install times. See [TurboCTC's multilingual qualification](../Benchmarks/GraniteTurboCTC/multilingual-2026-10-21.md),
 [earlier phone qualification](../Benchmarks/Device/release-qualification-2026-09-27.json)
 and each linked model card for accuracy checks, preparation scope and limitations.
+
+### iPhone Duo
+
+iPhone Duo (A20 Pro, 12 GB), Release builds, same clips and timing scope as
+above. Cohere and Fluid rows are iOS 27.3 (24C5037i); Bark is iOS 27.1
+(24A94425), October 24, 2026; Qwen is October 24–25, 2026. All are three-run
+warm medians after preparation and warmup.
+
+| Bundle / profile | 20-second clip | 18 min 15 s | Long RTFx |
+| --- | ---: | ---: | ---: |
+| Cohere Transcribe 2.0 Nano, default batch (16 lanes) | 0.113 s | 2.219 s | 493.7× |
+| Cohere Transcribe 2.0, default batch (4 lanes) | 0.234 s | 7.554 s | 145.0× |
+| Fluid Speech Pro, verbatim, 30s chunks | — | 2.274 s | 481.7× |
+| Fluid Speech Pro, clean, 30s chunks | — | 2.324 s | 471.4× |
+| Bark 3.0 Plus, quiet cuts ≤60s | — | 2.347 s | 466.8× |
+| Bark 3.0 Pro, quiet cuts ≤60s | — | 2.581 s | 424.4× |
+| Qwen3-ASR 1.7B, 30s | — | 27.655 s | 39.6× |
+
+Cohere single-lane full results are 195.3× (Nano) and 84.4× (full); see the
+[Cohere 2.0 qualification](../Models/CohereV2/README.md). Fluid passes ran at
+nominal (verbatim) and fair (clean) thermal state through the recording API,
+which includes WAV conversion and chunk planning. Bark phone timing likewise
+includes WAV reading/conversion and planning; its Mac timings exclude them.
+Qwen phone timing includes bounded reading, chunking, features, inference,
+and output delivery. Remaining models have not yet been measured on the Duo.
 
 ## Streaming transcription on Mac
 
