@@ -1,0 +1,485 @@
+@preconcurrency import AVFoundation
+import Foundation
+import Speech
+import Synchronization
+
+/// How long the system keeps the speech model resident while the
+/// analyzer is alive. Mirrors `SpeechAnalyzer.Options.ModelRetention`.
+public enum AppleSpeechModelRetention: Sendable {
+  case whileInUse
+  case lingering
+
+  var speechValue: SpeechAnalyzer.Options.ModelRetention {
+    switch self {
+    case .whileInUse: .whileInUse
+    case .lingering: .lingering
+    }
+  }
+}
+
+/// Whether preparation may download system speech assets, or must
+/// refuse until they are installed. `.installIfNeeded` matches
+/// Lexeme's background-dictation behavior; `.requireInstalled`
+/// matches VoiceTyper's explicit Settings download action (the
+/// reserve call still runs, but no download starts in prepare).
+public enum AppleSpeechAssetPolicy: Sendable {
+  case installIfNeeded
+  case requireInstalled
+}
+
+/// One update from `AppleSpeechLiveTranscriber`.
+public struct AppleSpeechUpdate: Sendable {
+  /// Committed (finalized) text plus the current volatile text.
+  public let text: String
+  /// Finalized prefix only; empty until the first final result.
+  public let committedText: String
+  /// True only for the update returned by `finish()`.
+  public let isFinal: Bool
+  /// Stable word timings plus current volatile words. Acoustic run
+  /// ranges are used when the analyzer provides them; words without
+  /// ranges carry evenly-estimated times (`isEstimated == true`).
+  /// Empty unless the transcriber was created with `timed: true`.
+  public let wordTimings: [STTWordTiming]
+  /// End of the audio range covered by the latest result, in seconds
+  /// from stream start.
+  public let audioEndSeconds: Double
+
+  public init(
+    text: String, committedText: String, isFinal: Bool,
+    wordTimings: [STTWordTiming], audioEndSeconds: Double
+  ) {
+    self.text = text
+    self.committedText = committedText
+    self.isFinal = isFinal
+    self.wordTimings = wordTimings
+    self.audioEndSeconds = audioEndSeconds
+  }
+}
+
+/// Shared analyzer session behind the live and final Apple Speech
+/// drivers. Unifies the two client implementations: Lexeme's
+/// install-on-load asset policy and attributed-run word mapping,
+/// VoiceTyper's require-installed reservation and
+/// committed/volatile text split.
+final class AppleSpeechSessionCore: @unchecked Sendable {
+  private let language: GladeLanguage
+  private let timed: Bool
+  private let retention: AppleSpeechModelRetention
+  private let assetPolicy: AppleSpeechAssetPolicy
+
+  // Analyzer/converter/task are assigned once during prepare() and
+  // afterwards only touched through the serializing driver actors
+  // (the results task never reads them), so they live outside the
+  // mutex; all mutable result state is inside it.
+  private var analyzer: SpeechAnalyzer?
+  private var converter: AnalyzerInputConverter?
+  private var resultTask: Task<Void, any Error>?
+
+  private struct State {
+    var inputEnd: CMTime?
+    var committedText: String
+    var volatileText = ""
+    var finalWordTimings: [STTWordTiming]
+    var partialWordTimings: [STTWordTiming] = []
+    var audioEndSeconds: Double = 0
+    var resultError: Error?
+    var onUpdate: (@Sendable (AppleSpeechUpdate) async -> Void)?
+  }
+  private let state: Mutex<State>
+
+  init(
+    language: GladeLanguage, timed: Bool, retention: AppleSpeechModelRetention,
+    assetPolicy: AppleSpeechAssetPolicy,
+    seedCommittedText: String = "", seedFinalWordTimings: [STTWordTiming] = []
+  ) {
+    self.language = language
+    self.timed = timed
+    self.retention = retention
+    self.assetPolicy = assetPolicy
+    state = Mutex(
+      State(committedText: seedCommittedText, finalWordTimings: seedFinalWordTimings))
+  }
+
+  var onUpdate: (@Sendable (AppleSpeechUpdate) async -> Void)? {
+    get { state.withLock { $0.onUpdate } }
+    set { state.withLock { $0.onUpdate = newValue } }
+  }
+
+  func snapshot(isFinal: Bool) -> AppleSpeechUpdate {
+    state.withLock { state in
+      let committed = state.committedText.trimmingCharacters(in: .whitespacesAndNewlines)
+      let volatile = state.volatileText.trimmingCharacters(in: .whitespacesAndNewlines)
+      let joined = [committed, volatile].filter { !$0.isEmpty }
+        .joined(separator: " ")
+      return AppleSpeechUpdate(
+        text: joined, committedText: committed, isFinal: isFinal,
+        wordTimings: timed ? state.finalWordTimings + state.partialWordTimings : [],
+        audioEndSeconds: state.audioEndSeconds)
+    }
+  }
+
+  private func throwIfResultFailed() throws {
+    if let error = state.withLock({ $0.resultError }) { throw error }
+  }
+
+  func prepare() async throws {
+    guard !language.isAutomatic else {
+      throw STTError.unsupportedLanguage(
+        "Apple Speech requires a concrete language, not automatic detection")
+    }
+    guard SpeechTranscriber.isAvailable else {
+      throw STTError.unsupportedPlatform
+    }
+    let requested = Locale(identifier: language.identifier)
+    guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) else {
+      throw STTError.unsupportedLanguage(
+        "Apple Speech does not support \(language.identifier)")
+    }
+    let transcriber = SpeechTranscriber(
+      locale: locale, preset: .timeIndexedProgressiveTranscription)
+    switch assetPolicy {
+    case .installIfNeeded:
+      if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+        try await request.downloadAndInstall()
+      }
+    case .requireInstalled:
+      let installed = await SpeechTranscriber.installedLocales
+      let isInstalled = installed.contains {
+        $0.identifier(.bcp47) == locale.identifier(.bcp47)
+      }
+      guard isInstalled else {
+        throw STTError.invalidState(
+          "Apple Speech assets for \(language.identifier) are not installed; download them in Settings first")
+      }
+      try await AssetInventory.reserve(locale: locale)
+    }
+    try Task.checkCancellation()
+    guard
+      let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+    else {
+      throw STTError.unsupportedPlatform
+    }
+    let analyzer = SpeechAnalyzer(
+      modules: [transcriber],
+      options: SpeechAnalyzer.Options(priority: .high, modelRetention: retention.speechValue))
+    let converter = AnalyzerInputConverter(analyzerFormat: format)
+    let task = Task { [weak self] in
+      do {
+        for try await result in transcriber.results {
+          try Task.checkCancellation()
+          guard let self else { return }
+          await self.receive(result)
+        }
+      } catch {
+        self?.recordResultError(error)
+        throw error
+      }
+    }
+    self.analyzer = analyzer
+    self.converter = converter
+    resultTask = task
+    try await analyzer.prepareToAnalyze(in: format)
+  }
+
+  private func recordResultError(_ error: Error) {
+    state.withLock { if $0.resultError == nil { $0.resultError = error } }
+  }
+
+  private func receive(_ result: SpeechTranscriber.Result) async {
+    let text = String(result.text.characters)
+    let start = result.range.start.seconds
+    let end = result.range.end.seconds
+    let words = timed ? Self.wordTimings(text: result.text, start: start, end: end) : []
+    state.withLock { state in
+      if result.isFinal {
+        if !state.committedText.isEmpty, !state.committedText.hasSuffix(" ") {
+          state.committedText += " "
+        }
+        state.committedText += text
+        state.finalWordTimings += words
+        state.volatileText = ""
+        state.partialWordTimings = []
+      } else {
+        state.volatileText = text
+        state.partialWordTimings = words
+      }
+      state.audioEndSeconds = end
+    }
+    let update = snapshot(isFinal: result.isFinal)
+    if let onUpdate { await onUpdate(update) }
+  }
+
+  func process(samples: [Float]) async throws {
+    try throwIfResultFailed()
+    guard !samples.isEmpty else { return }
+    let (converter, analyzer) = (self.converter, self.analyzer)
+    guard let converter, let analyzer else {
+      throw STTError.invalidState("Apple Speech session is not prepared")
+    }
+    guard
+      let format = AVAudioFormat(
+        standardFormatWithSampleRate: 16_000, channels: 1),
+      let buffer = AVAudioPCMBuffer(
+        pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
+    else { return }
+    buffer.frameLength = buffer.frameCapacity
+    samples.withUnsafeBufferPointer {
+      buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count)
+    }
+    try await consume(converter.convert(buffer, at: nil), analyzer: analyzer)
+  }
+
+  private func consume(_ inputs: [AnalyzerInput], analyzer: SpeechAnalyzer) async throws {
+    try Task.checkCancellation()
+    guard !inputs.isEmpty else { return }
+    // Only this chunk is offered at a time; no unbounded AsyncStream
+    // accumulates between the caller and Apple's analyzer.
+    let stream = AsyncStream<AnalyzerInput> { continuation in
+      for input in inputs { continuation.yield(input) }
+      continuation.finish()
+    }
+    let end = try await analyzer.analyzeSequence(stream)
+    state.withLock { $0.inputEnd = end }
+    try Task.checkCancellation()
+  }
+
+  /// Flush and finalize the current analyzer segment. The accumulated
+  /// committed text/timings remain available via `snapshot(isFinal: true)`.
+  func finish() async throws {
+    let (analyzer, converter) = (self.analyzer, self.converter)
+    guard let analyzer, let converter else {
+      throw STTError.invalidState("Apple Speech session is not prepared")
+    }
+    try await consume(converter.flush(), analyzer: analyzer)
+    let end = state.withLock { $0.inputEnd }
+    let task = resultTask
+    if let end {
+      try await analyzer.finalizeAndFinish(through: end)
+      try await task?.value
+    } else {
+      await analyzer.cancelAndFinishNow()
+      task?.cancel()
+      _ = try? await task?.value
+    }
+    try Task.checkCancellation()
+    try throwIfResultFailed()
+  }
+
+  func cancel() async {
+    let analyzer = self.analyzer
+    let task = resultTask
+    self.analyzer = nil
+    converter = nil
+    resultTask = nil
+    state.withLock { $0.onUpdate = nil }
+    task?.cancel()
+    await analyzer?.cancelAndFinishNow()
+    _ = try? await task?.value
+  }
+
+  /// Lexeme-style word mapping: tokenize the complete text first, then
+  /// recover each word's timing from its attributed runs, falling back
+  /// to an even split over the result range for runs without ranges.
+  static func wordTimings(text: AttributedString, start: Double, end: Double) -> [STTWordTiming] {
+    guard start.isFinite, end.isFinite else { return [] }
+    let pieces = text.characters.split(whereSeparator: \.isWhitespace)
+    let duration = max(0, end - start) / Double(max(1, pieces.count))
+    return pieces.enumerated().map { index, piece in
+      let ranges = text[piece.startIndex..<piece.endIndex].runs
+        .compactMap(\.audioTimeRange)
+        .filter { $0.start.seconds.isFinite && $0.end.seconds.isFinite }
+      if let low = ranges.map({ $0.start.seconds }).min(),
+        let high = ranges.map({ $0.end.seconds }).max()
+      {
+        return STTWordTiming(
+          text: String(piece), startSeconds: max(0, low), endSeconds: max(low, high),
+          isEstimated: false)
+      }
+      return STTWordTiming(
+        text: String(piece),
+        startSeconds: start + Double(index) * duration,
+        endSeconds: start + Double(index + 1) * duration,
+        isEstimated: true)
+    }
+  }
+}
+
+/// Live streaming Apple Speech transcription. `process(policy:)`
+/// ignores the preview policy (Apple exposes a single volatile/final
+/// result stream); `onUpdate` mirrors every analyzer result.
+public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> {
+  private let language: GladeLanguage
+  private let timed: Bool
+  private let retention: AppleSpeechModelRetention
+  private let assetPolicy: AppleSpeechAssetPolicy
+  private var core: AppleSpeechSessionCore?
+  private var preservedCommittedText = ""
+  private var preservedWordTimings: [STTWordTiming] = []
+  private var finished = false
+  private var busy = false
+
+  public init(
+    language: GladeLanguage, timed: Bool = true,
+    retention: AppleSpeechModelRetention = .whileInUse,
+    assetPolicy: AppleSpeechAssetPolicy = .installIfNeeded
+  ) {
+    self.language = language
+    self.timed = timed
+    self.retention = retention
+    self.assetPolicy = assetPolicy
+  }
+
+  public func prepare() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    guard core == nil else { return }
+    try await prepareLocked()
+  }
+
+  public func process(
+    pcm: STTMono16kPCM, policy: NemotronPreviewPolicy,
+    onUpdate: (@Sendable (AppleSpeechUpdate) async -> Void)?
+  ) async throws -> AppleSpeechUpdate {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    if core == nil { try await prepareLocked() }
+    guard !finished else {
+      throw STTError.invalidState("Apple Speech stream is finished; reset before reuse")
+    }
+    guard let core else {
+      throw STTError.invalidState("Apple Speech session is not prepared")
+    }
+    core.onUpdate = onUpdate
+    try await core.process(samples: pcm.samples)
+    return core.snapshot(isFinal: false)
+  }
+
+  /// Prepare without the busy bookkeeping (caller already holds it).
+  private func prepareLocked() async throws {
+    let session = AppleSpeechSessionCore(
+      language: language, timed: timed, retention: retention, assetPolicy: assetPolicy,
+      seedCommittedText: preservedCommittedText, seedFinalWordTimings: preservedWordTimings)
+    try await session.prepare()
+    core = session
+    finished = false
+  }
+
+  public func finish() async throws -> AppleSpeechUpdate {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    guard let core else {
+      throw STTError.invalidState("Apple Speech session is not prepared")
+    }
+    try await core.finish()
+    finished = true
+    return core.snapshot(isFinal: true)
+  }
+
+  public func reset() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    await tearDown(clearPreserved: true)
+  }
+
+  /// Finalize the current segment and release the analyzer while
+  /// preserving committed text/timings for the next prepared segment.
+  public func suspend() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    guard let core else { return }
+    try await core.finish()
+    let snapshot = core.snapshot(isFinal: true)
+    preservedCommittedText = snapshot.committedText
+    preservedWordTimings = snapshot.wordTimings
+    await core.cancel()
+    self.core = nil
+    finished = true
+  }
+
+  public func unload() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    await tearDown(clearPreserved: true)
+  }
+
+  private func tearDown(clearPreserved: Bool) async {
+    if let core { await core.cancel() }
+    core = nil
+    finished = false
+    if clearPreserved {
+      preservedCommittedText = ""
+      preservedWordTimings = []
+    }
+  }
+}
+
+/// Final (file) Apple Speech transcription by replaying PCM through
+/// a live session, VoiceTyper's final shape.
+public actor AppleSpeechTranscriber: STTTranscribing {
+  public nonisolated let maximumAudioSeconds: Double = .infinity
+  public nonisolated let maximumChunkSeconds: Double = .infinity
+
+  private let language: GladeLanguage
+  private let timed: Bool
+  private let retention: AppleSpeechModelRetention
+  private let assetPolicy: AppleSpeechAssetPolicy
+  private var busy = false
+
+  public init(
+    language: GladeLanguage, timed: Bool = true,
+    retention: AppleSpeechModelRetention = .whileInUse,
+    assetPolicy: AppleSpeechAssetPolicy = .installIfNeeded
+  ) {
+    self.language = language
+    self.timed = timed
+    self.retention = retention
+    self.assetPolicy = assetPolicy
+  }
+
+  /// Validates availability, locale, assets, and format by preparing
+  /// and immediately cancelling a throwaway session.
+  public func prepare() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    let session = makeCore()
+    try await session.prepare()
+    await session.cancel()
+  }
+
+  public func unload() async throws {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+  }
+
+  public func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript {
+    try requireIdle(&busy, STTError.busy)
+    busy = true
+    defer { busy = false }
+    let session = makeCore()
+    try await session.prepare()
+    for start in stride(from: 0, to: pcm.count, by: 16_000) {
+      try Task.checkCancellation()
+      let end = min(start + 16_000, pcm.count)
+      try await session.process(samples: Array(pcm.samples[start..<end]))
+    }
+    try await session.finish()
+    let update = session.snapshot(isFinal: true)
+    await session.cancel()
+    return STTTranscript(
+      text: update.text, audioSeconds: pcm.durationSeconds,
+      wordTimings: timed ? update.wordTimings : nil)
+  }
+
+  private func makeCore() -> AppleSpeechSessionCore {
+    AppleSpeechSessionCore(
+      language: language, timed: timed, retention: retention, assetPolicy: assetPolicy)
+  }
+}
