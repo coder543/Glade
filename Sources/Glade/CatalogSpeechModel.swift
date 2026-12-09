@@ -1,5 +1,61 @@
 import Foundation
 
+/// Options for `ToolModel.makeSpeechTranscriber(at:options:)`. Every
+/// typed bundle factory accepts preparation progress; the catalog
+/// factory forwards it (and the other shared knobs) instead of dropping
+/// them. Family-specific options not expressed here remain available on
+/// the typed bundles.
+public struct STTSpeechTranscriberOptions: Sendable {
+  /// Spoken language. Nil selects each bundle's own default (automatic
+  /// detection where the model supports it).
+  public var locale: Locale?
+  /// Cohere transcription style; `.clean` is the default most clients want.
+  public var style: SpeechTranscriptionStyle = .clean
+  /// Whether Cohere bundles produce word timings.
+  public var includeWordTimings: Bool = true
+  /// Encoder parallelism where the family exposes it; nil keeps the
+  /// bundle's runtime-policy default.
+  public var encoderConcurrency: Int?
+  /// Hybrid Parakeet decoding mode; nil keeps the bundle default.
+  public var hybridDecodingMode: ParakeetDecodingMode?
+  public var preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
+
+  public init(
+    locale: Locale? = nil,
+    style: SpeechTranscriptionStyle = .clean,
+    includeWordTimings: Bool = true,
+    encoderConcurrency: Int? = nil,
+    hybridDecodingMode: ParakeetDecodingMode? = nil,
+    preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
+  ) {
+    self.locale = locale
+    self.style = style
+    self.includeWordTimings = includeWordTimings
+    self.encoderConcurrency = encoderConcurrency
+    self.hybridDecodingMode = hybridDecodingMode
+    self.preparationProgress = preparationProgress
+  }
+}
+
+/// Resolves a locale to one of a live bundle's supported language tags:
+/// exact tag, then language-region, then bare language, then any
+/// supported tag with the same language (metadata sometimes carries only
+/// a regional spelling such as "sw-KE").
+func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
+  guard let code = locale.language.languageCode?.identifier else { return nil }
+  let expanded = Locale(identifier: locale.language.maximalIdentifier)
+  let region = locale.region?.identifier ?? expanded.region?.identifier
+  let candidates = [
+    locale.identifier.replacingOccurrences(of: "_", with: "-"),
+    region.map { code + "-" + $0 } ?? code,
+    code,
+  ]
+  if let exact = candidates.first(where: supported.contains) { return exact }
+  return supported.sorted().first {
+    Locale(identifier: $0).language.languageCode?.identifier == code
+  }
+}
+
 extension ToolModel {
   public func supports(_ locale: Locale) -> Bool {
     guard let code = locale.language.languageCode?.identifier else { return false }
@@ -160,31 +216,68 @@ extension ToolModel {
       }
   }
 
+  /// Creates an offline transcriber for this catalog model, carrying the
+  /// preparation-progress and placement options the typed bundle
+  /// factories accept. Family-specific knobs that are not expressed here
+  /// remain available on the typed bundles.
   public func makeSpeechTranscriber(
-    at directory: URL, language: String, style: SpeechTranscriptionStyle? = nil
+    at directory: URL, options: STTSpeechTranscriberOptions = .init()
   ) throws -> any STTTranscribing {
-    guard
-      supports(Locale(identifier: language))
-        || (supportsCohereTranscriptionModes && language == "auto")
-    else {
+    let code = options.locale?.language.languageCode?.identifier
+    if let locale = options.locale, !supports(locale), !supportsCohereTranscriptionModes {
       throw STTError.invalidBundle("Unsupported speech language")
     }
     _ = try speechModelNames(at: directory)
     switch family {
-    case .granite: return try GraniteNARModelBundle(directory: directory).makeTranscriber()
-    case .turboCTC: return try TurboCTCModelBundle(directory: directory).makeTranscriber()
+    case .granite:
+      return try GraniteNARModelBundle(directory: directory).makeTranscriber(
+        preparationProgress: options.preparationProgress)
+    case .turboCTC:
+      return try TurboCTCModelBundle(directory: directory).makeTranscriber(
+        encoderConcurrency: options.encoderConcurrency ?? 2,
+        preparationProgress: options.preparationProgress)
     case .cohere:
+      let language = code ?? (supportsCohereTranscriptionModes ? "auto" : "en")
       return try CohereModelBundle(directory: directory).makeTranscriber(
-        language: language, style: style ?? .verbatim)
+        language: language, style: options.style,
+        includeWordTimings: options.includeWordTimings,
+        preparationProgress: options.preparationProgress)
     case .qwenASR:
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
-        language: language == "tl" ? "fil" : language)
+        language: code == "tl" ? "fil" : code,
+        preparationProgress: options.preparationProgress)
     case .hybrid:
-      return try ParakeetHybridModelBundle(directory: directory).makeTranscriber(mode: .tdt)
-    case .parakeet: return try ParakeetModelBundle(directory: directory).makeTranscriber()
+      return try ParakeetHybridModelBundle(directory: directory).makeTranscriber(
+        mode: options.hybridDecodingMode,
+        encoderConcurrency: options.encoderConcurrency,
+        preparationProgress: options.preparationProgress)
+    case .parakeet:
+      return try ParakeetModelBundle(directory: directory).makeTranscriber(
+        encoderConcurrency: options.encoderConcurrency,
+        preparationProgress: options.preparationProgress)
     default: throw STTError.invalidBundle("This model requires a streaming speech session")
     }
   }
+
+  /// Creates the live streaming transcriber for this catalog model. The
+  /// bundle's supported locales are authoritative; a locale with no
+  /// matching supported language is rejected here instead of failing
+  /// later inside the runtime's prompt validation.
+  #if canImport(CoreAI)
+    public func makeLiveTranscriber(
+      at directory: URL, locale: Locale? = nil,
+      wordTimings: STTWordTimingPolicy = .notRequested,
+      lowLatencyPreview: Bool = true
+    ) throws -> NemotronLiveTranscriber {
+      guard family == .nemotron else {
+        throw STTError.invalidBundle("This model requires an offline speech session")
+      }
+      _ = try speechModelNames(at: directory)
+      let bundle = try NemotronModelBundle(directory: directory)
+      return try bundle.makeLiveTranscriber(
+        locale: locale, wordTimings: wordTimings, lowLatencyPreview: lowLatencyPreview)
+    }
+  #endif
 
   public func warnsOnMissingANE(assetName: String) -> Bool {
     family != .parakeet || !["decoder.aimodel", "decoder.aimodelc"].contains(assetName)

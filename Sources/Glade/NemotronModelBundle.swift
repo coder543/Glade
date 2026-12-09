@@ -159,3 +159,31 @@ public struct NemotronModelBundle: Sendable {
       }
   }
 }
+
+#if canImport(CoreAI)
+  extension NemotronModelBundle {
+    /// Creates the live transcriber for this bundle, resolving the
+    /// requested locale against the bundle's supported locales. A locale
+    /// with no matching supported language is rejected here instead of
+    /// failing later inside prompt validation; nil selects automatic
+    /// detection where the runtime supports it.
+    public func makeLiveTranscriber(
+      locale: Locale? = nil,
+      wordTimings: STTWordTimingPolicy = .notRequested,
+      lowLatencyPreview: Bool = true
+    ) throws -> NemotronLiveTranscriber {
+      let language: String
+      if let locale {
+        guard let hint = liveLanguageHint(for: locale, supported: supportedLocales) else {
+          throw STTError.invalidBundle("Unsupported speech language")
+        }
+        language = hint
+      } else {
+        language = "auto"
+      }
+      return try NemotronLiveTranscriber(
+        bundle: self, language: language, wordTimings: wordTimings,
+        lowLatencyPreview: lowLatencyPreview)
+    }
+  }
+#endif
