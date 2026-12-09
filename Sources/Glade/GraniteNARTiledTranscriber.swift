@@ -334,6 +334,8 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
             })
         } catch let error as STTError {
           throw error
+        } catch let error as CancellationError {
+          throw error
         } catch {
           throw STTError.stageFailed("loading " + key, error.localizedDescription)
         }

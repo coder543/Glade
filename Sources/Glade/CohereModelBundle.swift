@@ -298,16 +298,16 @@ public struct CohereModelBundle: Sendable {
 package struct CohereEncodedChunk: Sendable {
   private let floatStorage: [Float]?
   let halfStorage: [Float16]?
-  public var values: [Float] {
+  package var values: [Float] {
     if let floatStorage { return floatStorage }
     if let halfStorage { return halfStorage.map(Float.init) }
     return []
   }
-  public let frames: Int
-  public let capacity: Int
-  public let sampleCount: Int
+  package let frames: Int
+  package let capacity: Int
+  package let sampleCount: Int
   let timingScores: CohereTimingScores?
-  public init(values: [Float], frames: Int, capacity: Int, sampleCount: Int) {
+  package init(values: [Float], frames: Int, capacity: Int, sampleCount: Int) {
     self.floatStorage = values
     self.halfStorage = nil
     self.frames = frames

@@ -28,10 +28,10 @@ public struct STTTranscript: Sendable {
   }
 }
 
-/// Mono 16 kHz Float PCM with the format contract in the type:
-/// construction rejects non-finite samples, so a value of this type
-/// cannot silently be wrong-rate audio (the bare `[Float]` entry
-/// points still exist for hot paths that already validated upstream).
+/// Mono 16 kHz Float PCM. Construction rejects non-finite samples;
+/// the sample-rate contract itself remains by convention (the type
+/// cannot encode a rate), so prefer this over bare `[Float]` at API
+/// boundaries and keep raw arrays for validated hot paths.
 public struct STTMono16kPCM: Sendable {
   public let samples: [Float]
   public init(samples: [Float]) throws {

@@ -30,8 +30,6 @@ public struct MOSSLocalModelBundle: Sendable {
   }
 }
 
-/// Native Swift GPU generation and Core AI stereo waveform decoding.
-/// The encoded reference belongs to this model's v2 codec, not the older MOSS codec.
 /// Validated v2-codec reference codes (12 codebooks). Construction is
 /// the only supported way to build conditioning for the synthesizer;
 /// raw code arrays are no longer accepted at the public boundary.
@@ -45,6 +43,8 @@ public struct MOSSLocalVoiceConditioning: Sendable {
   }
 }
 
+/// Native Swift GPU generation and Core AI stereo waveform decoding.
+/// The encoded reference belongs to this model's v2 codec, not the older MOSS codec.
 public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   TTSIncrementalUnitBackend, TTSAlignmentValidating, TTSGenerationReporting
 {

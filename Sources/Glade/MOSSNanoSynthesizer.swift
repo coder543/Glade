@@ -5,9 +5,8 @@ import Foundation
   import STTAccelerate
   import os
 
-  /// Native Nano global/local autoregression with a causal stereo codec.
   /// Validated Nano-codec reference codes (16 codebooks). The
-/// bundle-relative count limit is enforced by the synthesizer.
+  /// bundle-relative count limit is enforced by the synthesizer.
 public struct MOSSNanoVoiceConditioning: Sendable {
   public let codes: [Int32]
   public init(codes: [Int32]) throws {
@@ -18,7 +17,8 @@ public struct MOSSNanoVoiceConditioning: Sendable {
   }
 }
 
-public actor MOSSNanoSynthesizer: TTSSynthesizing, TTSGenerationReporting {
+  /// Native Nano global/local autoregression with a causal stereo codec.
+  public actor MOSSNanoSynthesizer: TTSSynthesizing, TTSGenerationReporting {
     public private(set) var generationStatistics = TTSGenerationStatistics()
     private struct Cache {
       var keys, values: NDArray
