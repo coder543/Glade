@@ -32,7 +32,7 @@ public actor GladeModelStore {
       if let bundled = SileroVAD.recordingDirectory(for: modelDirectory) { return bundled }
       let model = try GladeModelCatalog.model("silero")
       let directory = directory(for: model)
-      if (try? model.validate(at: directory)) == nil { try await download(model) }
+      if (try? model.validateBundle(at: directory)) == nil { try await download(model) }
       return directory
     #else
       throw STTError.unsupportedPlatform
@@ -41,7 +41,7 @@ public actor GladeModelStore {
   public func installed() -> Set<String> {
     Set(
       GladeModelCatalog.models.compactMap { model in
-        (try? model.validate(at: directory(for: model))) != nil ? model.id : nil
+        (try? model.validateBundle(at: directory(for: model))) != nil ? model.id : nil
       })
   }
   public func delete(_ model: GladeCatalogModel) throws {
@@ -220,7 +220,7 @@ public actor GladeModelStore {
       }
     }
     try Task.checkCancellation()
-    try model.validate(at: stage)
+    try model.validateBundle(at: stage)
     let receipt = InstalledSnapshot(
       repository: model.repository, prefix: model.prefix, revision: snapshot.revision,
       languages: languageSelection)
@@ -272,7 +272,7 @@ public actor GladeModelStore {
     }
     try JSONEncoder().encode(manifest).write(
       to: stage.appending(path: ModelLanguageDownloads.filename), options: .atomic)
-    try model.validate(at: stage)
+    try model.validateBundle(at: stage)
     let receiptURL = stage.appending(path: ".snapshot.json")
     if let receipt = try? JSONDecoder().decode(
       InstalledSnapshot.self, from: Data(contentsOf: receiptURL))

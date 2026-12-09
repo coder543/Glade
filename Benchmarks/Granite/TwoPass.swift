@@ -5,7 +5,7 @@ import Foundation
 
 /// Explicit experiment; compile with Glade sources and MemoryLog.swift.
 /// The production recording API continues to use interleaved chunk inference.
-@main struct STTTwoPassBenchmark {
+@main struct GraniteNARTwoPassBenchmark {
   struct Boundary {
     let start: Int64
     let end: Int64

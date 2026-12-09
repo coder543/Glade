@@ -252,7 +252,7 @@ public struct CohereModelBundle: Sendable {
     }
   }
   public func makeTranscriber(
-    language: String = "en", style: SpeechTranscriptionStyle = .clean,
+    language: String = "en", style: SpeechTranscriptionStyle = .verbatim,
     includeWordTimings: Bool = true,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws -> any STTTranscribing {

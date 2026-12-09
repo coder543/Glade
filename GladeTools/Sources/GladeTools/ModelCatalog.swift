@@ -4,7 +4,7 @@ import GladeMOSS
 import GladeMingTiny
 
 extension GladeCatalogModel {
-  public func validate(at directory: URL) throws {
+  public func validateBundle(at directory: URL) throws {
     if isCoreAISpeechModel {
       let files = try speechModelFiles(at: directory)
       guard

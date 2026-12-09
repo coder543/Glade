@@ -250,7 +250,7 @@ import MLX
   static func resolve(_ value: String, store: GladeModelStore) async throws -> URL {
     if let model = GladeModelCatalog.models.first(where: { $0.id == value }) {
       let url = store.directory(for: model)
-      try model.validate(at: url)
+      try model.validateBundle(at: url)
       return url
     }
     let url = URL(filePath: value)

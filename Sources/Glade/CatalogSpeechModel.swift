@@ -246,8 +246,12 @@ extension GladeCatalogModel {
         preparationProgress: options.preparationProgress)
     case .cohere:
       let language = code ?? (supportsCohereTranscriptionModes ? "auto" : "en")
+      // Only Cohere Transcribe 2.x bundles accept a style choice; the
+      // legacy bundle rejects anything but verbatim, so the options'
+      // clean default must not leak into it.
+      let style = supportsCohereTranscriptionModes ? options.style : .verbatim
       return try CohereModelBundle(directory: directory).makeTranscriber(
-        language: language, style: options.style,
+        language: language, style: style,
         includeWordTimings: options.includeWordTimings,
         preparationProgress: options.preparationProgress)
     case .qwenASR:
