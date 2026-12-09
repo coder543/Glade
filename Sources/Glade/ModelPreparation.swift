@@ -103,7 +103,8 @@ public enum GladeSpeechModelPreparer {
       let operation = Mutex("specializing model")
       do {
         _ = try await CoreAIModelAsset.loadFunctions(
-          asset: url, options: options, onRetry: { _ in }
+          asset: url, options: options,
+          onRetry: { _ in operation.withLock { $0 = "resetting the specialization cache" } }
         ) { model in
           let names =
             component.preparesAllFunctions ? model.functionNames : [component.functionName ?? "main"]
