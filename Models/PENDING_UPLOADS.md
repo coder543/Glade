@@ -1,4 +1,7 @@
-# Pending model uploads
+# Model publication log
+
+Historical record of published bundles and cleared upload queues. Despite
+the filename, there are currently no pending uploads.
 
 ## October 20, 2026 publications
 

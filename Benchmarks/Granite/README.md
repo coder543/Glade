@@ -67,7 +67,14 @@ The 60-second recording policy leaves padding in the 64-second encoder graph;
 zero-halo graphs must never be used as separate acoustic tiles within a chunk.
 
 Starting from the corrected W8A16 fused-only bundle and existing 20-second FP32
-reference fixtures, choose new output directories and run sequentially:
+reference fixtures, choose new output directories and run sequentially.
+The `swiftc` recipes in this document date from the flat `Sources/Glade/`
+layout; they do not cover the `CoreML/` and `Misaki/` subdirectories or the
+C++ targets (`STTAccelerate`, `STTMFA`) and will not compile as written
+against the current package. For current measurements use the SwiftPM bench
+targets (`swift build --target granite-nar-coreai-bench`) or the physical
+device harness in [`../Device/README.md`](../Device/README.md); treat the
+recipes below as the historical record of how the quoted results were produced.
 
 ```sh
 python Models/GraniteNAR/export_enumerated_editor.py \

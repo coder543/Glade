@@ -16,8 +16,9 @@ used. Delivering PCM every 80 ms still invokes the selected 1.12-second tier.
 
 `export_preview.py` adds English `[70,1]` / 160 ms functions to the same assets
 as `[70,13]` / 1.12 s. Learned encoder, subsampling and decoder weights are shared;
-the relative-position constants vary with shape. This is a local experiment,
-not a published bundle. Both encoder shapes and a quality-to-preview cache
+the relative-position constants vary with shape. The dual-shape bundle carrying these entrypoints is published; see the
+[publication log](../PENDING_UPLOADS.md). The single-shape masked variant
+(see [TODO](../../TODO.md)) remains experimental. Both encoder shapes and a quality-to-preview cache
 handoff are checked against the pinned Transformers source before conversion.
 
 `NemotronDualPreviewTranscriber` keeps an independent authoritative stream. It

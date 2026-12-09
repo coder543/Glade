@@ -10,12 +10,14 @@
   qualify a replacement; cached loading does not solve first-use latency.
 
 - [ ] Qualify the single-shape Nemotron English encoder on longer recordings
-  and measure cold preparation on iPhone Duo. Add support in Glade for masked
-  160 ms preview updates within the 1.12 s graph, including cache advancement
-  and trimming the decoder input to the valid frames. Publish a versioned
-  bundle and use a separate shared storage path for updated Lexeme and
-  VoiceTyper builds so older installs can still download their compatible
-  model. See the [encoder experiment](Benchmarks/Nemotron/ReusableBlock/README.md).
+  and measure cold preparation on iPhone Duo. Dual-shape 160 ms preview
+  support is shipped (`NemotronDualPreviewTranscriber`) and its bundle is
+  published; what remains is Glade support for masked 160 ms preview updates
+  within the 1.12 s graph, including cache advancement and trimming the
+  decoder input to the valid frames. Publish a versioned bundle and use a
+  separate shared storage path for updated client builds so older installs
+  can still download their compatible model. See the
+  [encoder experiment](Benchmarks/Nemotron/ReusableBlock/README.md).
 
 - [ ] Replace Reader A with a cleaner CC BY 4.0 or public-domain speech recording
   after checking the source audio for microphone coloration, noise and room echo.

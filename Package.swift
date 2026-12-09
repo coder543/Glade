@@ -18,6 +18,7 @@ let package = Package(
     .executable(name: "word-alignment-bench", targets: ["WordAlignmentBench"]),
     .executable(name: "vad-coreai-bench", targets: ["VADCoreAIBench"]),
     .executable(name: "kokoro-coreai-bench", targets: ["KokoroCoreAIBench"]),
+    // Historical alias: Benchmarks/Paradee documents this name.
     .executable(name: "tts-coreai-bench", targets: ["KokoroCoreAIBench"]),
     .executable(name: "pocket-coreai-bench", targets: ["PocketCoreAIBench"]),
     .executable(name: "ming-tts-bench", targets: ["MingTTSBench"]),

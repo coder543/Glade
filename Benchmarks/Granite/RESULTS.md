@@ -61,7 +61,7 @@ later work; the memory investigation continues on the Mac at the user's request.
 
 Raw reports and exact comparisons: `iphone-15-pro-max/full-active-shapes/`,
 `short-increased-memory/`, `preparation-memory/`, and `scores.json` on the
-scratch share. [Harness instructions](iOS/README.md).
+scratch share. [Harness instructions](../Device/README.md).
 
 ## iPhone two-pass follow-up
 
