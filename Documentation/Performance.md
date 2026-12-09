@@ -237,8 +237,10 @@ Hugging Face's [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/ope
 below is a quick accuracy reference for those upstream models. **These are
 not measurements of Glade bundles**: the leaderboard runs reference
 implementations (mostly GPU/floating-point), while Glade ships quantized
-Core AI/Core ML conversions with its own chunking, precision, and
-clean/verbatim policies, which can shift WER in either direction. English
+Core AI/Core ML conversions of the same checkpoints. Glade generally
+follows upstream chunking and precision where upstream defines them,
+with its own choices only where upstream leaves them open, so Glade's
+WER can differ from these scores in either direction. English
 short-form sets only; multilingual and long-form results live on separate
 leaderboard tabs. `Avg (7)` averages the seven public sets in the results
 CSV; `Avg (9)` adds the leaderboard's two private aggregates (scripted and
