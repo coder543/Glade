@@ -165,7 +165,7 @@ import Synchronization
       let encoded = try await runtime.encode(pcm: chunks[0].pcm.samples)
       try encoded.values.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: path)) }
     }
-    let scheduleBatch = await runtime.recordingBatchSize
+    let scheduleBatch = runtime.recordingBatchSize
     var expected: [[Int]] = []
     for first in stride(from: 0, to: chunks.count, by: scheduleBatch) {
       let results = try await runtime.transcribeBatch(

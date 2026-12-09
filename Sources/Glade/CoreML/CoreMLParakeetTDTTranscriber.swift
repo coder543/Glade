@@ -24,8 +24,8 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
     let encoder_loading, decoder, compute_units, prediction_api, specialization_strategy: String
   }
   private let directory: URL
-  private let metadata: Metadata
-  private let policy: Policy
+  private nonisolated let metadata: Metadata
+  private nonisolated let policy: Policy
   private let cpuOnly: Bool
   private let concurrency: Int
   private let features: ParakeetFeatures
@@ -38,10 +38,10 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   private var busy = false
   private var unloadRequested = false
 
-  public var maximumAudioSeconds: Double { Double(metadata.frame_buckets[0] * 8 - 1) / 100 }
-  public var maximumChunkSeconds: Double { policy.chunk_seconds }
-  public var recordingFixedChunks: Bool { metadata.vad == nil }
-  public var recordingBatchSize: Int { policy.recording_batch_size }
+  public nonisolated var maximumAudioSeconds: Double { Double(metadata.frame_buckets[0] * 8 - 1) / 100 }
+  public nonisolated var maximumChunkSeconds: Double { policy.chunk_seconds }
+  public nonisolated var recordingFixedChunks: Bool { metadata.vad == nil }
+  public nonisolated var recordingBatchSize: Int { policy.recording_batch_size }
   var hasLoadedCPUDecoder: Bool { decoder != nil }
 
   public init(

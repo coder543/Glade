@@ -61,7 +61,7 @@ public actor STTLiveWordAligner {
     let start = max(firstSample, Int64(max(0, (anchor - overlap) * 16000)))
     let end = totalSamples
     guard end > start,
-      Double(end - start) / 16000 <= min(windowSeconds, await aligner.maximumAudioSeconds),
+      Double(end - start) / 16000 <= min(windowSeconds, aligner.maximumAudioSeconds),
       start >= firstSample
     else {
       cached = result

@@ -40,7 +40,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       var position = [0]
       var retained = [0]
     }
-    public let maximumBatchSize: Int
+    public nonisolated let maximumBatchSize: Int
     public private(set) var lastMaximumBatchSize: Int?
     public private(set) var generationStatistics = TTSGenerationStatistics()
     private let bundle: MingTTSModelBundle
@@ -1106,7 +1106,7 @@ public struct MingTTSSpeakerConditioning: Sendable, Equatable {
       }
       return MingText.isChinese(text) ? "Chinese" : "English"
     }
-    package var synthesisCapabilities: TTSSynthesisCapabilities {
+    package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
       TTSSynthesisCapabilities(maximumBatchSize: maximumBatchSize, incrementalAudio: true)
     }
     package func runOffline(

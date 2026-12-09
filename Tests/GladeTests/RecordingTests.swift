@@ -113,7 +113,7 @@ func recordingFailureRespectsRuntimeOwnership(cancel: Bool, retainsRuntime: Bool
 }
 
 private actor FailingRuntime: STTTranscribing {
-  let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
+  nonisolated let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
   var unloads = 0
   let cancel: Bool
   init(cancel: Bool) { self.cancel = cancel }
@@ -207,7 +207,7 @@ private actor FakeVAD: VoiceActivityDetecting {
 }
 
 private actor CapacityRuntime: STTTranscribing {
-  let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
+  nonisolated let maximumAudioSeconds = 120.0, maximumChunkSeconds = 60.0
   let limit: Int
   let failure: (any Error)?
   var attempts = 0

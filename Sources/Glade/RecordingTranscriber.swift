@@ -210,7 +210,7 @@ public actor STTRecordingTranscriber {
       if !retainsRuntime, scheduling != .interleaved, supported, let staged {
         try await GraniteNARTwoPassRecording.transcribe(
           fileURL: fileURL, runtime: staged, vad: vad,
-          maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
+          maximum: min(maximum, runtime.maximumChunkSeconds), storage: handoffStorage,
           onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
         await onProgress(
           .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
@@ -219,7 +219,7 @@ public actor STTRecordingTranscriber {
         return
       }
       if let batched {
-        let modelDirectory = supportsVAD ? await batched.recordingPauseDetectorDirectory : nil
+        let modelDirectory = supportsVAD ? batched.recordingPauseDetectorDirectory : nil
         // Cohere 2 uses the batch path's decoder retries even when processing one chunk at a time.
         if scheduling == .automatic || modelDirectory != nil || !supportsVAD {
           let pauseTrimmingDirectory = usesModelPauseTrimming ? modelDirectory : nil
@@ -228,7 +228,7 @@ public actor STTRecordingTranscriber {
             fileURL: fileURL, runtime: batched, vad: detector,
             trimLongPauses: pauseTrimmingDirectory != nil,
             interleaved: scheduling == .interleaved,
-            maximum: min(maximum, await runtime.maximumChunkSeconds),
+            maximum: min(maximum, runtime.maximumChunkSeconds),
             onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
           await onProgress(
             .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
@@ -239,7 +239,7 @@ public actor STTRecordingTranscriber {
       }
       let reader = try STTAudioFileReader(url: fileURL)
       var chunker = try STTChunker(
-        maximumSeconds: min(maximum, await runtime.maximumChunkSeconds),
+        maximumSeconds: min(maximum, runtime.maximumChunkSeconds),
         fixedLength: await batched?.recordingFixedChunks ?? false)
       var completed = 0
       let duration = max(reader.duration, 0.001)

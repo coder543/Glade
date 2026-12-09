@@ -8,7 +8,9 @@ public actor STTFallbackWordAligner: STTForcedAligning {
   /// Recording sessions may continue the primary pass while a single backup
   /// worker prepares and aligns failed windows. Opt in only when both fit.
   public nonisolated let overlapsRecordingFallback: Bool
+  public nonisolated let maximumAudioSeconds: Double
   private let primary: any STTForcedAligning
+  private let isQualified: @Sendable (String) -> Bool
   private let makeFallback: (@Sendable () async throws -> any STTForcedAligning)?
   private let onDiagnostic: @Sendable (String) -> Void
   private var prepared = false
@@ -21,14 +23,15 @@ public actor STTFallbackWordAligner: STTForcedAligning {
     onDiagnostic: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.overlapsRecordingFallback = overlapsRecordingFallback
+    maximumAudioSeconds = primary.maximumAudioSeconds
+    isQualified = { primary.isLanguageQualified($0) }
     self.primary = primary
     self.makeFallback = fallback
     self.onDiagnostic = onDiagnostic
   }
 
-  public var maximumAudioSeconds: Double { get async { await primary.maximumAudioSeconds } }
-  public func isLanguageQualified(_ language: String) async -> Bool {
-    await primary.isLanguageQualified(language)
+  public nonisolated func isLanguageQualified(_ language: String) -> Bool {
+    isQualified(language)
   }
 
   public func prepare() async throws {
@@ -61,7 +64,7 @@ public actor STTFallbackWordAligner: STTForcedAligning {
   ) async throws -> [STTWordTiming] {
     let pcm = pcm16k.samples
     try Task.checkCancellation()
-    let maximum = await maximumAudioSeconds
+    let maximum = maximumAudioSeconds
     if Double(pcm.count) / 16000 > maximum {
       // Fall back per window, preserving successful alignments elsewhere.
       // If coarse bounds cannot delimit windows, retain them unchanged.

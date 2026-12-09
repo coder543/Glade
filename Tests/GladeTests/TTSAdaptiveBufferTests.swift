@@ -19,7 +19,7 @@ private actor AdaptiveBatchBackend: TTSBatchSessionBackend {
     self.clock = clock
     self.planningSeconds = planningSeconds
   }
-  var synthesisCapabilities: TTSSynthesisCapabilities {
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(maximumBatchSize: 2)
   }
   func prepare() {

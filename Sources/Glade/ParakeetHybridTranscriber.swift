@@ -5,7 +5,7 @@
 
   /// Shared acoustic pass with selectable TDT or CTC decoding; both return native timings.
   public actor ParakeetHybridTranscriber: STTBatchTranscribing {
-    public let bundle: ParakeetHybridModelBundle
+    public nonisolated let bundle: ParakeetHybridModelBundle
     public let mode: ParakeetDecodingMode
     private let features: ParakeetFeatures
     private let vocabulary: [String]
@@ -21,10 +21,10 @@
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "Parakeet110M")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { bundle.chunkSeconds }
-    public var recordingFixedChunks: Bool { true }
-    public var recordingBatchSize: Int {
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { bundle.chunkSeconds }
+    public nonisolated var recordingFixedChunks: Bool { true }
+    public nonisolated var recordingBatchSize: Int {
       min(bundle.decoderBatchSize, placement == .cpu ? 32 : 128)
     }
     private struct Encoded {

@@ -64,8 +64,8 @@ public struct STTMono16kPCM: Sendable {
 /// families also prepare lazily). `unload()` releases loaded graphs;
 /// after unload the runtime may be prepared again.
 public protocol STTTranscribing: Sendable {
-  var maximumAudioSeconds: Double { get async }
-  var maximumChunkSeconds: Double { get async }
+  var maximumAudioSeconds: Double { get }
+  var maximumChunkSeconds: Double { get }
   func prepare() async throws
   func unload() async throws
   func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript

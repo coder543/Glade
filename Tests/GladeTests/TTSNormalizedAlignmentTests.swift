@@ -50,7 +50,7 @@ private actor NormalizedTimingLog {
 }
 
 private actor NormalizedPrefixAligner: TTSPrefixAligning {
-  var maximumAudioSeconds: Double { 4 }
+  nonisolated var maximumAudioSeconds: Double { 4 }
   var transcripts: [String] = []
   func unload() {}
   func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) -> MFAAlignedPrefix {
@@ -79,7 +79,7 @@ private actor NormalizingNativeTTS: TTSNativeSessionBackend, TTSSourceAlignmentR
     self.mappingBehavior = mappingBehavior
     self.mappingClock = mappingClock
   }
-  var synthesisCapabilities: TTSSynthesisCapabilities {
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(incrementalAudio: true)
   }
   func prepare() {}

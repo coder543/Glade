@@ -4,10 +4,10 @@
   import os
 
   public actor CohereTranscriber: STTTranscribing, STTBatchTranscribing {
-    public let bundle: CohereModelBundle
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
-    public var recordingBatchSize: Int {
+    public nonisolated let bundle: CohereModelBundle
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var recordingBatchSize: Int {
       if bundle.isV2 && bundle.usesHostTimestampProjection
         && bundle.decoderGraph?.usesPerLaneControls == true && batchSize > 1
       {
@@ -15,8 +15,8 @@
       }
       return batchSize
     }
-    public var supportsRecordingVAD: Bool { !bundle.isV2 }
-    public var recordingPauseDetectorDirectory: URL? {
+    public nonisolated var supportsRecordingVAD: Bool { !bundle.isV2 }
+    public nonisolated var recordingPauseDetectorDirectory: URL? {
       supportsRecordingVAD ? bundle.directory : nil
     }
     private let features: CohereFeatures
@@ -24,7 +24,7 @@
     private let promptKey: String
     private let aligner: CohereWordAligner?
     private let includeWordTimings: Bool
-    private let batchSize: Int
+    private nonisolated let batchSize: Int
     private let concurrency: Int
     private var decoder: CohereCPUDecoder?
     private var graphDecoder: CohereGraphDecoder?
@@ -694,9 +694,9 @@
 
   struct CohereForcedAligner: STTForcedAligning {
     let runtime: CohereTranscriber
-    var maximumAudioSeconds: Double { get async { await runtime.maximumAudioSeconds } }
+    var maximumAudioSeconds: Double { runtime.maximumAudioSeconds }
 
-    func isLanguageQualified(_ language: String) async -> Bool {
+    func isLanguageQualified(_ language: String) -> Bool {
       ["en", "fr", "nl"].contains(CohereModelBundle.languageCode(language))
     }
 

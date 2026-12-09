@@ -41,7 +41,7 @@ private actor BatchTestSynthesizer: TTSBatchSessionBackend {
     calls = []
     unloads = 0
   }
-  var synthesisCapabilities: TTSSynthesisCapabilities {
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(maximumBatchSize: batchSize)
   }
   func prepare() {}
@@ -89,7 +89,7 @@ private actor SimpleTestSynthesizer: TTSSynthesizing {
 
 private actor NativeTestSynthesizer: TTSNativeSessionBackend {
   var later: (@Sendable (TTSStreamPacket) async throws -> Void)?
-  var synthesisCapabilities: TTSSynthesisCapabilities {
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(incrementalAudio: true)
   }
   func prepare() {}

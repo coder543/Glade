@@ -107,7 +107,7 @@ public actor MOSSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
   }
   public let bundle: MOSSModelBundle
   public let budget: MOSSGenerationBudget
-  public let maximumBatchSize, maximumKVCacheBytes: Int
+  public nonisolated let maximumBatchSize, maximumKVCacheBytes: Int
   /// Bounded GPU prefill preserves the complete prompt and causal KV history.
   public let prefillChunkSize: Int
   /// Measurements for the most recent common-interface session, separated by

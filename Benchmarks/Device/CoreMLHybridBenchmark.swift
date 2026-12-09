@@ -7,7 +7,7 @@ import os
 /// Experimental watchOS comparison while Core AI's compiler cannot prepare
 /// this model there. Both policies use the same graphs, cuts and CPU decoder.
 actor CoreMLHybridBenchmark: STTBatchTranscribing {
-  let bundle: ParakeetHybridModelBundle
+  nonisolated let bundle: ParakeetHybridModelBundle
   let directory: URL
   let cpuOnly: Bool
   let concurrency: Int
@@ -19,12 +19,12 @@ actor CoreMLHybridBenchmark: STTBatchTranscribing {
   let timing: @Sendable (String, Double) -> Void
   private var graphs: CoreMLHybridGraphs?
   private var busy = false
-  var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-  var maximumChunkSeconds: Double { bundle.chunkSeconds }
-  var recordingFixedChunks: Bool { true }
+  nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+  nonisolated var maximumChunkSeconds: Double { bundle.chunkSeconds }
+  nonisolated var recordingFixedChunks: Bool { true }
   // Keep the refill queue constant across concurrency comparisons. At most
   // eight PCM chunks are buffered, with only `concurrency` acoustic requests.
-  var recordingBatchSize: Int { 8 }
+  nonisolated var recordingBatchSize: Int { 8 }
 
   init(
     bundle: ParakeetHybridModelBundle, directory: URL, mode: ParakeetDecodingMode, cpuOnly: Bool,

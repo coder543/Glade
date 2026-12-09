@@ -21,7 +21,7 @@ struct GraniteNAREncodedChunk: Sendable {
 }
 
 protocol GraniteNARStagedTranscribing: STTTranscribing {
-  var supportsStagedTranscription: Bool { get async }
+  var supportsStagedTranscription: Bool { get }
   func prepare(stage: GraniteNARExecutionStage) async throws
   func encodeChunk(pcm: STTMono16kPCM) async throws -> GraniteNAREncodedChunk
   func editChunk(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript
@@ -31,7 +31,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
 /// halos and full-key attention preserve the complete context within the chunk.
 #if canImport(CoreAI)
   public actor GraniteNARTiledTranscriber: GraniteNARStagedTranscribing {
-    public let bundle: GraniteNARModelBundle
+    public nonisolated let bundle: GraniteNARModelBundle
     public let computePolicy: GraniteNARComputePolicy
     private let encoderWidth: Int
     private let halo: Int
@@ -79,8 +79,8 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       encoderShapeCounts.removeAll(keepingCapacity: true)
     }
     private let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     public init(
       bundle: GraniteNARModelBundle, computePolicy: GraniteNARComputePolicy = .ane,

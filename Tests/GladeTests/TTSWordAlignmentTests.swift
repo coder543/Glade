@@ -10,7 +10,7 @@ private actor TimingLog {
 private actor TimingFixture: TTSPrefixAligning {
   enum Behavior: Sendable { case normal, fails, invalid }
   let behavior: Behavior
-  var maximumAudioSeconds: Double { 2 }
+  nonisolated var maximumAudioSeconds: Double { 2 }
   var largestWindow = 0, unloads = 0
   init(_ behavior: Behavior = .normal) { self.behavior = behavior }
   func unload() { unloads += 1 }

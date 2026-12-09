@@ -4,7 +4,7 @@ import os
 
 /// Core ML encoder with ordered bounded concurrent predictions and native CPU decode.
 public actor CoreMLHybridTranscriber: STTBatchTranscribing {
-  let bundle: CoreMLHybridModelBundle
+  nonisolated let bundle: CoreMLHybridModelBundle
   let directory: URL
   let cpuOnly: Bool
   let concurrency: Int
@@ -17,12 +17,12 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
   private var graphs: CoreMLHybridGraphs?
   private var busy = false
   private let fastPrediction: Bool
-  public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-  public var maximumChunkSeconds: Double { bundle.chunkSeconds }
-  public var recordingFixedChunks: Bool { true }
+  public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+  public nonisolated var maximumChunkSeconds: Double { bundle.chunkSeconds }
+  public nonisolated var recordingFixedChunks: Bool { true }
   // Keep the refill queue constant across concurrency comparisons. At most
   // eight PCM chunks are buffered, with only `concurrency` acoustic requests.
-  public var recordingBatchSize: Int { bundle.batchSize }
+  public nonisolated var recordingBatchSize: Int { bundle.batchSize }
 
   public init(
     bundle: CoreMLHybridModelBundle, mode: ParakeetDecodingMode = .tdt, cpuOnly: Bool = false,

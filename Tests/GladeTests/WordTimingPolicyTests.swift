@@ -5,7 +5,7 @@ import Testing
 @testable import Glade
 
 private actor TimingRuntime: STTTranscribing {
-  let maximumAudioSeconds = 1.0, maximumChunkSeconds = 1.0
+  nonisolated let maximumAudioSeconds = 1.0, maximumChunkSeconds = 1.0
   let native: Bool
   var loaded = false
   var calls = 0
@@ -32,7 +32,7 @@ private actor TimingAligner: STTForcedAligning {
     self.qualified = qualified
     self.progress = progress
   }
-  func isLanguageQualified(_ language: String) -> Bool { qualified }
+  nonisolated func isLanguageQualified(_ language: String) -> Bool { qualified }
   func prepare() async {
     #expect(await !runtime.loaded)
     if let progress {
@@ -76,7 +76,7 @@ private actor TimingProgress {
 }
 
 private actor FileTimingAligner: STTForcedAligning {
-  let maximumAudioSeconds = 2.0
+  nonisolated let maximumAudioSeconds = 2.0
   var inputs: [[Float]] = []
   var unloads = 0
   func prepare() {}

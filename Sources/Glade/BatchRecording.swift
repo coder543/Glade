@@ -3,10 +3,10 @@ import OSLog
 
 /// Bounded chunk batching is a runtime capability, not a shared model graph.
 public protocol STTBatchTranscribing: STTTranscribing {
-  var recordingFixedChunks: Bool { get async }
-  var recordingBatchSize: Int { get async }
-  var supportsRecordingVAD: Bool { get async }
-  var recordingPauseDetectorDirectory: URL? { get async }
+  var recordingFixedChunks: Bool { get }
+  var recordingBatchSize: Int { get }
+  var supportsRecordingVAD: Bool { get }
+  var recordingPauseDetectorDirectory: URL? { get }
   func transcribeBatch(pcm: [STTMono16kPCM]) async throws -> [STTTranscript]
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)?
 }
@@ -79,7 +79,7 @@ enum STTBatchRecording {
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
-    let batchSize = interleaved ? 1 : await runtime.recordingBatchSize
+    let batchSize = interleaved ? 1 : runtime.recordingBatchSize
     guard (1...128).contains(batchSize) else {
       throw STTError.invalidInput("invalid recording batch size")
     }
@@ -100,7 +100,7 @@ enum STTBatchRecording {
       ranges = nil
     }
     let reader = try STTAudioFileReader(url: fileURL)
-    let fixedLength = await runtime.recordingFixedChunks
+    let fixedLength = runtime.recordingFixedChunks
     var chunker = try STTChunker(
       maximumSeconds: maximum, fixedLength: fixedLength)
     let modelChunker =

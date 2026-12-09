@@ -10,7 +10,7 @@ private actor FallbackTestEvents {
 
 private actor FallbackTestAligner: STTForcedAligning {
   enum Failure: Error { case mismatch }
-  let maximumAudioSeconds = 3.0
+  nonisolated let maximumAudioSeconds = 3.0
   let name: String
   let events: FallbackTestEvents
   let fails: Bool

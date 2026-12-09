@@ -79,7 +79,7 @@ public struct TTSWordAlignment: Sendable {
 }
 
 protocol TTSPrefixAligning: Actor {
-  var maximumAudioSeconds: Double { get }
+  nonisolated var maximumAudioSeconds: Double { get }
   func alignedPrefix(pcm: STTMono16kPCM, transcript: String, language: String) async throws
     -> MFAAlignedPrefix
   func unload() async
@@ -158,7 +158,7 @@ actor TTSWordTimingCollector {
   }
 
   private func drain(final: Bool) async throws {
-    let capacity = Int(await configuration.engine.maximumAudioSeconds * 16000)
+    let capacity = Int(configuration.engine.maximumAudioSeconds * 16000)
     let interval = min(capacity, Int(configuration.interval * 16000))
     while !pcm.isEmpty, !speechEnded, reason == nil,
       final || pcm.count - attempted >= interval || pcm.count >= capacity

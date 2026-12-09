@@ -113,12 +113,12 @@ public struct MFAAlignedPrefix: Sendable {
 }
 
 public actor MFAForcedAligner: STTForcedAligning {
-  public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-  public let bundle: MFAForcedAlignerBundle
+  public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+  public nonisolated let bundle: MFAForcedAlignerBundle
   private var engine: MFANativeEngine?
   private let logger = Logger(subsystem: "Glade", category: "MFAAlignment")
   public init(bundle: MFAForcedAlignerBundle) { self.bundle = bundle }
-  public func isLanguageQualified(_ language: String) -> Bool {
+  public nonisolated func isLanguageQualified(_ language: String) -> Bool {
     language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first == "en"
   }
   public func prepare() async throws {
@@ -168,7 +168,7 @@ public actor MFAForcedAligner: STTForcedAligning {
   ) async throws
     -> (MFAAlignmentText, [Range<Int>?], Int32, Double)
   {
-    guard await isLanguageQualified(language) else {
+    guard isLanguageQualified(language) else {
       throw STTError.unsupportedLanguage("MFA English alignment requires English text")
     }
     let text = MFAAlignmentText(transcript: transcript)

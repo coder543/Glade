@@ -44,7 +44,7 @@ public actor MFATTSPrefixRecovery {
     var cursor = 0
     var frame = 0
     var aligned: [(sourceEnd: Int, word: STTWordTiming)] = []
-    let window = Int(await aligner.maximumAudioSeconds * 16000)
+    let window = Int(aligner.maximumAudioSeconds * 16000)
     while frame < pcm.count - 1600, cursor < source.length {
       try Task.checkCancellation()
       let text = source.substring(from: cursor)

@@ -111,7 +111,7 @@ import Glade
         while let part = try reader.read() { pcm += part }
         let maximum: Double
         if let recognizer {
-          maximum = await recognizer.maximumAudioSeconds
+          maximum = recognizer.maximumAudioSeconds
         } else {
           maximum = await aligner!.maximumAudioSeconds
         }

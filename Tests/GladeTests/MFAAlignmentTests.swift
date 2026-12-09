@@ -91,7 +91,7 @@ import Testing
 }
 
 private actor BoundedTestAligner: STTForcedAligning {
-  let maximumAudioSeconds = 3.0
+  nonisolated let maximumAudioSeconds = 3.0
   var calls: [(Int, String)] = []
   func prepare() {}
   func unload() {}

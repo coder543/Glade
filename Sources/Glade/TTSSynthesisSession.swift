@@ -118,10 +118,10 @@ public actor TTSSynthesisSession {
   public var capabilities: TTSSynthesisCapabilities {
     get async {
       if let native = backend as? any TTSNativeSessionBackend {
-        return await native.synthesisCapabilities
+        return native.synthesisCapabilities
       }
       if let batch = backend as? any TTSBatchSessionBackend {
-        return await batch.synthesisCapabilities
+        return batch.synthesisCapabilities
       }
       return TTSSynthesisCapabilities()
     }
@@ -360,7 +360,7 @@ package struct TTSWorkUnit: Sendable {
 }
 
 package protocol TTSBatchSessionBackend: TTSSynthesizing {
-  var synthesisCapabilities: TTSSynthesisCapabilities { get }
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities { get }
   func planRequests(_ requests: [TTSRequest]) throws -> [TTSWorkUnit]
   func batchCount(for units: ArraySlice<TTSWorkUnit>) -> Int
   func renderBatch(_ units: [TTSWorkUnit]) async throws -> [TTSOutputChunk]
@@ -375,7 +375,7 @@ package protocol TTSIncrementalUnitBackend: TTSSynthesizing {
 /// Optimized backends own their numerical scheduler, but use the same delivery
 /// sink and buffer. They must drain admitted work before waiting for demand.
 package protocol TTSNativeSessionBackend: TTSSynthesizing {
-  var synthesisCapabilities: TTSSynthesisCapabilities { get }
+  nonisolated var synthesisCapabilities: TTSSynthesisCapabilities { get }
   func runOffline(
     _ requests: [TTSRequest], execution: TTSExecutionPolicy, delivery: TTSAudioDelivery,
     receive: @escaping @Sendable (TTSOutputChunk) async throws -> Void) async throws

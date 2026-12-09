@@ -17,7 +17,7 @@ enum STTConcurrentRecordingAlignment {
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
-    let maximum = await aligner.maximumAudioSeconds
+    let maximum = aligner.maximumAudioSeconds
     var jobs: [Job] = []
     var previousEnd: Int64 = 0
     for (index, segment) in segments.enumerated() {

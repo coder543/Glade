@@ -5,10 +5,10 @@
 
   /// FastConformer on Core AI, with Accelerate CPU or Core AI TDT decoding.
   public actor ParakeetTranscriber: STTBatchTranscribing {
-    public let bundle: ParakeetModelBundle
+    public nonisolated let bundle: ParakeetModelBundle
     private let features: ParakeetFeatures
     private let decoder: ParakeetCPUDecoder
-    private let decoderPlacement: ParakeetDecoderPlacement
+    private nonisolated let decoderPlacement: ParakeetDecoderPlacement
     private let decoderOptions: ParakeetDecoderOptions
     private let encoderConcurrency: Int
     private var graphDecoder: ParakeetGraphDecoder?
@@ -34,12 +34,12 @@
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "Parakeet")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double {
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double {
       min(bundle.runtimePolicy?.chunkSeconds ?? 60, maximumAudioSeconds)
     }
-    public var recordingFixedChunks: Bool { bundle.runtimePolicy?.chunkPolicy == "fixed" }
-    public var recordingBatchSize: Int {
+    public nonisolated var recordingFixedChunks: Bool { bundle.runtimePolicy?.chunkPolicy == "fixed" }
+    public nonisolated var recordingBatchSize: Int {
       bundle.runtimePolicy?.decoderBatchSize ?? (decoderPlacement == .cpu ? 16 : 1)
     }
 

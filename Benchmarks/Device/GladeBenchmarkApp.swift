@@ -162,9 +162,13 @@ private actor BenchmarkRuntime: STTTranscribing {
   let base: any STTTranscribing
   var predictions: [STTTranscript] = []
   var segments: [STTTranscriptSegment] = []
-  init(_ base: any STTTranscribing) { self.base = base }
-  var maximumAudioSeconds: Double { get async { await base.maximumAudioSeconds } }
-  var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
+  nonisolated let maximumAudioSeconds: Double
+  nonisolated let maximumChunkSeconds: Double
+  init(_ base: any STTTranscribing) {
+    self.base = base
+    maximumAudioSeconds = base.maximumAudioSeconds
+    maximumChunkSeconds = base.maximumChunkSeconds
+  }
   func prepare() async throws { try await base.prepare() }
   func unload() {}  // Deliberate benchmark-only retention; release() really unloads.
   func release() async { try? await base.unload() }
@@ -204,14 +208,18 @@ private actor BenchmarkRuntime: STTTranscribing {
 private actor BatchBenchmarkRuntime: STTBatchTranscribing {
   let base: any STTBatchTranscribing
   let recorder: BenchmarkRuntime
+  nonisolated let maximumAudioSeconds: Double
+  nonisolated let maximumChunkSeconds: Double
+  nonisolated let recordingBatchSize: Int
+  nonisolated let recordingFixedChunks: Bool
   init(base: any STTBatchTranscribing, recorder: BenchmarkRuntime) {
     self.base = base
     self.recorder = recorder
+    maximumAudioSeconds = base.maximumAudioSeconds
+    maximumChunkSeconds = base.maximumChunkSeconds
+    recordingBatchSize = base.recordingBatchSize
+    recordingFixedChunks = base.recordingFixedChunks
   }
-  var maximumAudioSeconds: Double { get async { await base.maximumAudioSeconds } }
-  var maximumChunkSeconds: Double { get async { await base.maximumChunkSeconds } }
-  var recordingBatchSize: Int { get async { await base.recordingBatchSize } }
-  var recordingFixedChunks: Bool { get async { await base.recordingFixedChunks } }
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
     try await base.makeRecordingChunker(maximumSeconds: maximumSeconds)
   }

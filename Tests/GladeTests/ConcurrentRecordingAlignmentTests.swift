@@ -38,7 +38,7 @@ private actor AlignmentOverlapGate {
 
 private actor OverlapAligner: STTForcedAligning {
   enum Failure: Error { case mismatch }
-  let maximumAudioSeconds = 3.0
+  nonisolated let maximumAudioSeconds = 3.0
   let gate: AlignmentOverlapGate
   let backup: Bool
   let blockPreparation: Bool

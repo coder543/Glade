@@ -22,8 +22,8 @@ public enum STTWordTimingPolicy: String, Sendable, Codable, CaseIterable {
 /// An independently loaded alignment pass. Tests can supply a model-free fake.
 public protocol STTForcedAligning: Sendable {
   /// Qualification coverage, not a restriction on best-effort alignment.
-  func isLanguageQualified(_ language: String) async -> Bool
-  var maximumAudioSeconds: Double { get async }
+  func isLanguageQualified(_ language: String) -> Bool
+  var maximumAudioSeconds: Double { get }
   func prepare() async throws
   func unload() async throws
   func wordTimings(pcm: STTMono16kPCM, transcript: String, language: String) async throws
@@ -36,8 +36,8 @@ public protocol STTForcedAligning: Sendable {
 }
 
 extension STTForcedAligning {
-  public func isLanguageQualified(_ language: String) async -> Bool { true }
-  public var maximumAudioSeconds: Double { get async { .infinity } }
+  public func isLanguageQualified(_ language: String) -> Bool { true }
+  public var maximumAudioSeconds: Double { .infinity }
 
 }
 
@@ -72,7 +72,7 @@ extension STTTranscribing {
     }
     let aligner = try await alignment.makeAligner()
     do {
-      let qualified = await aligner.isLanguageQualified(alignment.language)
+      let qualified = aligner.isLanguageQualified(alignment.language)
       guard
         wordTimings.needsAlignment(
           native: result.wordTimings, text: result.text, languageIsQualified: qualified)
@@ -117,7 +117,7 @@ actor STTRecordingAlignment {
     }
     let aligner = try await configuration.makeAligner()
     do {
-      let qualified = await aligner.isLanguageQualified(configuration.language)
+      let qualified = aligner.isLanguageQualified(configuration.language)
       guard
         segments.contains(where: {
           policy.needsAlignment(
@@ -209,7 +209,7 @@ extension STTForcedAligning {
     onProgress: @Sendable (Double) async -> Void = { _ in }
   ) async throws -> [STTWordTiming] {
     try Task.checkCancellation()
-    let maximum = await maximumAudioSeconds
+    let maximum = maximumAudioSeconds
     var windows: [(samples: Range<Int64>, text: String)] = []
     var previousEnd: Int64 = 0
     for segment in segments {
@@ -283,7 +283,7 @@ extension STTForcedAligning {
     language: String
   ) async throws -> [STTWordTiming] {
     let pcm = pcm16k.samples
-    let maximum = await maximumAudioSeconds
+    let maximum = maximumAudioSeconds
     let duration = Double(pcm.count) / 16000
     if duration <= maximum {
       return try await wordTimings(pcm: pcm16k, transcript: transcript, language: language)

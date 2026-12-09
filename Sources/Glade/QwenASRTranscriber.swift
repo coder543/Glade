@@ -6,7 +6,7 @@
   /// Batched autoregressive decoding reuses weights while retaining independent
   /// utterance state. Only newly generated KV positions return to the host.
   public actor QwenASRTranscriber: STTBatchTranscribing {
-    public let bundle: QwenASRModelBundle
+    public nonisolated let bundle: QwenASRModelBundle
     private struct Prompts: Decodable {
       let prefix, suffix: [Int]
       let languages: [String: [Int]]
@@ -28,11 +28,11 @@
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "QwenASR")
     private let logger = Logger(subsystem: "Glade", category: "QwenASR")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
-    public var recordingBatchSize: Int { bundle.decoderBatches.last! }
-    public var recordingFixedChunks: Bool { true }
-    public var recordingPauseDetectorDirectory: URL? { bundle.directory }
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var recordingBatchSize: Int { bundle.decoderBatches.last! }
+    public nonisolated var recordingFixedChunks: Bool { true }
+    public nonisolated var recordingPauseDetectorDirectory: URL? { bundle.directory }
 
     public init(
       bundle: QwenASRModelBundle, language: String? = nil,

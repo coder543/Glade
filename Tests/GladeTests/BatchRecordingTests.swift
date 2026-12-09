@@ -5,10 +5,10 @@ import Testing
 @testable import Glade
 
 private actor BatchRuntime: STTBatchTranscribing {
-  let maximumAudioSeconds: Double
+  nonisolated let maximumAudioSeconds: Double
   let maximumChunkSeconds: Double
-  let recordingBatchSize: Int
-  let recordingFixedChunks: Bool
+  nonisolated let recordingBatchSize: Int
+  nonisolated let recordingFixedChunks: Bool
   let supportsRecordingVAD: Bool
   let recordingPauseDetectorDirectory: URL?
   let exhaustsDecoderCache: @Sendable (STTMono16kPCM) -> Bool

@@ -49,7 +49,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   TTSIncrementalUnitBackend, TTSAlignmentValidating, TTSGenerationReporting
 {
   public let bundle: MOSSLocalModelBundle
-  public let maximumBatchSize: Int
+  public nonisolated let maximumBatchSize: Int
   public let budget: MOSSGenerationBudget
   private let maximumKVCacheBytes: Int
   private let processor: MOSSLocalTextProcessor
@@ -139,7 +139,7 @@ public actor MOSSLocalSynthesizer: TTSSynthesizing, TTSBatchSessionBackend,
   package func validateAlignmentRequests(_ requests: [TTSRequest]) throws {
     for request in requests { try MOSSLocalTextPlan.validateAlignment(request, budget: budget) }
   }
-  package var synthesisCapabilities: TTSSynthesisCapabilities {
+  package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(
       maximumBatchSize: maximumBatchSize, incrementalAudio: true, phaseBoundary: .codecBlock)
   }

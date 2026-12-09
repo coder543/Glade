@@ -6,7 +6,7 @@ import Testing
 
 private actor StageFake: GraniteNARStagedTranscribing {
   let supportsStagedTranscription = true
-  let maximumAudioSeconds = 60.0, maximumChunkSeconds = 1.0
+  nonisolated let maximumAudioSeconds = 60.0, maximumChunkSeconds = 1.0
   let capacity: Int
   let failEditing: Bool
   var stage: GraniteNARExecutionStage = .all

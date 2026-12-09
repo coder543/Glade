@@ -30,7 +30,7 @@ extension GraniteNARModelBundle {
 /// Exported shapes currently limit capacity; input is never split or truncated.
 #if canImport(CoreAI)
   public actor GraniteNARTranscriber: STTTranscribing {
-    public let bundle: GraniteNARModelBundle
+    public nonisolated let bundle: GraniteNARModelBundle
     private let features = STTFeatures()
     private let decoder: STTTokenDecoder
     private let embeddings: Data
@@ -40,8 +40,8 @@ extension GraniteNARModelBundle {
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
     /// Diagnostic output materializes tensors on the host and must remain nil
     /// for latency and memory benchmarks.

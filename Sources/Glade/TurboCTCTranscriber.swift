@@ -6,21 +6,21 @@
   /// Specialized CTC pipeline. Fused stage outputs remain NDArrays; only input
   /// features and the eight partition winners cross the CPU boundary.
   public actor TurboCTCTranscriber: STTBatchTranscribing {
-    public let bundle: TurboCTCModelBundle
+    public nonisolated let bundle: TurboCTCModelBundle
     private let features = TurboCTCFeatures()
     private let decoder: TurboCTCTokenDecoder
     private var functions: [String: InferenceFunction] = [:]
     private var busy = false
-    private let encoderConcurrency: Int
+    private nonisolated let encoderConcurrency: Int
     private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let stageTiming: (@Sendable (String, Double) -> Void)?
     private let signposter = OSSignposter(subsystem: "Glade", category: "TurboCTC")
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated var maximumChunkSeconds: Double { min(60, maximumAudioSeconds) }
     // Keep the bounded queue supplied across chunk boundaries without retaining
     // the entire recording. At the default this is at most eight 60-second chunks.
-    public var recordingBatchSize: Int { encoderConcurrency * 4 }
+    public nonisolated var recordingBatchSize: Int { encoderConcurrency * 4 }
 
     public init(
       bundle: TurboCTCModelBundle,

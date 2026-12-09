@@ -407,7 +407,7 @@ public actor MingTinySynthesizer: TTSSynthesizing, TTSLanguageResolving, TTSNati
     default: nil
     }
   }
-  package var synthesisCapabilities: TTSSynthesisCapabilities {
+  package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(incrementalAudio: true)
   }
   package func runOffline(

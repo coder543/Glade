@@ -53,7 +53,7 @@ private func reliabilityWords(_ middle: Double) -> [STTWordTiming] {
 }
 
 private actor ReliabilityTestAligner: STTForcedAligning {
-  let maximumAudioSeconds = 3.0
+  nonisolated let maximumAudioSeconds = 3.0
   let primary: Bool
   let badBackup: Int
   init(primary: Bool, badBackup: Int = 0) {

@@ -9,7 +9,7 @@ import Foundation
   public actor KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
     public typealias ComputePolicy = GladeComputePolicy
     public let bundle: KokoroModelBundle
-    public let maximumBatchSize: Int
+    public nonisolated let maximumBatchSize: Int
     private let cpu: KokoroCPU
     private let signal: KokoroSignal
     private let computePolicy: ComputePolicy

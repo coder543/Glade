@@ -2,7 +2,7 @@ import Foundation
 import Glade
 
 extension MOSSSynthesizer: TTSNativeSessionBackend {
-  package var synthesisCapabilities: TTSSynthesisCapabilities {
+  package nonisolated var synthesisCapabilities: TTSSynthesisCapabilities {
     TTSSynthesisCapabilities(
       maximumBatchSize: maximumBatchSize, incrementalAudio: true,
       overlapsGenerationAndRendering: true, phaseBoundary: .codecBlock)

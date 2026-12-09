@@ -15,8 +15,8 @@
   /// A parallel forced-alignment pass over known audio and supplied words.
   /// This model does not recognize, replace or generate the transcript text.
   public actor QwenForcedAligner: STTForcedAligning {
-    public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
-    public let bundle: QwenForcedAlignerBundle
+    public nonisolated var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
+    public nonisolated let bundle: QwenForcedAlignerBundle
     private let frontend: QwenAlignmentFeatures
     private let tokenizer: ByteLevelBPETokenizer
     private let embeddings: Data
@@ -97,7 +97,7 @@
       }
     }
 
-    public func isLanguageQualified(_ language: String) -> Bool {
+    public nonisolated func isLanguageQualified(_ language: String) -> Bool {
       (bundle.supportedLocales + bundle.qualifiedAdditionalLocales).contains(language)
     }
 

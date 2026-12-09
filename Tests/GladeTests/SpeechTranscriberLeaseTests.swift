@@ -3,8 +3,8 @@ import Testing
 @testable import Glade
 
 private actor FakeLeaseRuntime: STTTranscribing {
-  let maximumAudioSeconds: Double = 60
-  var maximumChunkSeconds: Double { maximumAudioSeconds }
+  nonisolated let maximumAudioSeconds: Double = 60
+  nonisolated var maximumChunkSeconds: Double { maximumAudioSeconds }
   var prepares = 0
   var unloads = 0
   var gatePrepare = false

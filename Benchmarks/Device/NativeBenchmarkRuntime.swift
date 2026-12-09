@@ -7,8 +7,8 @@ import TranscribeCpp
 actor NativeBenchmarkRuntime: STTTranscribing {
   private let url: URL
   private var session: TranscribeCpp.Session?
-  var maximumAudioSeconds: Double { 60 }
-  var maximumChunkSeconds: Double { 60 }
+  nonisolated var maximumAudioSeconds: Double { 60 }
+  nonisolated var maximumChunkSeconds: Double { 60 }
 
   init(url: URL) { self.url = url }
   func prepare() throws {
