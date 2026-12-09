@@ -52,7 +52,7 @@ def main():
     p.add_argument("--process-name", default="granite-tiled-native")
     p.add_argument("--recording-index", type=int, help="Zero-based measured recording, excluding warmup; default selects the longest")
     args = p.parse_args()
-    events = [r for r in rows(args.signposts) if r["process"].startswith(args.process_name + " (") and r["subsystem"] in ("Glade.STTCoreAI", "Lexeme.STTCoreAI", "Glade") and r["name"] in ("STT tile", "STT encoder stream", "STT editor stream", "STT shape loading", "STT stage", "Granite recording", "STT recording", "Silero VAD", "Calibration graph", "TurboCTC stage", "TurboCTC frontend", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Stateful recording", "Qwen graph", "Qwen ASR graph", "Qwen recording")]
+    events = [r for r in rows(args.signposts) if r["process"].startswith(args.process_name + " (") and r["subsystem"] in ("Glade.STTCoreAI", "Lexeme.STTCoreAI", "Glade") and r["name"] in ("GraniteNAR tile", "STT tile", "GraniteNAR encoder stream", "STT encoder stream", "GraniteNAR editor stream", "STT editor stream", "GraniteNAR shape loading", "STT shape loading", "GraniteNAR stage", "STT stage", "Granite recording", "STT recording", "GraniteNAR recording", "Silero VAD", "Calibration graph", "TurboCTC stage", "TurboCTC frontend", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Stateful recording", "Qwen graph", "Qwen ASR graph", "Qwen recording")]
     # Adding os_signpost to Core AI can expose the same event through multiple
     # table projections. Count a process/identifier/timestamp event only once.
     events = list({(r["process"], r["identifier"], r["time"], r["event-type"]): r for r in events}.values())
@@ -66,13 +66,13 @@ def main():
             begin = begins.pop(key, None)
             if begin is None: continue
             intervals.append(dict(name=event["name"], stage=begin["message"] or begin["name"], start=begin["time"], end=event["time"], process=event["process"]))
-    recordings = [r for r in intervals if r["name"] in ("Granite recording", "STT recording", "Stateful recording", "Qwen recording")]
+    recordings = [r for r in intervals if r["name"] in ("Granite recording", "STT recording", "GraniteNAR recording", "Stateful recording", "Qwen recording")]
     scope = recording_scope(recordings, args.recording_index)
     def selected(r):
         return scope is None or scope["start"] <= r["start"] and r["end"] <= scope["end"]
-    shape_loads = [r for r in intervals if r["name"] == "STT shape loading" and selected(r)]
+    shape_loads = [r for r in intervals if r["name"] == "GraniteNAR shape loading", "STT shape loading" and selected(r)]
     frontend_intervals = [r for r in intervals if r["name"] == "TurboCTC frontend" and selected(r)]
-    intervals = [r for r in intervals if r["name"] in ("STT tile", "STT encoder stream", "STT editor stream", "STT stage", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Qwen graph", "Qwen ASR graph") and selected(r)]
+    intervals = [r for r in intervals if r["name"] in ("GraniteNAR tile", "STT tile", "GraniteNAR encoder stream", "STT encoder stream", "GraniteNAR editor stream", "STT editor stream", "GraniteNAR stage", "STT stage", "Silero VAD", "Calibration graph", "TurboCTC stage", "Parakeet encoder", "Parakeet TDT encoder", "Parakeet decoder", "Parakeet 110M encoder", "Parakeet 110M decoder", "Cohere encoder", "Cohere decoder", "Nemotron subsampling", "Nemotron encoder", "Nemotron preview encoder", "Nemotron decoder step", "Nemotron decoder joint", "Diarization update", "Qwen graph", "Qwen ASR graph") and selected(r)]
     assert scope is None or not any(scope["start"] <= r["time"] <= scope["end"] for r in begins.values()), "Unclosed intervals within recording"
     def hardware_selected(r):
         return selected(dict(start=r["start"], end=r["start"] + r["duration"]))

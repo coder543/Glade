@@ -14,23 +14,23 @@ enum GraniteNARExecutionStage: String, Sendable {
   }
 }
 
-struct STTEncodedChunk: Sendable {
+struct GraniteNAREncodedChunk: Sendable {
   let audio: STTTileTensor
   let draft: [Int]
   let sampleCount: Int
 }
 
-protocol STTStagedTranscribing: STTTranscribing {
+protocol GraniteNARStagedTranscribing: STTTranscribing {
   var supportsStagedTranscription: Bool { get async }
   func prepare(stage: GraniteNARExecutionStage) async throws
-  func encodeChunk(pcm: [Float]) async throws -> STTEncodedChunk
-  func editChunk(_ chunk: STTEncodedChunk) async throws -> STTTranscript
+  func encodeChunk(pcm: [Float]) async throws -> GraniteNAREncodedChunk
+  func editChunk(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript
 }
 
 /// Executes one bounded audio chunk using reusable fixed-size tiles. Encoder
 /// halos and full-key attention preserve the complete context within the chunk.
 #if canImport(CoreAI)
-  public actor GraniteNARTiledTranscriber: STTStagedTranscribing {
+  public actor GraniteNARTiledTranscriber: GraniteNARStagedTranscribing {
     public let bundle: GraniteNARModelBundle
     public let computePolicy: GraniteNARComputePolicy
     private let encoderWidth: Int
@@ -78,7 +78,7 @@ protocol STTStagedTranscribing: STTTranscribing {
       editorShapeCounts.removeAll(keepingCapacity: true)
       encoderShapeCounts.removeAll(keepingCapacity: true)
     }
-    private let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Tiled")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
@@ -308,9 +308,9 @@ protocol STTStagedTranscribing: STTTranscribing {
       benchmarkEvent?("shape.\(names[0]).\(capacity).begin")
       defer { benchmarkEvent?("shape.\(names[0]).\(capacity).end") }
       let interval = signposter.beginInterval(
-        "STT shape loading", id: signposter.makeSignpostID(),
+        "GraniteNAR shape loading", id: signposter.makeSignpostID(),
         "\(pending[0], privacy: .public) capacity=\(capacity) assets=\(pending.count)")
-      defer { signposter.endInterval("STT shape loading", interval) }
+      defer { signposter.endInterval("GraniteNAR shape loading", interval) }
       for name in pending {
         try Task.checkCancellation()
         let entry = bundle.entrypoint(for: name, capacity: capacity)
@@ -351,10 +351,10 @@ protocol STTStagedTranscribing: STTTranscribing {
     ) async throws -> [String: STTTileTensor] {
       try Task.checkCancellation()
       let interval = signposter.beginInterval(
-        "STT tile", id: signposter.makeSignpostID(),
+        "GraniteNAR tile", id: signposter.makeSignpostID(),
         "\(gpu ? "gpu/" : "", privacy: .public)\(name, privacy: .public)/\(entry, privacy: .public)"
       )
-      defer { signposter.endInterval("STT tile", interval) }
+      defer { signposter.endInterval("GraniteNAR tile", interval) }
       let key =
         splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
         ? name + "_" + entry + "/main" : name + "/" + entry
@@ -395,7 +395,7 @@ protocol STTStagedTranscribing: STTTranscribing {
 
     /// Stage boundaries contain only completed CPU-owned FP16 values and IDs.
     /// No AsyncValue or inference-function handle escapes into the disk spool.
-    func encodeChunk(pcm: [Float]) async throws -> STTEncodedChunk {
+    func encodeChunk(pcm: [Float]) async throws -> GraniteNAREncodedChunk {
       guard !busy, prepared, loadedStage == .acoustic else {
         throw STTError.invalidBundle("acoustic stage must be prepared and idle")
       }
@@ -404,13 +404,13 @@ protocol STTStagedTranscribing: STTTranscribing {
       defer { busy = false }
       try Task.checkCancellation()
       if pcm.count < 320 {
-        return STTEncodedChunk(
+        return GraniteNAREncodedChunk(
           audio: STTTileTensor(2048, 0), draft: [], sampleCount: pcm.count)
       }
       return try await encodeForEditing(pcm)
     }
 
-    func editChunk(_ chunk: STTEncodedChunk) async throws -> STTTranscript {
+    func editChunk(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript {
       guard !busy, prepared, loadedStage == .editor else {
         throw STTError.invalidBundle("editor stage must be prepared and idle")
       }
@@ -423,7 +423,7 @@ protocol STTStagedTranscribing: STTTranscribing {
       return try await finishEncoded(chunk)
     }
 
-    private func encodeForEditing(_ pcm: [Float]) async throws -> STTEncodedChunk {
+    private func encodeForEditing(_ pcm: [Float]) async throws -> GraniteNAREncodedChunk {
       var (multi, pooled, _) = try await encode(pcm)
       benchmarkEvent?("encoder.end")
       let ctc = try await head("ctc_head", pooled)
@@ -437,10 +437,10 @@ protocol STTStagedTranscribing: STTTranscribing {
       }
       let audio = try await project(multi)
       benchmarkEvent?("projector.end")
-      return STTEncodedChunk(audio: audio, draft: ctc, sampleCount: pcm.count)
+      return GraniteNAREncodedChunk(audio: audio, draft: ctc, sampleCount: pcm.count)
     }
 
-    private func finishEncoded(_ chunk: STTEncodedChunk) async throws -> STTTranscript {
+    private func finishEncoded(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript {
       let audioCount = chunk.audio.count
       let slots = STTCTC.editSlots(
         chunk.draft, blank: bundle.blank, minimum: bundle.minimumEditLength)
@@ -552,8 +552,8 @@ protocol STTStagedTranscribing: STTTranscribing {
       try await selectShape(names: (0..<16).map { "encoder_\($0)" }, capacity: encoderWidth)
       encoderShapeCounts[encoderWidth, default: 0] += 1
       let interval = signposter.beginInterval(
-        "STT encoder stream", id: signposter.makeSignpostID())
-      defer { signposter.endInterval("STT encoder stream", interval) }
+        "GraniteNAR encoder stream", id: signposter.makeSignpostID())
+      defer { signposter.endInterval("GraniteNAR encoder stream", interval) }
       let stream = ComputeStream()
       var valid = STTTileTensor(1, encoderWidth)
       var mask = STTTileTensor(encoderWidth, 200)
@@ -800,9 +800,9 @@ protocol STTStagedTranscribing: STTTranscribing {
       editorShapeCounts[width, default: 0] += 1
       let start = ProcessInfo.processInfo.systemUptime
       let interval = signposter.beginInterval(
-        "STT editor stream", id: signposter.makeSignpostID(),
+        "GraniteNAR editor stream", id: signposter.makeSignpostID(),
         "active=\(initial.count) capacity=\(width)")
-      defer { signposter.endInterval("STT editor stream", interval) }
+      defer { signposter.endInterval("GraniteNAR editor stream", interval) }
       let stream = ComputeStream()
       var hidden = InferenceFunction.AsyncValue(initial.arrayTile(0, width))
       let cos = InferenceFunction.AsyncValue(cosine.arrayTile(0, width))
@@ -825,9 +825,9 @@ protocol STTStagedTranscribing: STTTranscribing {
           let layerInterval =
             maximumEnqueuedEditorLayers == 1
             ? signposter.beginInterval(
-              "STT tile", id: signposter.makeSignpostID(),
+              "GraniteNAR tile", id: signposter.makeSignpostID(),
               "editor_\(layer, privacy: .public)/stream-layer") : nil
-          defer { if let layerInterval { signposter.endInterval("STT tile", layerInterval) } }
+          defer { if let layerInterval { signposter.endInterval("GraniteNAR tile", layerInterval) } }
           if fusedEditor {
             let name = "editor_\(layer)"
             let entry = name + "/" + bundle.entrypoint(for: name, capacity: width)

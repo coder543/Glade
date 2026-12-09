@@ -4,7 +4,7 @@ import Testing
 
 @testable import Glade
 
-private actor StageFake: STTStagedTranscribing {
+private actor StageFake: GraniteNARStagedTranscribing {
   let supportsStagedTranscription = true
   let maximumAudioSeconds = 60.0, maximumChunkSeconds = 1.0
   let capacity: Int
@@ -29,7 +29,7 @@ private actor StageFake: STTStagedTranscribing {
     events.append("interleaved")
     return .init(text: "interleaved", audioSeconds: Double(pcm.count) / 16000)
   }
-  func encodeChunk(pcm: [Float]) throws -> STTEncodedChunk {
+  func encodeChunk(pcm: [Float]) throws -> GraniteNAREncodedChunk {
     #expect(stage == .acoustic)
     guard pcm.count <= capacity else {
       throw STTError.editorCapacityExceeded(required: pcm.count, capacity: capacity)
@@ -40,7 +40,7 @@ private actor StageFake: STTStagedTranscribing {
       audio: STTTileTensor(2048, pcm.count < 320 ? 0 : 1), draft: [accepted.count],
       sampleCount: pcm.count)
   }
-  func editChunk(_ chunk: STTEncodedChunk) throws -> STTTranscript {
+  func editChunk(_ chunk: GraniteNAREncodedChunk) throws -> STTTranscript {
     #expect(stage == .editor)
     events.append("edit")
     if failEditing { throw STTError.nonfiniteOutput }

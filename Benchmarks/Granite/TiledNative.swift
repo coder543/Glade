@@ -35,7 +35,7 @@ private actor TiledRuntime {
   var functions: [String: InferenceFunction] = [:]
   var memory: [[String: Any]] = []
   var cacheRebuilds = 0
-  let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Tiled")
+  let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
 
   init(root: URL) throws {
     self.root = root
@@ -111,9 +111,9 @@ private actor TiledRuntime {
   {
     try Task.checkCancellation()
     let interval = signposter.beginInterval(
-      "STT tile", id: signposter.makeSignpostID(),
+      "GraniteNAR tile", id: signposter.makeSignpostID(),
       "\(name, privacy: .public)/\(entry, privacy: .public)")
-    defer { signposter.endInterval("STT tile", interval) }
+    defer { signposter.endInterval("GraniteNAR tile", interval) }
     let key =
       splitEditorAssets && name.hasPrefix("editor_") && name != "editor_head"
       ? name + "_" + entry + "/main" : name + "/" + entry

@@ -133,11 +133,11 @@ import Foundation
         }
       })
     try await runtime.setBenchmarkObserver { log.record($0) }
-    let spool = try STTEncodedChunkSpool()
+    let spool = try GraniteNAREncodedChunkSpool()
     defer { try? spool.remove() }
-    var records: [STTEncodedChunkSpool.Record] = []
+    var records: [GraniteNAREncodedChunkSpool.Record] = []
     var segments: [[String: Any]] = []
-    var warmRecord: STTEncodedChunkSpool.Record?
+    var warmRecord: GraniteNAREncodedChunkSpool.Record?
     var warmupSeconds = 0.0
     func emit(_ transcript: STTTranscript, boundary: Boundary) {
       segments.append([

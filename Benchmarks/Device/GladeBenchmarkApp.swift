@@ -1163,11 +1163,11 @@ enum DeviceBenchmark {
         to: output.appendingPathExtension("stages.json"))
     }
     let vad = try SileroVAD(directory: root.appendingPathComponent(vadName), computePolicy: .cpu)
-    let spool = try STTEncodedChunkSpool()
+    let spool = try GraniteNAREncodedChunkSpool()
     defer { try? spool.remove() }
-    var records: [STTEncodedChunkSpool.Record] = []
+    var records: [GraniteNAREncodedChunkSpool.Record] = []
     var segments: [BenchmarkRuntime.Segment] = []
-    var warmRecord: STTEncodedChunkSpool.Record?
+    var warmRecord: GraniteNAREncodedChunkSpool.Record?
     do {
       try await checkpoint("Two-pass: finding speech boundaries")
       var begin = ProcessInfo.processInfo.systemUptime

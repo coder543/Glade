@@ -190,14 +190,14 @@ public actor STTRecordingTranscriber {
     let supportsVAD = await batched?.supportsRecordingVAD ?? true
     let vad = supportsVAD ? self.vad : nil
     do {
-      let staged = runtime as? any STTStagedTranscribing
+      let staged = runtime as? any GraniteNARStagedTranscribing
       let supported = await staged?.supportsStagedTranscription ?? false
       if scheduling == .twoPass && !supported {
         throw STTError.invalidBundle(
           "this runtime does not support two-pass recording inference")
       }
       if !retainsRuntime, scheduling != .interleaved, supported, let staged {
-        try await STTTwoPassRecording.transcribe(
+        try await GraniteNARTwoPassRecording.transcribe(
           fileURL: fileURL, runtime: staged, vad: vad,
           maximum: min(maximum, await runtime.maximumChunkSeconds), storage: handoffStorage,
           onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)

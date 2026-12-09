@@ -2,7 +2,7 @@ import Foundation
 
 /// Lossless handoff between the two offline network stages. Tensor storage is
 /// bounded to one chunk in RAM; the caller owns removal on success or failure.
-struct STTEncodedChunkSpool: Sendable {
+struct GraniteNAREncodedChunkSpool: Sendable {
   struct Record: Sendable, Codable {
     let index: Int
     let startSample: Int64
@@ -19,7 +19,7 @@ struct STTEncodedChunkSpool: Sendable {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
   }
 
-  func append(_ chunk: STTEncodedChunk, startSample: Int64, index: Int) throws -> Record {
+  func append(_ chunk: GraniteNAREncodedChunk, startSample: Int64, index: Int) throws -> Record {
     let record = Record(
       index: index, startSample: startSample, sampleCount: chunk.sampleCount,
       audioPositions: chunk.audio.count, draft: chunk.draft)
@@ -32,7 +32,7 @@ struct STTEncodedChunkSpool: Sendable {
     return record
   }
 
-  func read(_ record: Record) throws -> STTEncodedChunk {
+  func read(_ record: Record) throws -> GraniteNAREncodedChunk {
     try validate(record)
     let url = path(record.index)
     let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
@@ -46,7 +46,7 @@ struct STTEncodedChunkSpool: Sendable {
     var values = [Float16](repeating: 0, count: record.byteCount / 2)
     _ = values.withUnsafeMutableBytes { data.copyBytes(to: $0) }
     guard values.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
-    return STTEncodedChunk(
+    return GraniteNAREncodedChunk(
       audio: STTTileTensor(values, 2048, record.audioPositions),
       draft: record.draft, sampleCount: record.sampleCount)
   }

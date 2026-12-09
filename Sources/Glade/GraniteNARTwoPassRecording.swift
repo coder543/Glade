@@ -2,30 +2,30 @@ import Foundation
 
 /// Only completed value tensors cross the stage boundary. The default keeps
 /// them in memory (~41 KB per second of audio); disk storage is explicit.
-enum STTTwoPassRecording {
+enum GraniteNARTwoPassRecording {
   private struct PlannedChunk {
     let start: Int64
     let count: Int
     let speech: [SpeechProbability]
   }
   private enum StoredChunk: Sendable {
-    case memory(Int64, STTEncodedChunk)
-    case disk(STTEncodedChunkSpool.Record)
+    case memory(Int64, GraniteNAREncodedChunk)
+    case disk(GraniteNAREncodedChunkSpool.Record)
   }
   private struct Handoff: Sendable {
     var records: [StoredChunk?] = []
-    let disk: STTEncodedChunkSpool?
+    let disk: GraniteNAREncodedChunkSpool?
     init(_ storage: STTHandoffStorage) throws {
-      disk = storage == .disk ? try STTEncodedChunkSpool() : nil
+      disk = storage == .disk ? try GraniteNAREncodedChunkSpool() : nil
     }
-    mutating func append(_ chunk: STTEncodedChunk, start: Int64) throws {
+    mutating func append(_ chunk: GraniteNAREncodedChunk, start: Int64) throws {
       if let disk {
         records.append(.disk(try disk.append(chunk, startSample: start, index: records.count)))
       } else {
         records.append(.memory(start, chunk))
       }
     }
-    mutating func take(_ index: Int) throws -> (Int64, STTEncodedChunk) {
+    mutating func take(_ index: Int) throws -> (Int64, GraniteNAREncodedChunk) {
       guard let record = records[index] else {
         throw STTError.invalidBundle("handoff was already consumed")
       }
@@ -40,7 +40,7 @@ enum STTTwoPassRecording {
   }
 
   static func transcribe(
-    fileURL: URL, runtime: any STTStagedTranscribing,
+    fileURL: URL, runtime: any GraniteNARStagedTranscribing,
     vad: (any VoiceActivityDetecting)?, maximum: Double, storage: STTHandoffStorage,
     onPrepared: @Sendable () async -> Void,
     onProgress: @Sendable (STTRecordingProgress) async -> Void,
@@ -144,7 +144,7 @@ enum STTTwoPassRecording {
   }
 
   private static func encode(
-    _ chunk: STTAudioChunk, runtime: any STTStagedTranscribing,
+    _ chunk: STTAudioChunk, runtime: any GraniteNARStagedTranscribing,
     handoff: inout Handoff
   ) async throws {
     try Task.checkCancellation()

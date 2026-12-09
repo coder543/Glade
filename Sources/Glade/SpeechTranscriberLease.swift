@@ -182,7 +182,7 @@ public actor SpeechTranscriberLease {
   /// and a failed candidate is discarded without registering.
   public func withRetainedRuntime<T>(
     locale: Locale,
-    _ work: (any STTTranscribing) async throws -> T
+    _ work: @Sendable (any STTTranscribing) async throws -> T
   ) async throws -> T {
     try Task.checkCancellation()
     if retainedRuntime != nil,

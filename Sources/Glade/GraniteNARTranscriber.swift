@@ -39,7 +39,7 @@ extension GraniteNARModelBundle {
     private var busy = false
     private let diagnosticOutput: (@Sendable (String, String, [Float16]) throws -> Void)?
     private let preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
-    private let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Inference")
+    private let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
     public var maximumAudioSeconds: Double { bundle.maximumAudioSeconds }
     public var maximumChunkSeconds: Double { bundle.maximumChunkSeconds }
 
@@ -131,8 +131,8 @@ extension GraniteNARModelBundle {
       try Task.checkCancellation()
       let fn = try await function(name, capacity: capacity)
       let interval = signposter.beginInterval(
-        "STT stage", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
-      defer { signposter.endInterval("STT stage", interval) }
+        "GraniteNAR stage", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
+      defer { signposter.endInterval("GraniteNAR stage", interval) }
       var result: InferenceFunction.Outputs
       do { result = try await fn.run(inputs: inputs) } catch {
         throw STTError.stageFailed(name, error.localizedDescription)

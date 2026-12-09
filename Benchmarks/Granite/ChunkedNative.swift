@@ -7,7 +7,7 @@ import os
 /// Explicit real-model benchmark of the same runtime and chunker used by Lexeme.
 /// Build with the Glade sources; not part of routine app/unit tests.
 @main struct ChunkedNative {
-  static let signposter = OSSignposter(subsystem: "Glade.STTCoreAI", category: "Recording")
+  static let signposter = OSSignposter(subsystem: "Glade", category: "GraniteNAR")
   static func memory() -> [String: UInt64] {
     var usage = rusage_info_v6()
     let status = withUnsafeMutablePointer(to: &usage) { pointer in
@@ -49,8 +49,8 @@ import os
     var segments: [[String: Any]] = []
     var capacityRetries = 0
     await vad?.reset()
-    let scope = signposter.beginInterval("STT recording", id: signposter.makeSignpostID())
-    defer { signposter.endInterval("STT recording", scope) }
+    let scope = signposter.beginInterval("GraniteNAR recording", id: signposter.makeSignpostID())
+    defer { signposter.endInterval("GraniteNAR recording", scope) }
     let start = ProcessInfo.processInfo.systemUptime
     func infer(_ chunk: STTAudioChunk) async throws {
       let result = try await STTChunkInference.transcribe(chunk, runtime: runtime)
