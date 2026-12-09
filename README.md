@@ -231,7 +231,7 @@ ranking. A dash means the bundle has not yet been measured on that device.
 | Granite 4.1 NAR, active shapes + CPU Silero | — | 40.88 s · 27× |
 | Parakeet 110M TDT, 15s | 0.67 s · 1,625× | 0.85 s · 1,290× |
 | Parakeet 110M CTC, 15s | 0.51 s · 2,163× | 0.70 s · 1,565× |
-| Phonon-2, LUT6 profile | — | 3.08 s · 356× |
+| Phonon-2, LUT6 profile | 1.73 s · 632× | 3.08 s · 356× |
 | Qwen3-ASR 1.7B, 30s | 27.66 s · 40× | 60.11 s · 18× |
 
 Cohere rows use each model's default recording batch (16 lanes for Nano, 4 for
