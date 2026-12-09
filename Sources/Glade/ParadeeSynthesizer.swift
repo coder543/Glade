@@ -5,7 +5,7 @@ import Foundation
   import os
 
   /// Paradee synthesis with native recurrence and the released version-specific waveform head.
-  public actor ParadeeSynthesizer {
+  public actor ParadeeSynthesizer: TTSSynthesizing {
     public let bundle: ParadeeModelBundle
     private let cpu: ParadeeCPU
     private enum WaveformRenderer {
@@ -13,7 +13,7 @@ import Foundation
       case sourceFilterV2(ParadeeSignal)
     }
     private let renderer: WaveformRenderer
-    private let policy: KokoroSynthesizer.ComputePolicy
+    private let policy: GladeComputePolicy
     private let timing: (@Sendable (String, Double) -> Void)?
     private let diagnostic: (@Sendable (String, [Float]) throws -> Void)?
     private var functions: [String: InferenceFunction] = [:]
@@ -27,7 +27,7 @@ import Foundation
     private var busy = false
     private let signposter = OSSignposter(subsystem: "Glade", category: "Paradee")
     public init(
-      bundle: ParadeeModelBundle, computePolicy: KokoroSynthesizer.ComputePolicy = .automatic,
+      bundle: ParadeeModelBundle, computePolicy: GladeComputePolicy = .automatic,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil,
       diagnosticOutput: (@Sendable (String, [Float]) throws -> Void)? = nil
     ) throws {
@@ -44,7 +44,7 @@ import Foundation
       }
     }
     public func prepare() async throws {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+      guard !busy else { throw KokoroError.busy }
       busy = true
       defer { busy = false }
       try await load()
@@ -71,8 +71,8 @@ import Foundation
         timing?("prepare_" + name, ProcessInfo.processInfo.systemUptime - start)
       }
     }
-    public func unload() throws {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+    public func unload() async throws {
+      guard !busy else { throw KokoroError.busy }
       functions.removeAll()
     }
     public func synthesize(
@@ -80,7 +80,7 @@ import Foundation
       gaussianNoise: [Float]? = nil, tokenDurations: [Int]? = nil
     ) async throws -> KokoroSynthesis {
       guard !busy, speed.isFinite, speed > 0 else {
-        throw KokoroError.invalidBundle("invalid synthesis request")
+        throw KokoroError.invalidInput("invalid synthesis request")
       }
       busy = true
       defer { busy = false }
@@ -120,7 +120,7 @@ import Foundation
       let durations = tokenDurations ?? predicted
       guard durations.count == tokens,
         durations.allSatisfy({ $0 > 0 && $0 <= bundle.frameCapacity })
-      else { throw KokoroError.invalidBundle("invalid token durations") }
+      else { throw KokoroError.invalidInput("invalid token durations") }
       let count = durations.reduce(0, +)
       let capacity = bundle.frameCapacity
       guard count <= capacity else { throw KokoroError.audioTooLong }

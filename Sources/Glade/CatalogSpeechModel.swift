@@ -3,8 +3,10 @@ import Foundation
 /// Options for `GladeCatalogModel.makeSpeechTranscriber(at:options:)`. Every
 /// typed bundle factory accepts preparation progress; the catalog
 /// factory forwards it (and the other shared knobs) instead of dropping
-/// them. Family-specific options not expressed here remain available on
-/// the typed bundles.
+/// them. Deliberately not expressed here (use the typed bundles):
+/// experimental GPU placements (Granite compute policy, Qwen decoder
+/// placement) and Cohere batch-size/reuse knobs. Everything else shared
+/// is forwarded; anything accepted here reaches its runtime.
 public struct STTSpeechTranscriberOptions: Sendable {
   /// Spoken language. Nil selects each bundle's own default (automatic
   /// detection where the model supports it).
@@ -18,6 +20,8 @@ public struct STTSpeechTranscriberOptions: Sendable {
   public var encoderConcurrency: Int?
   /// Hybrid Parakeet decoding mode; nil keeps the bundle default.
   public var hybridDecodingMode: ParakeetDecodingMode?
+  /// Granite NAR shape retention; nil keeps the bundle default.
+  public var retainAllShapes: Bool?
   public var preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)?
 
   public init(
@@ -26,6 +30,7 @@ public struct STTSpeechTranscriberOptions: Sendable {
     includeWordTimings: Bool = true,
     encoderConcurrency: Int? = nil,
     hybridDecodingMode: ParakeetDecodingMode? = nil,
+    retainAllShapes: Bool? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) {
     self.locale = locale
@@ -33,6 +38,7 @@ public struct STTSpeechTranscriberOptions: Sendable {
     self.includeWordTimings = includeWordTimings
     self.encoderConcurrency = encoderConcurrency
     self.hybridDecodingMode = hybridDecodingMode
+    self.retainAllShapes = retainAllShapes
     self.preparationProgress = preparationProgress
   }
 }
@@ -41,16 +47,17 @@ public struct STTSpeechTranscriberOptions: Sendable {
 /// exact tag, then language-region, then bare language, then any
 /// supported tag with the same language (metadata sometimes carries only
 /// a regional spelling such as "sw-KE").
+/// Catalog language codes and bundle prompt tags disagree on aliases
+/// (catalog "no" vs bundle "nb-NO", catalog "tl" vs bundle "fil-*",
+/// "cmn" vs "zh-*"); every catalog language comparison normalizes
+/// through this table so the spellings can never drift apart again.
+func canonicalLanguageCode(_ tag: String) -> String {
+  let languageCode = Locale(identifier: tag).language.languageCode?.identifier ?? tag
+  return ["nb": "no", "fil": "tl", "cmn": "zh"][languageCode] ?? languageCode
+}
+
 func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
   guard let code = locale.language.languageCode?.identifier else { return nil }
-  // Catalog language codes and bundle prompt tags disagree on aliases
-  // (catalog "no" vs bundle "nb-NO", catalog "tl" vs bundle "fil-*",
-  // "cmn" vs "zh-*"); normalize both sides through the same table the
-  // catalog supports() check uses when comparing languages.
-  func canonical(_ tag: String) -> String {
-    let languageCode = Locale(identifier: tag).language.languageCode?.identifier ?? tag
-    return ["nb": "no", "fil": "tl", "cmn": "zh"][languageCode] ?? languageCode
-  }
   let expanded = Locale(identifier: locale.language.maximalIdentifier)
   let region = locale.region?.identifier ?? expanded.region?.identifier
   let candidates = [
@@ -59,14 +66,14 @@ func liveLanguageHint(for locale: Locale, supported: [String]) -> String? {
     code,
   ]
   if let exact = candidates.first(where: supported.contains) { return exact }
-  let wanted = canonical(code)
-  return supported.sorted().first { canonical($0) == wanted }
+  let wanted = canonicalLanguageCode(code)
+  return supported.sorted().first { canonicalLanguageCode($0) == wanted }
 }
 
 extension GladeCatalogModel {
   public func supports(_ locale: Locale) -> Bool {
     guard let code = locale.language.languageCode?.identifier else { return false }
-    return languageCodes?.contains(["nb": "no", "fil": "tl", "cmn": "zh"][code] ?? code) == true
+    return languageCodes?.contains(canonicalLanguageCode(code)) == true
   }
 
   /// Core AI speech distributions that can use the shared native speech lifecycle.
@@ -233,12 +240,13 @@ extension GladeCatalogModel {
   ) throws -> any STTTranscribing {
     let code = options.locale?.language.languageCode?.identifier
     if let locale = options.locale, !supports(locale), !supportsCohereTranscriptionModes {
-      throw STTError.invalidBundle("Unsupported speech language")
+      throw STTError.unsupportedLanguage("Unsupported speech language")
     }
     _ = try speechModelNames(at: directory)
     switch family {
     case .granite:
       return try GraniteNARModelBundle(directory: directory).makeTranscriber(
+        retainAllShapes: options.retainAllShapes,
         preparationProgress: options.preparationProgress)
     case .turboCTC:
       return try TurboCTCModelBundle(directory: directory).makeTranscriber(
@@ -253,10 +261,14 @@ extension GladeCatalogModel {
       return try CohereModelBundle(directory: directory).makeTranscriber(
         language: language, style: style,
         includeWordTimings: options.includeWordTimings,
+        encoderConcurrency: options.encoderConcurrency,
         preparationProgress: options.preparationProgress)
     case .qwenASR:
+      // Qwen prompt keys use upstream's "fil" spelling; the catalog
+      // canonicalizes fil to tl, so map the canonical code back.
+      let language = code.map { canonicalLanguageCode($0) == "tl" ? "fil" : $0 }
       return try QwenASRModelBundle(directory: directory).makeTranscriber(
-        language: code == "tl" ? "fil" : code,
+        language: language,
         preparationProgress: options.preparationProgress)
     case .hybrid:
       return try ParakeetHybridModelBundle(directory: directory).makeTranscriber(
@@ -298,7 +310,9 @@ extension GladeCatalogModel {
     for file in try speechModelFiles(at: directory) {
       let url = directory.appending(path: file)
       if strict {
-        let value = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        let value = try url.resourceValues(forKeys: [
+          .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
+        ])
         guard value.isRegularFile == true, value.isSymbolicLink != true, (value.fileSize ?? 0) > 0
         else { throw STTError.invalidBundle("Missing model file: \(file)") }
       } else {
@@ -315,38 +329,6 @@ extension GladeCatalogModel {
   /// Top-level runtime roots (model names) for update checks.
   public func runtimeRoots(at directory: URL) throws -> Set<String> {
     Set(try speechModelFiles(at: directory).map { String($0.split(separator: "/")[0]) })
-  }
-
-  /// Loads (and unloads) the runtime once so a later first use does not
-  /// pay specialization cost. Preparation progress from the bundle
-  /// factories is forwarded when supplied.
-  public func prepare(
-    at directory: URL,
-    progress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
-  ) async throws {
-    if task == .liveASR {
-      #if canImport(CoreAI)
-        let runtime = try makeLiveTranscriber(at: directory)
-        do {
-          try await runtime.prepare()
-          try await runtime.unload()
-        } catch {
-          try? await runtime.unload()
-          throw error
-        }
-      #else
-        throw STTError.unsupportedPlatform
-      #endif
-    } else {
-      let runtime = try makeSpeechTranscriber(at: directory, options: .init(preparationProgress: progress))
-      do {
-        try await runtime.prepare()
-        await runtime.unload()
-      } catch {
-        await runtime.unload()
-        throw error
-      }
-    }
   }
 
   public func warnsOnMissingANE(assetName: String) -> Bool {

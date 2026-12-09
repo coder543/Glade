@@ -3,6 +3,11 @@ import Foundation
 public enum STTError: Error, LocalizedError, Sendable {
   case unsupportedPlatform
   case invalidBundle(String)
+  case busy
+  case invalidState(String)
+  case invalidInput(String)
+  case unsupportedLanguage(String)
+  case audioConversionFailed(String)
   case inputTooLong
   case editorCapacityExceeded(required: Int, capacity: Int)
   case decoderCacheExhausted(capacity: Int)
@@ -15,6 +20,11 @@ public enum STTError: Error, LocalizedError, Sendable {
     case .unsupportedPlatform:
       "Core AI speech models require a physical Apple device; they are unavailable in Simulator."
     case .invalidBundle(let reason): "Invalid speech model: \(reason)"
+    case .busy: "The speech model is already busy with another operation."
+    case .invalidState(let detail): detail
+    case .invalidInput(let detail): detail
+    case .unsupportedLanguage(let detail): detail
+    case .audioConversionFailed(let detail): detail
     case .inputTooLong:
       "This recording or its draft exceeds the installed model’s supported input capacity."
     case .editorCapacityExceeded(let required, let capacity):

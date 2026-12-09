@@ -31,7 +31,7 @@
     ) throws {
       self.bundle = bundle
       guard (1...4).contains(encoderConcurrency) else {
-        throw STTError.invalidBundle("TurboCTC encoder concurrency must be 1...4")
+        throw STTError.invalidInput("TurboCTC encoder concurrency must be 1...4")
       }
       self.encoderConcurrency = encoderConcurrency
       self.preparationProgress = preparationProgress
@@ -41,7 +41,7 @@
         data: Data(contentsOf: bundle.directory.appendingPathComponent("tokenizer.json")))
     }
 
-    public func unload() { functions.removeAll() }
+    public func unload() async { functions.removeAll() }
 
     public func prepare() async throws {
       for (index, name) in bundle.modelNames.enumerated() {
@@ -75,7 +75,7 @@
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       guard !busy else {
-        throw STTError.invalidBundle("a TurboCTC transcription is already running")
+        throw STTError.busy
       }
       busy = true
       defer { busy = false }

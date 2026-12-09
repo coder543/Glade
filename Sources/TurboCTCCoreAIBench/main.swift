@@ -172,6 +172,6 @@ private func footprint() -> UInt64 {
       try Data().write(to: URL(filePath: measured), options: .atomic)
     }
     try await waitForTraceFile("--trace-finished-file")
-    await runtime.unload()
+    try? await runtime.unload()
   }
 }

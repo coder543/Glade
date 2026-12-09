@@ -4,11 +4,13 @@ import MLX
 
 public enum MOSSError: Error, LocalizedError, Sendable {
   case invalidBundle(String)
+  case invalidInput(String)
   case backendFailure(stage: String, detail: String)
   case numericalFailure, streamingRecoveryUnavailable
   public var errorDescription: String? {
     switch self {
     case .invalidBundle(let detail): "Invalid MOSS bundle: \(detail)"
+    case .invalidInput(let detail): detail
     case .backendFailure(let stage, let detail): "\(stage) failed: \(detail)"
     case .numericalFailure: "MOSS produced invalid numerical output."
     case .streamingRecoveryUnavailable:

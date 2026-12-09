@@ -149,7 +149,7 @@ actor STTRecordingAlignment {
       for (index, segment) in segments.enumerated() {
         try Task.checkCancellation()
         guard segment.startSample >= start, segment.sampleCount >= 0 else {
-          throw STTError.invalidBundle("alignment segments must be in recording order")
+          throw STTError.invalidInput("alignment segments must be in recording order")
         }
         let end = segment.startSample + Int64(segment.sampleCount)
         // Skip gaps without retaining them; preserve the converter's state.
@@ -215,7 +215,7 @@ extension STTForcedAligning {
       guard segment.startSample >= previousEnd, segment.sampleCount >= 0,
         segment.startSample <= Int64.max - Int64(segment.sampleCount)
       else {
-        throw STTError.invalidBundle("alignment segments must be in recording order")
+        throw STTError.invalidInput("alignment segments must be in recording order")
       }
       previousEnd = segment.startSample + Int64(segment.sampleCount)
       guard !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
@@ -242,7 +242,7 @@ extension STTForcedAligning {
       for (index, window) in windows.enumerated() {
         try Task.checkCancellation()
         guard window.samples.lowerBound >= start else {
-          throw STTError.invalidBundle("alignment windows must be in recording order")
+          throw STTError.invalidInput("alignment windows must be in recording order")
         }
         while start + Int64(buffer.count) < window.samples.upperBound {
           try Task.checkCancellation()
@@ -337,7 +337,7 @@ struct STTAlignmentWindow {
         sampleCount, begin + Int(maximumSeconds * 16000),
         Int(ceil((words[last - 1].endSeconds + 0.5) * 16000)))
       guard end > begin, Double(end) / 16000 >= words[last - 1].endSeconds else {
-        throw STTError.invalidBundle("word exceeds the bounded alignment window")
+        throw STTError.invalidInput("word exceeds the bounded alignment window")
       }
       let offset = Double(begin) / 16000
       result.append(

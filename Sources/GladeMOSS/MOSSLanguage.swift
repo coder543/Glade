@@ -388,7 +388,7 @@ final class MOSSLanguage {
           return selected
         }
       }
-      guard let last else { throw MOSSError.invalidBundle("empty prompt") }
+      guard let last else { throw MOSSError.invalidInput("empty prompt") }
       let retained = min(1024, positions)
       cachedPromptRows = Array(rows.prefix(retained * 33))
       cachedPromptState = Cache(
@@ -695,7 +695,7 @@ final class MOSSLanguage {
     progress: (@Sendable (Int, Int) -> Void)?
   ) throws -> [Generated] {
     guard !prompts.isEmpty, prompts.count == limits.count else {
-      throw MOSSError.invalidBundle("invalid batch")
+      throw MOSSError.invalidInput("invalid batch")
     }
     let session = Session(model: self, seed: seed)
     for id in prompts.indices { try session.admit(id: id, prompt: prompts[id], limit: limits[id]) }

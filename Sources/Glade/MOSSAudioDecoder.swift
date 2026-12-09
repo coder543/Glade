@@ -139,7 +139,7 @@ public enum MOSSCodecComputePolicy: String, Codable, Sendable {
       prepared = true
       if residency != .resident { functions.removeAll() }
     }
-    public func unload() throws {
+    public func unload() async throws {
       guard !busy else { throw TTSError.busy }
       streams.removeAll()
       functions.removeAll()

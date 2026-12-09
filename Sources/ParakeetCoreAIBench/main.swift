@@ -117,7 +117,7 @@ import Synchronization
         let start = ProcessInfo.processInfo.systemUptime
         chunker.appendSpeech(try await vad.analyze([], final: true))
         vadAnalysisSeconds += ProcessInfo.processInfo.systemUptime - start
-        await vad.unload()
+        try? await vad.unload()
       }
       while let chunk = chunker.next(final: true) {
         chunks.append(Chunk(samples: chunk.samples, startSample: chunk.startSample))
@@ -350,7 +350,7 @@ import Synchronization
       try Data().write(to: URL(filePath: measured), options: .atomic)
     }
     try await waitForTraceFile("--trace-finished-file")
-    await runtime.unload()
+    try? await runtime.unload()
     memoryPhases["unloaded"] = MemoryMetrics.snapshot()
     let report: [String: Any] = [
       "backend": "Core AI, ANE preferred", "model": model, "audio": audio,

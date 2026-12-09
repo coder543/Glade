@@ -44,7 +44,7 @@ import Glade
       var samples: [Double] = []
       var frames = 0
       for pass in 0...runs {
-        await runtime.reset()
+        try? await runtime.reset()
         let begin = ProcessInfo.processInfo.systemUptime
         var observedSamples = 0
         var observedFrames = 0
@@ -76,9 +76,9 @@ import Glade
       let data = try JSONSerialization.data(
         withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
       try data.write(to: URL(filePath: output), options: .withoutOverwriting)
-      await runtime.unload()
+      try? await runtime.unload()
     } catch {
-      await runtime.unload()
+      try? await runtime.unload()
       throw error
     }
   }

@@ -161,7 +161,7 @@ extension MOSSSynthesizer {
                   minimumAudioSeconds: Double(state.audio.deliveredSamples) / 24000,
                   allowsWordBoundary: true)
               } catch is CancellationError { throw CancellationError() } catch { prefix = nil }
-              if weightResidency == .releaseForCodec { await englishRecovery.unload() }
+              if weightResidency == .releaseForCodec { try? await englishRecovery.unload() }
               if let prefix {
                 try state.audio.trim(to: prefix.audio.pcm.count)
                 savedUnit = try plan.recordRecovered(

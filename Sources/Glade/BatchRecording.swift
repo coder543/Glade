@@ -79,7 +79,7 @@ enum STTBatchRecording {
   ) async throws {
     let batchSize = interleaved ? 1 : await runtime.recordingBatchSize
     guard (1...128).contains(batchSize) else {
-      throw STTError.invalidBundle("invalid recording batch size")
+      throw STTError.invalidInput("invalid recording batch size")
     }
     let ranges: [Range<Int64>]?
     if trimLongPauses, let vad {
@@ -111,7 +111,7 @@ enum STTBatchRecording {
     try await runtime.prepare()
     if ranges == nil {
       try await vad?.prepare()
-      await vad?.reset()
+      try await vad?.reset()
     }
     await onPrepared()
     func flush() async throws {

@@ -37,7 +37,7 @@ struct ParakeetUltraAudioPlanner: Sendable {
 
   init(maximumSeconds: Double) throws {
     guard maximumSeconds.isFinite, (1...30).contains(maximumSeconds) else {
-      throw STTError.invalidBundle("Ultra chunk length must be between one and 30 seconds")
+      throw STTError.invalidInput("Ultra chunk length must be between one and 30 seconds")
     }
     maximum = Int(maximumSeconds * 16000)
   }

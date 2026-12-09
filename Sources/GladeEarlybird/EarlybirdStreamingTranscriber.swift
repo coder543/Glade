@@ -39,7 +39,7 @@ public actor EarlybirdStreamingTranscriber {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.invalidBundle("Earlybird is busy") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { busy = false }
     try Task.checkCancellation()
@@ -54,10 +54,10 @@ public actor EarlybirdStreamingTranscriber {
     network = loaded
   }
 
-  public func reset() throws {
+  public func reset() async throws {
     try Task.checkCancellation()
     guard let network, !busy else {
-      throw STTError.invalidBundle("Earlybird requires preparation")
+      throw STTError.invalidState("Earlybird requires preparation")
     }
     try perform { network.reset() }
     pending = []
@@ -66,8 +66,8 @@ public actor EarlybirdStreamingTranscriber {
     failed = false
   }
 
-  public func unload() throws {
-    guard !busy else { throw STTError.invalidBundle("Earlybird is busy") }
+  public func unload() async throws {
+    guard !busy else { throw STTError.busy }
     network = nil
     pending = []
     accepted = 0
@@ -87,7 +87,7 @@ public actor EarlybirdStreamingTranscriber {
   public func process(pcm: [Float]) async throws -> [EarlybirdStreamingUpdate] {
     try Task.checkCancellation()
     guard let network, !finished, !failed, !busy else {
-      throw STTError.invalidBundle("Earlybird requires a prepared/reset session")
+      throw STTError.invalidState("Earlybird requires a prepared/reset session")
     }
     guard pcm.allSatisfy(\.isFinite), pcm.count <= bundle.maximumAudioSamples - accepted else {
       throw STTError.invalidBundle(
@@ -119,7 +119,7 @@ public actor EarlybirdStreamingTranscriber {
   public func finish() async throws -> EarlybirdStreamingUpdate {
     try Task.checkCancellation()
     guard let network, !failed, !busy else {
-      throw STTError.invalidBundle("Earlybird requires a prepared/reset session")
+      throw STTError.invalidState("Earlybird requires a prepared/reset session")
     }
     if finished { return network.update() }
     busy = true

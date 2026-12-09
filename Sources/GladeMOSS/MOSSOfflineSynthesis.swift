@@ -298,7 +298,7 @@ extension MOSSSynthesizer {
           let renderSeconds = ProcessInfo.processInfo.systemUptime - renderStart
           if weightResidency == .releaseForCodec {
             try await decoder.unload()
-            await englishRecovery?.unload()
+            try? await englishRecovery?.unload()
             Memory.clearCache()
             if !plan.pending.isEmpty, let paused {
               progress?(

@@ -213,7 +213,7 @@ public actor MOSSSynthesizer: TTSSynthesizing, TTSGenerationReporting {
     language = nil
     savedPrompt = nil
     try await decoder.unload()
-    await recovery?.unload()
+    try await recovery?.unload()
     Memory.clearCache()
   }
   public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {

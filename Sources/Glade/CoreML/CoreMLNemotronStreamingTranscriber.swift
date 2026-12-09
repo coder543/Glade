@@ -129,7 +129,7 @@ public actor CoreMLNemotronStreamingTranscriber {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.invalidBundle("streaming ASR is busy") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { busy = false }
     try await prepareGraphs()
@@ -212,7 +212,7 @@ public actor CoreMLNemotronStreamingTranscriber {
     return try load(name)
   }
 
-  public func reset() throws {
+  public func reset() async throws {
     guard !busy else { throw STTError.invalidBundle("cannot reset active streaming ASR") }
     try resetState()
   }
@@ -243,7 +243,7 @@ public actor CoreMLNemotronStreamingTranscriber {
     subsampling = nextSubsampling
   }
 
-  public func unload() throws {
+  public func unload() async throws {
     guard !busy else { throw STTError.invalidBundle("cannot unload active streaming ASR") }
     resident.removeAll()
     prepared = false
@@ -279,8 +279,9 @@ public actor CoreMLNemotronStreamingTranscriber {
   }
 
   public func process(pcm: [Float]) async throws -> NemotronStreamingUpdate {
-    guard !busy, !ended, !failed else {
-      throw STTError.invalidBundle("stream is busy, finished or failed; reset before reuse")
+    guard !busy else { throw STTError.busy }
+    guard !ended, !failed else {
+      throw STTError.invalidState("stream is finished or failed; reset before reuse")
     }
     guard pcm.allSatisfy(\.isFinite) else { throw STTError.nonfiniteOutput }
     busy = true
@@ -303,8 +304,9 @@ public actor CoreMLNemotronStreamingTranscriber {
   }
 
   public func finish() async throws -> NemotronStreamingUpdate {
-    guard !busy, !failed else {
-      throw STTError.invalidBundle("stream is busy or failed; reset before reuse")
+    guard !busy else { throw STTError.busy }
+    guard !failed else {
+      throw STTError.invalidState("stream failed; reset before reuse")
     }
     busy = true
     defer { busy = false }
@@ -399,7 +401,7 @@ public actor CoreMLNemotronStreamingTranscriber {
       timing?("encoder", ProcessInfo.processInfo.systemUptime - encoderStart)
       let decodeStart = ProcessInfo.processInfo.systemUptime
       guard decoder != nil else {
-        throw STTError.invalidBundle("streaming decoder is unloaded")
+        throw STTError.invalidState("streaming decoder is unloaded")
       }
       try decoder?.decode(hidden.floats(expectedShape: [1, 640, 1, 14]), frames: 14)
       timing?("decoder", ProcessInfo.processInfo.systemUptime - decodeStart)

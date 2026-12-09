@@ -22,7 +22,7 @@ enum PocketText {
     }
     text = text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
       .replacingOccurrences(of: "  ", with: " ")
-    guard !text.isEmpty else { throw PocketError.invalidBundle("empty text") }
+    guard !text.isEmpty else { throw PocketError.invalidInput("empty text") }
     if configuration.remove_semicolons { text = text.replacingOccurrences(of: ";", with: ",") }
     let after = text.split(whereSeparator: \.isWhitespace).count <= 4 ? 5 : 3
     if configuration.capitalize_first_letter {

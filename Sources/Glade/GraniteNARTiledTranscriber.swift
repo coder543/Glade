@@ -67,11 +67,11 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     private var benchmarkUsesMaximumEncoderShape = false
     private var benchmarkEvent: (@Sendable (String) -> Void)?
     func setBenchmarkObserver(_ observer: (@Sendable (String) -> Void)?) throws {
-      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.busy }
       benchmarkEvent = observer
     }
     func setBenchmarkMaximumEncoderShape(_ enabled: Bool) throws {
-      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.busy }
       benchmarkUsesMaximumEncoderShape = enabled
     }
     func resetShapeCounts() {
@@ -139,7 +139,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     }
 
     func prepare(stage: GraniteNARExecutionStage) async throws {
-      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.busy }
       guard stage == .all || (halo == 0 && fusedEditorOnly && computePolicy == .ane) else {
         throw STTError.invalidBundle(
           "staged preparation requires whole-chunk ANE and fused editor assets")
@@ -147,13 +147,13 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       busy = true
       defer { busy = false }
       if stage != loadedStage {
-        unload()
+        try await unload()
         loadedStage = stage
       }
       try await load()
     }
 
-    public func unload() {
+    public func unload() async {
       benchmarkEvent?("unload.begin")
       functions.removeAll()
       embeddings = nil
@@ -290,7 +290,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
           includeFallback || !fusedEditor || !splitEditorAssets || !useComputeStream
         fusedPrepared = wantFused
       } catch {
-        unload()
+        try await unload()
         if error is CancellationError { throw error }
         throw STTError.stageFailed("preparation of \(stage)", error.localizedDescription)
       }
@@ -377,7 +377,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     }
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try Task.checkCancellation()
@@ -385,7 +385,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       guard pcm.count >= 320 else {
         return STTTranscript(text: "", audioSeconds: Double(pcm.count) / 16_000)
       }
-      if loadedStage != .all { unload() }
+      if loadedStage != .all { try await unload() }
       if !prepared { try await load() }
       benchmarkEvent?("chunk.\(pcm.count).begin")
       defer { benchmarkEvent?("chunk.end") }
@@ -397,7 +397,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     /// No AsyncValue or inference-function handle escapes into the disk spool.
     func encodeChunk(pcm: [Float]) async throws -> GraniteNAREncodedChunk {
       guard !busy, prepared, loadedStage == .acoustic else {
-        throw STTError.invalidBundle("acoustic stage must be prepared and idle")
+        throw STTError.invalidState("acoustic stage must be prepared and idle")
       }
       guard pcm.count <= Int(maximumAudioSeconds * 16_000) else { throw STTError.inputTooLong }
       busy = true
@@ -412,7 +412,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
 
     func editChunk(_ chunk: GraniteNAREncodedChunk) async throws -> STTTranscript {
       guard !busy, prepared, loadedStage == .editor else {
-        throw STTError.invalidBundle("editor stage must be prepared and idle")
+        throw STTError.invalidState("editor stage must be prepared and idle")
       }
       busy = true
       defer { busy = false }
@@ -449,7 +449,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
           required: audioCount + slots.count, capacity: bundle.editorPositions)
       }
       guard let embeddings else {
-        throw STTError.invalidBundle("input embeddings are not loaded")
+        throw STTError.invalidState("input embeddings are not loaded")
       }
       var input = STTTileTensor(2048, audioCount + slots.count)
       input.copy(chunk.audio, to: 0, count: audioCount)
@@ -489,7 +489,7 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
       let mel = try STTFeatures().extract(pcm)
       benchmarkEvent?("features.end")
       let frames = mel.count / 160
-      guard frames > 0 else { throw STTError.invalidBundle("empty audio") }
+      guard frames > 0 else { throw STTError.invalidInput("empty audio") }
       var hidden = STTTileTensor(160, frames)
       for c in 0..<160 {
         for t in 0..<frames { hidden.values[c * frames + t] = Float16(mel[t * 160 + c]) }
@@ -794,7 +794,8 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
     ) async throws -> (STTTileTensor, [Double], [[String: Double]]) {
       let width =
         bundle.specializedEditor
-        ? try GraniteNARModelBundle.capacity(for: initial.count, buckets: bundle.editorPositionBuckets)
+        ? try GraniteNARModelBundle.capacity(
+          for: initial.count, buckets: bundle.editorPositionBuckets)
         : queryWidth
       try await selectShape(names: (0..<40).map { "editor_\($0)" }, capacity: width)
       editorShapeCounts[width, default: 0] += 1
@@ -827,7 +828,9 @@ protocol GraniteNARStagedTranscribing: STTTranscribing {
             ? signposter.beginInterval(
               "GraniteNAR tile", id: signposter.makeSignpostID(),
               "editor_\(layer, privacy: .public)/stream-layer") : nil
-          defer { if let layerInterval { signposter.endInterval("GraniteNAR tile", layerInterval) } }
+          defer {
+            if let layerInterval { signposter.endInterval("GraniteNAR tile", layerInterval) }
+          }
           if fusedEditor {
             let name = "editor_\(layer)"
             let entry = name + "/" + bundle.entrypoint(for: name, capacity: width)

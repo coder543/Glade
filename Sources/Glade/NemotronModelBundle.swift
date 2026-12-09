@@ -180,7 +180,7 @@ public struct NemotronModelBundle: Sendable {
         language = supportedLocales.first ?? "auto"
       } else if let locale {
         guard let hint = liveLanguageHint(for: locale, supported: supportedLocales) else {
-          throw STTError.invalidBundle("Unsupported speech language")
+          throw STTError.unsupportedLanguage("Unsupported speech language")
         }
         language = hint
       } else {

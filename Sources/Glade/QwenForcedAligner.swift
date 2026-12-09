@@ -49,14 +49,14 @@
       }
     }
 
-    public func unload() throws {
-      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
+    public func unload() async throws {
+      guard !busy else { throw STTError.busy }
       functions.removeAll()
     }
 
     public func setDiagnosticOutput(_ output: (@Sendable (String, [Float]) throws -> Void)?) throws
     {
-      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
+      guard !busy else { throw STTError.busy }
       diagnostic = output
     }
 
@@ -101,7 +101,7 @@
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.invalidBundle("Qwen alignment is in progress") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepareFunctions()
@@ -162,12 +162,12 @@
     public func align(pcm: [Float], words: [String], language: String = "en") async throws
       -> QwenAlignmentResult
     {
-      guard !busy else { throw STTError.invalidBundle("Qwen alignment is already running") }
+      guard !busy else { throw STTError.busy }
       guard !language.isEmpty, !pcm.isEmpty,
         Double(pcm.count) / 16000 <= bundle.maximumAudioSeconds,
         !words.isEmpty, words.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isWhitespace) })
       else {
-        throw STTError.invalidBundle("invalid Qwen audio, words or language")
+        throw STTError.invalidInput("invalid Qwen audio, words or language")
       }
       busy = true
       defer { busy = false }
@@ -254,8 +254,7 @@
         audioPositions: features.audioPositions, textCapacity: capacity)
     }
 
-    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor
-    {
+    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor {
       let start = ProcessInfo.processInfo.systemUptime
       var projected = STTTileTensor(1024, features.audioPositions)
       let melWindows = features.paddedFrames / 100

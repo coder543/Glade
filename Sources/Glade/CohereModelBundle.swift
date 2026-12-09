@@ -253,12 +253,13 @@ public struct CohereModelBundle: Sendable {
   }
   public func makeTranscriber(
     language: String = "en", style: SpeechTranscriptionStyle = .verbatim,
-    includeWordTimings: Bool = true,
+    includeWordTimings: Bool = true, encoderConcurrency: Int? = nil,
     preparationProgress: (@Sendable (STTPreparationProgress) async -> Void)? = nil
   ) throws -> any STTTranscribing {
     #if canImport(CoreAI)
       return try CohereTranscriber(
         bundle: self, language: language, style: style, includeWordTimings: includeWordTimings,
+        encoderConcurrency: encoderConcurrency,
         preparationProgress: preparationProgress)
     #else
       throw STTError.unsupportedPlatform

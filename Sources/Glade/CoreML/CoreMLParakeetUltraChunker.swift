@@ -18,8 +18,9 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
   }
 
   public func append(_ samples: [Float], final: Bool) async throws -> [STTAudioChunk] {
-    guard !busy, samples.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
+    guard !busy else { throw STTError.busy }
+    guard samples.allSatisfy(\.isFinite) else {
+      throw STTError.invalidInput("invalid Ultra audio")
     }
     busy = true
     defer { busy = false }
@@ -37,7 +38,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
 
   /// Complete source-block probabilities for explicit numerical qualification.
   public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-    guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { busy = false }
     return try await head(pcm)
@@ -45,7 +46,7 @@ public actor CoreMLParakeetUltraChunker: STTModelChunking {
 
   private func head(_ pcm: [Float]) async throws -> [Float] {
     guard (320...120 * 16000).contains(pcm.count), pcm.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
+      throw STTError.invalidInput("Ultra VAD requires 20 ms to 120 s")
     }
     let mel = try features.extract(pcm)
     let physical = mel.count / 128

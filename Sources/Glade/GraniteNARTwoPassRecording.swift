@@ -55,7 +55,7 @@ enum GraniteNARTwoPassRecording {
     await onProgress(
       .init(phase: .planning, completedChunks: 0, totalChunks: nil, fractionCompleted: 0))
     try await vad?.prepare()
-    await vad?.reset()
+    try await vad?.reset()
     while let samples = try reader.read() {
       try Task.checkCancellation()
       chunker.append(samples)
@@ -69,7 +69,7 @@ enum GraniteNARTwoPassRecording {
     while let chunk = chunker.next(final: true) {
       plan.append(.init(start: chunk.startSample, count: chunk.samples.count, speech: chunk.speech))
     }
-    await vad?.unload()
+    try? await vad?.unload()
     try Task.checkCancellation()
     let total = chunker.consumedSamples
     guard total > 0 else {
@@ -112,7 +112,7 @@ enum GraniteNARTwoPassRecording {
     plan.removeAll()
     await onProgress(
       .init(phase: .finalizing, completedChunks: index, totalChunks: index, fractionCompleted: 0.5))
-    await runtime.unload()
+    try? await runtime.unload()
     try Task.checkCancellation()
     await onProgress(
       .init(

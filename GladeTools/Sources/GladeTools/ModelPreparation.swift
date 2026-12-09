@@ -53,9 +53,9 @@ public enum ModelPreparation {
       let backend = MFAForcedAligner(bundle: try MFAForcedAlignerBundle(directory: directory))
       do {
         try await backend.prepare()
-        await backend.unload()
+        try await backend.unload()
       } catch {
-        await backend.unload()
+        try? await backend.unload()
         throw error
       }
     case .nemotron:
@@ -104,9 +104,9 @@ public enum ModelPreparation {
         let backend = try SileroVAD(directory: directory)
         do {
           try await backend.prepare()
-          await backend.unload()
+          try await backend.unload()
         } catch {
-          await backend.unload()
+          try? await backend.unload()
           throw error
         }
       #else
@@ -118,9 +118,9 @@ public enum ModelPreparation {
       let backend = try ASRRuntime.makeRecognizer(directory: directory, options: options)
       do {
         try await backend.prepare()
-        await backend.unload()
+        try await backend.unload()
       } catch {
-        await backend.unload()
+        try? await backend.unload()
         throw error
       }
     }

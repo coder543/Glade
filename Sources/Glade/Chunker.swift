@@ -34,7 +34,7 @@ public struct STTChunker: Sendable {
     boundarySearchSeconds: Double? = nil
   ) throws {
     guard maximumSeconds.isFinite, maximumSeconds >= 0.1, maximumSeconds <= 300 else {
-      throw STTError.invalidBundle("chunk capacity must be between 0.1 and 300 seconds")
+      throw STTError.invalidInput("chunk capacity must be between 0.1 and 300 seconds")
     }
     if let boundarySearchSeconds {
       guard boundarySearchSeconds.isFinite, boundarySearchSeconds >= 0,

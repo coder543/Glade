@@ -63,7 +63,7 @@ extension GraniteNARModelBundle {
         options: .mappedIfSafe)
     }
 
-    public func unload() {
+    public func unload() async {
       functions.removeAll()
     }
 
@@ -176,7 +176,7 @@ extension GraniteNARModelBundle {
     }
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
-      guard !busy else { throw STTError.invalidBundle("a transcription is already running") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       guard pcm.count <= Int(maximumAudioSeconds * 16000) else { throw STTError.inputTooLong }

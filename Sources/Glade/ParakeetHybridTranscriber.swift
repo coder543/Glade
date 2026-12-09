@@ -48,7 +48,7 @@
       concurrency = encoderConcurrency ?? bundle.encoderConcurrency
       self.encoderSpecialization = encoderSpecialization
       guard (1...4).contains(concurrency) else {
-        throw STTError.invalidBundle("invalid encoder concurrency")
+        throw STTError.invalidInput("invalid encoder concurrency")
       }
       features = try ParakeetFeatures(directory: bundle.directory, melBins: 80)
       vocabulary = try JSONDecoder().decode(
@@ -64,7 +64,7 @@
       diagnostic = diagnosticOutput
     }
 
-    public func unload() {
+    public func unload() async {
       functions.removeAll()
       graphDecoder = nil
     }
@@ -108,8 +108,9 @@
     }
 
     public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
-      guard !busy, !pcm.isEmpty, pcm.count <= (placement == .cpu ? 32 : 128) else {
-        throw STTError.invalidBundle("invalid or concurrent 110M batch")
+      guard !busy else { throw STTError.busy }
+      guard !pcm.isEmpty, pcm.count <= (placement == .cpu ? 32 : 128) else {
+        throw STTError.invalidInput("invalid 110M batch size")
       }
       busy = true
       defer { busy = false }

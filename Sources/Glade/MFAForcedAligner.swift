@@ -123,12 +123,12 @@ public actor MFAForcedAligner: STTForcedAligning {
   public func isLanguageQualified(_ language: String) -> Bool {
     language.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first == "en"
   }
-  public func prepare() throws {
+  public func prepare() async throws {
     try Task.checkCancellation()
     if engine == nil { engine = try MFANativeEngine(bundle: bundle) }
     try Task.checkCancellation()
   }
-  public func unload() { engine = nil }
+  public func unload() async { engine = nil }
   public func wordTimings(pcm: [Float], transcript: String, language: String = "en") async throws
     -> [STTWordTiming]
   {
@@ -174,7 +174,7 @@ public actor MFAForcedAligner: STTForcedAligning {
     let text = MFAAlignmentText(transcript: transcript)
     if text.words.isEmpty { return (text, [], 0, Double(pcm.count) / 16000) }
     guard text.units.count <= 4096 else {
-      throw STTError.invalidBundle("MFA transcript exceeds its bounded word count")
+      throw STTError.invalidInput("MFA transcript exceeds its bounded word count")
     }
     guard !pcm.isEmpty, pcm.count <= Int(bundle.maximumAudioSeconds * 16000),
       pcm.allSatisfy(\.isFinite)
@@ -182,7 +182,7 @@ public actor MFAForcedAligner: STTForcedAligning {
       throw STTError.invalidBundle(
         "MFA audio must be finite 16 kHz PCM within its bounded alignment window")
     }
-    try prepare()
+    try await prepare()
     let engine = engine!
     stt_mfa_reset_cancellation(engine.handle)
     var spans = [STTMFAWordSpan](

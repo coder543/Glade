@@ -59,8 +59,11 @@ public actor PhononChunker: STTModelChunking {
   }
 
   public func append(_ samples: [Float], final: Bool = false) throws -> [STTAudioChunk] {
-    guard !finished, samples.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("invalid Phonon audio or completed chunker")
+    guard !finished else {
+      throw STTError.invalidState("Phonon chunker is finished; create a new chunker")
+    }
+    guard samples.allSatisfy(\.isFinite) else {
+      throw STTError.invalidInput("invalid Phonon audio")
     }
     pending += samples
     var chunks: [STTAudioChunk] = []

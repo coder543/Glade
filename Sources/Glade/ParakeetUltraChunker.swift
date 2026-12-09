@@ -45,10 +45,10 @@
       }
     }
 
-    public func append(_ samples: [Float], final: Bool = false) async throws -> [STTAudioChunk]
-    {
-      guard !busy, samples.allSatisfy(\.isFinite) else {
-        throw STTError.invalidBundle("invalid Ultra audio or concurrent chunk planning")
+    public func append(_ samples: [Float], final: Bool = false) async throws -> [STTAudioChunk] {
+      guard !busy else { throw STTError.busy }
+      guard samples.allSatisfy(\.isFinite) else {
+        throw STTError.invalidInput("invalid Ultra audio")
       }
       busy = true
       defer { busy = false }
@@ -65,17 +65,22 @@
 
     /// Source block probabilities are exposed for explicit numerical checks.
     public func probabilities(_ pcm: [Float]) async throws -> [Float] {
-      guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       return try await head(pcm)
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.invalidBundle("Ultra chunker is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await load()
+    }
+
+    public func unload() async throws {
+      guard !busy else { throw STTError.busy }
+      function = nil
     }
 
     private func load() async throws {
@@ -90,7 +95,7 @@
 
     private func head(_ pcm: [Float]) async throws -> [Float] {
       guard pcm.count >= 320, pcm.count <= 120 * 16000, pcm.allSatisfy(\.isFinite) else {
-        throw STTError.invalidBundle("Ultra VAD requires 20 ms to 120 s")
+        throw STTError.invalidInput("Ultra VAD requires 20 ms to 120 s")
       }
       try await load()
       let mel = try features.extract(pcm)

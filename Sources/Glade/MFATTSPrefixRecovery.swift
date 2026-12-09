@@ -13,7 +13,7 @@ public struct TTSPreservedPrefix: Sendable {
 public actor MFATTSPrefixRecovery {
   private let aligner: MFAForcedAligner
   public init(bundle: MFAForcedAlignerBundle) { aligner = MFAForcedAligner(bundle: bundle) }
-  public func unload() async { await aligner.unload() }
+  public func unload() async throws { try await aligner.unload() }
 
   public func recover(
     audio: TTSAudio, transcript: String, minimumAudioSeconds: Double = 0,

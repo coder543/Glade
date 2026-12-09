@@ -1,12 +1,16 @@
 import Foundation
 
-public enum KokoroError: LocalizedError, Sendable {
+public enum KokoroError: Error, LocalizedError, Sendable {
   case invalidBundle(String)
+  case busy
+  case invalidInput(String)
   case unsupportedPhoneme(String)
   case inputTooLong, audioTooLong, nonfiniteOutput
   public var errorDescription: String? {
     switch self {
     case .invalidBundle(let reason): "Invalid Kokoro bundle: \(reason)"
+    case .busy: "Speech synthesis is already running."
+    case .invalidInput(let detail): detail
     case .unsupportedPhoneme(let symbol): "Kokoro does not recognize phoneme \(symbol)."
     case .inputTooLong: "The phoneme sequence exceeds this bundle’s token capacity."
     case .audioTooLong: "The predicted speech exceeds this bundle’s acoustic capacity."

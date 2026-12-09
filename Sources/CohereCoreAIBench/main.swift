@@ -62,7 +62,7 @@ import Synchronization
       let pcm = try reader.read(seconds: bundle.maximumAudioSeconds) ?? []
       let timings = try await aligner.wordTimings(
         pcm: pcm, transcript: transcript, language: option("--language") ?? "en")
-      try await aligner.unload()
+      try try? await aligner.unload()
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
       try encoder.encode(timings).write(to: URL(fileURLWithPath: output))
@@ -205,7 +205,7 @@ import Synchronization
       print("Run \(index+1): \(seconds)s, \(duration/seconds)x, memory \(peak.withLock{$0})")
       if chunks.count == 1 { print(text) }
     }
-    await runtime.unload()
+    try? await runtime.unload()
     let report: [String: Any] = [
       "model": model, "audio": audio, "revision": bundle.sourceRevision,
       "repository": bundle.sourceRepository, "language": option("--language") ?? "en",

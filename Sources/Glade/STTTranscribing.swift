@@ -31,7 +31,7 @@ public protocol STTTranscribing: Sendable {
   var maximumAudioSeconds: Double { get async }
   var maximumChunkSeconds: Double { get async }
   func prepare() async throws
-  func unload() async
+  func unload() async throws
   func transcribe(pcm: [Float]) async throws -> STTTranscript
 }
 

@@ -80,7 +80,7 @@ struct RecordingPausePlan {
     var samples: Int64 = 0
     do {
       try await vad.prepare()
-      await vad.reset()
+      try await vad.reset()
       while let pcm = try reader.read() {
         try Task.checkCancellation()
         try plan.append(try await vad.analyze(pcm, final: false))
@@ -88,10 +88,10 @@ struct RecordingPausePlan {
       }
       try plan.append(try await vad.analyze([], final: true))
       let ranges = try plan.finish(sampleCount: samples)
-      await vad.unload()
+      try? await vad.unload()
       return ranges
     } catch {
-      await vad.unload()
+      try? await vad.unload()
       throw error
     }
   }

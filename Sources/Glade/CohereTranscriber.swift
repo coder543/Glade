@@ -73,7 +73,7 @@
       features = try CohereFeatures(directory: bundle.directory)
     }
 
-    public func unload() {
+    public func unload() async {
       functions.removeAll()
       decoder = nil
       graphDecoder = nil
@@ -250,15 +250,15 @@
     }
 
     fileprivate func prepareAlignment() async throws {
-      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepareAlignmentEncoder()
     }
 
-    fileprivate func unloadAlignment() throws {
-      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
-      unload()
+    fileprivate func unloadAlignment() async throws {
+      guard !busy else { throw STTError.busy }
+      try await unload()
     }
 
     private func prepareAlignmentEncoder() async throws {
@@ -272,7 +272,7 @@
     fileprivate func align(pcm: [Float], transcript: String, language: String) async throws
       -> [STTWordTiming]
     {
-      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepareAlignmentEncoder()
@@ -293,7 +293,7 @@
     }
 
     public func encode(pcm: [Float]) async throws -> CohereEncodedChunk {
-      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepare()
@@ -304,7 +304,7 @@
     }
 
     public func decode(chunks: [CohereEncodedChunk]) async throws -> [STTTranscript] {
-      guard !busy else { throw STTError.invalidBundle("Cohere runtime is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       return try await decodeChunks(chunks)
@@ -473,7 +473,7 @@
       let validMel = inputSamples.count / 160
       let frames = (validMel + 7) / 8
       guard let capacity = bundle.frameBuckets.first(where: { $0 * 8 >= mel.count / 128 }) else {
-        throw STTError.invalidBundle("Cohere input exceeds the available shape")
+        throw STTError.inputTooLong
       }
       let melFrames = mel.count / 128
       var melArray = NDArray(shape: [1, 1, 128, capacity * 8], scalarType: .float16)
@@ -714,7 +714,7 @@
     {
       let code = CohereModelBundle.languageCode(language)
       guard CohereModelBundle.languages.contains(code) || code == "auto" else {
-        throw STTError.invalidBundle("unsupported Cohere alignment language")
+        throw STTError.unsupportedLanguage("unsupported Cohere alignment language")
       }
       return try await runtime.align(pcm: pcm, transcript: transcript, language: code)
     }

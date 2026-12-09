@@ -143,12 +143,14 @@ struct PocketTokenizer: Sendable {
   }
 }
 
-public enum PocketError: Error, LocalizedError {
+public enum PocketError: Error, LocalizedError, Sendable {
   case invalidBundle(String)
+  case invalidInput(String)
   case busy, generationLimit
   public var errorDescription: String? {
     switch self {
     case .invalidBundle(let detail): "Invalid Pocket TTS bundle: \(detail)"
+    case .invalidInput(let detail): detail
     case .busy: "Pocket TTS is busy."
     case .generationLimit:
       "Pocket TTS reached its generation limit without completing the utterance."

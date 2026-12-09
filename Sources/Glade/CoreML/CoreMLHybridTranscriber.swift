@@ -38,7 +38,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
         "Core ML 110M requires the qualified 15-second configuration")
     }
     guard (1...8).contains(concurrency) else {
-      throw STTError.invalidBundle("Core ML concurrency must be between 1 and 8")
+      throw STTError.invalidInput("Core ML concurrency must be between 1 and 8")
     }
     self.bundle = bundle
     self.directory = directory
@@ -81,7 +81,7 @@ public actor CoreMLHybridTranscriber: STTBatchTranscribing {
       capacity: bundle.frames, mode: mode, timing: timing)
   }
 
-  public func unload() { graphs = nil }
+  public func unload() async { graphs = nil }
 
   public func transcribeBatch(pcm: [[Float]]) async throws -> [STTTranscript] {
     guard !busy, !pcm.isEmpty, pcm.count <= recordingBatchSize else {

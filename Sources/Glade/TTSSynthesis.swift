@@ -92,7 +92,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
 }
 
 #if canImport(CoreAI)
-  extension KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
+  extension KokoroSynthesizer {
     func requestVoice(_ request: TTSRequest) throws -> String {
       let language = try request.language.map(MisakiLanguage.init(identifier:))
       if let voice = request.voice {
@@ -131,7 +131,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
       }
     }
   }
-  extension ParadeeSynthesizer: TTSSynthesizing {
+  extension ParadeeSynthesizer {
     public func synthesize(_ request: TTSRequest) async throws -> TTSAudio {
       guard request.voice == nil || request.voice == "af_heart" else {
         throw TTSError.invalidRequest("Paradee supports its built-in voice only.")
@@ -152,7 +152,7 @@ package protocol TTSSourceAlignmentResolving: Actor {
       }
     }
   }
-  extension PocketSynthesizer: TTSSynthesizing, TTSLanguageResolving {
+  extension PocketSynthesizer {
     package func resolvedLanguage(for request: TTSRequest) throws -> String {
       try requestLanguage(request)
     }

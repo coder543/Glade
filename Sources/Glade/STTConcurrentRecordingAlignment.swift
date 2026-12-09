@@ -25,7 +25,7 @@ enum STTConcurrentRecordingAlignment {
       guard segment.startSample >= previousEnd, segment.sampleCount >= 0,
         segment.startSample <= Int64.max - Int64(segment.sampleCount)
       else {
-        throw STTError.invalidBundle("alignment segments must be in recording order")
+        throw STTError.invalidInput("alignment segments must be in recording order")
       }
       previousEnd = segment.startSample + Int64(segment.sampleCount)
       guard
@@ -242,7 +242,7 @@ enum STTConcurrentRecordingAlignment {
     init(url: URL) throws { reader = try STTAudioFileReader(url: url) }
     mutating func read(_ samples: Range<Int64>) throws -> [Float] {
       guard samples.lowerBound >= start else {
-        throw STTError.invalidBundle("alignment windows must be in recording order")
+        throw STTError.invalidInput("alignment windows must be in recording order")
       }
       func skipCount(_ count: Int, _ start: Int64) -> Int {
         Int(min(Int64(count), samples.lowerBound - start))

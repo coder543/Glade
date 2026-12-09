@@ -207,7 +207,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       if chunks.count == 1 { print(text) }
     }
     let waitForTrace = option("--trace-finished-file") != nil
-    if !waitForTrace { await runtime.unload() }
+    if !waitForTrace { try? await runtime.unload() }
     if checkpoint != nil && !waitForTrace {
       try await Task.sleep(for: .seconds(1))
       checkpoint?("unloaded_after_one_second")
@@ -237,7 +237,7 @@ private struct MemoryCheckpoint: Codable, Sendable {
       try Data().write(to: URL(filePath: measured), options: .atomic)
     }
     try await waitForTraceFile("--trace-finished-file")
-    if waitForTrace { await runtime.unload() }
+    if waitForTrace { try? await runtime.unload() }
   }
 
   static func probeAsset(_ asset: URL, output: URL, order: [String]?) async throws {

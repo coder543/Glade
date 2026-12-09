@@ -6,8 +6,8 @@ import Foundation
 
   /// Parallel Kokoro synthesis with original recurrent prediction and signal math.
   /// The default uses the bundle's individually qualified stage preferences.
-  public actor KokoroSynthesizer {
-    public enum ComputePolicy: String, Sendable { case automatic, gpu, cpu }
+  public actor KokoroSynthesizer: TTSSynthesizing, TTSLanguageResolving {
+    public typealias ComputePolicy = GladeComputePolicy
     public let bundle: KokoroModelBundle
     public let maximumBatchSize: Int
     private let cpu: KokoroCPU
@@ -54,7 +54,7 @@ import Foundation
     }
 
     public func prepare() async throws {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+      guard !busy else { throw KokoroError.busy }
       busy = true
       defer { busy = false }
       try await loadFunctions()
@@ -77,11 +77,11 @@ import Foundation
       phonemes: [String], voice: String, speed: Float,
       seeds: [UInt64]
     ) async throws -> [KokoroSynthesis] {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+      guard !busy else { throw KokoroError.busy }
       guard !phonemes.isEmpty, phonemes.count == seeds.count,
         phonemes.count <= bundle.vocoderBatchCapacity,
         speed.isFinite, speed > 0
-      else { throw KokoroError.invalidBundle("invalid synthesis batch") }
+      else { throw KokoroError.invalidInput("invalid synthesis batch") }
       busy = true
       defer { busy = false }
       try await loadFunctions()
@@ -128,8 +128,8 @@ import Foundation
       }
     }
 
-    public func unload() throws {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+    public func unload() async throws {
+      guard !busy else { throw KokoroError.busy }
       functions.removeAll()
       voicePacks.removeAll()
     }
@@ -141,9 +141,9 @@ import Foundation
       seed: UInt64 = 42, gaussianNoise: [Float]? = nil,
       tokenDurations: [Int]? = nil
     ) async throws -> KokoroSynthesis {
-      guard !busy else { throw KokoroError.invalidBundle("synthesis is busy") }
+      guard !busy else { throw KokoroError.busy }
       guard speed.isFinite, speed > 0 else {
-        throw KokoroError.invalidBundle("speed must be finite and positive")
+        throw KokoroError.invalidInput("speed must be finite and positive")
       }
       busy = true
       defer { busy = false }
@@ -161,7 +161,7 @@ import Foundation
       let tokens = try bundle.tokens(for: phonemes)
       let t = tokens.count
       guard bundle.voices.contains(voice) else {
-        throw KokoroError.invalidBundle("unknown voice \(voice)")
+        throw KokoroError.invalidInput("unknown voice \(voice)")
       }
       if voicePacks[voice] == nil {
         voicePacks[voice] = try ParakeetFeatures.floats(
@@ -211,7 +211,7 @@ import Foundation
       let durations = tokenDurations ?? predictedDurations
       guard durations.count == t, durations.allSatisfy({ $0 > 0 && $0 <= bundle.frameCapacity })
       else {
-        throw KokoroError.invalidBundle("invalid supplied token durations")
+        throw KokoroError.invalidInput("invalid supplied token durations")
       }
       let frameCount = durations.reduce(0, +)
       guard frameCount <= bundle.frameCapacity else { throw KokoroError.audioTooLong }

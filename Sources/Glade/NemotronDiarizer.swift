@@ -57,7 +57,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func prepare() async throws {
-      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await loadFunctions()
@@ -82,8 +82,8 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
       }
     }
 
-    public func reset() throws {
-      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+    public func reset() async throws {
+      guard !busy else { throw STTError.busy }
       frontend.reset()
       cache.reset()
       pending.removeAll(keepingCapacity: true)
@@ -93,15 +93,15 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     /// Release graph functions and recording state between independent runs.
-    public func unload() throws {
-      try reset()
+    public func unload() async throws {
+      try await reset()
       embedding = nil
       encoder = nil
     }
 
     public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
       guard !busy, !finished, !failed else {
-        throw STTError.invalidBundle("diarizer requires reset")
+        throw STTError.invalidState("diarizer requires reset")
       }
       busy = true
       defer { busy = false }
@@ -127,7 +127,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     }
 
     public func finish() async throws -> [NemotronDiarizationUpdate] {
-      guard !busy, !failed else { throw STTError.invalidBundle("diarizer requires reset") }
+      guard !busy, !failed else { throw STTError.invalidState("diarizer requires reset") }
       if finished { return [] }
       busy = true
       defer { busy = false }
@@ -217,7 +217,7 @@ public struct NemotronDiarizationUpdate: Sendable, Encodable {
     /// Explicit numerical replay for conversion qualification, without changing
     /// streaming cache state. Inputs are time-major pre-normalization embeddings.
     public func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-      guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await loadFunctions()

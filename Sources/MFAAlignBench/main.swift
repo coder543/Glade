@@ -88,7 +88,7 @@ import Glade
           ])
         }
       }
-      await aligner.unload()
+      try? await aligner.unload()
       let report: [String: Any] = [
         "model_version": bundle.version, "load_seconds": load, "clips": rows, "live": liveRows,
       ]

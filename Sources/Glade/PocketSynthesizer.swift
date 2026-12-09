@@ -13,7 +13,7 @@ import Foundation
   }
 
   /// Pocket's checkpoint-selected one-step sampler and stateful Mimi audio decoder.
-  public actor PocketSynthesizer: TTSGenerationReporting {
+  public actor PocketSynthesizer: TTSGenerationReporting, TTSSynthesizing, TTSLanguageResolving {
     public private(set) var generationStatistics = TTSGenerationStatistics()
     public private(set) var bundle: PocketModelBundle
     private var tokenizer: PocketTokenizer
@@ -37,7 +37,7 @@ import Foundation
     private var selectedVoiceValues: [Float16] {
       useReferenceVoice ? (referenceConditioning?.values ?? voiceValues) : voiceValues
     }
-    private let policy: KokoroSynthesizer.ComputePolicy
+    private let policy: GladeComputePolicy
     private let codecBatchSize: Int
     private let timing: (@Sendable (String, Double) -> Void)?
     private var functions: [String: InferenceFunction] = [:]
@@ -46,7 +46,7 @@ import Foundation
     private let signposter = OSSignposter(subsystem: "Glade", category: "Pocket")
 
     public init(
-      bundle: PocketModelBundle, computePolicy: KokoroSynthesizer.ComputePolicy = .automatic,
+      bundle: PocketModelBundle, computePolicy: GladeComputePolicy = .automatic,
       codecBatchSize: Int = 8, language: String? = nil, voice: String? = nil,
       referenceVoice: TTSVoiceReference? = nil,
       stageTiming: (@Sendable (String, Double) -> Void)? = nil
@@ -168,7 +168,7 @@ import Foundation
       try await prepareReferenceVoice()
     }
     /// Releases executable graphs while retaining the bounded, encoded voice prefix.
-    public func unload() throws {
+    public func unload() async throws {
       guard !busy else { throw PocketError.busy }
       functions.removeAll()
       fullCodecMasks.removeAll()

@@ -16,7 +16,7 @@ public actor STTLiveWordAligner {
     throws
   {
     guard windowSeconds.isFinite, (2...30).contains(windowSeconds) else {
-      throw STTError.invalidBundle("invalid live alignment window")
+      throw STTError.invalidInput("invalid live alignment window")
     }
     self.aligner = aligner
     self.language = language
@@ -25,7 +25,7 @@ public actor STTLiveWordAligner {
 
   public func append(pcm samples: [Float]) throws {
     guard samples.allSatisfy(\.isFinite) else {
-      throw STTError.invalidBundle("non-finite live alignment audio")
+      throw STTError.invalidInput("non-finite live alignment audio")
     }
     totalSamples += Int64(samples.count)
     let capacity = Int((windowSeconds + 2) * 16000)
@@ -83,6 +83,8 @@ public actor STTLiveWordAligner {
     cached = result
     return result
   }
+
+  public func prepare() async throws { try await aligner.prepare() }
 
   /// Release model weights when backgrounded while retaining bounded audio
   /// and word history for a resumed live session.

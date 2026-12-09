@@ -128,7 +128,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.invalidBundle("Parakeet is already processing") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { finishOperation() }
     try await prepareGraphs()
@@ -179,7 +179,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   }
 
   /// An active request completes or cancels before retained handles are freed.
-  public func unload() {
+  public func unload() async {
     if busy {
       unloadRequested = true
       return
@@ -191,7 +191,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
   }
 
   /// TDT predictor state is private to each chunk; no recording state remains.
-  public func reset() throws {
+  public func reset() async throws {
     guard !busy else {
       throw STTError.invalidBundle("cannot reset active Parakeet transcription")
     }
@@ -251,7 +251,7 @@ public actor CoreMLParakeetTDTTranscriber: STTBatchTranscribing {
       for (index, result) in results { hidden[index] = result }
     }
     let decoderStart = ProcessInfo.processInfo.systemUptime
-    guard let decoder else { throw STTError.invalidBundle("Parakeet decoder is unloaded") }
+    guard let decoder else { throw STTError.invalidState("Parakeet decoder is unloaded") }
     var transcripts: [STTTranscript] = []
     for index in pcm.indices {
       if hidden[index].isEmpty {

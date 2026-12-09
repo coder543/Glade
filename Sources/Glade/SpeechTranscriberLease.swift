@@ -2,11 +2,10 @@ import Foundation
 
 /// Owns one retained speech runtime across passes so callers do not race
 /// preparation, duplicate loads, or unload a runtime underneath an
-/// in-flight pass. This is the lifecycle Lexeme's refinement loop and
-/// VoiceTyper's prepared-final-model flow both hand-built: prepare once
-/// (coalesced), reuse across passes, defer unload until the last user
-/// finishes, and let a successful candidate pass register its runtime
-/// for reuse while failed or superseded candidates are discarded.
+/// in-flight pass: prepare once (coalesced), reuse across passes, defer
+/// unload until the last user finishes, and let a successful candidate
+/// pass register its runtime for reuse while failed or superseded
+/// candidates are discarded.
 ///
 /// The lease is locale-scoped: a retained runtime serves only the locale
 /// it was prepared for. Callers needing several locales concurrently
@@ -53,7 +52,9 @@ public actor SpeechTranscriberLease {
 
   /// Lease backed by a catalog model and bundle directory. The options'
   /// locale is overridden per preparation/pass locale.
-  public init(model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init()) {
+  public init(
+    model: GladeCatalogModel, directory: URL, options: STTSpeechTranscriberOptions = .init()
+  ) {
     self.makeRuntime = { locale in
       var options = options
       options.locale = locale
@@ -115,7 +116,7 @@ public actor SpeechTranscriberLease {
         // failed or cancelled preparation never leaves a half-ready
         // runtime visible to a concurrent pass. Any error (including
         // cancellation) unloads the partially prepared local runtime.
-        await runtime?.unload()
+        try? await runtime?.unload()
         if retainedPreparationToken == preparationToken {
           retainedPreparationToken = nil
           isPreparingRetainedRuntime = false
@@ -136,7 +137,7 @@ public actor SpeechTranscriberLease {
         // A concurrent pass registered its own runtime while this
         // preparation was in flight; keep that registration and unload
         // the duplicate instead of orphaning it by overwriting.
-        await runtime?.unload()
+        try? await runtime?.unload()
         if retainedPreparationToken == preparationToken {
           retainedPreparationToken = nil
           isPreparingRetainedRuntime = false
@@ -186,12 +187,15 @@ public actor SpeechTranscriberLease {
   ) async throws -> T {
     try Task.checkCancellation()
     if retainedRuntime != nil,
-       retainedRuntimeLocaleIdentifier != locale.identifier, retainedRuntimeUseCount == 0 {
+      retainedRuntimeLocaleIdentifier != locale.identifier, retainedRuntimeUseCount == 0
+    {
       await unloadRetainedNow()
     }
-    let usesRetainedRuntime = retainedRuntime != nil
+    let usesRetainedRuntime =
+      retainedRuntime != nil
       && retainedRuntimeLocaleIdentifier == locale.identifier
-    let hasMismatchedRetainedRuntime = retainedRuntime != nil
+    let hasMismatchedRetainedRuntime =
+      retainedRuntime != nil
       && retainedRuntimeLocaleIdentifier != locale.identifier
     // Registration is deferred until the work completes successfully:
     // registering up front would let a concurrent prepareRetained waiter
@@ -201,7 +205,8 @@ public actor SpeechTranscriberLease {
     // local runtime instead of registering over (or being overwritten
     // by) the prepared one; a locale-mismatched runtime still in use by
     // another pass must likewise not be overwritten.
-    let candidateForRegistration = !usesRetainedRuntime
+    let candidateForRegistration =
+      !usesRetainedRuntime
       && !isPreparingRetainedRuntime && !hasMismatchedRetainedRuntime
     var createdUnregisteredRuntime = false
     let runtime: any STTTranscribing
@@ -220,16 +225,17 @@ public actor SpeechTranscriberLease {
     } catch {
       if usesRetainedRuntime {
         let genuineFailure = !(error is CancellationError)
-        await endRetainedUse(unloadOnFinish: genuineFailure
-          && retainedRuntimeGeneration == runtimeGeneration)
+        await endRetainedUse(
+          unloadOnFinish: genuineFailure
+            && retainedRuntimeGeneration == runtimeGeneration)
       } else if candidateForRegistration {
         // Never registered: unload the local runtime directly, then
         // release the use count (honoring any deferred unload against
         // whatever is registered by now).
-        await runtime.unload()
+        try? await runtime.unload()
         await endRetainedUse()
       }
-      if createdUnregisteredRuntime { await runtime.unload() }
+      if createdUnregisteredRuntime { try? await runtime.unload() }
       throw error
     }
     if candidateForRegistration {
@@ -247,13 +253,13 @@ public actor SpeechTranscriberLease {
         // registered) — drop it rather than letting it land on a
         // future runtime.
         deferredUnloadUnscoped = false
-        await runtime.unload()
+        try? await runtime.unload()
       }
       await endRetainedUse()
     } else if tracksRetainedUse {
       await endRetainedUse()
     }
-    if createdUnregisteredRuntime { await runtime.unload() }
+    if createdUnregisteredRuntime { try? await runtime.unload() }
     return result
   }
 
@@ -286,9 +292,12 @@ public actor SpeechTranscriberLease {
     return deferredUnloadUnscoped || deferredUnloadForPreparationToken != nil
   }
 
-  private func adoptDeferredUnload(forGeneration generation: UUID, preparationToken: UUID? = nil,
-                                   adoptPreparationDeferral: Bool = false) {
-    let adoptForPreparation = preparationToken != nil
+  private func adoptDeferredUnload(
+    forGeneration generation: UUID, preparationToken: UUID? = nil,
+    adoptPreparationDeferral: Bool = false
+  ) {
+    let adoptForPreparation =
+      preparationToken != nil
       && deferredUnloadForPreparationToken == preparationToken
     // A candidate that registers while a preparation is in flight
     // becomes the surviving runtime (the preparation's duplicate is
@@ -309,7 +318,7 @@ public actor SpeechTranscriberLease {
     deferredUnloadGeneration = nil
     deferredUnloadForPreparationToken = nil
     deferredUnloadUnscoped = false
-    await runtime?.unload()
+    try? await runtime?.unload()
   }
 
   /// Release one retained-runtime use; when the last user finishes with

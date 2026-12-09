@@ -141,7 +141,7 @@ public actor STTRecordingTranscriber {
     onSegment: @Sendable (STTTranscriptSegment) async throws -> Void
   ) async throws {
     guard !busy else {
-      throw STTError.invalidBundle("a recording is already being transcribed")
+      throw STTError.busy
     }
     busy = true
     defer { busy = false }
@@ -203,8 +203,8 @@ public actor STTRecordingTranscriber {
           onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
         await onProgress(
           .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-        await runtime.unload()
-        await vad?.unload()
+        try await runtime.unload()
+        try await vad?.unload()
         return
       }
       if let batched {
@@ -221,8 +221,8 @@ public actor STTRecordingTranscriber {
             onPrepared: onPrepared, onProgress: onProgress, onSegment: onSegment)
           await onProgress(
             .init(phase: .finalizing, completedChunks: 0, totalChunks: nil, fractionCompleted: 1))
-          if !retainsRuntime { await runtime.unload() }
-          if pauseTrimmingDirectory == nil { await vad?.unload() }
+          if !retainsRuntime { try await runtime.unload() }
+          if pauseTrimmingDirectory == nil { try await vad?.unload() }
           return
         }
       }
@@ -234,7 +234,7 @@ public actor STTRecordingTranscriber {
       let duration = max(reader.duration, 0.001)
       try await runtime.prepare()
       try await vad?.prepare()
-      await vad?.reset()
+      try await vad?.reset()
       await onPrepared()
       while let samples = try reader.read() {
         try Task.checkCancellation()
@@ -258,11 +258,11 @@ public actor STTRecordingTranscriber {
         .init(
           phase: .finalizing, completedChunks: completed, totalChunks: completed,
           fractionCompleted: 1))
-      if !retainsRuntime { await runtime.unload() }
-      await vad?.unload()
+      if !retainsRuntime { try await runtime.unload() }
+      try await vad?.unload()
     } catch {
-      if !retainsRuntime { await runtime.unload() }
-      await vad?.unload()
+      if !retainsRuntime { try? await runtime.unload() }
+      try? await vad?.unload()
       throw error
     }
   }

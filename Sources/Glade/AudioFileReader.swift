@@ -16,7 +16,8 @@ public final class STTAudioFileReader {
       let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
       let converter = AVAudioConverter(from: file.processingFormat, to: format)
     else {
-      throw STTError.invalidBundle("unable to convert audio to the requested mono sample rate")
+      throw STTError.audioConversionFailed(
+        "unable to convert audio to the requested mono sample rate")
     }
     self.format = format
     self.converter = converter
@@ -26,7 +27,7 @@ public final class STTAudioFileReader {
 
   public func read(seconds: Double = 15) throws -> [Float]? {
     guard seconds.isFinite, seconds > 0, seconds <= 60 else {
-      throw STTError.invalidBundle("audio read duration must be between 0 and 60 seconds")
+      throw STTError.invalidInput("audio read duration must be between 0 and 60 seconds")
     }
     guard !ended else { return nil }
     guard

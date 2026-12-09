@@ -18,8 +18,8 @@ public struct SpeechProbability: Sendable {
 
 public protocol VoiceActivityDetecting: Sendable {
   func prepare() async throws
-  func reset() async
-  func unload() async
+  func reset() async throws
+  func unload() async throws
   func analyze(_ samples: [Float], final: Bool) async throws -> [SpeechProbability]
 }
 
@@ -101,21 +101,21 @@ public protocol VoiceActivityDetecting: Sendable {
       }
     }
 
-    public func reset() {
+    public func reset() async throws {
       pending = []
       context = .init(repeating: 0, count: 64)
       consumed = 0
       hidden = STTTileTensor(128, 1)
       cell = STTTileTensor(128, 1)
     }
-    public func unload() {
+    public func unload() async {
       function = nil
-      reset()
+      try? await reset()
     }
 
     public func analyze(_ samples: [Float], final: Bool = false) async throws -> [SpeechProbability]
     {
-      guard !busy else { throw STTError.invalidBundle("VAD analysis is already running") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepare()

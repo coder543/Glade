@@ -103,7 +103,7 @@ public actor CoreMLNemotronDiarizer {
   }
 
   public func prepare() async throws {
-    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { busy = false }
     try await loadGraphs()
@@ -141,17 +141,13 @@ public actor CoreMLNemotronDiarizer {
   }
 
   /// Releases model handles. Arrival-order speaker state survives until reset.
-  public func unload() throws {
-    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+  public func unload() async throws {
+    guard !busy else { throw STTError.busy }
     graphs = nil
   }
 
-  /// Pause model work while preserving frontend history, speaker cache and
-  /// pending look-ahead. Callers must stop PCM delivery until prepare resumes.
-  public func suspend() throws { try unload() }
-
-  public func reset() throws {
-    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+  public func reset() async throws {
+    guard !busy else { throw STTError.busy }
     frontend.reset()
     cache.reset()
     pending.removeAll(keepingCapacity: true)
@@ -162,7 +158,7 @@ public actor CoreMLNemotronDiarizer {
 
   public func process(pcm: [Float]) async throws -> [NemotronDiarizationUpdate] {
     guard !busy, !finished, !failed else {
-      throw STTError.invalidBundle("diarizer requires reset")
+      throw STTError.invalidState("diarizer requires reset")
     }
     busy = true
     defer { busy = false }
@@ -184,7 +180,7 @@ public actor CoreMLNemotronDiarizer {
   }
 
   public func finish() async throws -> [NemotronDiarizationUpdate] {
-    guard !busy, !failed else { throw STTError.invalidBundle("diarizer requires reset") }
+    guard !busy, !failed else { throw STTError.invalidState("diarizer requires reset") }
     if finished { return [] }
     busy = true
     defer { busy = false }
@@ -257,7 +253,7 @@ public actor CoreMLNemotronDiarizer {
 
   /// Numerical fixture replay without altering the recording's cache state.
   func evaluateEmbeddings(_ input: [Float]) async throws -> [Float] {
-    guard !busy else { throw STTError.invalidBundle("diarizer is busy") }
+    guard !busy else { throw STTError.busy }
     busy = true
     defer { busy = false }
     try await loadGraphs()

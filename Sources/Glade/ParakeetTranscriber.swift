@@ -54,7 +54,7 @@
     ) throws {
       self.bundle = bundle
       guard (1...4).contains(encoderConcurrency) else {
-        throw STTError.invalidBundle("encoder concurrency must be 1...4")
+        throw STTError.invalidInput("encoder concurrency must be 1...4")
       }
       self.encoderConcurrency = encoderConcurrency
       features = try ParakeetFeatures(directory: bundle.directory)
@@ -69,7 +69,7 @@
       diagnostic = diagnosticOutput
     }
 
-    public func unload() {
+    public func unload() async {
       functions.removeAll()
       executionLanes.removeAll()
       encoderWeights.removeAll()
@@ -173,7 +173,7 @@
 
     public func transcribe(pcm: [Float]) async throws -> STTTranscript {
       guard !busy else {
-        throw STTError.invalidBundle("a Parakeet transcription is already running")
+        throw STTError.busy
       }
       busy = true
       defer { busy = false }

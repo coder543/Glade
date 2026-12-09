@@ -80,7 +80,7 @@
       }
     }
 
-    public func unload() {
+    public func unload() async {
       functions.removeAll()
       cacheKeys.removeAll()
       cacheValues.removeAll()
@@ -91,7 +91,7 @@
       memoryCheckpoint?("unloaded_functions")
     }
     public func prepare() async throws {
-      guard !busy else { throw STTError.invalidBundle("Qwen3-ASR is in progress") }
+      guard !busy else { throw STTError.busy }
       busy = true
       defer { busy = false }
       try await prepareFunctions()
@@ -469,8 +469,7 @@
       return hidden
     }
 
-    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor
-    {
+    private func encode(_ features: QwenAlignmentFeatures.Output) async throws -> STTTileTensor {
       var projected = STTTileTensor(1024, features.audioPositions)
       let windows = features.paddedFrames / 100
       for first in stride(from: 0, to: windows, by: bundle.cnnBatch) {

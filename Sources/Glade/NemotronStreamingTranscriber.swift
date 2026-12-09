@@ -91,7 +91,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
       vocabulary = pieces.map { Array($0.replacingOccurrences(of: "▁", with: " ").utf8) }
       if bundle.numberOfPrompts > 0 {
         guard let id = bundle.promptDictionary[language] else {
-          throw STTError.invalidBundle("unsupported Nemotron language prompt: \(language)")
+          throw STTError.unsupportedLanguage("unsupported Nemotron language prompt: \(language)")
         }
         var values = [Float16](repeating: 0, count: bundle.numberOfPrompts * 14)
         for frame in 0..<14 { values[id * 14 + frame] = 1 }
@@ -123,7 +123,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func prepare() async throws {
       guard !busy else {
-        throw STTError.invalidBundle("Nemotron is already processing an update")
+        throw STTError.busy
       }
       busy = true
       defer { busy = false }
@@ -264,7 +264,7 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
 
     public func finish() async throws -> NemotronStreamingUpdate {
       guard !busy else {
-        throw STTError.invalidBundle("Nemotron is already processing an update")
+        throw STTError.busy
       }
       guard !failed else {
         throw STTError.invalidBundle("Nemotron stream failed; reset before reuse")

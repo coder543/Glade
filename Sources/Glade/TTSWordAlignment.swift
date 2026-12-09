@@ -290,7 +290,7 @@ actor TTSWordTimingCollector {
     pcm.removeAll()
     order = nil
     converter.reset()
-    await configuration.engine.unload()
+    try? await configuration.engine.unload()
   }
 }
 
