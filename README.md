@@ -292,7 +292,8 @@ See the [demo](GladeDemo/README.md) and [CLI](GladeCLI/README.md) guides for usa
   snapshot consistency, checksums, and model-card provenance.
 - [Todo](TODO.md): planned work, including improving the shared reference voices.
 
-Run `swift test --jobs 2` for model-free tests. Real-model benchmarks are explicit
+Run `Scripts/test.sh` for every model-free suite (see
+[CONTRIBUTING](CONTRIBUTING.md)). Real-model benchmarks are explicit
 commands; routine tests do not download or run speech models. Keep builds, test
 sessions and model measurements sequential, and keep weights, recordings,
 compiled caches and raw Instruments traces out of Git.
