@@ -69,6 +69,21 @@ public struct STTTokenTiming: Sendable, Codable, Equatable {
 }
 
 enum STTWordAlignment {
+  /// Streaming word timings for Nemotron-style frame/ID streams: nil
+  /// unless timings were requested, every ID is in vocabulary, and both
+  /// tokenization and piece assembly succeed (best-effort by design).
+  static func streamingWordTimings(
+    ids: [Int], frames: [Int], vocabulary: [[UInt8]], policy: STTWordTimingPolicy,
+    audioSeconds: Double
+  ) -> [STTWordTiming]? {
+    guard policy != .notRequested, ids.allSatisfy({ vocabulary.indices.contains($0) }),
+      let tokens = try? tokens(
+        ids: ids, starts: frames, ends: frames.map { $0 + 1 },
+        frameSeconds: 0.08, audioSeconds: audioSeconds)
+    else { return nil }
+    return try? words(pieces: ids.map { vocabulary[$0] }, timings: tokens)
+  }
+
   static func tokens(
     ids: [Int], starts: [Int], ends: [Int], frameSeconds: Double,
     audioSeconds: Double

@@ -259,11 +259,7 @@ extension STTForcedAligning {
         let words = try await wordTimings(
           pcm: Array(buffer[first..<last]), transcript: window.text, language: language)
         let offset = Double(window.samples.lowerBound) / 16000
-        result += words.map {
-          .init(
-            text: $0.text, startSeconds: offset + $0.startSeconds,
-            endSeconds: offset + $0.endSeconds, isEstimated: $0.isEstimated)
-        }
+        result += words.map { $0.shifted(by: offset) }
         // Adjacent bounded windows can overlap by their context padding.
         let nextStart =
           index + 1 < windows.count
@@ -298,11 +294,7 @@ extension STTForcedAligning {
       let offset = Double(window.samples.lowerBound) / 16000
       let words = try await wordTimings(
         pcm: Array(pcm[window.samples]), transcript: window.text, language: language)
-      result += words.map {
-        STTWordTiming(
-          text: $0.text, startSeconds: offset + $0.startSeconds,
-          endSeconds: offset + $0.endSeconds, isEstimated: $0.isEstimated)
-      }
+      result += words.map { $0.shifted(by: offset) }
     }
     return result
   }
@@ -343,11 +335,7 @@ struct STTAlignmentWindow {
       result.append(
         .init(
           samples: begin..<end, text: words[first..<last].map(\.text).joined(separator: " "),
-          words: words[first..<last].map {
-            .init(
-              text: $0.text, startSeconds: $0.startSeconds - offset,
-              endSeconds: $0.endSeconds - offset, isEstimated: $0.isEstimated)
-          }))
+          words: words[first..<last].map { $0.shifted(by: -offset) }))
       first = last
     }
     return result

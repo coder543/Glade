@@ -378,12 +378,9 @@ public struct NemotronStreamingUpdate: Sendable, Encodable {
     }
 
     private func wordTimings(ids: [Int], frames: [Int]) -> [STTWordTiming]? {
-      guard wordTimingPolicy != .notRequested, ids.allSatisfy({ vocabulary.indices.contains($0) }),
-        let tokens = try? STTWordAlignment.tokens(
-          ids: ids, starts: frames, ends: frames.map { $0 + 1 },
-          frameSeconds: 0.08, audioSeconds: Double(features.sampleCount) / 16000)
-      else { return nil }
-      return try? STTWordAlignment.words(pieces: ids.map { vocabulary[$0] }, timings: tokens)
+      STTWordAlignment.streamingWordTimings(
+        ids: ids, frames: frames, vocabulary: vocabulary, policy: wordTimingPolicy,
+        audioSeconds: Double(features.sampleCount) / 16000)
     }
 
     private func drain(final: Bool) async throws {
