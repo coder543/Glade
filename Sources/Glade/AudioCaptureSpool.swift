@@ -114,6 +114,7 @@ public final class STTAudioCaptureSpool: @unchecked Sendable {
       }
     }
     liveHandle = nil
+    recordingFile?.close()
     recordingFile = nil
     try throwIfFailedLocked()
   }
