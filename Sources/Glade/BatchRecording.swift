@@ -12,7 +12,10 @@ public protocol STTBatchTranscribing: STTTranscribing {
   /// Progress within one batch call: invoked with each chunk index
   /// (into the `pcm` array) as that chunk finishes encoding, then
   /// again as it finishes decoding. Reporting only — runtimes
-  /// must not change scheduling for it.
+  /// must not change scheduling for it, and must not await
+  /// consumer latency in their pipelines (schedule callbacks
+  /// asynchronously). Runtimes that do not override this keep
+  /// end-of-batch progress only.
   func transcribeBatch(
     pcm: [STTMono16kPCM],
     onChunkEncoded: @escaping @Sendable (Int) async -> Void,
@@ -137,10 +140,15 @@ enum STTBatchRecording {
       ranges = nil
     }
     let reader: STTAudioFileReader?
-    if case .file(let fileURL) = source {
-      reader = try STTAudioFileReader(url: fileURL)
-    } else {
+    let sourceDuration: Double
+    switch source {
+    case .file(let fileURL):
+      let fileReader = try STTAudioFileReader(url: fileURL)
+      reader = fileReader
+      sourceDuration = fileReader.duration
+    case .pcm(let pcm):
       reader = nil
+      sourceDuration = pcm.durationSeconds
     }
     let fixedLength = runtime.recordingFixedChunks
     var chunker = try STTChunker(
@@ -150,12 +158,12 @@ enum STTBatchRecording {
     var pending: [STTAudioChunk] = []
     var completed = 0
     var completedSamples: Int64 = 0
-    let duration = max(source.durationSeconds ?? reader!.duration, 0.001)
+    let duration = max(sourceDuration, 0.001)
     var pcmOffset = 0
     func nextSamples() throws -> STTMono16kPCM? {
       if let reader { return try reader.readMono16k() }
       guard case .pcm(let pcm) = source, pcmOffset < pcm.count else { return nil }
-      let end = min(pcmOffset + 16_000, pcm.count)
+      let end = min(pcmOffset + 240_000, pcm.count)
       defer { pcmOffset = end }
       return pcm.slice(pcmOffset..<end)
     }
@@ -178,7 +186,12 @@ enum STTBatchRecording {
       // Split credit: half a chunk's progress lands when its lane
       // finishes encoding, the rest when it finishes decoding.
       // Monotonic in both events; reporting only, no scheduling change.
-      @Sendable func reportProgress() async {
+      // Reports are serialized through a chain task so concurrent
+      // runtime callbacks cannot deliver out-of-order fractions.
+      let reportChain = Mutex<Task<Void, Never>?>(nil)
+      @Sendable func scheduleReport() {
+        // Snapshot the fraction now: chained delivery may run long
+        // after the counters moved on.
         let credited = decodedSamples.withLock { decoded in
           encodedSamples.withLock { encodedTotal in
             Double(decoded) + 0.5 * Double(encodedTotal - decoded)
@@ -187,10 +200,16 @@ enum STTBatchRecording {
         let fraction =
           plannedSamples.map { credited / Double($0) }
           ?? (credited / 16_000 / duration)
-        await onProgress(
-          .init(
-            phase: .transcribing, completedChunks: completedBefore + decoded.withLock { $0.count },
-            totalChunks: nil, fractionCompleted: min(1, fraction)))
+        let completedChunks = completedBefore + decoded.withLock { $0.count }
+        let previous = reportChain.withLock { $0 }
+        let task = Task {
+          await previous?.value
+          await onProgress(
+            .init(
+              phase: .transcribing, completedChunks: completedChunks,
+              totalChunks: nil, fractionCompleted: min(1, fraction)))
+        }
+        reportChain.withLock { $0 = task }
       }
       let results = try await recognize(batch[...], runtime: runtime,
         onChunkEncoded: { index in
@@ -198,14 +217,14 @@ enum STTBatchRecording {
           guard encoded.withLock({ $0.insert(index).inserted }) else { return }
           let chunk = batch[batch.index(batch.startIndex, offsetBy: index)]
           encodedSamples.withLock { $0 += Int64(chunk.pcm.count) }
-          await reportProgress()
+          scheduleReport()
         },
         onChunkCompleted: { index in
           guard batch.indices.contains(index) else { return }
           guard decoded.withLock({ $0.insert(index).inserted }) else { return }
           let chunk = batch[batch.index(batch.startIndex, offsetBy: index)]
           decodedSamples.withLock { $0 += Int64(chunk.pcm.count) }
-          await reportProgress()
+          scheduleReport()
         })
       for segment in results {
         try Task.checkCancellation()
@@ -213,6 +232,9 @@ enum STTBatchRecording {
         completed += 1
         completedSamples += Int64(segment.sampleCount)
       }
+      // Drain chained reports so the final update below cannot
+      // overtake (and then be regressed by) in-batch progress.
+      await reportChain.withLock { $0 }?.value
       // The runtime finishes these chunks together. Report one throughput
       // sample for the batch instead of a burst of apparent individual advances.
       let end = last.startSample + Int64(last.pcm.count)

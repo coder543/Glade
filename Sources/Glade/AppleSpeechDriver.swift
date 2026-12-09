@@ -116,10 +116,16 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     set { state.withLock { $0.onUpdate = newValue } }
   }
 
+  /// Untrimmed committed text for suspend/resume seeding: Apple's
+  /// own spacing at the segment boundary must survive the resume,
+  /// or the next segment's first words glue onto the last ones.
+  var rawCommittedText: String {
+    state.withLock { $0.committedText }
+  }
+
   func snapshot(isFinal: Bool) -> AppleSpeechUpdate {
     state.withLock { state in
       let committed = state.committedText.trimmingCharacters(in: .whitespacesAndNewlines)
-      let volatile = state.volatileText.trimmingCharacters(in: .whitespacesAndNewlines)
       let joined = (state.committedText + state.volatileText)
         .trimmingCharacters(in: .whitespacesAndNewlines)
       return AppleSpeechUpdate(
@@ -386,7 +392,7 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
   private func preserveCurrent() async {
     guard let core else { return }
     let snapshot = core.snapshot(isFinal: true)
-    preservedCommittedText = snapshot.committedText
+    preservedCommittedText = core.rawCommittedText
     preservedWordTimings = snapshot.wordTimings
     preservedTimelineOffset = max(preservedTimelineOffset, snapshot.audioEndSeconds)
     await core.cancel()

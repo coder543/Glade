@@ -5,9 +5,11 @@ import Foundation
 /// capture that must never touch disk (VoiceTyper dictation):
 /// microphone buffers are converted to mono 16 kHz and retained
 /// in RAM, with the same sequential/seekable reader semantics as
-/// the disk spool. Holding the whole capture is the caller's
-/// memory budget to choose; dictation-length audio is tens of
-/// MB at most. Nothing is written to any file at any point.
+/// the disk spool. Retention is unbounded — holding the whole
+/// capture in RAM is the caller's budget decision (dictation
+/// lengths are tens of MB; hour-long captures are hundreds).
+/// Nothing is written to any file at any point. After discard,
+/// reads behave as on an empty spool.
 public final class STTAudioMemorySpool: @unchecked Sendable {
   private let lock = NSLock()
   private let converter = STTAudioBufferConverter()

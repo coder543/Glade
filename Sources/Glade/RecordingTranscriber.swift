@@ -250,6 +250,10 @@ public actor STTRecordingTranscriber {
     do {
       let staged = runtime as? any GraniteNARStagedTranscribing
       let supported = await staged?.supportsStagedTranscription ?? false
+      if scheduling == .twoPass, supported, case .pcm = source {
+        throw STTError.unsupportedConfiguration(
+          "two-pass recording inference requires a file source; PCM sources use single-pass inference")
+      }
       if scheduling == .twoPass && !supported {
         throw STTError.unsupportedConfiguration(
           "this runtime does not support two-pass recording inference")
@@ -272,6 +276,10 @@ public actor STTRecordingTranscriber {
         // Cohere 2 uses the batch path's decoder retries even when processing one chunk at a time.
         if scheduling == .automatic || modelDirectory != nil || !supportsVAD {
           let pauseTrimmingDirectory = usesModelPauseTrimming ? modelDirectory : nil
+          if pauseTrimmingDirectory != nil, case .pcm = source {
+            throw STTError.unsupportedConfiguration(
+              "pause trimming requires a file source; PCM sources transcribe all audio or pass usesModelPauseTrimming: false")
+          }
           let detector = try vad ?? recordingDetector(for: pauseTrimmingDirectory)
           try await STTBatchRecording.transcribe(
             source: source, runtime: batched, vad: detector,
@@ -287,21 +295,26 @@ public actor STTRecordingTranscriber {
         }
       }
       let reader: STTAudioFileReader?
-      if case .file(let fileURL) = source {
-        reader = try STTAudioFileReader(url: fileURL)
-      } else {
+      let sourceDuration: Double
+      switch source {
+      case .file(let fileURL):
+        let fileReader = try STTAudioFileReader(url: fileURL)
+        reader = fileReader
+        sourceDuration = fileReader.duration
+      case .pcm(let pcm):
         reader = nil
+        sourceDuration = pcm.durationSeconds
       }
       var chunker = try STTChunker(
         maximumSeconds: min(maximum, runtime.maximumChunkSeconds),
         fixedLength: await batched?.recordingFixedChunks ?? false)
       var completed = 0
-      let duration = max(source.durationSeconds ?? reader!.duration, 0.001)
+      let duration = max(sourceDuration, 0.001)
       var pcmOffset = 0
       func nextSamples() throws -> STTMono16kPCM? {
         if let reader { return try reader.readMono16k() }
         guard case .pcm(let pcm) = source, pcmOffset < pcm.count else { return nil }
-        let end = min(pcmOffset + 16_000, pcm.count)
+        let end = min(pcmOffset + 240_000, pcm.count)
         defer { pcmOffset = end }
         return pcm.slice(pcmOffset..<end)
       }

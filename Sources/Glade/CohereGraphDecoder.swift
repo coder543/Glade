@@ -443,12 +443,18 @@
       }
       let limit = batches.last!
       var decoded: [[Int]] = []
+      var waveReportChain: Task<Void, Never>?
       for start in stride(from: 0, to: inputs.count, by: limit) {
         let wave = Array(inputs[start..<min(inputs.count, start + limit)])
         decoded += try await decodeWave(
           wave, prompt: prompt, weights: weights, stageTiming: stageTiming)
         if let onChunkCompleted {
-          for index in start..<(start + wave.count) { await onChunkCompleted(index) }
+          let previous = waveReportChain
+          let indices = Array(start..<(start + wave.count))
+          waveReportChain = Task {
+            await previous?.value
+            for index in indices { await onChunkCompleted(index) }
+          }
         }
       }
       return decoded
@@ -781,6 +787,7 @@
         descriptor: stepFn.descriptor.inputDescriptor(of: "rope_sin"),
         shape: [1, 64, 1, currentB], fill: nil)
 
+      var completedReportChain: Task<Void, Never>?
       var results = [[Int]](repeating: [], count: inputs.count)
       var stepTokens = [Int](repeating: prompt[0], count: currentB)
       var stepSeconds = 0.0
@@ -918,8 +925,15 @@
             laneTokens[lane].append(token)
           }
         }
-        if let onChunkCompleted {
-          for index in finishedChunks { await onChunkCompleted(index) }
+        if let onChunkCompleted, !finishedChunks.isEmpty {
+          // Chained, never awaited in the step loop: consumer
+          // latency must not insert gaps between decoder steps.
+          let previous = completedReportChain
+          let finished = finishedChunks
+          completedReportChain = Task {
+            await previous?.value
+            for index in finished { await onChunkCompleted(index) }
+          }
         }
         if !refilledLanes.isEmpty {
           selfMask.mutableView(as: Float16.self).withUnsafeMutablePointer { dst, _, ds in

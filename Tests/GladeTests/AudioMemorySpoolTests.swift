@@ -40,6 +40,24 @@ import Testing
     #expect(drained.count > 0)
   }
 
+  @Test func memorySpoolFinishSealsAndDiscardReadsEmpty() throws {
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+    let spool = STTAudioMemorySpool()
+    try spool.append(sourceBuffer(format: format, samples: Array(repeating: 0.1, count: 2_000)))
+    try spool.finish()
+    // Appends after finish are no-ops; finish is idempotent.
+    try spool.append(sourceBuffer(format: format, samples: Array(repeating: 0.9, count: 2_000)))
+    try spool.finish()
+    #expect(spool.liveSampleCount == 2_000)
+    #expect(throws: STTError.self) {
+      try spool.readRange(fromSample: .max, throughSample: .max)
+    }
+    spool.discard()
+    var reader = spool.makeLiveReader()
+    #expect(try reader.readChunk() == nil)
+    #expect(try spool.readLiveChunk(startingAt: 0) == nil)
+  }
+
   @Test func memorySpoolDiscardReleasesSamples() throws {
     let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
     let spool = STTAudioMemorySpool()

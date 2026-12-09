@@ -381,9 +381,19 @@
         var next = initial
         var results: [(Int, CohereEncodedChunk)] = []
         results.reserveCapacity(pcm.count)
+        // Progress callbacks are chained fire-and-forget: awaiting
+        // consumer latency here would stall encoder refills.
+        var encodedReportChain: Task<Void, Never>?
         while let result = try await group.next() {
           results.append(result)
-          await onChunkEncoded?(result.0)
+          if let onChunkEncoded {
+            let previous = encodedReportChain
+            let index = result.0
+            encodedReportChain = Task {
+              await previous?.value
+              await onChunkEncoded(index)
+            }
+          }
           if next < pcm.count {
             let i = next
             let samples = pcm[i]
