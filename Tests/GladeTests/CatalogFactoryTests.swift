@@ -58,6 +58,15 @@ struct CatalogFactoryTests {
     }
   }
 
+  @Test func sileroPreparationInventoryHasSingleCPUComponent() throws {
+    let model = try GladeModelCatalog.model("silero")
+    let components = try model.preparationComponents(at: URL(fileURLWithPath: "/tmp/anything"))
+    #expect(components.count == 1)
+    #expect(components.first?.assetName == "silero.aimodel")
+    #expect(components.first?.configuration == .cpu)
+    #expect(components.first?.preparesAllFunctions == true)
+  }
+
   @Test func makeLiveTranscriberRejectsOfflineModels() throws {
     let model = try GladeModelCatalog.model("cohere-2")
     #expect(throws: STTError.self) {
