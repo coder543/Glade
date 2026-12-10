@@ -29,6 +29,50 @@ extension STTLiveTranscribing {
   }
 }
 
+/// Type-erased live transcriber, so existential drivers (e.g.
+/// catalog `makeLiveTranscriber` results) can satisfy generic
+/// wrappers such as `STTTieredLiveTranscriber`.
+public struct AnySTTLiveTranscriber<Update: Sendable>: STTLiveTranscribing {
+  private let prepareAction: @Sendable () async throws -> Void
+  private let processAction: @Sendable (
+    STTMono16kPCM, NemotronPreviewPolicy, (@Sendable (Update) async -> Void)?
+  ) async throws -> Update
+  private let finishAction: @Sendable () async throws -> Update
+  private let resetAction: @Sendable () async throws -> Void
+  private let suspendAction: @Sendable () async throws -> Void
+  private let unloadAction: @Sendable () async throws -> Void
+
+  public init<T: STTLiveTranscribing>(_ base: T) where T.Update == Update {
+    prepareAction = { try await base.prepare() }
+    processAction = { try await base.process(pcm: $0, policy: $1, onUpdate: $2) }
+    finishAction = { try await base.finish() }
+    resetAction = { try await base.reset() }
+    suspendAction = { try await base.suspend() }
+    unloadAction = { try await base.unload() }
+  }
+
+  public init(erasing base: any STTLiveTranscribing<Update>) {
+    prepareAction = { try await base.prepare() }
+    processAction = { try await base.process(pcm: $0, policy: $1, onUpdate: $2) }
+    finishAction = { try await base.finish() }
+    resetAction = { try await base.reset() }
+    suspendAction = { try await base.suspend() }
+    unloadAction = { try await base.unload() }
+  }
+
+  public func prepare() async throws { try await prepareAction() }
+  public func process(
+    pcm: STTMono16kPCM, policy: NemotronPreviewPolicy,
+    onUpdate: (@Sendable (Update) async -> Void)?
+  ) async throws -> Update {
+    try await processAction(pcm, policy, onUpdate)
+  }
+  public func finish() async throws -> Update { try await finishAction() }
+  public func reset() async throws { try await resetAction() }
+  public func suspend() async throws { try await suspendAction() }
+  public func unload() async throws { try await unloadAction() }
+}
+
 /// One streaming speaker-diarization runtime fed incrementally with mono
 /// 16 kHz Float PCM. `suspend()` releases loaded graphs while preserving
 /// speaker/stream state; `unload()` does the same on every shipped

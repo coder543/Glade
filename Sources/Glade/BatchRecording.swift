@@ -64,7 +64,7 @@ enum STTRecordingSource {
 enum STTBatchRecording {
   private static let logger = Logger(subsystem: "Glade", category: "BatchTranscription")
 
-  private static func recognize(
+  static func recognize(
     _ chunks: ArraySlice<STTAudioChunk>, runtime: any STTBatchTranscribing,
     onChunkEncoded: (@Sendable (Int) async -> Void)? = nil,
     onChunkCompleted: (@Sendable (Int) async -> Void)? = nil
@@ -190,26 +190,34 @@ enum STTBatchRecording {
       // runtime callbacks cannot deliver out-of-order fractions.
       let reportChain = Mutex<Task<Void, Never>?>(nil)
       @Sendable func scheduleReport() {
-        // Snapshot the fraction now: chained delivery may run long
-        // after the counters moved on.
-        let credited = decodedSamples.withLock { decoded in
-          encodedSamples.withLock { encodedTotal in
-            Double(decoded) + 0.5 * Double(encodedTotal - decoded)
+        // Snapshot fraction and completed count atomically (one
+        // lock order: decoded set, decoded samples, encoded
+        // samples): chained delivery may run long after the
+        // counters moved on, so the pair must agree.
+        let (fraction, completedChunks) = decoded.withLock { decodedSet in
+          decodedSamples.withLock { decodedTotal in
+            encodedSamples.withLock { encodedTotal in
+              let credited = Double(decodedTotal) + 0.5 * Double(encodedTotal - decodedTotal)
+              let fraction =
+                plannedSamples.map { credited / Double($0) }
+                ?? (credited / 16_000 / duration)
+              return (fraction, completedBefore + decodedSet.count)
+            }
           }
         }
-        let fraction =
-          plannedSamples.map { credited / Double($0) }
-          ?? (credited / 16_000 / duration)
-        let completedChunks = completedBefore + decoded.withLock { $0.count }
-        let previous = reportChain.withLock { $0 }
-        let task = Task {
-          await previous?.value
-          await onProgress(
-            .init(
-              phase: .transcribing, completedChunks: completedChunks,
-              totalChunks: nil, fractionCompleted: min(1, fraction)))
+        // Read-previous, create, and store-tail under one lock
+        // acquisition: separate acquisitions let concurrent
+        // callbacks fork the chain onto the same predecessor.
+        reportChain.withLock { chain in
+          let previous = chain
+          chain = Task {
+            await previous?.value
+            await onProgress(
+              .init(
+                phase: .transcribing, completedChunks: completedChunks,
+                totalChunks: nil, fractionCompleted: min(1, fraction)))
+          }
         }
-        reportChain.withLock { $0 = task }
       }
       let results = try await recognize(batch[...], runtime: runtime,
         onChunkEncoded: { index in

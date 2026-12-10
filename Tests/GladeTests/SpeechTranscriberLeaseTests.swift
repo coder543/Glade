@@ -196,6 +196,43 @@ struct SpeechTranscriberLeaseTests {
     #expect(await spare.unloads == 0)
   }
 
+  @Test func deferredUnloadWaitsForBorrow() async throws {
+    let runtime = FakeLeaseRuntime()
+    let lease = lease(vending: [runtime])
+    let locale = GladeLanguage(identifier: "en-US")!
+    _ = try await lease.beginRetainedBorrow(language: locale)
+    await lease.requestUnload()
+    #expect(await runtime.unloads == 0)
+    #expect(await lease.isPrepared(for: locale))
+    await lease.endRetainedBorrow()
+    #expect(await runtime.unloads == 1)
+    #expect(await lease.isPrepared(for: locale) == false)
+  }
+
+  @Test func borrowSurvivesDeferralConsumedDuringPreparation() async throws {
+    // An unload deferred against the in-flight preparation is
+    // honored when that preparation registers, removing its
+    // runtime; the borrow must loop back and prepare a fresh
+    // runtime instead of failing spuriously.
+    let first = FakeLeaseRuntime()
+    await first.setGatePrepare(true)
+    let second = FakeLeaseRuntime()
+    let lease = lease(vending: [first, second])
+    let locale = GladeLanguage(identifier: "en-US")!
+    let borrowing = Task { try await lease.beginRetainedBorrow(language: locale) }
+    await first.waitUntilPreparing()
+    await lease.requestUnload()
+    #expect(await first.unloads == 0)
+    await first.releasePrepare()
+    let borrowed = try await borrowing.value
+    #expect((borrowed as? FakeLeaseRuntime) === second)
+    #expect(await first.unloads == 1)
+    #expect(await lease.isPrepared(for: locale))
+    await lease.endRetainedBorrow()
+    #expect(await second.unloads == 0)
+    #expect(await lease.isPrepared(for: locale))
+  }
+
   @Test func preparationFailureBeforeLeaseTransfersDeferralToCandidate() async throws {
     // Candidate in flight (gated in its work); preparation installs its
     // token then fails in the prepare hook while an unload is deferred

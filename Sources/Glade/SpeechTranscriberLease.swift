@@ -116,7 +116,10 @@ public actor SpeechTranscriberLease {
   public func transcribePCM(
     pcm: STTMono16kPCM, language: GladeLanguage,
     handoffStorage: STTHandoffStorage = .memory,
-    usesModelPauseTrimming: Bool = true,
+    // Default off: PCM windows cannot be pause-trimmed, and the
+    // recording session throws rather than silently degrading
+    // when trimming is requested for a trimming runtime.
+    usesModelPauseTrimming: Bool = false,
     onPrepared: @escaping @Sendable () async -> Void = {},
     onProgress: @escaping @Sendable (STTRecordingProgress) async -> Void = { _ in },
     onSegment: @escaping @Sendable (STTTranscriptSegment) async -> Void = { _ in }
@@ -335,6 +338,71 @@ public actor SpeechTranscriberLease {
     }
     if createdUnregisteredRuntime { try? await runtime.unload() }
     return result
+  }
+
+  /// Borrows the retained runtime for a long-lived consumer
+  /// (e.g. a chunked live tier) that cannot be expressed as a
+  /// `withRetainedRuntime` closure: prepares the runtime, then
+  /// holds one use count until `endRetainedBorrow()`, so a
+  /// deferred unload waits for the borrower instead of
+  /// unloading underneath it. Pair every successful borrow
+  /// with exactly one end.
+  public func beginRetainedBorrow(language: GladeLanguage) async throws -> any STTTranscribing {
+    // prepareRetained may return after its registration honored
+    // a deferred unload that removed the runtime; loop back
+    // and prepare fresh rather than failing spuriously. Each
+    // cycle consumes one deferral, so this terminates unless
+    // unloads keep being requested concurrently.
+    while true {
+      try await prepareRetained(language: language)
+      try Task.checkCancellation()
+      if let runtime = retainedRuntime,
+         retainedLanguageIdentifier == language.identifier {
+        retainedRuntimeUseCount += 1
+        return runtime
+      }
+      // A deferral consumed the just-registered runtime;
+      // brief backoff before re-preparing so a stream of
+      // unload requests cannot spin full prepare cycles.
+      try await Task.sleep(for: .milliseconds(100))
+    }
+  }
+
+  /// Releases one borrow from `beginRetainedBorrow`.
+  public func endRetainedBorrow() async {
+    await endRetainedUse()
+  }
+
+  /// Creates a chunked live quality tier on the retained
+  /// runtime (canonical Glade-managed coexistence: the tier
+  /// borrows the runtime for its lifetime and releases the
+  /// borrow on unload; the lease keeps ownership/unload duty).
+  public func chunkedLiveQualityTier(
+    language: GladeLanguage, maximumChunkSeconds: Double = 300
+  ) async throws -> any STTChunkedLiveQualityTier {
+    let runtime = try await beginRetainedBorrow(language: language)
+    guard let batch = runtime as? any STTBatchTranscribing else {
+      await endRetainedUse()
+      throw STTError.unsupportedConfiguration(
+        "chunked live tier requires a batch transcription runtime")
+    }
+    do {
+      return try await STTCohere2ChunkedLiveTranscriber.make(
+        runtime: batch, maximumChunkSeconds: maximumChunkSeconds, ownsRuntime: false,
+        onUnload: { await self.endRetainedBorrow() },
+        onPrepare: {
+          let borrowed = try await self.beginRetainedBorrow(language: language)
+          guard let batch = borrowed as? any STTBatchTranscribing else {
+            await self.endRetainedBorrow()
+            throw STTError.unsupportedConfiguration(
+              "chunked live tier requires a batch transcription runtime")
+          }
+          return batch
+        })
+    } catch {
+      await endRetainedUse()
+      throw error
+    }
   }
 
   /// Unloads the retained runtime once the last in-flight use finishes;

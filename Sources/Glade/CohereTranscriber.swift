@@ -409,6 +409,10 @@
             }
           }
         }
+        // Drain chained callbacks before returning: encoding is
+        // already complete, so joining delivery cannot pace it,
+        // and no callback lands after the caller has moved on.
+        await encodedReportChain?.value
         return results.sorted { $0.0 < $1.0 }.map(\.1)
       }
       timing?("encoder_pipeline", ProcessInfo.processInfo.systemUptime - pipelineStart)

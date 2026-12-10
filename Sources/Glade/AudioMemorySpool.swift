@@ -14,6 +14,7 @@ public final class STTAudioMemorySpool: @unchecked Sendable {
   private let lock = NSLock()
   private let converter = STTAudioBufferConverter()
   private var samples: [Float] = []
+  private var generation = 0
   private var finished = false
   private var _failure: Error?
 
@@ -75,6 +76,7 @@ public final class STTAudioMemorySpool: @unchecked Sendable {
     try? finish()
     lock.withLock {
       samples.removeAll(keepingCapacity: false)
+      generation += 1
       finished = true
     }
   }
@@ -139,7 +141,13 @@ public final class STTAudioMemorySpool: @unchecked Sendable {
     guard fromSample >= 0, throughSample >= 0 else {
       throw STTError.invalidInput("range bounds must be non-negative")
     }
-    return try lock.withLock {
+    // Resolve and validate the end once, then copy in bounded
+    // pieces, releasing the lock between them: the prefix is
+    // append-only, so earlier ranges stay valid while capture
+    // continues, and microphone appends are not starved for the
+    // whole copy. A discard mid-copy empties the spool and fails
+    // the next piece instead of reading out of bounds.
+    let (end, capturedGeneration) = try lock.withLock { () throws -> (Int, Int) in
       let captured = Int64(samples.count)
       let end = min(throughSample, captured)
       guard throughSample == Int64.max || throughSample <= captured else {
@@ -148,7 +156,23 @@ public final class STTAudioMemorySpool: @unchecked Sendable {
       guard fromSample <= end else {
         throw STTError.invalidInput("range start is beyond its end")
       }
-      return STTMono16kPCM(trustedSamples: Array(samples[Int(fromSample)..<Int(end)]))
+      return (Int(end), generation)
     }
+    var result: [Float] = []
+    result.reserveCapacity(end - Int(fromSample))
+    var cursor = Int(fromSample)
+    while cursor < end {
+      try Task.checkCancellation()
+      let pieceEnd = min(cursor + 65_536, end)
+      let piece = try lock.withLock { () throws -> [Float] in
+        guard generation == capturedGeneration, samples.count >= pieceEnd else {
+          throw STTError.invalidInput("capture was discarded during read")
+        }
+        return Array(samples[cursor ..< pieceEnd])
+      }
+      result.append(contentsOf: piece)
+      cursor = pieceEnd
+    }
+    return STTMono16kPCM(trustedSamples: result)
   }
 }

@@ -457,6 +457,8 @@
           }
         }
       }
+      // Drain chained completion callbacks before returning.
+      await waveReportChain?.value
       return decoded
     }
 
@@ -799,7 +801,11 @@
         for lane in 0..<currentB where laneChunk[lane] != nil {
           if laneStep[lane] > maxActiveStep { maxActiveStep = laneStep[lane] }
         }
-        if maxActiveStep < 0 { return results }
+        if maxActiveStep < 0 {
+          // Drain chained completion callbacks before returning.
+          await completedReportChain?.value
+          return results
+        }
         let maximumCache = cacheBuckets.last!
         if maxActiveStep >= maximumCache {
           throw STTError.decoderCacheExhausted(capacity: maximumCache)
@@ -983,7 +989,10 @@
         // Tail compaction: once the queue is empty, shrink to the smallest exported batch width.
         if nextChunk == inputs.count {
           let activeLanes = (0..<currentB).filter { laneChunk[$0] != nil }
-          if activeLanes.isEmpty { return results }
+          if activeLanes.isEmpty {
+            await completedReportChain?.value
+            return results
+          }
           if let smallerB = batches.first(where: { $0 >= activeLanes.count }), smallerB < currentB {
             let maxRemStep = activeLanes.map { laneStep[$0] }.max() ?? 0
             let newBuckets = config.cacheBuckets(for: smallerB, frames: frameCap)

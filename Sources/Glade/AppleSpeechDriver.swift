@@ -123,6 +123,14 @@ final class AppleSpeechSessionCore: @unchecked Sendable {
     state.withLock { $0.committedText }
   }
 
+  /// Total fed timeline for this session including the seed
+  /// offset: the correct resume offset after suspend. The last
+  /// emitted result end lags this by the analyzer's emission
+  /// lag, so seeding from it would shift resumed words early.
+  var totalFedSeconds: Double {
+    timelineOffset + (state.withLock { $0.inputEnd }?.seconds ?? 0)
+  }
+
   func snapshot(isFinal: Bool) -> AppleSpeechUpdate {
     state.withLock { state in
       let committed = state.committedText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -394,7 +402,7 @@ public actor AppleSpeechLiveTranscriber: STTLiveTranscribing<AppleSpeechUpdate> 
     let snapshot = core.snapshot(isFinal: true)
     preservedCommittedText = core.rawCommittedText
     preservedWordTimings = snapshot.wordTimings
-    preservedTimelineOffset = max(preservedTimelineOffset, snapshot.audioEndSeconds)
+    preservedTimelineOffset = max(preservedTimelineOffset, core.totalFedSeconds)
     await core.cancel()
     self.core = nil
     finished = true
