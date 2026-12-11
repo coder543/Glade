@@ -633,6 +633,27 @@ private final class AttemptBox: @unchecked Sendable { var count = 0 }
   #expect((tail.first?.startSample ?? 0) > 0)
 }
 
+@Test func chunkedLiveEndChunkFlushesPendingAndStreamContinues() async throws {
+  let first = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: {}, onPrepare: { first })
+  try await live.prepare()
+  // Nothing pending: no-op.
+  #expect(try await live.endChunk().isEmpty)
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  #expect(try await live.process(samples: slice15).isEmpty)
+  // Pause-triggered early end: pending span finalizes now.
+  let flushed = try await live.endChunk()
+  #expect(flushed.first?.startSample == 0)
+  #expect(flushed.first?.sampleCount == 24_000)
+  // Stream continues after the flushed span.
+  #expect(try await live.process(samples: slice15).isEmpty)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 24_000)
+  #expect(tail.first?.sampleCount == 24_000)
+}
+
 @Test func chunkedLiveSuspendAfterUnloadDoesNotTrapPreparation() async throws {
   let good = DeterministicBatchRuntime()
   let fixed = DeterministicBatchRuntime(fixedChunks: true)

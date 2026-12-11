@@ -24,6 +24,13 @@ public protocol VoiceActivityDetecting: Sendable {
   func reset() async throws
   func unload() async throws
   func analyze(_ samples: STTMono16kPCM, final: Bool) async throws -> [SpeechProbability]
+  /// Samples per analysis batch: feeding exact multiples
+  /// leaves no un-analyzed residue inside the detector.
+  var batchSampleCount: Int { get async }
+}
+
+extension VoiceActivityDetecting {
+  public var batchSampleCount: Int { get async { 4096 } }
 }
 
 

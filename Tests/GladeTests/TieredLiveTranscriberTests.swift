@@ -103,6 +103,15 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
       throw STTError.stageFailed("quality", "prepare boom")
     }
   }
+  var failEndChunk = false
+  var failEndChunkWithBusy = false
+  var cancelNextEndChunk = false
+  func setFailEndChunk(_ value: Bool) { failEndChunk = value }
+  func setFailEndChunkWithBusy(_ value: Bool) { failEndChunkWithBusy = value }
+  func setCancelNextEndChunk(_ value: Bool) { cancelNextEndChunk = value }
+  var suspended = false
+  func setSuspended(_ value: Bool) { suspended = value }
+  var isSuspended: Bool { suspended }
   func suspend() async throws { suspendCount += 1 }
   func process(samples: STTMono16kPCM) async throws -> [STTChunkedLiveFinal] {
     processCalls += 1
@@ -131,6 +140,22 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
       emitted += chunkSamples
     }
     return out
+  }
+  var endChunkCalls = 0
+  func endChunk() async throws -> [STTChunkedLiveFinal] {
+    endChunkCalls += 1
+    if cancelNextEndChunk {
+      cancelNextEndChunk = false
+      try await Task.sleep(for: .seconds(5))
+    }
+    if suspended { throw STTError.invalidState("chunked live tier is unloaded; prepare again") }
+    if failEndChunkWithBusy { throw STTError.busy }
+    if failEndChunk { throw STTError.stageFailed("quality", "endChunk boom") }
+    guard fed > emitted else { return [] }
+    let update = STTChunkedLiveFinal(
+      text: "q", startSample: emitted, sampleCount: Int(fed - emitted))
+    emitted = fed
+    return [update]
   }
   func finish() async throws -> [STTChunkedLiveFinal] {
     if finishCancel {
@@ -638,6 +663,120 @@ private func tieredPCM(seconds: Double) throws -> STTMono16kPCM {
   #expect(await tiered.qualityTierFailed == false)
   _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
   #expect(await quality.processCalls == 1)
+}
+
+@Test func tieredLiveEndChunkFlushesPendingSpanAndStreamContinues() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  func finalizedSpans(_ updates: [STTTieredLiveTranscriber<TieredFakeDraft>.Update]) -> [String] {
+    updates.compactMap { update in
+      if case .finalized(let final) = update { return "\(final.startSample):\(final.sampleCount)" }
+      return nil
+    }
+  }
+  // 1 s fed: below the fake's 2 s declaration span.
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  // Empty flush is a no-op after the pending span is taken.
+  let flushed = try await tiered.endChunk()
+  #expect(finalizedSpans(flushed) == ["0:16000"])
+  #expect(await tiered.finalizedThroughSample == 16_000)
+  let flushedAgain = try await tiered.endChunk()
+  #expect(finalizedSpans(flushedAgain).isEmpty)
+  // Stream continues contiguously: next declaration tiles.
+  let continued = try await tiered.process(pcm: tieredPCM(seconds: 3))
+  #expect(finalizedSpans(continued) == ["16000:32000"])
+  let tail = try await tiered.finish()
+  #expect(finalizedSpans(tail) == ["48000:16000"])
+  // Flushing a finished stream is a no-op, unlike direct-tier endChunk:
+  // the tier is not even called.
+  let callsAtFinish = await quality.endChunkCalls
+  let afterFinish = try await tiered.endChunk()
+  #expect(finalizedSpans(afterFinish).isEmpty)
+  #expect(await tiered.isFinished)
+  #expect(await quality.endChunkCalls == callsAtFinish)
+  #expect(await tiered.qualityTierFailed == false)
+}
+
+@Test func tieredLiveEndChunkFailureLatchesQuality() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  await quality.setFailEndChunk(true)
+  // A flush failure latches quality off (like a process
+  // failure) and returns nothing finalized for that call;
+  // the draft preview keeps flowing.
+  let flushed = try await tiered.endChunk()
+  #expect(flushed.isEmpty)
+  #expect(await tiered.qualityTierFailed)
+  let callsAtLatch = await quality.processCalls
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  #expect(await quality.processCalls == callsAtLatch)
+}
+
+@Test func tieredLiveEndChunkWhileSuspendedIsNoOpNotLatch() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  // A flush against a suspended tier presents no audio, so
+  // it must not poison the retained stream into a permanent
+  // mid-stream latch: prepare resumes it afterwards.
+  await quality.setSuspended(true)
+  let flushed = try await tiered.endChunk()
+  #expect(flushed.isEmpty)
+  #expect(await tiered.qualityTierFailed == false)
+  await quality.setSuspended(false)
+  try await tiered.prepare()
+  let resumed = try await tiered.endChunk()
+  let spans = resumed.compactMap { update -> String? in
+    if case .finalized(let final) = update { return "\(final.startSample):\(final.sampleCount)" }
+    return nil
+  }
+  #expect(spans == ["0:16000"])
+}
+
+@Test func tieredLiveEndChunkBusyLatchesQuality() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  // The shipped tier surfaces busy only after consuming the
+  // chunk (runtime retries exhausted), so the wrapper latches
+  // exactly like any other flush failure — no phantom retry.
+  await quality.setFailEndChunkWithBusy(true)
+  let flushed = try await tiered.endChunk()
+  #expect(flushed.isEmpty)
+  #expect(await tiered.qualityTierFailed)
+  let callsAtLatch = await quality.processCalls
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  #expect(await quality.processCalls == callsAtLatch)
+}
+
+@Test func tieredLiveEndChunkGenuineCancellationTaintsStream() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  await quality.setCancelNextEndChunk(true)
+  let task = Task { try await tiered.endChunk() }
+  try await Task.sleep(for: .milliseconds(50))
+  task.cancel()
+  do {
+    _ = try await task.value
+    Issue.record("genuinely cancelled endChunk should throw")
+  } catch is CancellationError {}
+  // Genuine cancellation during a flush taints like process:
+  // stream finished, both tiers latched, reset required.
+  #expect(await tiered.isFinished)
+  #expect(await tiered.qualityTierFailed)
+  #expect(await tiered.draftTierFailed)
 }
 
 @Test func tieredLiveGenuineCancellationTaintsStream() async throws {

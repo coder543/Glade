@@ -91,6 +91,9 @@ public actor STTCohere2ChunkedLiveTranscriber {
   private var busy = false
   private var finished = false
   private var failed = false
+  /// Suspended (or unloaded, awaiting prepare): the stream
+  /// operations throw until `prepare()` re-borrows/reloads.
+  public var isSuspended: Bool { borrowReleased || suspended }
 
   init(
     runtime: any STTBatchTranscribing, maximumChunkSeconds: Double = 300,
@@ -340,6 +343,30 @@ public actor STTCohere2ChunkedLiveTranscriber {
       var updates: [STTChunkedLiveFinal] = []
       while chunker.bufferedSamples >= declarationThreshold {
         guard let chunk = chunker.next() else { break }
+        updates += try await transcribe(chunk)
+      }
+      return updates
+    } catch {
+      failed = true
+      throw error
+    }
+  }
+
+  /// Ends the current chunk now (pause-triggered flush):
+  /// drains pending audio through the same decode path as
+  /// `finish()`, but the stream continues — later chunks
+  /// start after the flushed span. A throw taints the
+  /// stream exactly like `process()`. After `finish()`,
+  /// throws `invalidState` (unlike `finish()` itself).
+  public func endChunk() async throws -> [STTChunkedLiveFinal] {
+    try beginStreamOperation()
+    defer { busy = false }
+    guard !finished else {
+      throw STTError.invalidState("chunked live stream is finished; reset to start a new stream")
+    }
+    do {
+      var updates: [STTChunkedLiveFinal] = []
+      while let chunk = chunker.next(final: true) {
         updates += try await transcribe(chunk)
       }
       return updates

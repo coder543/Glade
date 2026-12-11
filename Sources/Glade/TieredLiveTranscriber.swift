@@ -38,9 +38,23 @@ public struct STTChunkedLiveFinal: Sendable {
 public protocol STTChunkedLiveQualityTier: Sendable {
   func prepare() async throws
   func process(samples: STTMono16kPCM) async throws -> [STTChunkedLiveFinal]
+  /// Ends the current chunk immediately: pending audio is
+  /// decoded as chunk(s) now and the stream continues with
+  /// spans starting after them. Callers trigger this at
+  /// speech pauses to trade a little context for latency;
+  /// boundaries remain contiguous (no holes, no overlap).
+  /// Default no-op (empty): tiers that only declare at
+  /// fixed boundaries simply never flush early.
+  func endChunk() async throws -> [STTChunkedLiveFinal]
   func finish() async throws -> [STTChunkedLiveFinal]
   func reset() async throws
   func unload() async throws
+  /// Whether the tier is suspended: runtime released but
+  /// stream state retained for a later `prepare()`. A flush
+  /// (`endChunk`) against a suspended tier is a no-op, not a
+  /// failure — it presents no audio, so it must not latch
+  /// quality off permanently. Default false.
+  var isSuspended: Bool { get async }
   /// Requirement (not extension-only) so suspend dispatches
   /// dynamically through the existential the wrapper holds;
   /// the extension below provides the default witness.
@@ -58,6 +72,8 @@ extension STTChunkedLiveQualityTier {
   /// without a releasable runtime simply stay resident, state
   /// naturally intact.
   public func suspend() async throws {}
+  public func endChunk() async throws -> [STTChunkedLiveFinal] { [] }
+  public var isSuspended: Bool { get async { false } }
 }
 
 extension STTCohere2ChunkedLiveTranscriber: STTChunkedLiveQualityTier {}
@@ -443,6 +459,66 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
         qualityFailed = true
         qualityPrepareFailed = false
       }
+    }
+    return collected.snapshot
+  }
+
+  /// Ends the quality tier's current chunk now (callers
+  /// trigger this at speech pauses): pending quality spans
+  /// finalize early and later spans continue contiguously.
+  /// A tier failure latches quality off like a process
+  /// failure (including `STTError.busy` surfaced after the
+  /// tier consumed a chunk); genuine cancellation taints
+  /// the stream and rethrows, exactly like `process`. A
+  /// finished or already-failed stream is a no-op —
+  /// including a prepare-failed tier, whose retry stays
+  /// available because a flush presents no new audio
+  /// (unlike `process`, which converts the latch on entry).
+  public func endChunk(
+    onUpdate: (@Sendable (Update) async -> Void)? = nil
+  ) async throws -> [Update] {
+    guard !busy else { throw STTError.busy }
+    if finished || qualityFailed { return [] }
+    try Task.checkCancellation()
+    // Claim busy BEFORE any await (like every sibling entry
+    // point): the isSuspended hop must not open a reentrancy
+    // window for a concurrent process/finish/suspend.
+    busy = true
+    defer { busy = false }
+    // A suspended tier (runtime released, stream retained)
+    // has nothing to flush; no-op instead of latching quality
+    // off for a flush that presented no audio.
+    if await quality.isSuspended { return [] }
+    try Task.checkCancellation()
+    if finished || qualityFailed { return [] }
+    let collected = TieredDraftUpdateBox<Update>()
+    func emit(_ update: Update) async {
+      collected.append(update)
+      await onUpdate?(update)
+    }
+    do {
+      for final in try await quality.endChunk() {
+        finalizedThroughSample = final.startSample + Int64(final.sampleCount)
+        await emit(.finalized(final))
+      }
+    } catch {
+      if error is CancellationError, Task.isCancelled {
+        finished = true
+        streamResetPending = true
+        draftFailed = true
+        qualityFailed = true
+        qualityPrepareFailed = false
+        throw error
+      }
+      // Any tier throw latches, busy included: the shipped
+      // tier surfaces runtime-busy only after the chunker
+      // consumed the chunk (retries exhausted), so a retry
+      // could not recover it — latching here is the honest
+      // contract. (Busy-at-entry from beginStreamOperation
+      // never reaches this catch with a consumed chunk, but
+      // serial wrapper use makes it unreachable regardless.)
+      qualityFailed = true
+      qualityPrepareFailed = false
     }
     return collected.snapshot
   }
