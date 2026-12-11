@@ -15,8 +15,12 @@ AC0C7B965EEA9C9EE12B5270 = {
 "relativePath" = "../GladeTools";
 };
 65ACF0A7CED564A4880CF946 = {
-"isa" = "XCLocalSwiftPackageReference";
-"relativePath" = "../../SwiftModelHub";
+"isa" = "XCRemoteSwiftPackageReference";
+"repositoryURL" = "https://github.com/coder543/SwiftModelHub.git";
+"requirement" = {
+"kind" = "branch";
+"branch" = "main";
+};
 };
 A2CB55B505C6CBDDAE74376C = {
 "isa" = "XCRemoteSwiftPackageReference";

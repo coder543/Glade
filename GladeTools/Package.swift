@@ -6,10 +6,7 @@ let package = Package(
   products: [.library(name: "GladeTools", targets: ["GladeTools"])],
   dependencies: [
     .package(path: ".."),
-    // DEV OVERRIDE: local sibling checkout while hub v2 is unpushed.
-    // Revert to the remote URL pinned at the hub v2 revision before
-    // committing/pushing Glade standalone, or resolution breaks.
-    .package(path: "../../SwiftModelHub"),
+    .package(url: "https://github.com/coder543/SwiftModelHub.git", branch: "main"),
   ],
   targets: [
     .target(
