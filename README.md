@@ -305,3 +305,11 @@ compiled caches and raw Instruments traces out of Git.
 Model licenses vary by checkpoint and are included with the bundles. Native
 alignment dependency notices are under [`Notices/`](Notices); review those and
 the chosen model card when distributing an application.
+
+## License
+
+Glade's own code is licensed under the [Apache License, Version 2.0](LICENSE),
+copyright 2026 Josh Leverette. Model weights are not part of this repository
+and carry the license of their respective bundles. Third-party and vendored
+components retain their own licenses; see [`Notices/`](Notices) and the license
+files kept beside those components.

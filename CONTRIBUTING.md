@@ -12,9 +12,10 @@ app (its own Xcode project plus a small test package).
 - Python 3 only for the export/benchmark tooling under `Models/` and
   `Benchmarks/`; each model directory documents its own environment.
 
-There is no root `LICENSE` yet — model bundles carry their own licenses
-(see each model card), and native alignment notices live in `Notices/`.
-Don't redistribute a bundle without reviewing both.
+Glade's own code is licensed under the Apache License, Version 2.0 (see
+[`LICENSE`](LICENSE)). Model bundles carry their own licenses (see each model
+card), and native alignment notices live in `Notices/`. Don't redistribute a
+bundle without reviewing both.
 
 ## Tests
 
