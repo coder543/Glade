@@ -47,7 +47,7 @@ struct DemoASRServices: Sendable {
     ) async throws -> ASRResult
   var align:
     @Sendable (
-      URL, URL, [STTTranscriptSegment], String,
+      URL, URL, [STTTranscriptSegment], GladeLanguage,
       @escaping @Sendable (Double) async -> Void
     ) async throws -> [STTWordTiming]
   static let live = DemoASRServices(
@@ -99,6 +99,14 @@ enum MingDemoMode: String, CaseIterable {
   var asrResult: ASRResult?
   var transcript = ""
   var asrLanguage = "en"
+  /// The ASR field holds a code ("en", "en-US", "auto"); GladeLanguage
+  /// parses all of those. An empty field means automatic detection;
+  /// invalid non-empty text falls back to English, the ASROptions default.
+  var gladeASRLanguage: GladeLanguage {
+    let text = asrLanguage.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.isEmpty { return .automatic }
+    return GladeLanguage(identifier: text) ?? .english
+  }
   var asrTranscriptionStyle: SpeechTranscriptionStyle = .verbatim
   var timingResults: [ASRTimingResult] = []
   var selectedTimingID = ""
@@ -521,7 +529,7 @@ enum MingDemoMode: String, CaseIterable {
   }
   private func recognitionOptions() throws -> ASROptions {
     var options = ASROptions()
-    options.language = asrLanguage
+    options.language = gladeASRLanguage
     if asrModel.supportsCohereTranscriptionModes {
       options.transcriptionStyle = asrTranscriptionStyle
       options.includeNativeWordTimings = true
@@ -567,7 +575,7 @@ enum MingDemoMode: String, CaseIterable {
     selectedTimingID = ""
     timingErrors = [:]
   }
-  private func compareWordTimings(file: URL, language: String) async throws {
+  private func compareWordTimings(file: URL, language: GladeLanguage) async throws {
     guard let result = asrResult else { return }
     let native = result.segments.flatMap { segment in
       (segment.wordTimings ?? []).map {
@@ -653,7 +661,7 @@ enum MingDemoMode: String, CaseIterable {
             let preparationStart = ProcessInfo.processInfo.systemUptime
             let live = try NemotronLiveTranscriber(
               bundle: NemotronModelBundle(directory: self.models.directory(for: model)),
-              language: self.asrLanguage, wordTimings: .requested,
+              language: self.gladeASRLanguage, wordTimings: .requested,
               lowLatencyPreview: self.lowLatency)
             do {
               self.progress("Preparing live transcription")
@@ -675,7 +683,9 @@ enum MingDemoMode: String, CaseIterable {
                   || self.recorder.seconds - Double(processedSamples) / 16000 > 2.24
                 self.progress(catchingUp ? "Catching up" : "Recording")
                 let begin = ProcessInfo.processInfo.systemUptime
-                let update = try await live.process(pcm: pcm, policy: catchingUp ? .catchUp : .live)
+                let update =
+                  try await live.process(
+                    pcm: try STTMono16kPCM(samples: pcm), policy: catchingUp ? .catchUp : .live)
                 processedSamples += pcm.count
                 activeSeconds += ProcessInfo.processInfo.systemUptime - begin
                 self.transcript = update.text
@@ -713,7 +723,7 @@ enum MingDemoMode: String, CaseIterable {
         if model.task == .asr {
           try await self.recognize(file: file, model: model)
         } else {
-          try await self.compareWordTimings(file: file, language: self.asrLanguage)
+          try await self.compareWordTimings(file: file, language: self.gladeASRLanguage)
           try await self.analyze(file)
         }
       } catch {
@@ -737,13 +747,54 @@ enum MingDemoMode: String, CaseIterable {
       progress("Finishing recording")
     } catch { self.error = Self.detail(error) }
   }
+  // SynthesisOptions.language is a GladeLanguage. MOSS derives its prompt
+  // language from GladeLanguage.englishName, so a GladeLanguage is required
+  // at this boundary even though the demo's MOSS field is free text
+  // (default "English", which GladeLanguage(identifier:) rejects). Accept
+  // codes ("en", "fr"), the English names from GladeLanguage's own table,
+  // common aliases, and any other English locale name via reverse Locale
+  // lookup; anything unrecognized falls back to English, the demo/library
+  // default.
+  nonisolated static func gladeLanguage(fromNameOrCode text: String) -> GladeLanguage {
+    if let language = GladeLanguage(identifier: text) { return language }
+    let codesByEnglishName = [
+      "english": "en", "spanish": "es", "french": "fr", "german": "de",
+      "italian": "it", "portuguese": "pt", "chinese": "zh", "japanese": "ja",
+      "korean": "ko", "russian": "ru", "arabic": "ar", "hindi": "hi",
+      "dutch": "nl", "polish": "pl", "turkish": "tr", "vietnamese": "vi",
+      "thai": "th", "indonesian": "id", "ukrainian": "uk", "swedish": "sv",
+      "norwegian": "no", "danish": "da", "finnish": "fi", "czech": "cs",
+      "greek": "el", "hebrew": "he", "persian": "fa", "urdu": "ur",
+      "bengali": "bn", "tamil": "ta", "telugu": "te", "swahili": "sw",
+      "cantonese": "yue",
+    ]
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if let language = codesByEnglishName[name].flatMap({ GladeLanguage(identifier: $0) }) {
+      return language
+    }
+    let aliases = [
+      "mandarin": "zh", "mandarin chinese": "zh", "cantonese chinese": "yue",
+      "brazilian portuguese": "pt-BR", "flemish": "nl",
+    ]
+    if let language = aliases[name].flatMap({ GladeLanguage(identifier: $0) }) {
+      return language
+    }
+    let english = Locale(identifier: "en")
+    if let identifier = Locale.availableIdentifiers.first(where: {
+      english.localizedString(forIdentifier: $0)?.lowercased() == name
+    }), let language = GladeLanguage(identifier: identifier) {
+      return language
+    }
+    return .english
+  }
   func synthesisOptions() -> SynthesisOptions {
     var options = SynthesisOptions()
     options.voice = ttsVoice.isEmpty ? nil : ttsVoice
-    options.language =
-      [.mingTTS, .mingTiny, .pocket].contains(ttsModel.family)
-      ? synthesisLanguage
-      : [.moss, .mossLocal].contains(ttsModel.family) ? ttsLanguage : nil
+    if [.mingTTS, .mingTiny, .pocket].contains(ttsModel.family) {
+      options.language = GladeLanguage(identifier: synthesisLanguage) ?? .english
+    } else if [.moss, .mossLocal].contains(ttsModel.family) {
+      options.language = Self.gladeLanguage(fromNameOrCode: ttsLanguage)
+    }
     options.speed = Float(ttsSpeed)
     options.memory = memory
     if ttsModel.family == .mingTTS {
@@ -903,11 +954,13 @@ enum MingDemoMode: String, CaseIterable {
   func fetchBenchmarkAudio(receive: @escaping @MainActor (URL) -> Void) {
     run("Downloading benchmark audio") {
       let destination = self.outputs.appending(path: "moon-\(UUID().uuidString).wav")
+      // Benchmark audio lives on GitHub, not the Hub, so there is no Hub
+      // checksum to verify against; download it explicitly unverified.
       try await self.files.downloadFile(
         from: URL(
           string:
             "https://raw.githubusercontent.com/coder543/stt-bench-matrix/main/samples/jfk_rice_16k.wav"
-        )!, to: destination
+        )!, to: destination, verification: .allowUnverified
       ) { [self] update in
         self.fraction = update.fraction
       }
@@ -940,7 +993,11 @@ enum MingDemoMode: String, CaseIterable {
     options.voice = selected.isEmpty ? nil : selected
     options.speed = 1
     options.seed = model.family == .mingTiny ? 1234 : SynthesisOptions().seed
-    options.language = [.mingTTS, .mingTiny, .pocket].contains(model.family) ? language?.id : nil
+    if [.mingTTS, .mingTiny, .pocket].contains(model.family) {
+      options.language = language.flatMap { GladeLanguage(identifier: $0.id) }
+    } else {
+      options.language = nil
+    }
     options.mingTask = .speech
     options.mingSpeaker = nil
     options.mingTinyTask = .speech

@@ -53,7 +53,7 @@ private final class CaptureSpool: @unchecked Sendable {
     lock.lock()
     defer { lock.unlock() }
     guard writer != nil, failure == nil else { return }
-    do { try write(converter.convert(buffer)) } catch { failure = error }
+    do { try write(converter.convert(buffer).samples) } catch { failure = error }
   }
   private func write(_ pcm: [Float]) throws {
     if pcm.isEmpty { return }
@@ -65,7 +65,7 @@ private final class CaptureSpool: @unchecked Sendable {
     lock.lock()
     defer { lock.unlock() }
     if writer != nil {
-      try write(converter.finish())
+      try write(converter.finish().samples)
       try writer?.close()
       writer = nil
     }

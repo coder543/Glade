@@ -16,7 +16,9 @@ def fmt(v):
     return json.dumps(v)
 add('glade','XCLocalSwiftPackageReference',relativePath='..')
 add('tools','XCLocalSwiftPackageReference',relativePath='../GladeTools')
-add('hub','XCRemoteSwiftPackageReference',repositoryURL='https://github.com/coder543/SwiftModelHub.git',requirement={'kind':'branch','branch':'main'})
+# DEV OVERRIDE: local sibling checkout while hub v2 is unpushed. Revert to the
+# remote URL pinned at the hub v2 revision before standalone Glade builds.
+add('hub','XCLocalSwiftPackageReference',relativePath='../../SwiftModelHub')
 add('mlx','XCRemoteSwiftPackageReference',repositoryURL='https://github.com/ml-explore/mlx-swift',requirement={'kind':'upToNextMajorVersion','minimumVersion':'0.32.3'})
 links=[]; products=[]
 for name,package in [('Glade','glade'),('GladeTools','tools'),('SwiftModelHub','hub'),('MLX','mlx')]:

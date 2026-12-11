@@ -27,7 +27,7 @@ import Testing
   store.selectSynthesisLanguage("de")
   store.reconcileModelSelections()
   #expect(store.ttsVoice == "example-kokoro-heart")
-  #expect(store.synthesisOptions().language == "de")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "de"))
 }
 
 @MainActor @Test func mingTinyInstructionCanBeUnconditionedWithoutLosingOtherVoiceChoices() {
@@ -144,7 +144,7 @@ import Testing
   #expect(store.synthesisLanguage == "en")
   #expect(store.synthesisOptions().seed == 1234)
   store.selectSynthesisLanguage("fr")
-  #expect(store.synthesisOptions().language == "fr")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "fr"))
   store.mingMode = .emotion
   store.mingEmotion = .happy
   #expect(store.showsVoicePicker)
@@ -197,7 +197,7 @@ private func mingChoices() -> DemoTTSModelServices {
   store.selectSynthesisLanguage("fr")
   #expect(store.ttsVoice == "example-kokoro-heart")
   #expect(store.synthesisLanguage == "fr")
-  #expect(store.synthesisOptions().language == "fr")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "fr"))
   #expect(store.synthesisOptions().voice == "example-kokoro-heart")
   #expect(store.languageVoices == ExampleVoices.all.map(\.id))
   store.reconcileModelSelections()
@@ -207,7 +207,7 @@ private func mingChoices() -> DemoTTSModelServices {
   store.selectSynthesisLanguage("ja")
   store.reconcileModelSelections()
   #expect(store.ttsVoice == "example-kokoro-heart")
-  #expect(store.synthesisOptions().language == "ja")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "ja"))
 }
 
 @MainActor @Test func pocketSampleVoiceKeepsItsExplicitLanguageProfile() {
@@ -227,11 +227,11 @@ private func mingChoices() -> DemoTTSModelServices {
   store.ttsVoice = "example-reader-b"
   store.reconcileModelSelections()
   #expect(store.synthesisLanguage == "fr")
-  #expect(store.synthesisOptions().language == "fr")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "fr"))
   #expect(store.synthesisOptions().voice == "example-reader-b")
   store.selectSynthesisLanguage("en")
   #expect(store.ttsVoice == "example-reader-b")
-  #expect(store.synthesisOptions().language == "en")
+  #expect(store.synthesisOptions().language == GladeLanguage(identifier: "en"))
 }
 
 @MainActor @Test func mingControlsDoNotSilentlyApplyTheSelectedNativeVoice() {
@@ -295,7 +295,7 @@ private func mingChoices() -> DemoTTSModelServices {
   let options = store.benchmarkSynthesisOptions(for: other)
   #expect(options.mingTask == .speech)
   #expect(options.mingSpeaker == nil)
-  #expect(options.language == "en")
+  #expect(options.language == GladeLanguage(identifier: "en"))
   #expect(options.voice == "alba")
 }
 

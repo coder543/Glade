@@ -230,7 +230,7 @@ private func languageCatalog(_ identifiers: [String], defaultLanguage: String) t
   #expect(store.installed.isEmpty)
   #expect(store.transfers.isEmpty)
   #expect(!store.busy)
-  #expect(store.asrModelID == "cohere")
+  #expect(store.asrModelID == "cohere-2-nano")
 }
 @Test func renderClockExcludesUnderrunGaps() {
   var clock = StreamPlaybackClock()
@@ -328,6 +328,9 @@ private actor DemoASRFake {
   try bytes.write(to: audio)
   store.asrFile = audio
   store.installed = ["cohere", "parakeet-110-fast", "mfa", "qwen-aligner"]
+  // This test exercises the cohere model specifically; the store default
+  // is now cohere-2-nano.
+  store.asrModelID = "cohere"
   store.transcribe()
   try await waitForOperation(store)
   #expect(store.timingResults.map(\.id) == ["mfa", "qwen-aligner"])
@@ -357,6 +360,7 @@ private actor DemoASRFake {
   await fake.failFirstAligner()
   let store = PlaygroundStore(root: root, asrServices: await fake.services)
   store.installed = ["cohere", "mfa", "qwen-aligner"]
+  store.asrModelID = "cohere"
   store.asrFile = root.appending(path: "fake.wav")
   store.transcribe()
   try await waitForOperation(store)
@@ -390,6 +394,18 @@ func selectorsOnlyIncludeInstalledModelsAndNativeChunkingRejectsStaleSileroSelec
   store.transcribe()
   try await waitForOperation(store)
   #expect(await fake.recognitions.first?.vad == nil)
+}
+
+@Test func mossLanguageMappingAcceptsCodesNamesAndAliases() {
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "fr") == GladeLanguage(identifier: "fr"))
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "French") == GladeLanguage(identifier: "fr"))
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "Mandarin") == GladeLanguage(identifier: "zh"))
+  #expect(
+    PlaygroundStore.gladeLanguage(fromNameOrCode: "Brazilian Portuguese")
+      == GladeLanguage(identifier: "pt-BR"))
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "Serbian") == GladeLanguage(identifier: "sr"))
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "Klingon") == .english)
+  #expect(PlaygroundStore.gladeLanguage(fromNameOrCode: "English") == .english)
 }
 
 @MainActor @Test(arguments: ["cohere-2", "cohere-2-nano"])

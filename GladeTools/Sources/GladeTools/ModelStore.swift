@@ -83,8 +83,7 @@ public actor GladeModelStore {
     else { return nil }
     let catalog = root.appending(path: ".catalog/\(model.id)/\(snapshot.revision)")
     try await downloads.downloadFile(
-      from: file.downloadURL, to: catalog.appending(path: file.path),
-      expectedFileSizeBytes: file.size, expectedSHA256: file.sha256
+      from: file.downloadURL, to: catalog.appending(path: file.path)
     ) { _ in }
     let manifest = try ModelLanguageDownloads.read(at: catalog)
     let sizes = Dictionary(uniqueKeysWithValues: snapshot.files.map { ($0.path, $0.size) })
@@ -200,8 +199,7 @@ public actor GladeModelStore {
       func admit(_ file: HuggingFaceSnapshot.File) {
         group.addTask { [downloads] in
           try await downloads.downloadFile(
-            from: file.downloadURL, to: stage.appending(path: file.path),
-            expectedFileSizeBytes: file.size, expectedSHA256: file.sha256
+            from: file.downloadURL, to: stage.appending(path: file.path)
           ) { update in
             progress(meter.update(file.path, received: update.bytesWritten))
           }

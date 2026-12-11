@@ -454,7 +454,8 @@ struct TTSView: View {
                 }
               }
               if [.moss, .mossLocal].contains(store.ttsModel.family) {
-                TextField("Language", text: $store.ttsLanguage).textFieldStyle(.roundedBorder)
+                TextField("Language (code or English name)", text: $store.ttsLanguage)
+                  .textFieldStyle(.roundedBorder)
                   .focused($focusedField, equals: .synthesisLanguage)
                   .submitLabel(.done).onSubmit { focusedField = nil }
               }

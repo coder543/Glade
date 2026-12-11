@@ -1,5 +1,5 @@
 {
-  "originHash" : "eb3971428ae9b4073db85f9791e78d1279d200ee2d3c2787e9ddd2fcebb6c64b",
+  "originHash" : "856037bee046196d5107f83f76c920edddded30ad44ad6a31e77dc19eb8f1c07",
   "pins" : [
     {
       "identity" : "mlx-swift",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
         "version" : "1.1.1"
-      }
-    },
-    {
-      "identity" : "swiftmodelhub",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/coder543/SwiftModelHub.git",
-      "state" : {
-        "branch" : "main",
-        "revision" : "ab3edf517a0c126b2cb5e4307310649e2929111a"
       }
     }
   ],
