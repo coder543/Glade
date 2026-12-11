@@ -33,6 +33,7 @@ public struct STTChunker: Sendable {
   private let fixedLength: Bool
   public private(set) var consumedSamples: Int64 = 0
   public var bufferedSamples: Int { pending.count }
+  public var isFixedLength: Bool { fixedLength }
 
   public init(
     maximumSeconds: Double = 60, startSample: Int64 = 0, fixedLength: Bool = false,

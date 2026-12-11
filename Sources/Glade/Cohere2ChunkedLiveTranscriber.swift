@@ -77,6 +77,16 @@ public actor STTCohere2ChunkedLiveTranscriber {
   /// out from under it).
   private let onPrepare: (@Sendable () async throws -> any STTBatchTranscribing)?
   private var borrowReleased = false
+  /// Set by `suspend()`: the chunker (with its undeclared
+  /// tail and consumed counter) survives the runtime
+  /// release, and the next `prepare()` resumes it instead
+  /// of recreating it — chunk boundaries then continue
+  /// exactly as if uninterrupted. Cleared by `prepare()`
+  /// (success), `unload()`, and `reset()`.
+  private var retainingChunker = false
+  /// Owned-runtime suspend latch: a second suspend does not
+  /// unload the runtime again. Cleared by prepare.
+  private var suspended = false
   private var chunker: STTChunker
   private var busy = false
   private var finished = false
@@ -97,6 +107,18 @@ public actor STTCohere2ChunkedLiveTranscriber {
     guard runtime.recordingPauseDetectorDirectory == nil else {
       throw STTError.unsupportedConfiguration(
         "chunked live requires a runtime whose recording path does not pause-trim")
+    }
+    guard onPrepare == nil || onUnload != nil else {
+      // Re-borrowing without a borrow-release closure would
+      // leak one lease borrow per suspend/failure cycle.
+      throw STTError.unsupportedConfiguration(
+        "chunked live re-borrow closure requires an onUnload borrow-release closure")
+    }
+    guard !ownsRuntime || onPrepare == nil else {
+      // Adoption would swap the owned runtime without ever
+      // unloading the replaced one.
+      throw STTError.unsupportedConfiguration(
+        "chunked live owned tiers cannot supply an onPrepare re-borrow closure")
     }
     self.runtime = runtime
     self.maximumChunkSeconds = min(maximumChunkSeconds, runtime.maximumChunkSeconds)
@@ -135,8 +157,14 @@ public actor STTCohere2ChunkedLiveTranscriber {
       if let onPrepare {
         let adopted = try await onPrepare()
         do {
+          // An untouched chunker (nothing consumed or
+          // buffered) has no spans to misalign: adopting a
+          // different-geometry generation recreates it
+          // safely and must not trap preparation forever —
+          // for a smaller maximum as well as fixed-length.
+          let chunkerIsEmpty = chunker.consumedSamples == 0 && chunker.bufferedSamples == 0
           guard !adopted.supportsRecordingVAD, adopted.recordingPauseDetectorDirectory == nil,
-                adopted.maximumChunkSeconds >= maximumChunkSeconds,
+                adopted.maximumChunkSeconds >= maximumChunkSeconds || chunkerIsEmpty,
                 try await adopted.makeRecordingChunker(maximumSeconds: maximumChunkSeconds) == nil else {
             throw STTError.unsupportedConfiguration(
               "re-borrowed runtime does not match the tier's chunking requirements")
@@ -146,8 +174,31 @@ public actor STTCohere2ChunkedLiveTranscriber {
           // this is a no-op there; direct consumers get
           // consistency). The chunker is built into a local
           // first so a throw here leaves nothing assigned.
+          // Suspend-resume retains the chunker when the
+          // geometry matches (the lease path always does):
+          // restarting spans mid-stream would misalign every
+          // later final against the caller's timeline, so a
+          // geometry change fails loudly instead (the catch
+          // below ends the borrow; a retry re-borrows).
           let newMaximum = min(maximumChunkSeconds, adopted.maximumChunkSeconds)
-          let newChunker = try STTChunker(
+          // Invariant: the retained chunker's maximum equals
+          // `maximumChunkSeconds` (creation clamps to it, and
+          // the guard above forces `newMaximum` back to it —
+          // except the empty-chunker recreation, which drops
+          // the retained chunker), so comparing fixed-length
+          // alone suffices here. If the maximum derivation
+          // ever changes, compare maxima too.
+          // An empty chunker whose maximum shrank is
+          // recreated below (keeping it would desync its
+          // declaration threshold from `newMaximum`).
+          let keepChunker = retainingChunker
+            && adopted.recordingFixedChunks == chunker.isFixedLength
+            && !(chunkerIsEmpty && newMaximum < maximumChunkSeconds)
+          guard !retainingChunker || keepChunker || chunkerIsEmpty else {
+            throw STTError.unsupportedConfiguration(
+              "re-borrowed runtime geometry changed; suspended chunked stream cannot resume")
+          }
+          let newChunker = keepChunker ? chunker : try STTChunker(
             maximumSeconds: newMaximum, fixedLength: adopted.recordingFixedChunks)
           runtime = adopted
           maximumChunkSeconds = newMaximum
@@ -161,10 +212,31 @@ public actor STTCohere2ChunkedLiveTranscriber {
           throw error
         }
       }
-      // Owned/manual tiers have nothing to re-borrow: unload
-      // released only the (absent) lease borrow, and prepare
-      // re-prepares the held runtime itself.
-      borrowReleased = false
+      // The lease path's borrow is genuinely held now: clear
+      // the flag before preparing so a failed prepare retries
+      // by re-preparing, not by borrowing again. Owned/manual
+      // tiers have nothing to re-borrow, and their flag clears
+      // only after a successful prepare below, so a failed
+      // prepare leaves `beginStreamOperation` refusing feeds.
+      if onPrepare == nil && !ownsRuntime && onUnload != nil {
+        // A lease-style borrow was released by suspend or
+        // unload, but no re-borrow closure was supplied:
+        // preparing would run against a runtime whose
+        // borrow ended. Fail loudly instead of running
+        // unborrowed (a retry cannot help without onPrepare).
+        throw STTError.unsupportedConfiguration(
+          "chunked live tier borrow released without an onPrepare re-borrow closure")
+      }
+      if onPrepare != nil {
+        borrowReleased = false
+      }
+    }
+    if ownsRuntime {
+      // An owned runtime is about to be (re)prepared: clear
+      // the suspend latch up front so a failed prepare still
+      // unloads on a later suspend/unload instead of
+      // stranding a partially prepared runtime.
+      suspended = false
     }
     try await runtime.prepare()
     // Prepare-after-finish resumes the same timeline on the
@@ -172,6 +244,41 @@ public actor STTCohere2ChunkedLiveTranscriber {
     // failed stream (failed latch) still requires reset(),
     // since its consumed chunks are lost.
     finished = false
+    retainingChunker = false
+    suspended = false
+    if onPrepare == nil {
+      borrowReleased = false
+    }
+  }
+
+  /// Releases the runtime (only if this tier owns it) and
+  /// ends any lease borrow exactly once, while retaining
+  /// the chunker, its undeclared tail, and the
+  /// finished/failed latches: the next `prepare()`
+  /// re-borrows and resumes the same stream, so chunk
+  /// boundaries continue as if uninterrupted. `reset()`
+  /// discards the retained tail; `unload()` forgets it.
+  public func suspend() async throws {
+    guard !busy else { throw STTError.busy }
+    busy = true
+    defer { busy = false }
+    var firstError: Error?
+    if ownsRuntime && !suspended {
+      do {
+        try await runtime.unload()
+        suspended = true
+      } catch { firstError = error }
+    }
+    // Retain the chunker only on the actual borrow-release
+    // transition: suspend-after-unload must not resurrect
+    // retention on the fresh chunker unload installed (a
+    // later geometry change would then trap preparation).
+    if !borrowReleased {
+      borrowReleased = true
+      retainingChunker = true
+      await onUnload?()
+    }
+    if let firstError { throw firstError }
   }
 
   /// Releases the runtime (only if this tier owns it), resets
@@ -181,8 +288,11 @@ public actor STTCohere2ChunkedLiveTranscriber {
     busy = true
     defer { busy = false }
     var firstError: Error?
-    if ownsRuntime {
-      do { try await runtime.unload() } catch { firstError = error }
+    if ownsRuntime && !suspended {
+      do {
+        try await runtime.unload()
+        suspended = true
+      } catch { firstError = error }
     }
     do {
       chunker = try STTChunker(
@@ -192,6 +302,7 @@ public actor STTCohere2ChunkedLiveTranscriber {
     }
     finished = false
     failed = false
+    retainingChunker = false
     // The lease borrow is released exactly once and never
     // skipped because an unload step above threw: a stranded
     // borrow would block the lease's deferred unload forever.
@@ -212,6 +323,7 @@ public actor STTCohere2ChunkedLiveTranscriber {
       maximumSeconds: maximumChunkSeconds, fixedLength: runtime.recordingFixedChunks)
     finished = false
     failed = false
+    retainingChunker = false
   }
 
   /// Buffer captured samples; returns final updates for every

@@ -41,12 +41,22 @@ public protocol STTChunkedLiveQualityTier: Sendable {
   func finish() async throws -> [STTChunkedLiveFinal]
   func reset() async throws
   func unload() async throws
+  /// Requirement (not extension-only) so suspend dispatches
+  /// dynamically through the existential the wrapper holds;
+  /// the extension below provides the default witness.
+  func suspend() async throws
 }
 
 extension STTChunkedLiveQualityTier {
-  /// Releases loaded graphs while preserving stream state.
-  /// Default no-op: tiers without a suspendable runtime simply
-  /// stay resident.
+  /// Releases loaded graphs (and any lease borrow) while
+  /// preserving stream state: the next `prepare()` must
+  /// resume the same stream — chunk boundaries and sample
+  /// counters retained — throwing `unsupportedConfiguration`
+  /// rather than silently restarting spans mid-stream if it
+  /// cannot. (A previously failed stream still requires
+  /// `reset()` after `prepare()`.) Default no-op: tiers
+  /// without a releasable runtime simply stay resident, state
+  /// naturally intact.
   public func suspend() async throws {}
 }
 
@@ -117,6 +127,12 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
   private var streamResetPending = false
   private var draftFailed = false
   private var qualityFailed = false
+  /// Origin of the quality latch: true only when it was set
+  /// by a failed `prepare()` (the tier's stream state is
+  /// intact and retryable), false for mid-stream failures
+  /// (process/finish/reset), whose timelines have gaps only
+  /// a reset heals. Prepare retry keys off this.
+  private var qualityPrepareFailed = false
   /// Whether the draft tier is currently being fed. Reset on
   /// (re)activation after a skipped backlog.
   private var draftActive = false
@@ -144,9 +160,20 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
 
   public var draftTierFailed: Bool { draftFailed }
   public var qualityTierFailed: Bool { qualityFailed }
+  /// Whether the stream is finished (or tainted finished by
+  /// genuine cancellation): suspend/prepare semantics differ
+  /// from a live stream, so callers retaining state across a
+  /// pause must check this before suspending.
+  public var isFinished: Bool { finished }
 
   /// Prepares both tiers, clearing prior failure latches first
-  /// (so suspend → prepare resumes cleanly). A finished stream
+  /// (so suspend → prepare resumes cleanly). A quality latch
+  /// from a failed preparation retries on the next prepare
+  /// only until audio is fed — the first buffer fed while
+  /// latched converts it to a mid-stream latch (healing
+  /// across the hole would splice chunk spans); only
+  /// mid-stream failure latches skip re-preparation until
+  /// reset. A finished stream
   /// is reset for a fresh stream (counters and both tiers);
   /// a suspended stream is not. A single tier failing
   /// preparation degrades the wrapper to the other tier
@@ -164,21 +191,36 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
     defer { busy = false }
     let wasFinished = finished || streamResetPending
     let qualityFailedBeforePrepare = qualityFailed
+    let qualityPrepareFailedBeforePrepare = qualityPrepareFailed
     draftFailed = false
     qualityFailed = false
+    qualityPrepareFailed = false
     var draftError: Error?
     var qualityError: Error?
     do { try await draft.prepare() } catch { draftError = error }
-    do { try await quality.prepare() } catch { qualityError = error }
+    // A preserved mid-stream quality latch will keep the
+    // tier off regardless (preservation below), so don't
+    // re-borrow/prepare it only to hold the lease borrow
+    // for the rest of the segment. A latch from a failed
+    // preparation is retryable (the tier kept its stream
+    // state; e.g. a resume-prepare cancelled by a background
+    // flap), so preparation is attempted again.
+    // Finished-stream prepares always prepare both.
+    if wasFinished || !qualityFailedBeforePrepare || qualityPrepareFailedBeforePrepare {
+      do { try await quality.prepare() } catch { qualityError = error }
+    }
     draftFailed = draftError != nil
     qualityFailed = qualityError != nil
+    qualityPrepareFailed = qualityError != nil
     // A quality latch from mid-stream failure survives a
     // non-finished prepare: the tier's timeline has a gap
     // that only a reset (finished-stream prepare) heals;
     // reactivating it here would misalign its finals
     // against the wrapper timeline. (The draft heals via
     // its reactivation reset instead.)
-    if !wasFinished && qualityFailedBeforePrepare { qualityFailed = true }
+    if !wasFinished && qualityFailedBeforePrepare && !qualityPrepareFailedBeforePrepare {
+      qualityFailed = true
+    }
     // Genuine cancellation dominates any tier failure shape.
     // A CancellationError from a tier while THIS task is not
     // cancelled is a tier failure (latched above), not stream
@@ -190,7 +232,10 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
     // (the retry prepare recomputes latches from tier
     // outcomes, so the latch cannot poison a healed stream).
     do { try Task.checkCancellation() } catch {
-      if wasFinished { qualityFailed = true }
+      if wasFinished {
+        qualityFailed = true
+        qualityPrepareFailed = false
+      }
       throw error
     }
     if draftFailed && qualityFailed {
@@ -201,7 +246,10 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
         do { try await draft.reset() } catch { draftFailed = true }
       }
       if !qualityFailed {
-        do { try await quality.reset() } catch { qualityFailed = true }
+        do { try await quality.reset() } catch {
+          qualityFailed = true
+          qualityPrepareFailed = false
+        }
       }
       do { try Task.checkCancellation() } catch {
         // Resets may have completed anyway (non-cooperative
@@ -210,6 +258,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
         // silent success. Counters are NOT zeroed yet (below),
         // so coverage stays honest for the preserved stream.
         qualityFailed = true
+        qualityPrepareFailed = false
         throw error
       }
       if draftFailed && qualityFailed {
@@ -240,6 +289,17 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
     pcm: STTMono16kPCM, backlogSecondsRemaining: Double = 0,
     onUpdate: (@Sendable (Update) async -> Void)? = nil
   ) async throws -> [Update] {
+    if qualityPrepareFailed {
+      // Any process attempt while the prepare-failure latch
+      // is active converts it to a mid-stream latch: callers
+      // count the buffer as presented before the wrapper's
+      // entry guards can reject it, and feeding the draft
+      // while skipping quality holes the tier timeline —
+      // healing across either hole would splice chunk spans.
+      // Retry therefore applies only when no process call
+      // intervened (the cancelled-prepare flap).
+      qualityPrepareFailed = false
+    }
     guard !busy else { throw STTError.busy }
     guard !finished else {
       throw STTError.invalidState("tiered live stream is finished; reset to start a new stream")
@@ -288,6 +348,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
             streamResetPending = true
             draftFailed = true
             qualityFailed = true
+            qualityPrepareFailed = false
             throw error
           }
           if case STTError.busy = error {
@@ -320,6 +381,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
             streamResetPending = true
             draftFailed = true
             qualityFailed = true
+            qualityPrepareFailed = false
             throw error
           }
           if case STTError.busy = error {
@@ -375,9 +437,11 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
             streamResetPending = true
             draftFailed = true
             qualityFailed = true
+            qualityPrepareFailed = false
             throw error
           }
         qualityFailed = true
+        qualityPrepareFailed = false
       }
     }
     return collected.snapshot
@@ -415,6 +479,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
         // and fall back, instead of silently winning a
         // truncated stream.
         qualityFailed = true
+        qualityPrepareFailed = false
       }
     }
     if draftActive && !draftFailed {
@@ -446,6 +511,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
       draftSuppressed = false
       draftFailed = false
       qualityFailed = false
+      qualityPrepareFailed = false
       finished = false
       streamResetPending = false
     } else {
@@ -459,15 +525,18 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
       draftActive = false
       draftFailed = draftError != nil
       qualityFailed = qualityError != nil
+      qualityPrepareFailed = false
     }
     if let draftError { throw draftError }
     if let qualityError { throw qualityError }
   }
 
-  /// Suspends the draft, releasing its graphs, preserving
-  /// stream state. Quality-tier suspend is tier-defined
-  /// (the Cohere chunked tier currently keeps its graphs
-  /// loaded, so suspend does not release quality memory).
+  /// Suspends both tiers, releasing their graphs, preserving
+  /// stream state: the Cohere chunked tier ends its lease
+  /// borrow and retains its chunker, so suspend → prepare
+  /// resumes with identical chunk boundaries. (The lease
+  /// may keep the prepared runtime resident until a deferred
+  /// unload is honored; the borrow itself is released.)
   /// Callers must `prepare()` before processing again. The
   /// draft is deactivated: the next process resets it with a
   /// fresh segment start (draft updates are segment-relative,
@@ -500,6 +569,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
       draftSuppressed = false
       draftFailed = false
       qualityFailed = false
+      qualityPrepareFailed = false
       finished = false
       streamResetPending = false
     } else {
@@ -507,6 +577,7 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
       draftActive = false
       draftFailed = draftError != nil
       qualityFailed = qualityError != nil
+      qualityPrepareFailed = false
     }
     if let draftError { throw draftError }
     if let qualityError { throw qualityError }

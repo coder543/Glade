@@ -83,6 +83,8 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
   private var emitted: Int64 = 0
   private let chunkSamples: Int64 = 32_000
 
+  var prepareCount = 0
+  var suspendCount = 0
   var prepareDelaySeconds: Double = 0
   var prepareFailsWithStageError = false
   var resetDelaySeconds: Double = 0
@@ -93,6 +95,7 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
   func setUnloadThrows(_ value: Bool) { unloadThrows = value }
 
   func prepare() async throws {
+    prepareCount += 1
     if prepareDelaySeconds > 0 {
       try? await Task.sleep(for: .seconds(prepareDelaySeconds))
     }
@@ -100,6 +103,7 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
       throw STTError.stageFailed("quality", "prepare boom")
     }
   }
+  func suspend() async throws { suspendCount += 1 }
   func process(samples: STTMono16kPCM) async throws -> [STTChunkedLiveFinal] {
     processCalls += 1
     if cancelNextProcess {
@@ -259,10 +263,15 @@ private func tieredPCM(seconds: Double) throws -> STTMono16kPCM {
 
 @Test func tieredLiveSuspendDeactivatesDraftSegment() async throws {
   let draft = TieredFakeDraft()
-  let tiered = STTTieredLiveTranscriber(draft: draft, quality: TieredFakeQuality())
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
   try await tiered.prepare()
   _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
   try await tiered.suspend()
+  // Suspend forwards to the quality tier through the
+  // existential (the Cohere tier's borrow release depends
+  // on this dispatch reaching it).
+  #expect(await quality.suspendCount == 1)
   try await tiered.prepare()
   let resumed = try await tiered.process(pcm: tieredPCM(seconds: 2))
   // Draft reset with a fresh segment at the resume sample.
@@ -560,9 +569,12 @@ private func tieredPCM(seconds: Double) throws -> STTMono16kPCM {
   _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
   #expect(await tiered.qualityTierFailed)
   let callsAtLatch = await quality.processCalls
+  let preparesAtLatch = await quality.prepareCount
   // Suspend/resume-style re-prepare must not reactivate the
-  // tier onto a restarted timeline mid-stream.
+  // tier onto a restarted timeline mid-stream — and must not
+  // even re-prepare it (no borrow held for a latched tier).
   try await tiered.prepare()
+  #expect(await quality.prepareCount == preparesAtLatch)
   #expect(await tiered.qualityTierFailed)
   _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
   #expect(await quality.processCalls == callsAtLatch)
@@ -573,6 +585,59 @@ private func tieredPCM(seconds: Double) throws -> STTMono16kPCM {
   #expect(await tiered.qualityTierFailed == false)
   _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
   #expect(await quality.processCalls == callsAtLatch + 1)
+}
+
+@Test func tieredLiveQualityPrepareFailureRetriesOnNextPrepare() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  await quality.prepareFailsSet(true)
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  // A failed quality preparation degrades to draft-only
+  // instead of failing the prepare (the draft is healthy).
+  try await tiered.prepare()
+  #expect(await tiered.qualityTierFailed)
+  // No audio fed while latched (the cancelled-prepare flap
+  // case): the latch origin is preparation, so the next
+  // prepare retries it — the tier kept its stream state
+  // and heals in place.
+  await quality.prepareFailsSet(false)
+  let preparesBeforeRetry = await quality.prepareCount
+  try await tiered.prepare()
+  #expect(await quality.prepareCount == preparesBeforeRetry + 1)
+  #expect(await tiered.qualityTierFailed == false)
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
+  #expect(await quality.processCalls == 1)
+  let finalizedThrough = await tiered.finalizedThroughSample
+  let fedTotal = await tiered.fedSamples
+  #expect(finalizedThrough == fedTotal)
+}
+
+@Test func tieredLiveQualityPrepareFailureLatchesAfterFeed() async throws {
+  let draft = TieredFakeDraft()
+  let quality = TieredFakeQuality()
+  await quality.prepareFailsSet(true)
+  let tiered = STTTieredLiveTranscriber(draft: draft, quality: quality)
+  try await tiered.prepare()
+  #expect(await tiered.qualityTierFailed)
+  // Feeding while latched holes the tier timeline by this
+  // buffer: the latch converts to mid-stream, so a later
+  // prepare must NOT heal in place (that would splice
+  // pre-hole audio with post-hole audio under shifted
+  // spans). Only a reset (finish → prepare) revives it.
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
+  #expect(await quality.processCalls == 0)
+  await quality.prepareFailsSet(false)
+  let preparesAtLatch = await quality.prepareCount
+  try await tiered.prepare()
+  #expect(await quality.prepareCount == preparesAtLatch)
+  #expect(await tiered.qualityTierFailed)
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
+  #expect(await quality.processCalls == 0)
+  _ = try await tiered.finish()
+  try await tiered.prepare()
+  #expect(await tiered.qualityTierFailed == false)
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
+  #expect(await quality.processCalls == 1)
 }
 
 @Test func tieredLiveGenuineCancellationTaintsStream() async throws {

@@ -6,20 +6,26 @@ import Testing
 
 private actor DeterministicBatchRuntime: STTBatchTranscribing {
   nonisolated let maximumAudioSeconds = 35.0
-  nonisolated var maximumChunkSeconds: Double { 35 }
+  nonisolated let maximumChunkSecondsValue: Double
+  nonisolated var maximumChunkSeconds: Double { maximumChunkSecondsValue }
   nonisolated let recordingBatchSize = 64
   nonisolated let supportsRecordingVAD: Bool
 
   var busyFailuresRemaining = 0
   let providesModelChunker: Bool
   let failUnload: Bool
+  let fixedChunks: Bool
+  nonisolated var recordingFixedChunks: Bool { fixedChunks }
 
   init(supportsRecordingVAD: Bool = false, busyFailuresRemaining: Int = 0,
-       providesModelChunker: Bool = false, failUnload: Bool = false) {
+       providesModelChunker: Bool = false, failUnload: Bool = false,
+       fixedChunks: Bool = false, maximumChunkSeconds: Double = 35) {
+    self.maximumChunkSecondsValue = maximumChunkSeconds
     self.supportsRecordingVAD = supportsRecordingVAD
     self.busyFailuresRemaining = busyFailuresRemaining
     self.providesModelChunker = providesModelChunker
     self.failUnload = failUnload
+    self.fixedChunks = fixedChunks
   }
 
   func makeRecordingChunker(maximumSeconds: Double) async throws -> (any STTModelChunking)? {
@@ -37,7 +43,9 @@ private actor DeterministicBatchRuntime: STTBatchTranscribing {
     }
     prepareCount += 1
   }
+  var unloadCount = 0
   func unload() async throws {
+    unloadCount += 1
     if failUnload { throw STTError.stageFailed("unload", "boom") }
   }
   func transcribe(pcm: STTMono16kPCM) async throws -> STTTranscript {
@@ -324,6 +332,346 @@ private final class AttemptBox: @unchecked Sendable { var count = 0 }
   try await live.prepare()
   #expect(await good.prepareCount == 1)
   #expect(box.count == 2)
+}
+
+@Test func chunkedLiveSuspendRetainsChunkerTailAcrossReprepare() async throws {
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: DeterministicBatchRuntime(), maximumChunkSeconds: 2)
+  try await live.prepare()
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  // 1.5 s buffered: below the 2.2 s declaration threshold, so
+  // the audio sits in the chunker as the undeclared tail.
+  let early = try await live.process(samples: slice15)
+  #expect(early.isEmpty)
+  try await live.suspend()
+  do {
+    _ = try await live.process(samples: slice15)
+    Issue.record("process while suspended should throw")
+  } catch let error as STTError {
+    if case .invalidState = error {} else { Issue.record("expected invalidState, got \(error)") }
+  }
+  try await live.prepare()
+  let finals = try await live.process(samples: slice15)
+  // The declared chunk starts at 0 and includes the
+  // pre-suspend samples: boundaries continued uninterrupted.
+  #expect(finals.first?.startSample == 0)
+  #expect((finals.first?.sampleCount ?? 0) > 24_000)
+  let tail = try await live.finish()
+  let all = finals + tail
+  #expect(all.last.map { $0.startSample + Int64($0.sampleCount) } == 48_000)
+  try await live.unload()
+}
+
+@Test func chunkedLiveSuspendReleasesBorrowOnceAndResumeKeepsTail() async throws {
+  let first = DeterministicBatchRuntime()
+  let second = DeterministicBatchRuntime()
+  let ends = AttemptBox()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: { ends.count += 1 },
+    onPrepare: { second })
+  try await live.prepare()
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  _ = try await live.process(samples: slice15)
+  try await live.suspend()
+  #expect(ends.count == 1)
+  // Double suspend is idempotent: no second borrow release.
+  try await live.suspend()
+  #expect(ends.count == 1)
+  try await live.prepare()
+  #expect(await second.prepareCount == 1)
+  #expect(ends.count == 1)
+  let finals = try await live.process(samples: slice15)
+  #expect(finals.first?.startSample == 0)
+  #expect((finals.first?.sampleCount ?? 0) > 24_000)
+  try await live.unload()
+  #expect(ends.count == 2)
+}
+
+@Test func chunkedLiveSuspendResumeGeometryMismatchEndsBorrowAndRetryKeepsTail() async throws {
+  let first = DeterministicBatchRuntime()
+  let fixed = DeterministicBatchRuntime(fixedChunks: true)
+  let good = DeterministicBatchRuntime()
+  let box = AttemptBox()
+  let ends = AttemptBox()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: { ends.count += 1 },
+    onPrepare: {
+      box.count += 1
+      return box.count == 1 ? fixed : good
+    })
+  try await live.prepare()
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  _ = try await live.process(samples: slice15)
+  try await live.suspend()
+  #expect(ends.count == 1)
+  do {
+    try await live.prepare()
+    Issue.record("prepare should reject the fixed-length generation for a suspended stream")
+  } catch let error as STTError {
+    if case .unsupportedConfiguration = error {} else { Issue.record("expected unsupportedConfiguration, got \(error)") }
+  }
+  #expect(ends.count == 2)
+  // The retained tail survives the failed adoption: retrying
+  // with a matching generation resumes the same stream.
+  try await live.prepare()
+  let finals = try await live.process(samples: slice15)
+  #expect(finals.first?.startSample == 0)
+  #expect((finals.first?.sampleCount ?? 0) > 24_000)
+}
+
+@Test func chunkedLiveSuspendDispatchesThroughExistential() async throws {
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: DeterministicBatchRuntime(), maximumChunkSeconds: 2)
+  try await live.prepare()
+  // Through the existential the wrapper holds, suspend must
+  // reach the tier's own implementation (runtime released,
+  // stream blocked) — not the extension's no-op default.
+  let quality: any STTChunkedLiveQualityTier = live
+  try await quality.suspend()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  do {
+    _ = try await quality.process(samples: slice)
+    Issue.record("process while suspended should throw")
+  } catch let error as STTError {
+    if case .invalidState = error {} else { Issue.record("expected invalidState, got \(error)") }
+  }
+  try await quality.prepare()
+  let tail = try await quality.finish()
+  #expect(tail.isEmpty)
+}
+
+@Test func chunkedLiveSuspendEmptyStreamAllowsGeometryChange() async throws {
+  let first = DeterministicBatchRuntime()
+  let fixed = DeterministicBatchRuntime(fixedChunks: true)
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: {}, onPrepare: { fixed })
+  try await live.prepare()
+  // Suspended before any samples: the chunker is empty, so
+  // adopting a different-geometry generation recreates it
+  // instead of trapping preparation forever.
+  try await live.suspend()
+  try await live.prepare()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  _ = try await live.process(samples: slice)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 0)
+}
+
+@Test func chunkedLiveOwnedDoubleSuspendUnloadsOnce() async throws {
+  let runtime = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: true,
+    onUnload: nil, onPrepare: nil)
+  try await live.prepare()
+  try await live.suspend()
+  try await live.suspend()
+  let unloads = await runtime.unloadCount
+  #expect(unloads == 1)
+  try await live.prepare()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  _ = try await live.process(samples: slice)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 0)
+}
+
+@Test func chunkedLiveSuspendMaximumChangeThrowsAndEndsBorrow() async throws {
+  let first = DeterministicBatchRuntime()
+  let smaller = DeterministicBatchRuntime(maximumChunkSeconds: 10)
+  let ends = AttemptBox()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 30, ownsRuntime: false,
+    onUnload: { ends.count += 1 }, onPrepare: { smaller })
+  try await live.prepare()
+  // Buffer a tail below the 30s declaration threshold, then
+  // suspend: adopting a smaller-maximum generation must fail
+  // loudly rather than respanning the retained tail.
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 320_000))
+  _ = try await live.process(samples: slice)
+  try await live.suspend()
+  do {
+    try await live.prepare()
+    Issue.record("prepare should reject the smaller adopted maximum")
+  } catch let error as STTError {
+    if case .unsupportedConfiguration = error {} else { Issue.record("expected unsupportedConfiguration, got \(error)") }
+  }
+  #expect(ends.count == 2)
+}
+
+@Test func chunkedLiveOwnedSuspendThenUnloadUnloadsOnce() async throws {
+  let runtime = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: true,
+    onUnload: nil, onPrepare: nil)
+  try await live.prepare()
+  try await live.suspend()
+  try await live.unload()
+  let unloads = await runtime.unloadCount
+  #expect(unloads == 1)
+  try await live.prepare()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  _ = try await live.process(samples: slice)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 0)
+}
+
+@Test func chunkedLivePrepareAfterSuspendWithoutReborrowThrows() async throws {
+  let runtime = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: {}, onPrepare: nil)
+  try await live.prepare()
+  try await live.suspend()
+  do {
+    try await live.prepare()
+    Issue.record("prepare should reject a released borrow with no re-borrow closure")
+  } catch let error as STTError {
+    if case .unsupportedConfiguration = error {} else { Issue.record("expected unsupportedConfiguration, got \(error)") }
+  }
+}
+
+@Test func chunkedLiveInitRejectsUnpairedBorrowClosures() async throws {
+  let runtime = DeterministicBatchRuntime()
+  do {
+    _ = try STTCohere2ChunkedLiveTranscriber(
+      runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: false,
+      onUnload: nil, onPrepare: { runtime })
+    Issue.record("onPrepare without onUnload should throw")
+  } catch let error as STTError {
+    if case .unsupportedConfiguration = error {} else { Issue.record("expected unsupportedConfiguration, got \(error)") }
+  }
+  do {
+    _ = try STTCohere2ChunkedLiveTranscriber(
+      runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: true,
+      onUnload: {}, onPrepare: { runtime })
+    Issue.record("owned tier with onPrepare should throw")
+  } catch let error as STTError {
+    if case .unsupportedConfiguration = error {} else { Issue.record("expected unsupportedConfiguration, got \(error)") }
+  }
+}
+
+@Test func chunkedLiveOwnedFailedReprepareStillUnloadsOnUnload() async throws {
+  let runtime = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: runtime, maximumChunkSeconds: 2, ownsRuntime: true,
+    onUnload: nil, onPrepare: nil)
+  try await live.prepare()
+  try await live.suspend()
+  await runtime.setFailNextPrepare(true)
+  do {
+    try await live.prepare()
+    Issue.record("prepare should surface the runtime failure")
+  } catch let error as STTError {
+    if case .stageFailed = error {} else { Issue.record("expected stageFailed, got \(error)") }
+  }
+  // The failed re-prepare cleared the suspend latch up
+  // front, so unload still releases the partially prepared
+  // runtime instead of skipping it.
+  try await live.unload()
+  let unloads = await runtime.unloadCount
+  #expect(unloads == 2)
+}
+
+@Test func chunkedLiveSuspendResumeThreeCyclesKeepsTail() async throws {
+  let generations = [DeterministicBatchRuntime(), DeterministicBatchRuntime(), DeterministicBatchRuntime()]
+  let box = AttemptBox()
+  let ends = AttemptBox()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: generations[0], maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: { ends.count += 1 },
+    onPrepare: {
+      box.count += 1
+      return generations[min(box.count, generations.count - 1)]
+    })
+  try await live.prepare()
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  var spans: [(start: Int64, count: Int)] = []
+  for _ in 0 ..< 3 {
+    let finals = try await live.process(samples: slice15)
+    spans += finals.map { ($0.startSample, $0.sampleCount) }
+    try await live.suspend()
+    try await live.prepare()
+  }
+  spans += try await live.finish().map { ($0.startSample, $0.sampleCount) }
+  // Three suspend/resume cycles: spans still tile the stream
+  // from 0 with no overlap or hole.
+  #expect(ends.count == 3)
+  #expect(spans.first?.start == 0)
+  #expect(spans.last.map { $0.start + Int64($0.count) } == 72_000)
+  for (previous, next) in zip(spans, spans.dropFirst()) {
+    #expect(next.start == previous.start + Int64(previous.count))
+  }
+  try await live.unload()
+  #expect(ends.count == 4)
+}
+
+@Test func chunkedLiveSuspendEmptyStreamAllowsSmallerMaximum() async throws {
+  let first = DeterministicBatchRuntime()
+  let smaller = DeterministicBatchRuntime(maximumChunkSeconds: 10)
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 30, ownsRuntime: false,
+    onUnload: {}, onPrepare: { smaller })
+  try await live.prepare()
+  // Suspended before any samples: the chunker is empty, so
+  // adopting a smaller-maximum generation recreates it at
+  // the new geometry instead of throwing on every retry.
+  try await live.suspend()
+  try await live.prepare()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  var declared: [STTChunkedLiveFinal] = []
+  for _ in 0 ..< 11 {
+    declared += try await live.process(samples: slice)
+  }
+  // Declaration happens inside process at the new 10 s
+  // geometry; a retained stale 30 s chunker would not
+  // declare until finish.
+  #expect(!declared.isEmpty)
+  #expect(declared.first?.startSample == 0)
+  let tail = try await live.finish()
+  #expect((tail.first?.startSample ?? 0) > 0)
+}
+
+@Test func chunkedLiveSuspendAfterUnloadDoesNotTrapPreparation() async throws {
+  let good = DeterministicBatchRuntime()
+  let fixed = DeterministicBatchRuntime(fixedChunks: true)
+  let box = AttemptBox()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: good, maximumChunkSeconds: 2, ownsRuntime: false, onUnload: {},
+    onPrepare: {
+      box.count += 1
+      return box.count == 1 ? fixed : good
+    })
+  try await live.prepare()
+  try await live.unload()
+  // Suspend after unload: no borrow transition, so the fresh
+  // chunker from unload is not retained — adopting a
+  // different-geometry generation recreates it instead of
+  // throwing forever.
+  try await live.suspend()
+  try await live.prepare()
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  _ = try await live.process(samples: slice)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 0)
+}
+
+@Test func chunkedLiveResetAfterSuspendDiscardsRetainedTail() async throws {
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: DeterministicBatchRuntime(), maximumChunkSeconds: 2)
+  try await live.prepare()
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  _ = try await live.process(samples: slice15)
+  try await live.suspend()
+  try await live.reset()
+  try await live.prepare()
+  let slice1 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 16_000))
+  _ = try await live.process(samples: slice1)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 0)
+  #expect(tail.first?.sampleCount == 16_000)
+  try await live.unload()
 }
 
 @Test func chunkedLiveResetRestartsSpansAtZero() async throws {
