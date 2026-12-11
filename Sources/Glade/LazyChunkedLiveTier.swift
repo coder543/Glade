@@ -68,6 +68,10 @@ public actor STTLazyChunkedLiveQualityTier: STTChunkedLiveQualityTier {
     try await resolved().endChunk()
   }
 
+  public func endChunk(recompute: Bool) async throws -> [STTChunkedLiveFinal] {
+    try await resolved().endChunk(recompute: recompute)
+  }
+
   /// Suspended or unloaded awaiting (re)prepare: the wrapper's
   /// flush guard no-ops instead of latching.
   public var isSuspended: Bool { needsReprepare || unloaded }

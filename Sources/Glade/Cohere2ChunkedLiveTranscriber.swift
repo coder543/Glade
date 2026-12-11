@@ -376,6 +376,24 @@ public actor STTCohere2ChunkedLiveTranscriber {
     }
   }
 
+  /// Preview form of `endChunk()`: decodes the pending chunk span
+  /// (the same span `next(final: true)` would emit) WITHOUT
+  /// consuming it, flagged `isPreview`. The chunk stays open, so
+  /// its natural declaration recomputes the full span later —
+  /// the preview buys pause-time latency with no seam loss. A
+  /// throw does NOT taint the stream (`failed` stays clear):
+  /// nothing was consumed, so the span still declares normally.
+  public func endChunk(recompute: Bool) async throws -> [STTChunkedLiveFinal] {
+    guard recompute else { return try await endChunk() }
+    try beginStreamOperation()
+    defer { busy = false }
+    guard !finished else {
+      throw STTError.invalidState("chunked live stream is finished; reset to start a new stream")
+    }
+    guard let chunk = chunker.pendingChunk(final: true) else { return [] }
+    return try await transcribe(chunk, isPreview: true)
+  }
+
   /// Flush the tail: drains the chunker exactly as the offline
   /// pass does at EOF. Idempotent after success; a throw taints
   /// the stream.
@@ -420,7 +438,9 @@ public actor STTCohere2ChunkedLiveTranscriber {
     busy = true
   }
 
-  private func transcribe(_ chunk: STTAudioChunk) async throws -> [STTChunkedLiveFinal] {
+  private func transcribe(_ chunk: STTAudioChunk, isPreview: Bool = false)
+    async throws -> [STTChunkedLiveFinal]
+  {
     guard !chunk.pcm.isEmpty else { return [] }
     // A busy runtime (transient concurrent pass on a shared
     // runtime) must not lose the already-consumed chunk:
@@ -432,7 +452,8 @@ public actor STTCohere2ChunkedLiveTranscriber {
         return segments.map {
           STTChunkedLiveFinal(
             text: $0.text, draft: $0.draft, tokenIDs: $0.tokenIDs, wordTimings: $0.wordTimings,
-            tokenTimings: $0.tokenTimings, startSample: $0.startSample, sampleCount: $0.sampleCount)
+            tokenTimings: $0.tokenTimings, startSample: $0.startSample, sampleCount: $0.sampleCount,
+            isPreview: isPreview)
         }
       } catch {
         if case STTError.busy = error, attempts < 50 {

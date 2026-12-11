@@ -142,6 +142,17 @@ private actor TieredFakeQuality: STTChunkedLiveQualityTier {
     return out
   }
   var endChunkCalls = 0
+  var previewFinals: [STTChunkedLiveFinal] = []
+  var failPreview = false
+  var recomputeCalls = 0
+  func setPreviewFinals(_ value: [STTChunkedLiveFinal]) { previewFinals = value }
+  func setFailPreview(_ value: Bool) { failPreview = value }
+  func endChunk(recompute: Bool) async throws -> [STTChunkedLiveFinal] {
+    guard recompute else { return try await endChunk() }
+    recomputeCalls += 1
+    if failPreview { throw STTError.stageFailed("quality", "preview boom") }
+    return previewFinals
+  }
   func endChunk() async throws -> [STTChunkedLiveFinal] {
     endChunkCalls += 1
     if cancelNextEndChunk {
@@ -777,6 +788,49 @@ private func tieredPCM(seconds: Double) throws -> STTMono16kPCM {
   #expect(await tiered.isFinished)
   #expect(await tiered.qualityTierFailed)
   #expect(await tiered.draftTierFailed)
+}
+
+@Test func tieredLivePreviewDoesNotAdvanceFinalizedThrough() async throws {
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: TieredFakeDraft(), quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  // Preview emitted but not committed: coverage stays at zero
+  // (no natural chunk has declared yet at 1 s).
+  await quality.setPreviewFinals([
+    STTChunkedLiveFinal(
+      text: "preview", startSample: 0, sampleCount: 16_000, isPreview: true)
+  ])
+  let previews = try await tiered.endChunk(recompute: true)
+  #expect(previews.count == 1)
+  #expect(await quality.recomputeCalls == 1)
+  #expect(await tiered.finalizedThroughSample == 0)
+  #expect(await tiered.qualityTierFailed == false)
+  // A subsequent real flush still declares the previewed span
+  // for real (the preview consumed nothing).
+  let flushed = try await tiered.endChunk()
+  let flushedFinal = flushed.compactMap { update -> STTChunkedLiveFinal? in
+    if case .finalized(let final) = update { return final }
+    return nil
+  }.first
+  #expect(flushedFinal?.text == "q")
+  #expect(flushedFinal?.isPreview == false)
+}
+
+@Test func tieredLivePreviewFailureDoesNotLatch() async throws {
+  let quality = TieredFakeQuality()
+  let tiered = STTTieredLiveTranscriber(draft: TieredFakeDraft(), quality: quality)
+  try await tiered.prepare()
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 1))
+  await quality.setFailPreview(true)
+  let previews = try await tiered.endChunk(recompute: true)
+  #expect(previews.isEmpty)
+  #expect(await tiered.qualityTierFailed == false)
+  // Stream intact: processing and a real flush still work.
+  _ = try await tiered.process(pcm: tieredPCM(seconds: 2))
+  let flushed = try await tiered.endChunk()
+  #expect(!flushed.isEmpty)
+  #expect(await tiered.finalizedThroughSample == 48_000)
 }
 
 @Test func tieredLiveGenuineCancellationTaintsStream() async throws {

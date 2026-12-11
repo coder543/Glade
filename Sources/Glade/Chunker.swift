@@ -69,7 +69,29 @@ public struct STTChunker: Sendable {
     speech.append(contentsOf: probabilities)
   }
 
+  /// The chunk `next(final:)` would return, WITHOUT consuming it:
+  /// pending audio, counters, and speech probabilities are all
+  /// retained, so a later `next(final:)` re-emits the same span
+  /// (for recomputation after a temporary preview decode).
+  public func pendingChunk(final: Bool = true) -> STTAudioChunk? {
+    guard let shape = chunkShape(final: final) else { return nil }
+    return STTAudioChunk(
+      samples: Array(pending.prefix(shape.count)), startSample: consumedSamples,
+      speech: shape.probabilities)
+  }
+
   public mutating func next(final: Bool = false) -> STTAudioChunk? {
+    guard let shape = chunkShape(final: final) else { return nil }
+    let result = STTAudioChunk(
+      samples: Array(pending.prefix(shape.count)), startSample: consumedSamples,
+      speech: shape.probabilities)
+    pending.removeFirst(shape.count)
+    consumedSamples += Int64(shape.count)
+    speech.removeAll { $0.startSample + Int64($0.sampleCount) <= consumedSamples - 3200 }
+    return result
+  }
+
+  private func chunkShape(final: Bool) -> (count: Int, probabilities: [SpeechProbability])? {
     guard !pending.isEmpty, final || pending.count > maximum else { return nil }
     let count: Int
     if final && pending.count <= maximum {
@@ -81,12 +103,7 @@ public struct STTChunker: Sendable {
     let probabilities = speech.filter {
       $0.startSample < end && $0.startSample + Int64($0.sampleCount) > consumedSamples
     }
-    let result = STTAudioChunk(
-      samples: Array(pending.prefix(count)), startSample: consumedSamples, speech: probabilities)
-    pending.removeFirst(count)
-    consumedSamples += Int64(count)
-    speech.removeAll { $0.startSample + Int64($0.sampleCount) <= consumedSamples - 3200 }
-    return result
+    return (count, probabilities)
   }
 
   private func speechBoundary() -> Int? {

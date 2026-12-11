@@ -12,10 +12,17 @@ public struct STTChunkedLiveFinal: Sendable {
   /// Span covered by this chunk, in samples from stream start.
   public let startSample: Int64
   public let sampleCount: Int
+  /// True for a temporary preview decode (see
+  /// `STTChunkedLiveQualityTier/endChunk(recompute:)`): the span
+  /// is NOT finalized — it will be emitted again, recomputed in
+  /// full, when the chunk actually closes. Clients must not
+  /// commit preview text or advance coverage past it.
+  public let isPreview: Bool
 
   public init(
     text: String, draft: String = "", tokenIDs: [Int] = [], wordTimings: [STTWordTiming]? = nil,
-    tokenTimings: [STTTokenTiming]? = nil, startSample: Int64, sampleCount: Int
+    tokenTimings: [STTTokenTiming]? = nil, startSample: Int64, sampleCount: Int,
+    isPreview: Bool = false
   ) {
     self.text = text
     self.draft = draft
@@ -24,6 +31,7 @@ public struct STTChunkedLiveFinal: Sendable {
     self.tokenTimings = tokenTimings
     self.startSample = startSample
     self.sampleCount = sampleCount
+    self.isPreview = isPreview
   }
 }
 
@@ -46,6 +54,18 @@ public protocol STTChunkedLiveQualityTier: Sendable {
   /// Default no-op (empty): tiers that only declare at
   /// fixed boundaries simply never flush early.
   func endChunk() async throws -> [STTChunkedLiveFinal]
+  /// Pause-triggered preview decode with recomputation:
+  /// `recompute: true` decodes the current pending chunk span
+  /// WITHOUT consuming it and returns it flagged `isPreview`;
+  /// the chunk stays open, so its natural declaration (or
+  /// `finish()`) later recomputes the full span including the
+  /// previewed audio — no context is lost at the preview seam,
+  /// at the cost of decoding the span twice. A throw leaves
+  /// the stream fully intact (nothing was consumed), unlike
+  /// `endChunk()`. `recompute: false` is exactly `endChunk()`.
+  /// Default: no preview support (`[]` for `true`, the
+  /// committing flush for `false`).
+  func endChunk(recompute: Bool) async throws -> [STTChunkedLiveFinal]
   func finish() async throws -> [STTChunkedLiveFinal]
   func reset() async throws
   func unload() async throws
@@ -73,6 +93,9 @@ extension STTChunkedLiveQualityTier {
   /// naturally intact.
   public func suspend() async throws {}
   public func endChunk() async throws -> [STTChunkedLiveFinal] { [] }
+  public func endChunk(recompute: Bool) async throws -> [STTChunkedLiveFinal] {
+    recompute ? [] : try await endChunk()
+  }
   public var isSuspended: Bool { get async { false } }
 }
 
@@ -477,6 +500,22 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
   public func endChunk(
     onUpdate: (@Sendable (Update) async -> Void)? = nil
   ) async throws -> [Update] {
+    try await endChunk(recompute: false, onUpdate: onUpdate)
+  }
+
+  /// Ends the quality tier's current chunk now, or — with
+  /// `recompute: true` — previews it: pending audio is decoded
+  /// and emitted flagged `isPreview` WITHOUT finalizing, so the
+  /// chunk's natural declaration later recomputes the full span
+  /// (preview finals never advance `finalizedThroughSample`).
+  /// Preview failures never latch quality off (nothing was
+  /// consumed, so the stream is intact) and genuine cancellation
+  /// rethrows without tainting the stream; the committing form
+  /// keeps the latch-and-taint contract above.
+  public func endChunk(
+    recompute: Bool,
+    onUpdate: (@Sendable (Update) async -> Void)? = nil
+  ) async throws -> [Update] {
     guard !busy else { throw STTError.busy }
     if finished || qualityFailed { return [] }
     try Task.checkCancellation()
@@ -497,11 +536,21 @@ public actor STTTieredLiveTranscriber<Draft: STTLiveTranscribing>: Sendable {
       await onUpdate?(update)
     }
     do {
-      for final in try await quality.endChunk() {
-        finalizedThroughSample = final.startSample + Int64(final.sampleCount)
+      for final in try await quality.endChunk(recompute: recompute) {
+        if !final.isPreview {
+          finalizedThroughSample = final.startSample + Int64(final.sampleCount)
+        }
         await emit(.finalized(final))
       }
     } catch {
+      if recompute {
+        // Preview consumed nothing: genuine cancellation
+        // propagates with the stream intact; any other failure
+        // (busy, decode) is swallowed — the pending span still
+        // declares naturally later. Never latch, never taint.
+        if error is CancellationError, Task.isCancelled { throw error }
+        return collected.snapshot
+      }
       if error is CancellationError, Task.isCancelled {
         finished = true
         streamResetPending = true

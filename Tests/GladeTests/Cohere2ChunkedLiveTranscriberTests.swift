@@ -654,6 +654,49 @@ private final class AttemptBox: @unchecked Sendable { var count = 0 }
   #expect(tail.first?.sampleCount == 24_000)
 }
 
+@Test func chunkedLivePreviewRecomputeDoesNotConsume() async throws {
+  let first = DeterministicBatchRuntime()
+  let live = try STTCohere2ChunkedLiveTranscriber(
+    runtime: first, maximumChunkSeconds: 2, ownsRuntime: false,
+    onUnload: {}, onPrepare: { first })
+  try await live.prepare()
+  // Nothing pending: preview is a no-op.
+  #expect(try await live.endChunk(recompute: true).isEmpty)
+  let slice15 = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  #expect(try await live.process(samples: slice15).isEmpty)
+  // Preview decodes the pending span flagged temporary…
+  let preview = try await live.endChunk(recompute: true)
+  #expect(preview.first?.isPreview == true)
+  #expect(preview.first?.startSample == 0)
+  #expect(preview.first?.sampleCount == 24_000)
+  // …without consuming it: a real flush re-decodes the same span
+  // as a committed final, and the stream continues after it.
+  let flushed = try await live.endChunk()
+  #expect(flushed.first?.isPreview == false)
+  #expect(flushed.first?.startSample == 0)
+  #expect(flushed.first?.sampleCount == 24_000)
+  #expect(try await live.process(samples: slice15).isEmpty)
+  let tail = try await live.finish()
+  #expect(tail.first?.startSample == 24_000)
+  #expect(tail.first?.sampleCount == 24_000)
+}
+
+@Test func chunkerPendingChunkPeeksWithoutConsuming() async throws {
+  var chunker = try STTChunker(maximumSeconds: 2)
+  let slice = try STTMono16kPCM(samples: Array(repeating: Float(0.01), count: 24_000))
+  chunker.append(slice)
+  let peeked = chunker.pendingChunk()
+  #expect(peeked?.startSample == 0)
+  #expect(peeked?.pcm.count == 24_000)
+  #expect(chunker.bufferedSamples == 24_000)
+  #expect(chunker.consumedSamples == 0)
+  let consumed = chunker.next(final: true)
+  #expect(consumed?.startSample == peeked?.startSample)
+  #expect(consumed?.pcm.count == peeked?.pcm.count)
+  #expect(chunker.consumedSamples == 24_000)
+  #expect(chunker.pendingChunk() == nil)
+}
+
 @Test func chunkedLiveSuspendAfterUnloadDoesNotTrapPreparation() async throws {
   let good = DeterministicBatchRuntime()
   let fixed = DeterministicBatchRuntime(fixedChunks: true)
