@@ -29,10 +29,10 @@ The Swift implementation uses MLX operations and does not include the
 upstream Triton or CUDA kernels.
 
 The CAMP+ speaker architecture is from the 3D-Speaker project, copyright
-3D-Speaker. All Rights Reserved. Its Apache License 2.0 is retained in
-CAMPPlus-LICENSE.txt. The native network converts the CAMP+ ONNX weights
-distributed with Ming Tiny, preserves the full reference feature sequence,
-and declares the source runtime's pooling convention in bundle metadata.
-https://github.com/modelscope/3D-Speaker
-The retained license was retrieved from revision
+3D-Speaker, under the Apache License 2.0. The converted CAMP+ weights and
+network description are distributed inside Ming Tiny model bundles with
+their license notices; this library contains only a generic MLX executor
+for that bundle-provided description, plus the Kaldi filterbank described
+above. The bundle license text was retrieved from revision
 065629c313eaf1a01c65c640c46d77e61e9607b4.
+https://github.com/modelscope/3D-Speaker

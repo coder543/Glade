@@ -244,6 +244,10 @@ struct NoticesView: View {
             Text(MingTTSNotices.licenseText()).font(.caption).textSelection(.enabled).frame(
               maxWidth: .infinity, alignment: .leading)
           }
+          DisclosureGroup("Library notices (Kaldi, SentencePiece)") {
+            Text(GladeNotices.licenseText()).font(.caption).textSelection(.enabled).frame(
+              maxWidth: .infinity, alignment: .leading)
+          }
           ForEach(GladeModelCatalog.models.filter { store.installed.contains($0.id) }) { model in
             DisclosureGroup(model.name) {
               Text(license(model)).font(.caption).textSelection(.enabled).frame(

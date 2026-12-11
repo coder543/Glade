@@ -312,4 +312,7 @@ Glade's own code is licensed under the [Apache License, Version 2.0](LICENSE),
 copyright 2026 Josh Leverette. Model weights are not part of this repository
 and carry the license of their respective bundles. Third-party and vendored
 components retain their own licenses; see [`Notices/`](Notices) and the license
-files kept beside those components.
+files kept beside those components. License texts for components shipped in
+the library are bundled with it (`MingTTSNotices`, `GladeNotices`,
+`MisakiPhonemizer`); licenses for converted model bundles travel inside those
+bundles.
